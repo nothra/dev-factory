@@ -4,7 +4,7 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
@@ -80,6 +80,9 @@ Spec: [`docs/specs/spec-60-lessons-nachtragen-427-428.md`](../docs/specs/spec-60
   Überschriftenebene `###` vs. `##` der Nachbarn (testing.md, factory-workflow.md), `die`/`trap` im Beispiel von
   bash-gotchas §21, optionaler Querverweis von L6 auf die Positivkontroll-Lesson. Keine Out-of-Scope-Funde über den
   schon angelegten Kleinfund hinaus.
+- `/security-review` (2026-11-29): **PASSED**, 0 kritisch / 0 wichtig, nur Hinweise ohne Handlungsbedarf (Details:
+  `tasks/security-60.md`). Reiner Doku-Diff ohne ausführbare Angriffsfläche; das Beispiel in bash-gotchas §21 ist sicher
+  (`mktemp`, fail-closed, gequotet); keine Secrets, keine Herkunftsbegriffe; keine Out-of-Scope-Funde.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
