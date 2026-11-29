@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -63,6 +63,11 @@ Spec: [`docs/specs/spec-60-lessons-nachtragen-427-428.md`](../docs/specs/spec-60
   - L1/L4/L5 als `###`-Einträge am Dateiende, je mit Trigger-Zeile; INDEX-Zeilen am Gruppenende.
   - Keine inhaltliche Doppelung gefunden: `factory-workflow.md` erwähnt `git add -A` nur im Wegwerf-Sonden-Kontext
     (nothra/tch-gastro-services#370), nicht die Commit-Trennung.
+
+- **Refactoring (`/refactor`, 2026-11-29):** reiner Doku-Diff, kein Verhalten. Review-Nitpick 1 umgesetzt: die drei neuen
+  Einträge (`testing.md` Floor-Bump, `factory-workflow.md` L4/L5) von `###` auf `##` angeglichen wie ihre Nachbarn.
+  Nitpicks 2 (`die`/`trap` im Beispiel von bash-gotchas §21) und 3 (optionaler Querverweis) bewusst unverändert: Beispiel ist
+  als Muster erkennbar, Querverweis wäre Zusatz-Scope.
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->

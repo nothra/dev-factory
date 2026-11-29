@@ -1883,7 +1883,7 @@ Der Fix an `pre-commit.sh` (Seite `factory`, wird ausgeliefert) änderte das Ver
 
 → `/implement`, `/review`, `/refactor` – bei Änderung einer Datei-Namenskonvention oder wenn eine Funktion einen Pfad aus ID und Muster baut, den das Skript schon aufgelöst hat
 
-### `factory-commit.sh` staget mit `git add -A` den ganzen Arbeitsbaum – getrennte Commits nur bei sauberem Stand (aus nothra/tch-gastro-services#427)
+## `factory-commit.sh` staget mit `git add -A` den ganzen Arbeitsbaum – getrennte Commits nur bei sauberem Stand (aus nothra/tch-gastro-services#427)
 
 Geplant waren zwei Commits: erst die neuen Tests (`test:`), dann der Fix (`fix:`). Der Fix lag beim ersten Aufruf schon im
 Arbeitsbaum, und `factory-commit.sh` nimmt per `git add -A` alles mit – der Fix landete im `test:`-Commit. Nach dem Push ließ sich
@@ -1895,7 +1895,7 @@ nur einen Teil der Arbeit tragen soll, `git status` prüfen: Liegt dort etwas, d
 
 → `/implement`, `/bug-fix`, jeder Skill – bei mehreren getrennten Commits (z. B. Test, dann Fix) über `factory-commit.sh`
 
-### Kleinfunde an Factory-Dateien bei Änderungsverbot: Report-Vermerk plus Issue statt `kleinfunde.md` (aus nothra/tch-gastro-services#427)
+## Kleinfunde an Factory-Dateien bei Änderungsverbot: Report-Vermerk plus Issue statt `kleinfunde.md` (aus nothra/tch-gastro-services#427)
 
 Der Scope einer Task verbot jede Änderung an Factory-Dateien. `/codify` fand vier Learnings zu Factory-Dateien und konnte sie nicht
 eintragen; dieselbe Sperre trifft `docs/factory/kleinfunde.md`, denn die Sammeldatei ist selbst eine Factory-Datei. `/review`,

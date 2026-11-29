@@ -871,7 +871,7 @@ AK8 (Ausgabe im Repo selbst identisch zu vorher) stand mit schlüssiger Begründ
 
 → `/test`, `/review` – bei AK „Ausgabe/Verhalten unverändert“ nach einem Fix an einem Skript
 
-### Mutationsbeleg für einen Floor-Bump: Fixture muss zwischen altem und neuem Floor liegen (aus nothra/tch-gastro-services#447, Review-Nitpick)
+## Mutationsbeleg für einen Floor-Bump: Fixture muss zwischen altem und neuem Floor liegen (aus nothra/tch-gastro-services#447, Review-Nitpick)
 
 Ein Floor-Guard (Mindestversion je Major-Linie) wurde von `6.28.1` auf `6.29.1` gehoben; der Mutationsbeleg behielt die Fixture
 `6.28.0`. Sie lag schon unter dem **alten** Floor und wäre auch ohne den Bump gemeldet worden – der Beleg war grün, bewies den
