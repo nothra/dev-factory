@@ -1882,3 +1882,27 @@ Der Fix an `pre-commit.sh` (Seite `factory`, wird ausgeliefert) änderte das Ver
 **Regel:** Ein Pfad, den das Skript beim Start aufgelöst hat (`$TASK_FILE`), wird weitergereicht, nicht in einer zweiten Funktion aus ID und Muster neu gebaut. Ändert eine Namenskonvention, vorher per `grep` alle Stellen suchen, die den Pfad zusammensetzen (`grep -n 'tasks/task-' scripts/`). Fail-open-Ausgaben (Summary, Metriken) brauchen einen Test auf die Meldung „nicht gefunden“, sonst bleibt der Defekt unsichtbar.
 
 → `/implement`, `/review`, `/refactor` – bei Änderung einer Datei-Namenskonvention oder wenn eine Funktion einen Pfad aus ID und Muster baut, den das Skript schon aufgelöst hat
+
+## `factory-commit.sh` staget mit `git add -A` den ganzen Arbeitsbaum – getrennte Commits nur bei sauberem Stand (aus nothra/tch-gastro-services#427)
+
+Geplant waren zwei Commits: erst die neuen Tests (`test:`), dann der Fix (`fix:`). Der Fix lag beim ersten Aufruf schon im
+Arbeitsbaum, und `factory-commit.sh` nimmt per `git add -A` alles mit – der Fix landete im `test:`-Commit. Nach dem Push ließ sich
+das nur noch per Force-Push trennen, den `factory-commit.sh` bewusst verweigert (Factory-ADR-019).
+
+**Regel:** Erst die eine Änderung fertigstellen und committen, dann die nächste beginnen. Vor jedem `factory-commit.sh`-Aufruf, der
+nur einen Teil der Arbeit tragen soll, `git status` prüfen: Liegt dort etwas, das nicht in diesen Commit gehört, erst trennen
+(fertigstellen oder beiseitelegen), dann committen.
+
+→ `/implement`, `/bug-fix`, jeder Skill – bei mehreren getrennten Commits (z. B. Test, dann Fix) über `factory-commit.sh`
+
+## Kleinfunde an Factory-Dateien bei Änderungsverbot: Report-Vermerk plus Issue statt `kleinfunde.md` (aus nothra/tch-gastro-services#427)
+
+Der Scope einer Task verbot jede Änderung an Factory-Dateien. `/codify` fand vier Learnings zu Factory-Dateien und konnte sie nicht
+eintragen; dieselbe Sperre trifft `docs/factory/kleinfunde.md`, denn die Sammeldatei ist selbst eine Factory-Datei. `/review`,
+`/security-review` und `/codify` setzen sie als Ablage für Kleinfunde aber voraus.
+
+**Regel:** Verbietet der Scope einer Task Änderungen an Factory-Dateien, gilt das auch für `kleinfunde.md`. Kleinfunde an
+Factory-Dateien dann im eigenen Report vermerken und als Issue anlegen (Anlage-Weg nach `git-workflow.md` → „Zentraler Anlage-Weg"),
+statt in die Sammeldatei zu schreiben.
+
+→ `/review`, `/security-review`, `/codify` – bei Out-of-Scope-Funden an Factory-Dateien in einer Task mit Änderungsverbot für Factory-Dateien

@@ -537,6 +537,35 @@ ist gefährlicher als gar keins.
 
 ---
 
+## 21. Prozess-Substitution verschluckt den Exit-Code
+
+`while …; done < <(cmd)` liest die Ausgabe von `cmd`, aber nicht seinen Exit-Code: Scheitert `cmd` (kaputter Index, fehlende
+Berechtigung), liest die Schleife einfach nichts und endet still mit Exit 0 – `set -e` und `pipefail` greifen nicht, und bash 3.2
+kann auf eine Prozess-Substitution nicht warten. Eine Prüfung über die Schleife wird so fail-open. In nothra/tch-gastro-services#427
+entstand das als Regression im Rework (`while … done < <(git ls-files -z)`, fail-open bei kaputtem Index) und fiel erst in
+Review-Iteration 3 auf.
+
+```bash
+# FALSCH – scheitert git ls-files, läuft die Schleife leer und meldet Erfolg
+while IFS= read -r -d '' path; do
+  check "$path"
+done < <(git ls-files -z)
+
+# RICHTIG – Ausgabe fail-closed in eine Temp-Datei, dann daraus lesen
+list="$(mktemp)"
+trap 'rm -f "$list"' EXIT
+git ls-files -z >"$list" || die "git ls-files fehlgeschlagen"
+while IFS= read -r -d '' path; do
+  check "$path"
+done <"$list"
+```
+
+**Regel:** Hängt eine Prüfung an der Ausgabe eines Befehls, der scheitern kann, diese Ausgabe nie über `< <(…)` einlesen. Erst mit
+explizitem Fehlerzweig (`|| die`) in eine Temp-Datei schreiben, dann daraus lesen. Der Test bricht den Producer (Stub mit Exit ≠ 0)
+und erwartet ein rotes Ergebnis, nicht nur leere Ausgabe.
+
+---
+
 ## Querregel
 
 `set -euo pipefail` ist Default, aber **`-e` bewusst weglassen, wo Befehls-Fehler explizit
