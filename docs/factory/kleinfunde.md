@@ -362,3 +362,10 @@
 - **Was:** Die Task-ID geht ungeprüft als Glob in `find -name`. Eine ID wie `*` oder `6*` trifft eine beliebige bzw. fremde Task-Datei, und seit Task 67 zeigt auch das Summary deren Titel. Keine Sicherheitsgrenze (der Aufrufer hat ohnehin eine Shell, `factory-poll.sh` übergibt Issue-Nummern), nur eine Robustheitslücke: falsche Task statt klarer Fehlermeldung.
 - **Fix:** Nach der Leer-Prüfung `[[ "$TASK_ID" =~ ^[0-9]+$ ]] || { echo "Fehler: Task-ID muss numerisch sein"; exit 1; }` (Task-ID = Issue-Nummer, Factory-ADR-013) plus ein Test. Etwa fünf Zeilen.
 - **Herkunft:** `/security-review` zu Task 67.
+
+### Wegwerf-Artefakte: Einzelliste führt Vorkommnisse, die in der Lesson fehlen
+
+- **Wo:** `docs/factory/lessons/INDEX.md:67` (Zeile „Debug-/Lint-Artefakte nicht durch .gitignore gedeckt") gegen `docs/factory/lessons/build-tooling.md:44` ff., verifiziert am 2026-11-29.
+- **Was:** Die INDEX-Zeile nennt das vierte Vorkommnis (nothra/tch-gastro-services#372) sowie das sechste und siebte (Factory-Task #47, Sonden in `$TMPDIR` oder mit EXIT-Trap-Selbstlöschung). In `build-tooling.md` stehen dazu keine Nachträge; die Lesson springt vom dritten zum fünften und vom fünften zum achten Vorkommnis. Die Regel aus Task #47 steht damit nur in der Einzelliste, nicht im Volltext.
+- **Fix:** Die beiden fehlenden Nachträge (nothra/tch-gastro-services#372, Factory-Task #47) aus der Herkunft rekonstruieren und in `build-tooling.md` an der passenden Stelle einfügen. Etwa zehn Zeilen.
+- **Herkunft:** `/implement` zu Task 60 (Zählung der Wegwerf-Vorkommnisse, AK2).

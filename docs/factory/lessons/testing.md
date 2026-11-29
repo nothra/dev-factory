@@ -789,7 +789,15 @@ Der erste „Hostile-Release"-Test für die Kurzform war grün, weil der feindli
 
 **Regel:** Test gegen feindlichen Code braucht (a) einen Zähler/Marker, der sein Laufen belegt, (b) die Gegenprobe im Zustand, in dem er das Geschützte sehen **müsste**; fehlt eines, ist das Grün Zufall. Gleiche Familie wie die Positivkontrolle bei Mutations-Fixtures.
 
-→ `/implement`, `/test`, `/security-review` – bei Tests, die Schadcode aus Fremdquelle simulieren
+**Nachtrag (Rezidiv, aus nothra/tch-gastro-services#427): Abwesenheits-Assertion auf leerer Ausgabe.** Zweimal waren neue Tests
+beim ersten Lauf grün; erst Mutationen deckten die Lücke auf. In einem Fall fehlte die Datei, die das Skript erzeugen sollte – die
+Assertion „Zeile X kommt nicht vor“ lief auf leerer Ausgabe und war deshalb grün. Gleiche Fehlerklasse wie oben: Das Geprüfte ist
+nie entstanden. **Regel:** Eine Abwesenheits-Assertion braucht eine Anwesenheits-Vorbedingung der geprüften Ausgabe (Datei
+existiert, ist nicht leer, enthält einen erwarteten Anker) als eigene Assertion davor; der Mutationsbeleg bricht auch diese
+Vorbedingung.
+
+→ `/implement`, `/test`, `/security-review` – bei Tests, die Schadcode aus Fremdquelle simulieren; `/implement`, `/test`,
+`/review` – bei Abwesenheits-Assertions auf erzeugter Ausgabe
 
 ## Git-nutzendes Gate: Verhaltenstest im echten Hook-Kontext eines Worktrees (aus Factory-Task #51, `/review` Iteration 1)
 
@@ -862,3 +870,15 @@ AK8 (Ausgabe im Repo selbst identisch zu vorher) stand mit schlüssiger Begründ
 **Regel:** Ein AK „keine Verhaltensänderung“ wird per Byte-Vergleich alt gegen neu belegt und das Ergebnis unter dem AK eingetragen; läuft er nicht (Freigabe fehlt), steht das als offener Punkt in der Task-Datei, nicht als abgehakter Beleg.
 
 → `/test`, `/review` – bei AK „Ausgabe/Verhalten unverändert“ nach einem Fix an einem Skript
+
+### Mutationsbeleg für einen Floor-Bump: Fixture muss zwischen altem und neuem Floor liegen (aus nothra/tch-gastro-services#447, Review-Nitpick)
+
+Ein Floor-Guard (Mindestversion je Major-Linie) wurde von `6.28.1` auf `6.29.1` gehoben; der Mutationsbeleg behielt die Fixture
+`6.28.0`. Sie lag schon unter dem **alten** Floor und wäre auch ohne den Bump gemeldet worden – der Beleg war grün, bewies den
+Bump aber nicht. Erst die Fixture `6.29.0` (vom neuen Floor gemeldet, vom alten nicht) macht ihn kausal sichtbar.
+
+**Regel:** Beim Heben eines Floor-Guards je betroffener Linie die Mutations-Fixture auf die Version direkt unter dem neuen Floor
+(`x.y.(z−1)`) setzen und per Gegenprobe gegen den alten Floor belegen, dass dieser sie nicht gemeldet hätte. Alte Fixtures nicht
+stehen lassen, nur weil sie grün bleiben.
+
+→ `/implement`, `/test`, `/review` – beim Heben eines Versions-Floors oder Schwellwerts in einem Guard

@@ -56,9 +56,9 @@ Sammel-Task (Task-ID 60, ein Branch, ein PR); der PR-Body schließt beide (`Clos
   Fixtures nicht stehen lassen, nur weil sie grün bleiben.
 - [ ] **AK2 – L2 Wegwerf-Artefakte:** GIVEN `docs/factory/lessons/build-tooling.md` (Eintrag „Debug-/Lint-Artefakte
   nicht durch .gitignore gedeckt", letzter Nachtrag aus Factory-Task #24 = fünftes Vorkommnis), WHEN man den Eintrag
-  liest, THEN folgen zwei weitere Nachträge als **sechstes** (nothra/tch-gastro-services#447) und **siebtes**
+  liest, THEN folgen zwei weitere Nachträge als **achtes** (nothra/tch-gastro-services#447) und **neuntes**
   (nothra/tch-gastro-services#444) Vorkommnis – fortlaufend gezählt ab dem bestehenden Stand, nicht mit der Zählung der
-  Projekt-Kopie –, und die verschärfte Regel steht dort: eine Wegwerf-Datei, die sich später nicht löschen lässt, gar
+  Projekt-Kopie (angepasst, Q3) –, und die verschärfte Regel steht dort: eine Wegwerf-Datei, die sich später nicht löschen lässt, gar
   nicht erst im Repo-Baum anlegen (Ausgabe per Pipe ins Terminal bzw. in die Task-Notiz) oder im selben Bash-Aufruf,
   der sie erzeugt und nutzt, mit explizitem Namen entfernen. Der Querverweis auf den Content-Scan-Guard zeigt auf die
   bestehende Stelle in `lessons/factory-workflow.md`.
@@ -119,3 +119,8 @@ Sammel-Task (Task-ID 60, ein Branch, ein PR); der PR-Body schließt beide (`Clos
 - [x] Konvention für Sammel-Tasks mit mehreren Issues? → Keine in `start-work.sh`/`git-workflow.md`; Task-ID ist das
   erste Issue (60), `Closes #64` wird im PR-Body ergänzt (AK11).
 - [x] Skill-Anpassung zu L5 in dieser Task? → Nein, nur das Learning (siehe „Nicht inbegriffen").
+- [x] Q3 (2026-11-29, `/implement`): Zählung in AK2? → **achtes und neuntes** statt sechstes und siebtes. Die Einzelliste
+  `lessons/INDEX.md` führt das sechste und siebte Vorkommnis bereits (Factory-Task #47); nur `build-tooling.md` fehlen diese
+  Nachträge (und der zum vierten, nothra/tch-gastro-services#372). „Fortlaufend ab dem bestehenden Stand" ergibt deshalb acht
+  und neun; „sechstes/siebtes" hätte die INDEX-Zeile mit sich selbst kollidieren lassen. Die fehlenden Nachträge in
+  `build-tooling.md` sind Doku-Drift außerhalb des Scopes → Eintrag in `docs/factory/kleinfunde.md`.
