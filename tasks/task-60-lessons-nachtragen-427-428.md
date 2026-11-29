@@ -2,8 +2,8 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
-- [ ] Tests vollständig
+- [x] Review bestanden
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -71,6 +71,10 @@ Spec: [`docs/specs/spec-60-lessons-nachtragen-427-428.md`](../docs/specs/spec-60
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+- `/review` (2026-11-29): **APPROVED**, 0 kritisch / 0 wichtig / 3 Nitpicks (Details: `tasks/review-60.md`) –
+  Überschriftenebene `###` vs. `##` der Nachbarn (testing.md, factory-workflow.md), `die`/`trap` im Beispiel von
+  bash-gotchas §21, optionaler Querverweis von L6 auf die Positivkontroll-Lesson. Keine Out-of-Scope-Funde über den
+  schon angelegten Kleinfund hinaus.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
