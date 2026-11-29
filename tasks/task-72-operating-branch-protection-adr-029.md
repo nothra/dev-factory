@@ -25,8 +25,8 @@ ausgelieferten Suite. Spec: `docs/specs/spec-72-operating-branch-protection-adr-
 - [x] AK6 – Überschrift/Anker des Anhangs unverändert, Inhaltsverzeichnis-Link gültig
 - [x] AK7 – Guard „#72" in `scripts/checks/tests/run-tests.sh` (Anwesenheits-Vorbedingung, Mutationsbeleg: rot vor Textänderung)
 - [x] AK8 – C1-Guard grün, keine Herkunftsbegriffe im neuen Anhang
-- [ ] AK9 – Factory-Suite, Projekt-Suite und `pre-push.sh` grün
-- [ ] AK10 – PR #78 enthält `Closes #72`
+- [x] AK9 – Factory-Suite, Projekt-Suite und `pre-push.sh` grün
+- [x] AK10 – PR #78 enthält `Closes #72`
 
 ## Technische Notizen
 <!-- Von /architecture befüllt oder eigene Notizen -->
