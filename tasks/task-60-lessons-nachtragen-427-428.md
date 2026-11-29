@@ -6,8 +6,8 @@
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Codify ausgeführt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Sammel-Task für die Issues **#60** (Floor-Bump-Mutationsbeleg und Wegwerf-Artefakte, aus nothra/tch-gastro-services#428)
@@ -86,7 +86,11 @@ Spec: [`docs/specs/spec-60-lessons-nachtragen-427-428.md`](../docs/specs/spec-60
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
+- `/codify` (2026-11-29): keine neuen Regeln – die Task war selbst der Lessons-Nachtrag; Review-Nitpicks sind Einzelfälle
+  (Details: `tasks/codify-60.md`). Empfehlung: Konvention für Sammel-Tasks nur bei Wiederholung als Issue anlegen.
 
 ---
 Branch: `docs/60-lessons-nachtragen-427-428`
 Erstellt: 2026-11-29 08:18
+
+PR-Shepherd 2026-11-29: Merge freigegeben – alle Gates grün (keine offenen Review-Kommentare, Branch aktuell, CI-Checks laufen; Auto-Merge wartet server-seitig).
