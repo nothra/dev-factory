@@ -26,8 +26,8 @@ _keine_
   nicht. L2 verschärft das Aufräumen von Wegwerf-Dateien. Kein Handlungsbedarf.
 - [x] [Secrets / Sensitive Data] Diff gescannt auf Token-, Passwort-, Key-, Private-Key- und E-Mail-Muster: keine Treffer.
   Keine personenbezogenen Daten.
-- [x] [Herkunftsbegriffe, AK9] Keine der gesperrten Herkunftsbegriffe in den hinzugefügten Zeilen. Jedes `tch-gastro`
-  steht entweder als qualifizierter Verweis `nothra/tch-gastro-services#<nr>` oder als dessen Platzhalter in Spec bzw.
+- [x] [Herkunftsbegriffe, AK9] Keine der gesperrten Herkunftsbegriffe in den hinzugefügten Zeilen. Jede Nennung
+  des Ursprungs-Repos steht als qualifizierter Verweis mit Issue-Nummer oder als dessen Platzhalter (`#<nr>`) in Spec bzw.
   Task-Datei.
 - [x] [Wegwerf-Artefakte] Im Arbeitsbaum liegt `tasks/telemetry-raw-60-20261129T080431Z.tmp.txt`. Die Datei ist
   gitignoret und nicht im Diff, also kein Commit-Risiko. Die Pipeline erzeugt sie, diese Review hat sie nicht angelegt.
