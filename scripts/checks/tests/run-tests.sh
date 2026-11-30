@@ -9899,8 +9899,11 @@ TMP_72="$(mktemp -d)"
 appendix_section_72 "$OPERATING_MD" > "$TMP_72/appendix.md"
 assert_true "$([ -s "$TMP_72/appendix.md" ]; echo $?)" \
   "#72 Vorbedingung: der Anhang „Branch-Protection richtig einordnen\" ist in OPERATING.md auffindbar und nicht leer"
+# In eine Datei schneiden, nicht `-s <(…)` prüfen: `-s` auf der Pipe einer Prozess-Substitution ist unter Linux immer
+# leer und die Assertion damit wirkungslos (Review #72).
 printf '%s\n' '## Anhang: Branch-Protection umbenannt' 'optional' > "$TMP_72/renamed.md"
-assert_true "$([ ! -s <(appendix_section_72 "$TMP_72/renamed.md") ]; echo $?)" \
+appendix_section_72 "$TMP_72/renamed.md" > "$TMP_72/renamed-cut.md"
+assert_true "$([ ! -s "$TMP_72/renamed-cut.md" ]; echo $?)" \
   "#72 Fehlerszenario: umbenannte Überschrift → Ausschnitt leer (die Vorbedingung oben würde rot)"
 appendix_flat_72="$(flat_286 "$TMP_72/appendix.md")"
 appendix_lower_72="$(tr '[:upper:]' '[:lower:]' <<< "$appendix_flat_72")"
@@ -9915,7 +9918,7 @@ assert_contains_286 "$appendix_flat_72" 'ersetzt das Ruleset nicht' \
   "#72 AK4: ein Deploy-Gate wird nur als zusätzliche Sicherung genannt, die das Ruleset nicht ersetzt"
 assert_contains_286 "$appendix_flat_72" '`docs/project/betrieb.md`' \
   "#72 AK4: projektspezifische Deploy-Gate-Details verweisen auf docs/project/betrieb.md"
-for banned_72 in 'production' 'e2e' 'int-' 'prd' 'nothra/tch-gastro-services#38' \
+for banned_72 in 'production' 'e2e' 'prd-' 'nothra/tch-gastro-services#38' \
   'optional' 'priorität: niedrig' 'komfort obendrauf' 'kein produktions-sicherheitsthema' \
   '```' '`issue-sync`'; do
   assert_absent "$appendix_lower_72" "$banned_72" "#72 AK2/AK4/AK5: der Anhang enthält „$banned_72\" nicht"

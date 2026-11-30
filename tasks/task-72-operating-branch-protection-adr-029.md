@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [ ] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -33,7 +33,8 @@ ausgelieferten Suite. Spec: `docs/specs/spec-72-operating-branch-protection-adr-
 - **ADR-Trigger-Check:** keine Kategorie trifft zu (reine Doku-Angleichung an das bestehende Factory-ADR-029, kein neues ADR).
 - **Mutationsbeleg (AK7):** Guard „#72" gegen den alten Anhang gelaufen (volle Suite, vor der Textänderung):
   `2859 grün, 18 rot` – alle 18 roten Assertions aus „#72" (9 positive Anker AK1/AK3/AK4, 9 Abwesenheiten
-  AK4/AK5); grün blieben nur die Vorbedingung, das Fehlerszenario und die zwei schon vorher erfüllten AK2-Abwesenheiten
+  AK4/AK5; nach Review-Runde 1 ist `'int-'` gestrichen und `'prd'` → `'prd-'` enger gefasst, also 17 rote Assertions
+  mit 8 Abwesenheiten – Stand jetzt: Suite `2876 grün, 0 rot`); grün blieben nur die Vorbedingung, das Fehlerszenario und die zwei schon vorher erfüllten AK2-Abwesenheiten
   (kein Code-Block, kein `issue-sync`).
 - **Guard-Aufbau:** Ausschnitt per `awk` von der Anhang-Überschrift bis zur nächsten `## `-Überschrift; Vorbedingung
   „Ausschnitt nicht leer" plus Fehlerszenario (umbenannte Überschrift → leerer Ausschnitt). Abwesenheiten laufen auf dem
