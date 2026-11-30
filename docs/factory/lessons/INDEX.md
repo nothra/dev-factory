@@ -61,6 +61,7 @@
 - Pfadlisten aus git nur per `-z` lesen (`core.quotepath=false` deckt nur Bytes > 0x7F; `"`, `\`, Tab quotet git weiter, `-F'|'`/`NF == 1` über Pfaden ist fail-open); Zeilenumbruch fail-closed, Tests mit Sonderzeichen-Pfaden gegen echtes git + Mutationsbeleg, Steuerzeichen in Meldezeilen maskieren, Nachbar-Skripte (`ls-tree`) prüfen (aus Factory-Task #63, `/implement`, `/review`, `/security-review`)
 - AK „Verhalten unverändert“ per Byte-Vergleich alt gegen neu (`git show origin/main:<datei>` + `cmp`, alle Aufrufarten) in `/test` belegen, nicht nur argumentieren; nicht ausführbar = offener Punkt (aus Factory-Task #63, `/review` Iteration 1)
 - Mutationsbeleg für einen Floor-Bump: Fixture direkt unter den neuen Floor setzen (`x.y.(z−1)`) und per Gegenprobe belegen, dass der alte Floor sie nicht gemeldet hätte – eine Fixture unter dem alten Floor bleibt grün und beweist nichts (aus nothra/tch-gastro-services#447, Review-Nitpick)
+- Fehlerszenario-Test mit `-s <(…)`/Prozess-Substitution kann nie rot werden (Pipe-Größe 0 unter Linux) – Datei schreiben und die Datei prüfen, Gegenprobe macht das Szenario rot (aus Factory-Task #72, Review-Runde 1)
 
 **[`lessons/build-tooling.md`](build-tooling.md)** – Wegwerf-/Debug-Artefakte und `.gitignore` · **Laden bei:** `/implement`, `/review` bei Wegwerf-Dateien und Ignore-Mustern
 

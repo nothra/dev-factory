@@ -654,21 +654,15 @@ Die Git-Gates und die Pipeline kennen **keinen Paketmanager** (Factory-ADR-063 D
 
 ## Anhang: Branch-Protection richtig einordnen
 
-**Production ist bereits abgesichert** – über den vom `main`-Push **entkoppelten**
-`production`-Branch plus das **E2E-Deploy-Gate** (Issue nothra/tch-gastro-services#38). Prod deployt ausschließlich, wenn
-INT-E2E **und** PRD-Migration grün sind; sonst kein Promote. Ein direkter Weg an dieser Kette
-vorbei nach Production existiert nicht.
+**Das Ruleset `protect-main` ist Voraussetzung für den Factory-Betrieb.** Es ist die einzige serverseitige,
+fail-closed Durchsetzung der Regeln für `main` – auch für Admins, ohne Bypass-Actors. Der pre-push-Hook ist nur lokales
+Feedback und umgehbar (`--no-verify`, zweiter Clone); er ersetzt das Ruleset nicht.
 
-Daraus folgt die Einordnung:
-
-- **Branch-Protection auf `main` ist kein Produktions-Sicherheitsthema.** Selbst ein
-  ungeschütztes `main` kann Prod nicht am Gate vorbei deployen.
-- Sie ist **optionale `main`-Hygiene**: Der `main`-Push triggert das Gate, das jedoch nur die
-  **E2E** fährt – **nicht** `lint`/`unit-test`. Diese laufen im PR-CI (`factory-ci.yml`). Wer auch
-  auf `main` einen erzwungenen grünen Lint/Unit-Status oder Pflicht-Reviews möchte, kann dafür
-  GitHub-Branch-Protection/Required-Checks einschalten.
-- **Priorität: niedrig.** Nice-to-have für Historie-Sauberkeit und PR-Disziplin, nicht als
-  Schließen einer Prod-Lücke – die gibt es hier nicht.
-
-> Kurz: Der pre-push-Hook (kein Direkt-Push auf `main`) und das Deploy-Gate tragen die
-> Sicherheit. Branch-Protection ist Komfort obendrauf, kein fehlender Schutzwall.
+- **Was das Ruleset trägt:** PR-Pflicht mit 0 Approvals (der autonome Auto-Merge bleibt erhalten), Merge nur per Squash,
+  Required Checks, Schutz vor Force-Push und Löschung. Definition, Check-Liste und `gh api`-Befehle stehen kanonisch in
+  [Factory-ADR-029](adr/029-branch-protection-main-ruleset.md) – hier bewusst keine Kopie.
+- **Im Konsumenten-Repo** wirkt das Integritäts-Gate nur mit `factory-integrity` als Required Check in `protect-main`:
+  Einrichtung und Reihenfolge in [0.7](#07-required-check-factory-integrity-eintragen-je-konsumenten-repo-nach-dem-ersten-merge).
+  Ohne Ruleset gibt es keinen Required Check.
+- **Ein Deploy-Gate** eines Projekts ist eine zusätzliche, nachgelagerte Sicherung nach dem Merge und ersetzt das Ruleset
+  nicht. Projektspezifische Details dazu stehen in `docs/project/betrieb.md` des Projekts.

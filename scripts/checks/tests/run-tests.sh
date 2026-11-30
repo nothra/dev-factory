@@ -9884,6 +9884,47 @@ guard_out_70="$(pipe_grep_q_lines "$TMP_70/pre-commit-mutant.sh")"
 assert_exit 1 "$?" "#70 AK8: Mutation (Pipe in grep -q in einer Kopie von pre-commit.sh) → Guard rot"
 rm -rf "$TMP_70"
 
+# ─── Factory-Issue #72: OPERATING-Anhang „Branch-Protection richtig einordnen" folgt Factory-ADR-029 und §0.7 ─────
+# Der Anhang stufte `protect-main` früher als optionale Hygiene ein und begründete das mit dem Deploy-Gate eines
+# einzelnen Projekts. Geprüft wird nur der ausgeschnittene Anhang (Überschrift bis zur nächsten `## `-Überschrift):
+# positive Anker über flat_286, Abwesenheit kleingeschrieben, damit „Optional" am Satzanfang nicht durchrutscht.
+echo ""
+echo "#72 OPERATING-Anhang Branch-Protection (Factory-ADR-029, §0.7):"
+appendix_section_72() {
+  awk '/^## Anhang: Branch-Protection richtig einordnen$/ { inside = 1; print; next }
+       inside && /^## / { exit }
+       inside { print }' "$1"
+}
+TMP_72="$(mktemp -d)"
+appendix_section_72 "$OPERATING_MD" > "$TMP_72/appendix.md"
+assert_true "$([ -s "$TMP_72/appendix.md" ]; echo $?)" \
+  "#72 Vorbedingung: der Anhang „Branch-Protection richtig einordnen\" ist in OPERATING.md auffindbar und nicht leer"
+# In eine Datei schneiden, nicht `-s <(…)` prüfen: `-s` auf der Pipe einer Prozess-Substitution ist unter Linux immer
+# leer und die Assertion damit wirkungslos (Review #72).
+printf '%s\n' '## Anhang: Branch-Protection umbenannt' 'optional' > "$TMP_72/renamed.md"
+appendix_section_72 "$TMP_72/renamed.md" > "$TMP_72/renamed-cut.md"
+assert_true "$([ ! -s "$TMP_72/renamed-cut.md" ]; echo $?)" \
+  "#72 Fehlerszenario: umbenannte Überschrift → Ausschnitt leer (die Vorbedingung oben würde rot)"
+appendix_flat_72="$(flat_286 "$TMP_72/appendix.md")"
+appendix_lower_72="$(tr '[:upper:]' '[:lower:]' <<< "$appendix_flat_72")"
+for anchor_72 in 'Voraussetzung' 'fail-closed' 'auch für Admins' 'umgehbar' 'Factory-ADR-029'; do
+  assert_contains_286 "$appendix_flat_72" "$anchor_72" "#72 AK1: der Anhang nennt „$anchor_72\""
+done
+assert_contains_286 "$appendix_flat_72" '`factory-integrity` als Required Check' \
+  "#72 AK3: der Anhang nennt factory-integrity als Required Check im Konsumenten"
+assert_contains_286 "$appendix_flat_72" '(#07-required-check-factory-integrity-eintragen-je-konsumenten-repo-nach-dem-ersten-merge)' \
+  "#72 AK3: der Anhang verweist auf §0.7"
+assert_contains_286 "$appendix_flat_72" 'ersetzt das Ruleset nicht' \
+  "#72 AK4: ein Deploy-Gate wird nur als zusätzliche Sicherung genannt, die das Ruleset nicht ersetzt"
+assert_contains_286 "$appendix_flat_72" '`docs/project/betrieb.md`' \
+  "#72 AK4: projektspezifische Deploy-Gate-Details verweisen auf docs/project/betrieb.md"
+for banned_72 in 'production' 'e2e' 'prd-' 'nothra/tch-gastro-services#38' \
+  'optional' 'priorität: niedrig' 'komfort obendrauf' 'kein produktions-sicherheitsthema' \
+  '```' '`issue-sync`'; do
+  assert_absent "$appendix_lower_72" "$banned_72" "#72 AK2/AK4/AK5: der Anhang enthält „$banned_72\" nicht"
+done
+rm -rf "$TMP_72"
+
 # ─── Factory-Issue #23: Abholen, factory.lock, Integritäts-Gate ───────────────────────────────────
 # Die Testgruppen (TEST_GROUP_FILES_52, factory-lock-*-tests.sh) laufen seit dem Start als Teilprozesse; hier ihre Ausgabe und Zähler
 test_groups_collect

@@ -882,3 +882,16 @@ Bump aber nicht. Erst die Fixture `6.29.0` (vom neuen Floor gemeldet, vom alten 
 stehen lassen, nur weil sie grün bleiben.
 
 → `/implement`, `/test`, `/review` – beim Heben eines Versions-Floors oder Schwellwerts in einem Guard
+
+## Fehlerszenario-Test mit `-s <(…)` kann nie rot werden – Datei schreiben, Datei prüfen (aus Factory-Task #72, Review-Runde 1)
+
+Der Guard „#72" sollte belegen, dass eine umbenannte Anhang-Überschrift einen **leeren** Ausschnitt liefert. Die Assertion prüfte
+`[ ! -s <(awk …) ]`. Eine Prozess-Substitution ist eine Pipe, ihre Größe ist unter Linux immer 0 – `-s` ist daher nie wahr, die
+Negation immer wahr, und der Test blieb grün, egal was das `awk`-Muster fand. Erst die statische Gegenprobe der Review (Muster
+lockern → Ausschnitt nicht leer → Assertion müsste rot werden) zeigte die Wirkungslosigkeit.
+
+**Regel:** Dateitests (`-s`, `-f`, `-r`, `-nt`) laufen nie auf `<(…)`, sondern auf einer geschriebenen Datei
+(`cmd > "$TMP/x"; [ ! -s "$TMP/x" ]`) – wie die Anwesenheits-Vorbedingung direkt darüber. Jedes Fehlerszenario braucht eine
+Gegenprobe, die es rot macht (Muster lockern, Fixture ändern); nur grün sehen beweist nichts.
+
+→ `/implement`, `/test`, `/review` – bei Fehlerszenario- und Leer-Ausschnitt-Assertions in `run-tests.sh`
