@@ -2,12 +2,12 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
+- [x] Review bestanden
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Codify ausgeführt
+- [x] Fertig / PR erstellt (PR #78)
 
 ## Beschreibung
 Den Anhang „Branch-Protection richtig einordnen" in `docs/factory/OPERATING.md` an Factory-ADR-029 und §0.7 angleichen:
@@ -56,7 +56,10 @@ ausgelieferten Suite. Spec: `docs/specs/spec-72-operating-branch-protection-adr-
 - Review-Nitpick behoben: Mutationsbeleg in den Technischen Notizen auf den Stand nach Runde 1 (17 rote Assertions) gezogen.
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+- Neue Lesson in `docs/factory/lessons/testing.md`: Fehlerszenario-Test mit `-s <(…)` kann nie rot werden. Details: `tasks/codify-72.md`.
+
+## PR-Shepherd
+- PR-Shepherd 2026-11-30: Merge freigegeben – alle Gates grün (ohne menschliches GitHub-Approval, Auto-Merge nach grüner CI).
 
 ---
 Branch: `feature/72-operating-branch-protection-adr-029`
