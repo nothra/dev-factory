@@ -5,7 +5,7 @@
 - [ ] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -32,10 +32,9 @@ ausgelieferten Suite. Spec: `docs/specs/spec-72-operating-branch-protection-adr-
 <!-- Von /architecture befüllt oder eigene Notizen -->
 - **ADR-Trigger-Check:** keine Kategorie trifft zu (reine Doku-Angleichung an das bestehende Factory-ADR-029, kein neues ADR).
 - **Mutationsbeleg (AK7):** Guard „#72" gegen den alten Anhang gelaufen (volle Suite, vor der Textänderung):
-  `2859 grün, 18 rot` – alle 18 roten Assertions aus „#72" (9 positive Anker AK1/AK3/AK4, 9 Abwesenheiten
-  AK4/AK5; nach Review-Runde 1 ist `'int-'` gestrichen und `'prd'` → `'prd-'` enger gefasst, also 17 rote Assertions
-  mit 8 Abwesenheiten – Stand jetzt: Suite `2876 grün, 0 rot`); grün blieben nur die Vorbedingung, das Fehlerszenario und die zwei schon vorher erfüllten AK2-Abwesenheiten
-  (kein Code-Block, kein `issue-sync`).
+  `2859 grün, 18 rot`. Nach Review-Runde 1 (`'int-'` gestrichen, `'prd'` → `'prd-'`) sind es 17 rote Assertions
+  (9 positive Anker AK1/AK3/AK4, 8 Abwesenheiten AK4/AK5). Grün blieben nur Vorbedingung, Fehlerszenario und die zwei
+  schon vorher erfüllten AK2-Abwesenheiten (kein Code-Block, kein `issue-sync`). Stand jetzt: Suite `2876 grün, 0 rot`.
 - **Guard-Aufbau:** Ausschnitt per `awk` von der Anhang-Überschrift bis zur nächsten `## `-Überschrift; Vorbedingung
   „Ausschnitt nicht leer" plus Fehlerszenario (umbenannte Überschrift → leerer Ausschnitt). Abwesenheiten laufen auf dem
   kleingeschriebenen Ausschnitt, damit „Optional"/„E2E" in jeder Schreibweise fallen.
@@ -50,6 +49,11 @@ ausgelieferten Suite. Spec: `docs/specs/spec-72-operating-branch-protection-adr-
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+
+## Refactoring-Notizen
+- Kein Code-Refactoring nötig: Guard „#72" und der OPERATING-Anhang sind klein, benannt und folgen dem Suite-Muster
+  (Ausschnitt-Funktion, Schleife statt Wiederholung, Kommentar erklärt das Warum). Kein Verhalten geändert.
+- Review-Nitpick behoben: Mutationsbeleg in den Technischen Notizen auf den Stand nach Runde 1 (17 rote Assertions) gezogen.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
