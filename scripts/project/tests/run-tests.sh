@@ -917,5 +917,20 @@ assert_true "$(grep -qF -- 'exec bash "$SUITE"' "$GATE_51"; echo $?)" "#51 AK2: 
 guard_out_61="$(pipe_grep_q_lines "$PROJECT_TESTS_DIR"/*.sh)"
 assert_exit 0 "$?" "#61 AK6: keine Pipe in grep -q in scripts/project/tests/ ${guard_out_61:+– Funde: $guard_out_61}"
 
+# ─── Factory-Issue #43 AK6: projekteigene Workflows ohne Node-20-Majors der JavaScript-Actions ───
+# Die ausgelieferte Suite prüft factory-*.yml und belegt den Helfer per Mutation; hier laufen ci.yml und release.yml.
+echo ""
+echo "#43 AK6: ci.yml und release.yml binden keine Node-20-Majors ein:"
+PROJECT_WFS_43=("$PCI_431" "$FACTORY_ROOT/.github/workflows/release.yml")
+guard_out_43="$(node20_action_refs_43 "${PROJECT_WFS_43[@]}")"
+assert_exit 0 "$?" "#43 AK6: ci.yml/release.yml ohne checkout/upload-artifact/download-artifact unter v5 ${guard_out_43:+– Funde: $guard_out_43}"
+TMP_43="$(mktemp -d)"
+for wf_43 in "${PROJECT_WFS_43[@]}"; do
+  sed -E 's#actions/checkout@v[0-9]+#actions/checkout@v4#' "$wf_43" > "$TMP_43/mutant.yml"
+  assert_true "$(! cmp -s "$wf_43" "$TMP_43/mutant.yml"; echo $?)" "#43 Mutation $(basename "$wf_43"): der Mutant ist verändert (Voraussetzung)"
+  node20_action_refs_43 "$TMP_43/mutant.yml" >/dev/null; assert_exit 1 "$?" "#43 AK6 (Mutation): $(basename "$wf_43") mit checkout@v4 → Guard rot"
+done
+rm -rf "$TMP_43"
+
 # ─── Ergebnis ────────────────────────────────────────────────────────────────
 print_summary

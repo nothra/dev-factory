@@ -252,6 +252,26 @@ lessons_index_guard_44() {
   [ "$bad" -eq 0 ]
 }
 
+# node20_action_refs_43 <workflow>… – Guard (Factory-Issue #43): gibt je `uses:` einer der drei JavaScript-Actions
+# (`actions/checkout`, `actions/upload-artifact`, `actions/download-artifact`) mit Major < 5 – das sind die Majors mit
+# Laufzeit `node20` – eine Zeile `<datei>:<zeile>:<text>` aus; Exit 1 bei Fund. Verglichen wird der Major als Zahl, nicht
+# der Text `@v7`: eine spätere Hebung (`@v8`, `@v10`) bleibt grün. Ein Verweis per SHA oder Branch ist kein Major und zählt
+# nicht (SHA-Pinning ist ein eigenes Thema). Fail-closed: fehlt eine Eingabe oder ist keine angegeben, ist das ein Fund.
+node20_action_refs_43() {
+  local f hits found=0
+  [ "$#" -gt 0 ] || { echo "KEINE-EINGABE"; return 1; }
+  for f in "$@"; do
+    [ -r "$f" ] || { echo "UNLESBAR:$f"; found=1; continue; }
+    hits="$(awk -v f="$f" '
+      match($0, /uses:[[:space:]]*["\047]?actions\/(checkout|upload-artifact|download-artifact)@v[0-9]+/) {
+        ref = substr($0, RSTART, RLENGTH); sub(/.*@v/, "", ref)
+        if (ref + 0 < 5) print f ":" NR ":" $0
+      }' "$f")"
+    [ -z "$hits" ] || { printf '%s\n' "$hits"; found=1; }
+  done
+  [ "$found" -eq 0 ]
+}
+
 # print_summary – Ergebnis-Fußzeile; der Rückgabewert (0 nur ohne Rot) ist der Exit-Code der Suite.
 print_summary() {
   echo ""
