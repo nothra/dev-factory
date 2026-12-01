@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [ ] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -39,8 +39,8 @@ GitHub-Actions mit `node20`-Laufzeit auf Node-24-Majors heben: `actions/checkout
   'extraheader|includeIf|credential\.helper' -- scripts .github` findet nur `factory-update.sh` (eigener Credential-Helper für
   `FACTORY_SYNC_TOKEN`, Jobs mit `persist-credentials: false`) und dessen Test – kein Skript erwartet die Checkout-Credentials
   in `.git/config`.
-- **AK5/AK6 – Belege (2026-12-01):** Ausgelieferte Suite 2891 grün / 0 rot (darunter `#41 AK1.1/AK2.1/AK4.1`, `#41 AK4.3`
-  samt Mutation und alle `#43`-Prüfungen); Projekt-Suite 255 grün / 0 rot, darunter #43 AK6 für `ci.yml`/`release.yml` und je ein
+- **AK5/AK6 – Belege (2026-12-01):** Ausgelieferte Suite 2894 grün / 0 rot (`/test`, 2026-12-01; darunter `#41 AK1.1/AK2.1/AK4.1`, `#41 AK4.3`
+  samt Mutation und alle `#43`-Prüfungen); Projekt-Suite 253 grün / 0 rot, darunter #43 AK6 für `ci.yml`/`release.yml` und je ein
   `checkout@v4`-Mutant → rot. Der RED-Stand ist Commit `d8ff5df` (Guard vor der Hebung, 17 `@v4`-Fundstellen in
   `.github/workflows/`); die Mutanten der ausgelieferten Suite (`checkout`/`upload-artifact`/`download-artifact` auf `@v4`,
   `@v4.2.2`, gequotet) bilden diesen Stand nach und sind rot, die Kontrolle `@v10`/`@v8.1.0` grün.

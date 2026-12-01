@@ -1,32 +1,51 @@
 # Review: Task 43
 
-> Drei Runden (Logik, Code-Qualität, Architektur), Stand 2026-12-01, Diff `origin/main...HEAD` (Commits `f4002bc`..`a160f2d`).
-> Projekt-Suite lokal: 255 grün / 0 rot. AK3 ist bewusst offen bis zur PR-CI und kein Finding.
+> **Runde 2** (Logik, Code-Qualität, Architektur), Stand 2026-12-01, Diff `origin/main...HEAD` bis `81acf3a`
+> (Rework Runde 1). Ausgelieferte Suite lokal 2894 grün / 0 rot (alle 18 `#43`-Prüfungen grün), Projekt-Suite 253 grün /
+> 0 rot, `ownership-check.sh` grün (274 Dateien). AK3 bleibt bewusst offen
+> bis zur PR-CI und ist kein Finding. Runde 1 steht unten im Abschnitt „Runde 1 (erledigt)".
 
 ## Kritische Findings (müssen behoben werden)
 
 _Keine._
 
 ## Wichtige Findings (sollten behoben werden)
-- [x] [docs/factory/adr/063-factory-eigenes-repo-vendored-manifest.md:740] E21 nennt weiter „`upload-artifact`/`download-artifact` und `checkout` mit Tag `@v4` wie bisher (E10)", während E10 (Z. 567) jetzt `@v7` sagt – der ADR widerspricht sich und verweist für `@v4` ausgerechnet auf E10. AK7 sucht wörtlich nach `actions/checkout@v4`; E21 schreibt die Version getrennt und fiel durch. Nachziehen nach dem Muster von Z. 567: „`checkout@v7`, `upload-artifact@v7`, `download-artifact@v8` (seit #43, vorher `@v4`)", Satz zum SHA-Pin bleibt.
-- [x] [tasks/task-43-actions-checkout-v7.md, Technische Notizen AK4; gleicher Satz in docs/specs/spec-43-actions-checkout-v7.md:29–31] Die Begründung nennt den falschen Push-Pfad: `factory-poll.sh` legt keinen Worktree an und ruft `start-work.sh` nicht auf (Z. 173: direkt `run-pipeline.sh`); gepusht wird aus dem Checkout-Workspace (`run-pipeline.sh:227`, `git -C "$FACTORY_DIR" push`). Es greift also `includeIf.gitdir:<workspace>/.git`, nicht der Worktree-Eintrag. Ergebnis (Push funktioniert) bleibt richtig, AK4 verlangt aber genau diese Begründung – Hauptpfad Workspace nennen, Worktree-Eintrag als Zusatzabdeckung.
-- [x] [scripts/checks/tests/lib/assert-helpers.sh:8–10] Der Dateikopf „Stellt bereit:" listet alle Helfer (auch `pipe_grep_q_lines`, `lessons_index_guard_44`), `node20_action_refs_43` fehlt. Die Liste ist der Einstieg für Wiederverwendung; ein fehlender Eintrag führt zu Doppel-Implementierungen.
+
+_Keine._ Alle drei wichtigen Findings aus Runde 1 sind behoben und geprüft:
+- ADR-063 E21 (Z. 740) nennt jetzt `checkout@v7`/`upload-artifact@v7`/`download-artifact@v8` mit „seit #43, vorher `@v4`".
+  Das passt zu E10 (Z. 567) und zum Stil `seit #37`/`seit #52` derselben Datei.
+- AK4: Der Push-Pfad stimmt jetzt mit dem Code überein. `factory-poll.sh:173` ruft `run-pipeline.sh` direkt auf,
+  `run-pipeline.sh:227` pusht per `git -C "$FACTORY_DIR" push`, also greift `<workspace>/.git`. Task und Spec sagen dasselbe.
+- `node20_action_refs_43` steht in der Kopfliste von `assert-helpers.sh`.
 
 ## Nitpicks (optional)
-- [x] [scripts/checks/tests/lib/assert-helpers.sh:265–269] `hits="$(awk …)"` ignoriert den Exit-Code von awk: scheitert awk (Regex-Dialekt, Verzeichnis statt Datei), bleibt `hits` leer und der Guard meldet grün – entgegen dem „fail-closed" im Kopfkommentar. In der Suite fangen die Mutanten das mittelbar ab; der Helfer allein nicht.
-- [x] [scripts/checks/tests/run-tests.sh:9949] Mutant `checkout-v4-gequotet` deckt nur doppelte Anführungszeichen ab; der `\047`-Zweig (`uses: 'actions/checkout@v4'`) ist ungetestet – ein zweiter Mutant belegt ihn auch unter mawk (Ubuntu-Runner).
-- [x] [scripts/checks/tests/lib/assert-helpers.sh:255–259] Bekannte blinde Flecken nicht dokumentiert: Großschreibung (`Actions/Checkout@v4`), mehrere `uses:` je Zeile (Flow-Stil), weitere node20-Actions (`setup-node`, `cache`) – der Name verspricht mehr als die drei geprüften Actions. Ein Satz im Kopfkommentar genügt.
-- [x] [scripts/checks/tests/lib/assert-helpers.sh:268] Grenze `5` als Literal im awk-Programm; `awk -v first_node24_major=5` benennt sie am Wert.
-- [x] [scripts/project/tests/run-tests.sh:928–932 ↔ scripts/checks/tests/run-tests.sh:9940–9944] Mutations-Muster (sed → cmp → Guard rot) doppelt; in der Projekt-Suite leistet die Schleife faktisch nur die Anwesenheits-Vorbedingung – dort lieber explizit wie in der ausgelieferten Suite (Z. 9934f.) und Mutation streichen, oder `mut_43` als Helfer teilen.
-- [x] [scripts/checks/tests/run-tests.sh:9941–9942] Pfad `factory-update.yml` zweimal als Literal in `mut_43`; Variable wie `$WF_24` bei `mut_wf_41`.
-- [x] [scripts/checks/tests/lib/assert-helpers.sh:262] Fehler-Token `KEINE-EINGABE` weicht im Stil von den Nachbar-Helfern ab (`keine-lessons:<dir>`, `pipe_grep_q_lines: keine Eingabedatei`).
-- [x] [CHANGELOG.md:33–34] #41/#66 markieren Runner-Folgen einheitlich als „**Breaking für selbst gehostete Runner …:**"; der #43-Eintrag (Runner ≥ 2.327.1, trifft jeden ausgelieferten Workflow) sollte dieselbe Formulierung nutzen.
-- [ ] _(bewusst nicht umgesetzt: Spec beschränkt die Doku auf das CHANGELOG)_ [docs/factory/OPERATING.md §0.6] Runner-Voraussetzungen aus #41/#66 stehen dort zusätzlich zum CHANGELOG, die Mindestversion 2.327.1 nur im CHANGELOG. Die Spec (Z. 62) beschränkt das bewusst – optional ein Satz in §0.6.
+- [ ] [tasks/task-43-actions-checkout-v7.md, Technische Notizen „AK5/AK6 – Belege"] Die Zählung „Projekt-Suite 255 grün"
+  gilt für den Stand vor dem Rework. Seit der gestrichenen Projekt-Mutation und der Vorbedingung je Workflow sind es 253.
+  Auch die Zählung der ausgelieferten Suite ist veraltet: 2891, jetzt 2894 durch die Mutanten `einfach-gequotet` und
+  `Verzeichnis`. Beim nächsten Belegschritt (`/test`) neu eintragen.
+- [ ] [scripts/checks/tests/lib/assert-helpers.sh:270] Der neue Zweig `awk-fehler:$f` hat keinen eigenen Test. Mit dem
+  vorgeschalteten `[ -f ] && [ -r ]` kommt er praktisch nur bei einem Regex-Dialekt-Problem zum Tragen, das sich schwer
+  provozieren lässt. Akzeptabel, aber der Kopfkommentar verspricht „scheitert awk → Fund", ohne dass ein Test das belegt.
+  Optional mit einem Fake-`awk` (`exit 2`) über `PATH` absichern.
+- [ ] [docs/specs/spec-43-actions-checkout-v7.md:32] Die beim Rework neu umbrochene Zeile ist deutlich länger als die
+  übrigen Zeilen der Spec (~120 Zeichen). Rein kosmetisch.
 
 ## Positives
-- Guard vergleicht den Major als Zahl statt Text `@v7`, mit Gegenkontrolle `@v10`/`@v8.1.0` → grün; spätere Hebungen brechen ihn nicht. Jeder Mutant hat eine `! cmp -s`-Vorbedingung, beide fail-closed-Pfade (unlesbar, keine Eingabe) sind eigene Assertions.
-- Saubere Suite-Trennung nach Factory-ADR-064 D6: die ausgelieferte Suite prüft nur `factory-*.yml` und mutiert einen ausgelieferten Workflow, die Projekt-Suite nutzt denselben Helfer für `ci.yml`/`release.yml`.
-- Minimaler Workflow-Diff (nur `uses:`-Zeilen, AK1/AK2 per `git grep` bestätigt: 15× `checkout@v7`, kein `@v4`); die Spec belegt die Verhaltensänderungen v5–v8 am Quelltext und ordnet den strengeren Digest-Default von `download-artifact@v8` als Sicherheitsgewinn ein. Die Lesson ist jetzt versionsneutral.
+- Die Rework-Punkte sind sauber und ohne Nebenwirkungen umgesetzt. Die fail-closed-Lücke (Verzeichnis statt Datei) wurde
+  RED-first belegt, und die Grenze ist am Wert benannt (`first_node24_major=5`). Die blinden Flecken stehen ehrlich im
+  Kopfkommentar.
+- Die Mutanten decken jetzt beide Quote-Stile ab (`"…"` und `'…'`, letzterer prüft den `\047`-Zweig) sowie Patch-Tags.
+  Die Gegenkontrolle `@v10`/`@v8.1.0` schützt vor einem Textvergleich.
+- Die Projekt-Suite hat nur noch die Vorbedingung je Workflow plus den Guard und keine doppelte Mutation mehr. Das trennt
+  die Suiten im Sinne von Factory-ADR-064 D6 klar.
+- Im Repo bleibt kein `actions/checkout@v4` außerhalb von Mutanten, Spec, Task und CHANGELOG. Alle Workflow-`uses:`
+  stehen auf `@v7`/`@v8`. Die CHANGELOG-Formulierung „**Breaking für selbst gehostete Runner …:**" ist jetzt einheitlich
+  mit #41/#66.
+
+## Runde 1 (erledigt)
+- 3 wichtige Findings (ADR-063 E21, AK4-Push-Pfad, Helfer-Kopfliste) und 8 von 9 Nitpicks wurden in `81acf3a` behoben.
+- Bewusst nicht umgesetzt: ein Satz in `OPERATING.md` §0.6, weil die Spec die Doku auf das CHANGELOG beschränkt. Das ist
+  weiterhin vertretbar.
 
 ## Empfehlung
-NEEDS_REWORK
+APPROVED
