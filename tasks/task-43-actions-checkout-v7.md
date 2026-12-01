@@ -6,7 +6,7 @@
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -77,7 +77,9 @@ GitHub-Actions mit `node20`-Laufzeit auf Node-24-Majors heben: `actions/checkout
   `node20_action_refs_43` als Kleinfund in `docs/factory/kleinfunde.md`.
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+- **`/codify` (2026-12-01):** eine neue Lesson (Versionshebung: alten Token repo-weit suchen, Pfad-Aussagen am Code belegen) in
+  `lessons/factory-workflow.md` + `INDEX.md`. Issue „Lieferkette härten" weiter nicht angelegt (Freigabe nötig, Text in
+  `tasks/security-43.md`). Details: `tasks/codify-43.md`.
 
 ---
 Branch: `feature/43-actions-checkout-v7`
