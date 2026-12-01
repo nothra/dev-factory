@@ -26,6 +26,12 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
   die Erst-Einbindung nach `main` mergen, **danach** `factory-integrity` im Ruleset eintragen. Danach hängt jeder PR, dessen
   Branch den Job noch nicht enthält, auf „Expected – Waiting for status" (Abhilfe: gegen `main` rebasen). Soll-Ist-Abgleich und
   Notfallverfahren (Factory-Repo/Tag/Release-Manifest nicht erreichbar) stehen im Nachtrag.
+- **GitHub-Actions auf Node-24-Majors (#43):** Die ausgelieferten Workflows (`factory-ci.yml`, `factory-update.yml`,
+  `factory-poll.yml`) binden `actions/checkout@v7`, `actions/upload-artifact@v7` und `actions/download-artifact@v8` ein statt
+  der `@v4`-Majors mit der abgekündigten Laufzeit Node 20; die Warnung „Node.js 20 is deprecated" entfällt. Ein Guard der
+  Self-Test-Suite verhindert die Rückkehr auf einen Major unter v5. `download-artifact@v8` bricht bei einem Digest-Mismatch
+  zwischen `fetch` und `publish` per Default ab (vorher Warnung) – gewollt fail-closed. **Selbst gehostete Runner brauchen
+  mindestens Version 2.327.1**, sonst scheitert der Job beim Laden der Action. GitHub-gehostete Runner: nichts zu tun.
 
 ### Behoben
 

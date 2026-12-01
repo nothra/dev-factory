@@ -33,7 +33,7 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: PR-Body auf Closing-Keyword prüfen
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
@@ -51,7 +51,7 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       FACTORY_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Task ↔ Issue-Sync prüfen
         run: bash scripts/sync-issues.sh --check
 
@@ -64,7 +64,7 @@ jobs:
   config-validation:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: yq bereitstellen
         run: sudo bash scripts/install-yq.sh
       - name: Config-Validation-Gate (fail-closed)
@@ -81,7 +81,7 @@ jobs:
   factory-integrity:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: yq bereitstellen
         run: sudo bash scripts/install-yq.sh
       - name: Integritäts-Gate (CI-Stufe)
@@ -98,7 +98,7 @@ jobs:
   factory-self-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: yq bereitstellen
         run: sudo bash scripts/install-yq.sh
       # Ein frischer CI-Checkout hat wie jeder frische Clone keine installierten Hooks
@@ -121,7 +121,7 @@ jobs:
   fetch-container-smoke:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: yq bereitstellen
@@ -150,6 +150,6 @@ jobs:
       FACTORY_HEALTHCHECK_URL: ${{ vars.FACTORY_HEALTHCHECK_URL }}
       FACTORY_HEALTHCHECK_CMD: ${{ vars.FACTORY_HEALTHCHECK_CMD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Post-Merge-Healthcheck
         run: bash scripts/post-merge-verify.sh

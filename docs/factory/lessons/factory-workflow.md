@@ -25,7 +25,7 @@ Wenn eine Regel oder Liste an mehreren Stellen auftaucht (Skill + Persona + Spec
 
 ### Fast-Forward-Pushes aus CI brauchen vollen Verlauf (aus Task 42, bei Live-Verifikation nothra/tch-gastro-services#40)
 
-`actions/checkout@v4` klont per Default **shallow** (`fetch-depth: 1`). Ein normaler
+`actions/checkout` klont (in jedem Major) per Default **shallow** (`fetch-depth: 1`). Ein normaler
 `git push origin HEAD:<ziel>` auf ein **bereits existierendes** Branch-Ref wird dann serverseitig
 als **non-fast-forward abgelehnt**, weil der Shallow-Clone den Fast-Forward nicht belegen kann –
 selbst wenn das Ziel echter Vorfahr ist. Tückisch: Der **erste** Lauf geht durch, weil er das Ref

@@ -1,7 +1,7 @@
 # Task 43: actions-checkout-v7
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -16,20 +16,35 @@ GitHub-Actions mit `node20`-Laufzeit auf Node-24-Majors heben: `actions/checkout
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt – Volltext in der Spec -->
-- [ ] AK1 – alle `actions/checkout@v4` → `@v7`, `with:`-Eingaben unverändert
-- [ ] AK2 – `upload-artifact@v7`, `download-artifact@v8` in `factory-update.yml`
+- [x] AK1 – alle `actions/checkout@v4` → `@v7`, `with:`-Eingaben unverändert
+- [x] AK2 – `upload-artifact@v7`, `download-artifact@v8` in `factory-update.yml`
 - [ ] AK3 – PR-CI grün ohne Node-20-Annotation (Beleg hier); `factory-update`/`factory-poll` über `runs.using: node24`
-- [ ] AK4 – Push-Pfad `factory-poll.yml` mit v6-Credential-Ablage begründet (includeIf `.git` + `.git/worktrees/*`)
-- [ ] AK5 – `wf_fetch_ok_41`/`ci_smoke_ok_41` auf neue Versionen, grün; Mutationen rot
-- [ ] AK6 – Guard „#43" gegen Majors < v5 (ausgelieferte Suite: `factory-*.yml`; Projekt-Suite: `ci.yml`/`release.yml`), Mutationsbeleg
-- [ ] AK7 – Prosa in ADR-063 (Z. 567) und `lessons/factory-workflow.md` (Z. 28) nachgezogen; `tasks/security-*.md` unverändert
-- [ ] AK8 – CHANGELOG „Unreleased": drei Actions, Mindest-Runner 2.327.1, Digest-Default von `download-artifact@v8`
+- [x] AK4 – Push-Pfad `factory-poll.yml` mit v6-Credential-Ablage begründet (includeIf `.git` + `.git/worktrees/*`)
+- [x] AK5 – `wf_fetch_ok_41`/`ci_smoke_ok_41` auf neue Versionen, grün; Mutationen rot
+- [x] AK6 – Guard „#43" gegen Majors < v5 (ausgelieferte Suite: `factory-*.yml`; Projekt-Suite: `ci.yml`/`release.yml`), Mutationsbeleg
+- [x] AK7 – Prosa in ADR-063 (Z. 567) und `lessons/factory-workflow.md` (Z. 28) nachgezogen; `tasks/security-*.md` unverändert
+- [x] AK8 – CHANGELOG „Unreleased": drei Actions, Mindest-Runner 2.327.1, Digest-Default von `download-artifact@v8`
 
 ## Technische Notizen
 <!-- Von /architecture befüllt oder eigene Notizen -->
 - Kein ADR-Trigger: reine Versionshebung, Verdrahtung aus Factory-ADR-063 bleibt.
 - `runs.using` der Ziel-Tags per `gh api repos/actions/<a>/contents/action.yml?ref=<tag>` geprüft: checkout v7.0.1,
   upload-artifact v7.0.2, download-artifact v8.0.2 = `node24`; alle `@v4` = `node20`.
+- **AK4 – Push-Pfad `factory-poll.yml`:** Der Job checkt ohne `persist-credentials: false` aus; ab checkout v6 liegt das
+  Token in einer Datei unter `$RUNNER_TEMP`, eingebunden per `includeIf.gitdir:<workspace>/.git.path` und
+  `includeIf.gitdir:<workspace>/.git/worktrees/*.path` (`src/git-auth-helper.ts`, v7.0.1, Z. 370–379). Die Pipeline pusht
+  aus dem Worktree unter `.git/worktrees/<name>` (`start-work.sh`) – genau der zweite Eintrag. `git grep -nE
+  'extraheader|includeIf|credential\.helper' -- scripts .github` findet nur `factory-update.sh` (eigener Credential-Helper für
+  `FACTORY_SYNC_TOKEN`, Jobs mit `persist-credentials: false`) und dessen Test – kein Skript erwartet die Checkout-Credentials
+  in `.git/config`.
+- **AK5/AK6 – Belege (2026-12-01):** Ausgelieferte Suite 2891 grün / 0 rot (darunter `#41 AK1.1/AK2.1/AK4.1`, `#41 AK4.3`
+  samt Mutation und alle `#43`-Prüfungen); Projekt-Suite 255 grün / 0 rot, darunter #43 AK6 für `ci.yml`/`release.yml` und je ein
+  `checkout@v4`-Mutant → rot. Der RED-Stand ist Commit `d8ff5df` (Guard vor der Hebung, 17 `@v4`-Fundstellen in
+  `.github/workflows/`); die Mutanten der ausgelieferten Suite (`checkout`/`upload-artifact`/`download-artifact` auf `@v4`,
+  `@v4.2.2`, gequotet) bilden diesen Stand nach und sind rot, die Kontrolle `@v10`/`@v8.1.0` grün.
+- **AK7:** ADR-063 nennt `@v7` (mit Hinweis „vorher `@v4`"), die Lesson ist versionsneutral (Shallow-Default gilt in jedem
+  Major); `tasks/security-*.md` unverändert.
+- **AK3 offen:** Beleg erst mit der PR-CI (Annotationen per `gh run view`), nachzutragen in `/pr-shepherd`.
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->

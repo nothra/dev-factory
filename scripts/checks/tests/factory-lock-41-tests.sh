@@ -260,7 +260,7 @@ env_23 "$ROOT_41" env PATH="$FAKE_HOST_66:$FAKE_41:$PATH" FAKE_DOCKER_STATE="$FD
 wf_fetch_ok_41() {
   local f="$1"
   [ "$(yq -o=json -I=0 '[.jobs.fetch.steps[] | (.uses // .run)]' "$f")" = \
-    "$(jq -cn --arg r "$RUN_LINE_41" '["actions/checkout@v4", "sudo bash scripts/install-yq.sh", $r, "actions/upload-artifact@v4"]')" ] || return 1
+    "$(jq -cn --arg r "$RUN_LINE_41" '["actions/checkout@v7", "sudo bash scripts/install-yq.sh", $r, "actions/upload-artifact@v7"]')" ] || return 1
   [ "$(yq -o=json -I=0 '.jobs.fetch.steps[2].env | keys' "$f")" = '["VERSION","BASE_SHA"]' ] || return 1
   [ "$(yq '.jobs.fetch.steps[2].env.VERSION' "$f")" = '${{ needs.preflight.outputs.version }}' ] || return 1
   [ "$(yq '.jobs.fetch.steps[2].env.BASE_SHA' "$f")" = '${{ needs.preflight.outputs.base_sha }}' ] || return 1
@@ -287,7 +287,7 @@ mut_wf_41 fetch-direkt-in-publish '.jobs.publish.steps += [{"run": "bash scripts
 # ── E34 f: Smoke-Job in factory-ci.yml ───────────────────────────────────────────────────────────────────────────────
 ci_smoke_ok_41() { # <factory-ci.yml>
   [ "$(yq -o=json -I=0 '[.jobs.fetch-container-smoke.steps[] | (.uses // .run)]' "$1")" = \
-    "$(jq -cn --arg r "$SMOKE_LINE_41" '["actions/checkout@v4", "sudo bash scripts/install-yq.sh", $r]')" ] || return 1
+    "$(jq -cn --arg r "$SMOKE_LINE_41" '["actions/checkout@v7", "sudo bash scripts/install-yq.sh", $r]')" ] || return 1
   [ "$(yq '.jobs.fetch-container-smoke.runs-on' "$1")" = ubuntu-latest ] && [ "$(yq '.jobs.fetch-container-smoke.steps[0].with.persist-credentials' "$1")" = false ]
 }
 ci_smoke_ok_41 "$CI_WF_41"; assert_exit 0 "$?" "#41 AK4.3: factory-ci.yml hat den Smoke-Job (Checkout, yq, fetch-smoke)"
