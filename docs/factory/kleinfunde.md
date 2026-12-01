@@ -369,3 +369,10 @@
 - **Was:** Die INDEX-Zeile nennt das vierte Vorkommnis (nothra/tch-gastro-services#372) sowie das sechste und siebte (Factory-Task #47, Sonden in `$TMPDIR` oder mit EXIT-Trap-Selbstlöschung). In `build-tooling.md` stehen dazu keine Nachträge; die Lesson springt vom dritten zum fünften und vom fünften zum achten Vorkommnis. Die Regel aus Task #47 steht damit nur in der Einzelliste, nicht im Volltext.
 - **Fix:** Die beiden fehlenden Nachträge (nothra/tch-gastro-services#372, Factory-Task #47) aus der Herkunft rekonstruieren und in `build-tooling.md` an der passenden Stelle einfügen. Etwa zehn Zeilen.
 - **Herkunft:** `/implement` zu Task 60 (Zählung der Wegwerf-Vorkommnisse, AK2).
+
+### awk-Operand im Guard `node20_action_refs_43` ist nicht gegen `name=wert`/`-` geschützt
+
+- **Wo:** `scripts/checks/tests/lib/assert-helpers.sh:272` (`}' "$f")"` – Datei als awk-Operand), verifiziert am 2026-12-01.
+- **Was:** awk wertet einen Datei-Operanden der Form `a=b.yml` als Variablenzuweisung und `-` als stdin (POSIX). Ein solcher relativer Pfad würde nicht gelesen, der Guard bliebe grün (fail-open). Heute übergeben alle Aufrufer absolute Pfade (`FACTORY_ROOT` per `cd … && pwd`, Mutanten unter `mktemp -d`), der Auslöser ist im Repo also nicht herstellbar.
+- **Fix:** Datei per Umleitung lesen (`awk … < "$f"`, `f` bleibt per `-v` für die Ausgabe) oder den Operanden mit `./` präfixen, dazu ein Mutant mit Dateinamen `a=b.yml`. Etwa fünf Zeilen.
+- **Herkunft:** `/security-review` zu Task 43 (Hinweis, statisch aus der POSIX-Semantik abgeleitet).

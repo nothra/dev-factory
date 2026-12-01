@@ -4,7 +4,7 @@
 - [x] In Bearbeitung
 - [ ] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
@@ -69,6 +69,12 @@ GitHub-Actions mit `node20`-Laufzeit auf Node-24-Majors heben: `actions/checkout
   Suiten, Workflow-Hebungen). Keine Änderung nötig: der Helfer hat eine Aufgabe, die Grenze steht als benannte awk-Variable, `mut_43`
   bündelt die Mutationen, die Kommentare erklären das Warum. Die zwei Vorbedingungs-Zeilen je Suite bleiben getrennt, weil die
   Suiten verschiedene Workflow-Mengen prüfen (Factory-ADR-064 D6). Kein Code geändert, daher Teststand unverändert (2894/253 grün, `/test`).
+
+## Security-Review
+- **`/security-review` (2026-12-01): PASSED** – 0 kritisch, 0 wichtig, 3 Hinweise. Details: `tasks/security-43.md`.
+  Lieferketten-Fund (SHA-Pinning der Actions, ungepinnte claude-code-CLI in `factory-poll.yml`, vorbestehend und laut Spec
+  außerhalb des Scopes) als Issue-Kandidat – Anlage über den Seam steht noch aus (brauchte eine Freigabe). awk-Operand im Guard
+  `node20_action_refs_43` als Kleinfund in `docs/factory/kleinfunde.md`.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
