@@ -5,7 +5,7 @@
 - [ ] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -63,6 +63,12 @@ GitHub-Actions mit `node20`-Laufzeit auf Node-24-Majors heben: `actions/checkout
   `UNLESBAR:` bleibt (Konvention der Guards #28/#44); Mutant mit einfachen Quotes; `$WF_UPDATE_43` statt doppeltem Pfad;
   Projekt-Suite ohne doppelte Mutation, dafür Vorbedingung je Workflow; CHANGELOG „**Breaking für selbst gehostete Runner
   unter Version 2.327.1:**". Bewusst nicht: Satz in `OPERATING.md` §0.6 (Spec beschränkt die Doku auf das CHANGELOG).
+
+## Refactoring-Notizen
+- **Refactoring (2026-12-01, `/refactor`):** Diff gegen `origin/main` geprüft (Helfer `node20_action_refs_43`, Testblöcke in beiden
+  Suiten, Workflow-Hebungen). Keine Änderung nötig: der Helfer hat eine Aufgabe, die Grenze steht als benannte awk-Variable, `mut_43`
+  bündelt die Mutationen, die Kommentare erklären das Warum. Die zwei Vorbedingungs-Zeilen je Suite bleiben getrennt, weil die
+  Suiten verschiedene Workflow-Mengen prüfen (Factory-ADR-064 D6). Kein Code geändert, daher Teststand unverändert (2894/253 grün, `/test`).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
