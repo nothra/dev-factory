@@ -26,9 +26,10 @@ Fundstellen `actions/checkout@v4` je Workflow (Issue nannte 12, inzwischen 15 du
 - **checkout v5:** nur Laufzeit `node24`, Mindest-Runner 2.327.1 (GitHub-gehostet erfüllt das).
 - **checkout v6:** Credentials stehen in einer separaten Datei unter `$RUNNER_TEMP`, eingebunden per
   `includeIf.gitdir:<workspace>/.git.path` **und** `includeIf.gitdir:<workspace>/.git/worktrees/*.path`
-  (`src/git-auth-helper.ts`, v7.0.1, Z. 370–379). Relevant für `factory-poll.yml`: die Pipeline arbeitet in einem
-  Worktree unter `.git/worktrees/<name>` (start-work.sh) und pusht von dort mit dem ausgecheckten Token – der
-  Worktree-Eintrag deckt genau diesen Fall ab. Kein Skript der Factory liest oder ändert `http.*.extraheader` oder
+  (`src/git-auth-helper.ts`, v7.0.1, Z. 370–379). Relevant für `factory-poll.yml`: `factory-poll.sh` ruft
+  `run-pipeline.sh` direkt im Checkout-Workspace auf (kein `start-work.sh`, kein Worktree) und pusht von dort
+  (`git -C "$FACTORY_DIR" push`) mit dem ausgecheckten Token – das deckt der Eintrag `<workspace>/.git` ab; der
+  Worktree-Eintrag deckt zusätzlich einen Push aus einem Worktree unter `.git/worktrees/<name>` ab. Kein Skript der Factory liest oder ändert `http.*.extraheader` oder
   `.git/config`-Credentials direkt (`git grep` über `scripts/`, Stand Analyse). Jobs mit `persist-credentials: false`
   (alle `factory-update.yml`-Jobs, `fetch-container-smoke`) sind nicht betroffen.
 - **checkout v7:** blockiert Fork-PR-Checkout unter `pull_request_target`/`workflow_run`; ESM-Umstellung. Kein

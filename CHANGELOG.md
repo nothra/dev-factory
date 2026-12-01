@@ -30,8 +30,9 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
   `factory-poll.yml`) binden `actions/checkout@v7`, `actions/upload-artifact@v7` und `actions/download-artifact@v8` ein statt
   der `@v4`-Majors mit der abgekündigten Laufzeit Node 20; die Warnung „Node.js 20 is deprecated" entfällt. Ein Guard der
   Self-Test-Suite verhindert die Rückkehr auf einen Major unter v5. `download-artifact@v8` bricht bei einem Digest-Mismatch
-  zwischen `fetch` und `publish` per Default ab (vorher Warnung) – gewollt fail-closed. **Selbst gehostete Runner brauchen
-  mindestens Version 2.327.1**, sonst scheitert der Job beim Laden der Action. GitHub-gehostete Runner: nichts zu tun.
+  zwischen `fetch` und `publish` per Default ab (vorher Warnung) – gewollt fail-closed. **Breaking für selbst gehostete
+  Runner unter Version 2.327.1:** Dort scheitert jeder ausgelieferte Workflow beim Laden der Action; Runner aktualisieren.
+  GitHub-gehostete Runner: nichts zu tun.
 
 ### Behoben
 

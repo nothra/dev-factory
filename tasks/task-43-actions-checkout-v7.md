@@ -32,8 +32,10 @@ GitHub-Actions mit `node20`-Laufzeit auf Node-24-Majors heben: `actions/checkout
   upload-artifact v7.0.2, download-artifact v8.0.2 = `node24`; alle `@v4` = `node20`.
 - **AK4 – Push-Pfad `factory-poll.yml`:** Der Job checkt ohne `persist-credentials: false` aus; ab checkout v6 liegt das
   Token in einer Datei unter `$RUNNER_TEMP`, eingebunden per `includeIf.gitdir:<workspace>/.git.path` und
-  `includeIf.gitdir:<workspace>/.git/worktrees/*.path` (`src/git-auth-helper.ts`, v7.0.1, Z. 370–379). Die Pipeline pusht
-  aus dem Worktree unter `.git/worktrees/<name>` (`start-work.sh`) – genau der zweite Eintrag. `git grep -nE
+  `includeIf.gitdir:<workspace>/.git/worktrees/*.path` (`src/git-auth-helper.ts`, v7.0.1, Z. 370–379). `factory-poll.sh`
+  ruft `run-pipeline.sh` direkt im Checkout-Workspace auf (kein `start-work.sh`, kein Worktree) und pusht von dort
+  (`run-pipeline.sh`, `git -C "$FACTORY_DIR" push`) – Hauptpfad ist der erste Eintrag (`<workspace>/.git`); der
+  Worktree-Eintrag deckt zusätzlich einen Push aus `.git/worktrees/<name>` ab (Korrektur aus Review Runde 1). `git grep -nE
   'extraheader|includeIf|credential\.helper' -- scripts .github` findet nur `factory-update.sh` (eigener Credential-Helper für
   `FACTORY_SYNC_TOKEN`, Jobs mit `persist-credentials: false`) und dessen Test – kein Skript erwartet die Checkout-Credentials
   in `.git/config`.
@@ -52,6 +54,15 @@ GitHub-Actions mit `node20`-Laufzeit auf Node-24-Majors heben: `actions/checkout
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+- Runde 1 (2026-12-01): NEEDS_REWORK – 0 kritisch, 3 wichtig (ADR-063 E21 noch `@v4`, AK4-Push-Pfad Workspace statt
+  Worktree, Helfer-Liste in `assert-helpers.sh`), 9 Nitpicks. Details: `tasks/review-43.md`.
+- Rework Runde 1 (2026-12-01, `/implement`): alle 3 wichtigen behoben (ADR-063 E21 auf `checkout@v7`/`upload-artifact@v7`/
+  `download-artifact@v8`; AK4 in Task und Spec: Hauptpfad Workspace `<workspace>/.git`, Worktree-Eintrag als Zusatz; Helfer in
+  der Kopfliste). Nitpicks: Guard fail-closed auch bei Verzeichnis (`[ -f ]`, RED belegt: vorher exit 0) und bei awk-Fehler;
+  Grenze als `-v first_node24_major=5`; blinde Flecken im Kopfkommentar; Token `keine-eingabe` (Stil `keine-lessons:`),
+  `UNLESBAR:` bleibt (Konvention der Guards #28/#44); Mutant mit einfachen Quotes; `$WF_UPDATE_43` statt doppeltem Pfad;
+  Projekt-Suite ohne doppelte Mutation, dafür Vorbedingung je Workflow; CHANGELOG „**Breaking für selbst gehostete Runner
+  unter Version 2.327.1:**". Bewusst nicht: Satz in `OPERATING.md` §0.6 (Spec beschränkt die Doku auf das CHANGELOG).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

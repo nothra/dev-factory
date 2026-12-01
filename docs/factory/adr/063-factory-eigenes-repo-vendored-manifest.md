@@ -737,8 +737,8 @@ Repository-Secret für `pull_request`-Workflows des Update-PRs.
   solange der Job `main` auscheckt).
 - **E21 · Concurrency (Q-37.6).** Die Gruppe `factory-update` (kein Abbruch) steht weiter auf
   Workflow-Ebene und deckt alle vier Jobs; der Artefaktname trägt `${{ github.run_id }}`, damit sich Läufe
-  nicht überschreiben. `upload-artifact`/`download-artifact` und `checkout` mit Tag `@v4` wie bisher
-  (E10); ein SHA-Pin der Actions ist eine eigene, übergreifende Entscheidung.
+  nicht überschreiben. `checkout@v7`, `upload-artifact@v7`, `download-artifact@v8` (seit #43, vorher `@v4`,
+  vgl. E10); ein SHA-Pin der Actions ist eine eigene, übergreifende Entscheidung.
 - **E22 · Tests (ergänzt E16).** (a) *Wiring* an der echten `factory-update.yml`, per `yq` je Job: nur
   `preflight` und `publish` tragen `environment: factory-update`; `secrets.FACTORY_SYNC_TOKEN` kommt in
   `preflight`/`publish` und in genau einer Zeile in `guard` (als `FACTORY_SYNC_TOKEN_REPO_SECRET`) vor,
