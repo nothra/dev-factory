@@ -161,11 +161,4 @@ Die Akzeptanzkriterien leiten sich aus dem Kommentar „Festlegung 2026-12-01" i
 
 ## Offene Fragen
 
-Für `/architecture`:
-
-- [ ] Wird `preflight.d/` ein neuer ADR oder ein Nachtrag zum `pre-*.d`-Muster? Gehört es in `customization-points.txt`?
-- [ ] Wie heißt die Umgebungsvariable für den Startbefehl? Wie wird die Zeitgrenze für `docker info` auf macOS ohne `timeout` umgesetzt?
-- [ ] Wie wird der Arbeitsstand in den Container übertragen (z. B. `tar` über stdin oder `docker cp`), und wie wird der Image-Tag aus der Definition abgeleitet (Hash)?
-- [ ] Wo liegt die Image-Definition (Pfad, Seite `project`)?
-- [ ] Wie erkennt der Wrapper „ich laufe schon im Container bzw. in CI" (AK-A11)?
-- [ ] Wie kommt die Projekt-Suite in den Container, ohne dass `pre-push.d/10-project-tests.sh` sie zusätzlich auf dem Host startet (AK-A2)?
+Keine – beantwortet durch Factory-ADR-067 und die Technischen Notizen in `tasks/task-55-suite-im-linux-container.md` (`/architecture`, 2026-12-01).

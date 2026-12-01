@@ -36,10 +36,92 @@ macOS-CI-Job nur Hinweis und nur bei Shell-Änderungen (E3), Messung mit vorhand
 - [ ] Fehlerszenarien der Spec abgedeckt
 
 ## Technische Notizen
-<!-- Von /architecture befüllt oder eigene Notizen -->
+**ADR:** [Factory-ADR-067](../docs/factory/adr/067-preflight-erweiterungspunkt-nur-warnend.md). Darin stehen der Erweiterungspunkt
+`preflight.d/` (nur warnend, `run_project_checks_warn`), kein Eintrag in `customization-points.txt` und der arm64-Pin für yq.
+
+**Container-Lauf (projekteigen, kein ADR – analog zu #51, mit einer Config-Zeile umkehrbar):**
+
+Alle neuen Dateien liegen unter `scripts/project/` (Seite `project`, die Zeile in `OWNERSHIP.md` wird nur in der Begründung ergänzt).
+
+**1. Gemeinsame Bibliothek `scripts/project/lib/selftest-container.sh`**
+- **`docker_env_state`** liefert `missing`, `stopped` oder `running`. Grundlage ist `docker info` mit einem Watchdog aus Hintergrundprozess, `sleep` und `kill`, weil macOS kein `timeout` hat.
+  - Zeitgrenze `FACTORY_DOCKER_INFO_TIMEOUT`, Default 5 s.
+  - Ein verweigerter Socket zählt als `stopped`.
+- **`selftest_image_ref`** liefert den Tag `factory-selftest:<12 Zeichen sha256>`. Gehasht werden `Dockerfile` und `scripts/install-yq.sh`.
+- **`ensure_selftest_image`** baut nur, wenn `docker image inspect` den Tag nicht findet (AK-B3/B4).
+  - Build-Kontext ist ein Temp-Verzeichnis, das nur `Dockerfile` und `install-yq.sh` enthält.
+  - Bei Fehler: rot mit Schritt-Nennung (AK-A8).
+- **`run_in_selftest_container <skript relativ zur Wurzel>`** führt ein Skript im Container aus:
+  - **Dateiliste:** `git ls-files -z --cached --others --exclude-standard` minus `git ls-files -z --deleted`.
+  - **Übertragung:** Die Liste geht per `tar --null -T - -cf -` über stdin an `docker run -i --rm --init --name factory-selftest-<pid>-<zufall>`. Es gibt keinen Bind-Mount (AK-A5).
+  - **Im Container:**
+    1. `tar -x` nach `~/work`.
+    2. `git init`, `git checkout -b <aktueller Branchname>`, `git add -A` und `git commit`. Das ergibt einen sauberen Snapshot des Arbeitsstands wie beim CI-Checkout (AK-A4). Die Git-Identität kommt per ENV aus dem Image.
+    3. `bash scripts/install-hooks.sh` (AK-A6).
+    4. `exec bash <skript>`.
+  - **Rückgabe:** Der Exit-Code des Skripts ist der der Funktion (AK-A7).
+  - **Aufräumen:** Ein `trap` auf INT/TERM ruft `docker rm -f <name>` auf (Fehlerszenario Strg-C). Eindeutige Namen erlauben parallele Worktrees.
+- **`selftest_skip_warning <suite>`** gibt eine deutliche, mehrzeilige Warnung aus: lokal nicht getestet, CI prüft (`factory-self-test`, `project-self-test`), wie man Docker startet und `FACTORY_FORCE_FULL_SUITE=1` setzt.
+
+**2. Image `scripts/project/container/Dockerfile`**
+- **Basis:** `ubuntu:24.04` per Digest (`sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852`, aus der Messung).
+- **Pakete** aus dem gepinnten Image: `git`, `jq`, `wget` (braucht `install-yq.sh`), `ca-certificates`, `perl`, `python3`, `locales`. Dazu `de_DE.UTF-8` per `locale-gen` (AK-B6).
+- **yq:** `COPY install-yq.sh` und `RUN bash install-yq.sh` (AK-B2; die Architektur wählt §5 aus ADR-067).
+- **Benutzer:** `useradd tester`, `USER tester`, kein `--privileged` (AK-B5).
+- **ENV:** `FACTORY_IN_SELFTEST_CONTAINER=1` sowie `GIT_AUTHOR_*`/`GIT_COMMITTER_*` als Dummy-Identität.
+
+**3. `factory-suite-gate.sh`** (`commands.test` **und** `commands.coverage`, AK-A3)
+- **Reihenfolge:**
+  1. Override `FACTORY_FORCE_FULL_SUITE`: Host-Lauf (AK-C3).
+  2. Skip-Regel #51, unverändert (AK-A9).
+  3. **Direktmodus** bei `FACTORY_IN_SELFTEST_CONTAINER`, `FACTORY_SELF_TEST_RUN` oder `CI`: `exec bash $SUITE` wie bisher (AK-A11).
+  4. `docker_env_state`: bei `running` Container-Lauf, sonst Warnung und Exit 0 (AK-C1).
+- **Ohne Rückfrage:** Das Gate liest nie `/dev/tty` (AK-C2).
+- **Container-Lauf:** `run_in_selftest_container scripts/checks/tests/run-tests.sh`.
+
+**4. `pre-push.d/10-project-tests.sh`**
+- Gleiche Weiche wie das Gate (Override, Direktmodus, Docker oder Warnung), aber **ohne** die #51-Skip-Regel. Damit bleibt das heutige Verhalten erhalten: Die Projekt-Suite läuft auch bei einem reinen Spec-/Task-Diff.
+- Container-Lauf mit `scripts/project/tests/run-tests.sh`.
+- Ergebnis: je Push genau ein Lauf, im Container oder übersprungen (AK-A2).
+- Der Wiring-Test `#22 AK2.16b-2` bleibt unverändert.
+- Mehrkosten des zweiten Container-Starts: ~2–3 s, in Kauf genommen gegen einen Umbau der Wiring-Tests.
+
+**5. `preflight.d/10-docker-env.sh`**
+- **Ablauf:** `docker_env_state` auswerten. Ist ein Terminal da (`[ -r /dev/tty ] && [ -w /dev/tty ]` plus ein Öffnungsversuch), fragt es „Docker-Umgebung jetzt starten? [j/N]" und liest mit `read -t 30 < /dev/tty`.
+- **Startbefehl:** `FACTORY_DOCKER_START_COMMAND`, Default `colima start`.
+- **Warten:** Polling auf `running` bis `FACTORY_DOCKER_START_TIMEOUT` (Default 90 s).
+- **Exit-Code:** immer 0 (AK-D8).
+- **CI:** In CI (`CI` gesetzt) schweigt es.
+
+**6. `factory.config.yml`**
+- `coverage` zeigt künftig auf `bash scripts/project/checks/factory-suite-gate.sh`.
+- Der Kommentarblock bekommt den Bedienhinweis (AK-I3), ebenso `PROJECT-CONTEXT.md` → „Build, Test, Lint".
+
+**7. CI `ci.yml`** (Seite `project`, nur dieses Repo, AK-H4)
+- Neuer Job `factory-self-test-macos` auf `macos-latest` mit `bash scripts/checks/tests/run-tests.sh`.
+- **yq:** über Homebrew, weil `install-yq.sh` bewusst nur Linux bedient. Version per `yq --version` im Log festgehalten.
+- **Auslöser (AK-H1/H2):** Job-Filter über `dorny/paths-filter`, per SHA gepinnt, oder `git diff --name-only` gegen die Basis auf `scripts/**` und `**/*.sh`.
+- **Kein Required Check (AK-H3):** Ein übersprungener Job wäre bei einem Required Check ohnehin problematisch.
+
+**8. Ausgelieferte Teile (ADR-067)**
+- `run_project_checks_warn` in `gate-config.sh`, Aufrufe in `start-work.sh` und `run-pipeline.sh`.
+- `install-yq.sh` mit Pin je Architektur.
+- Locale-Erkennung in `run-tests.sh`: `de_DE.UTF-8` oder `de_DE.utf8` (AK-E1). Die Tests `#96`/`#341` setzen `LC_ALL=de_DE.UTF-8`; glibc normalisiert das, ein Umbau ist nicht nötig.
+- `OPERATING.md`: Erweiterungspunkt `preflight.d/` dokumentieren.
+
+**Tests**
+- **Ausgelieferte Suite:**
+  - `run_project_checks_warn`: leer, fehlend, rc≠0, kein x-Bit, stdin, rc des Aufrufers.
+  - Aufruf in `start-work.sh`/`run-pipeline.sh` per Fixture-`preflight.d`.
+  - `install-yq.sh`: Auswahl über Stub-`uname`.
+  - Locale-Erkennung.
+- **Projekt-Suite:** Docker-Prüfung, Gate-Weiche und Rückfall mit Stub-`docker`, `colima` und `/dev/tty`-Ersatz. Für das Terminal braucht es eine Testnaht, z. B. `FACTORY_TTY` als Pfad, Default `/dev/tty`.
+- **Messung AK-A1/A10:** manuell im Worktree, Ergebnis in den Task-Abschluss.
+
+**Risiko:** Der Snapshot-Repo-Ansatz im Container weicht von der Messung ab; dort war es eine Kopie samt `.git` des Haupt-Checkouts. Tests, die echte Historie oder `origin/main` brauchen, wären auch in CI (`fetch-depth: 1`) rot. Erwartet wird deshalb, dass die Suite grün ist; zu verifizieren als erster Implementierungsschritt.
 
 ## Offene Fragen
-Für `/architecture`: siehe Spec → „Offene Fragen".
+Alle offenen Fragen der Spec sind durch ADR-067 und die Technischen Notizen beantwortet.
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
