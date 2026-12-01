@@ -2,12 +2,12 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
+- [x] Review bestanden
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 GitHub-Actions mit `node20`-Laufzeit auf Node-24-Majors heben: `actions/checkout@v4` → `@v7` (15 Stellen in 5 Workflows),
@@ -18,7 +18,12 @@ GitHub-Actions mit `node20`-Laufzeit auf Node-24-Majors heben: `actions/checkout
 <!-- Von /requirements befüllt – Volltext in der Spec -->
 - [x] AK1 – alle `actions/checkout@v4` → `@v7`, `with:`-Eingaben unverändert
 - [x] AK2 – `upload-artifact@v7`, `download-artifact@v8` in `factory-update.yml`
-- [ ] AK3 – PR-CI grün ohne Node-20-Annotation (Beleg hier); `factory-update`/`factory-poll` über `runs.using: node24`
+- [x] AK3 – PR-CI grün ohne Node-20-Annotation (Beleg hier); `factory-update`/`factory-poll` über `runs.using: node24`
+  - **Beleg (2026-12-01, PR-Kopf `911e42a`; später nur `tasks/`/`docs/`-Commits):** alle 9 Checks grün bzw. übersprungen
+    (`post-merge-verify`), **0 Annotationen** an allen Check-Runs (`gh api …/check-runs/<id>`), also keine Node-20-Warnung.
+    `factory-integrity` war einmal rot (Netzfehler beim Prüfsummen-Download in `install-yq.sh`) und lief im Neustart grün.
+    `action.yml` ist `runs.using: node24` bei `actions/checkout@v7`, `actions/upload-artifact@v7`, `actions/download-artifact@v8`;
+    `factory-poll.yml` nutzt `checkout@v7`, `factory-update.yml` `checkout@v7`, `upload-artifact@v7`, `download-artifact@v8`.
 - [x] AK4 – Push-Pfad `factory-poll.yml` mit v6-Credential-Ablage begründet (includeIf `.git` + `.git/worktrees/*`)
 - [x] AK5 – `wf_fetch_ok_41`/`ci_smoke_ok_41` auf neue Versionen, grün; Mutationen rot
 - [x] AK6 – Guard „#43" gegen Majors < v5 (ausgelieferte Suite: `factory-*.yml`; Projekt-Suite: `ci.yml`/`release.yml`), Mutationsbeleg
