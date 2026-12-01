@@ -25,7 +25,7 @@ Wenn eine Regel oder Liste an mehreren Stellen auftaucht (Skill + Persona + Spec
 
 ### Fast-Forward-Pushes aus CI brauchen vollen Verlauf (aus Task 42, bei Live-Verifikation nothra/tch-gastro-services#40)
 
-`actions/checkout@v4` klont per Default **shallow** (`fetch-depth: 1`). Ein normaler
+`actions/checkout` klont (in jedem Major) per Default **shallow** (`fetch-depth: 1`). Ein normaler
 `git push origin HEAD:<ziel>` auf ein **bereits existierendes** Branch-Ref wird dann serverseitig
 als **non-fast-forward abgelehnt**, weil der Shallow-Clone den Fast-Forward nicht belegen kann –
 selbst wenn das Ziel echter Vorfahr ist. Tückisch: Der **erste** Lauf geht durch, weil er das Ref
@@ -1906,3 +1906,15 @@ Factory-Dateien dann im eigenen Report vermerken und als Issue anlegen (Anlage-W
 statt in die Sammeldatei zu schreiben.
 
 → `/review`, `/security-review`, `/codify` – bei Out-of-Scope-Funden an Factory-Dateien in einer Task mit Änderungsverbot für Factory-Dateien
+
+## Versionshebung: alten Versions-Token repo-weit suchen, nicht nur die Stelle aus der Spec (aus Factory-Task #43, `/review` Runde 1)
+
+Die Hebung `actions/checkout@v4` → `@v7` aktualisierte die Workflows und die in der Spec genannte ADR-Stelle (E10). Eine zweite
+Stelle derselben ADR (E21) nannte weiter `@v4`; erst `/review` fand sie. Ebenso behauptete der erste AK4-Text einen Push aus dem
+Worktree, obwohl `factory-poll.sh` direkt im Workspace pusht – die Begründung wurde nicht am Aufrufpfad im Code gespiegelt.
+
+**Regel:** Nach jeder Versions-/Namenshebung den alten Token (`@v4`, alter Name) mit `git grep` über das ganze Repo suchen (ADRs,
+Lessons, Handbuch, Specs) und jeden Treffer bewusst behalten (Historie, Mutant, CHANGELOG) oder nachziehen. Aussagen zu Pfaden
+und Verhalten („pusht aus dem Worktree“) vor dem Eintragen am Aufrufer im Code belegen.
+
+→ `/implement`, `/review` – bei Versionshebung (Actions, Tools, Images) oder Begründungen zu Aufrufpfaden in Task/Spec/ADR

@@ -917,5 +917,17 @@ assert_true "$(grep -qF -- 'exec bash "$SUITE"' "$GATE_51"; echo $?)" "#51 AK2: 
 guard_out_61="$(pipe_grep_q_lines "$PROJECT_TESTS_DIR"/*.sh)"
 assert_exit 0 "$?" "#61 AK6: keine Pipe in grep -q in scripts/project/tests/ ${guard_out_61:+– Funde: $guard_out_61}"
 
+# ─── Factory-Issue #43 AK6: projekteigene Workflows ohne Node-20-Majors der JavaScript-Actions ───
+# Die ausgelieferte Suite prüft factory-*.yml und belegt den Helfer per Mutation; hier laufen ci.yml und release.yml.
+echo ""
+echo "#43 AK6: ci.yml und release.yml binden keine Node-20-Majors ein:"
+PROJECT_WFS_43=("$PCI_431" "$FACTORY_ROOT/.github/workflows/release.yml")
+for wf_43 in "${PROJECT_WFS_43[@]}"; do
+  assert_true "$(grep -qE 'uses:[[:space:]]*actions/checkout@' "$wf_43"; echo $?)" \
+    "#43 Vorbedingung: $(basename "$wf_43") vorhanden und mit actions/checkout (der Guard prüft nicht ins Leere)"
+done
+guard_out_43="$(node20_action_refs_43 "${PROJECT_WFS_43[@]}")"
+assert_exit 0 "$?" "#43 AK6: ci.yml/release.yml ohne checkout/upload-artifact/download-artifact unter v5 ${guard_out_43:+– Funde: $guard_out_43}"
+
 # ─── Ergebnis ────────────────────────────────────────────────────────────────
 print_summary

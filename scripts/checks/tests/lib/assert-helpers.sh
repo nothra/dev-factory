@@ -7,7 +7,7 @@
 #
 # Stellt bereit: die Zähler PASS/FAIL, die Farben, assert_exit/assert_true/assert_contains_286/
 # assert_absent, grep_in, pipe_grep_q_lines, flat_286, label_drift_431, mk_feature_repo, ls_mode_matches, HAS_YQ/skip_yq, ci_job_block, cp_pipeline_libs, bare_factory_adr_426,
-# lessons_index_guard_44 und print_summary (Ergebnis-Fußzeile samt Exit-Code).
+# lessons_index_guard_44, node20_action_refs_43 und print_summary (Ergebnis-Fußzeile samt Exit-Code).
 GREEN='\033[0;32m'
 RED='\033[0;31m'
 NC='\033[0m'
@@ -250,6 +250,29 @@ lessons_index_guard_44() {
   grep -qF -- '](lessons/INDEX.md)' "$fmd" || { echo "fehlt-index-link"; bad=1; }
   grep -qF -- '@docs/factory/lessons/INDEX.md' "$fmd" && { echo "importiert-index"; bad=1; }
   [ "$bad" -eq 0 ]
+}
+
+# node20_action_refs_43 <workflow>… – Guard (Factory-Issue #43): gibt je `uses:` einer der drei JavaScript-Actions
+# (`actions/checkout`, `actions/upload-artifact`, `actions/download-artifact`) mit Major < 5 – das sind die Majors mit
+# Laufzeit `node20` – eine Zeile `<datei>:<zeile>:<text>` aus; Exit 1 bei Fund. Verglichen wird der Major als Zahl, nicht
+# der Text `@v7`: eine spätere Hebung (`@v8`, `@v10`) bleibt grün. Ein Verweis per SHA oder Branch ist kein Major und zählt
+# nicht (SHA-Pinning ist ein eigenes Thema). Fail-closed: fehlt eine Eingabe, ist sie keine lesbare Datei, ist keine
+# angegeben oder scheitert awk, ist das ein Fund. Bewusst nicht erkannt: Großschreibung (`Actions/Checkout@v4`), ein
+# zweites `uses:` in derselben Zeile (Flow-Stil) und weitere node20-Actions (`setup-node`, `cache` …) – geprüft werden
+# genau die drei Actions, die die Workflows der Factory nutzen.
+node20_action_refs_43() {
+  local f hits found=0
+  [ "$#" -gt 0 ] || { echo "keine-eingabe"; return 1; }
+  for f in "$@"; do
+    [ -f "$f" ] && [ -r "$f" ] || { echo "UNLESBAR:$f"; found=1; continue; }
+    hits="$(awk -v f="$f" -v first_node24_major=5 '
+      match($0, /uses:[[:space:]]*["\047]?actions\/(checkout|upload-artifact|download-artifact)@v[0-9]+/) {
+        ref = substr($0, RSTART, RLENGTH); sub(/.*@v/, "", ref)
+        if (ref + 0 < first_node24_major) print f ":" NR ":" $0
+      }' "$f")" || { echo "awk-fehler:$f"; found=1; continue; }
+    [ -z "$hits" ] || { printf '%s\n' "$hits"; found=1; }
+  done
+  [ "$found" -eq 0 ]
 }
 
 # print_summary – Ergebnis-Fußzeile; der Rückgabewert (0 nur ohne Rot) ist der Exit-Code der Suite.

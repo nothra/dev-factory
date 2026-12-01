@@ -43,7 +43,7 @@ jobs:
     outputs:
       lock: ${{ steps.guard.outputs.lock }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
@@ -64,7 +64,7 @@ jobs:
       version: ${{ steps.preflight.outputs.version }}
       base_sha: ${{ steps.preflight.outputs.base_sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
@@ -84,7 +84,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
@@ -98,7 +98,7 @@ jobs:
           VERSION: ${{ needs.preflight.outputs.version }}
           BASE_SHA: ${{ needs.preflight.outputs.base_sha }}
         run: bash scripts/factory-update.sh fetch-isolated "$VERSION" "$BASE_SHA" "$RUNNER_TEMP/fetch-out"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: factory-update-bundle-${{ github.run_id }}
           path: ${{ runner.temp }}/fetch-out/update.bundle
@@ -113,14 +113,14 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
           persist-credentials: false
       - name: yq bereitstellen
         run: sudo bash scripts/install-yq.sh
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: factory-update-bundle-${{ github.run_id }}
           path: ${{ runner.temp }}/bundle

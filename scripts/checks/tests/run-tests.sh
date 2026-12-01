@@ -9925,6 +9925,37 @@ for banned_72 in 'production' 'e2e' 'prd-' 'nothra/tch-gastro-services#38' \
 done
 rm -rf "$TMP_72"
 
+# ─── Factory-Issue #43: ausgelieferte Workflows ohne Node-20-Majors der JavaScript-Actions ──────────────────────
+# Geprüft werden nur die ausgelieferten `factory-*.yml` (konsumenten-neutral, Factory-ADR-064 D6); `ci.yml`/`release.yml`
+# dieses Repos prüft die Projekt-Suite mit demselben Helfer. Mutanten sind Kopien eines echten Workflows mit gesenktem Major.
+echo ""
+echo "Factory-Issue #43: ausgelieferte Workflows binden keine Node-20-Majors ein:"
+SHIPPED_WFS_43=("$FACTORY_ROOT"/.github/workflows/factory-*.yml)
+assert_true "$([ -f "${SHIPPED_WFS_43[0]}" ] && grep -qE 'uses:[[:space:]]*actions/checkout@' "${SHIPPED_WFS_43[@]}"; echo $?)" \
+  "#43 Vorbedingung: factory-*.yml vorhanden und mit actions/checkout (der Guard prüft nicht ins Leere)"
+guard_out_43="$(node20_action_refs_43 "${SHIPPED_WFS_43[@]}")"
+assert_exit 0 "$?" "#43 AK6: factory-*.yml ohne checkout/upload-artifact/download-artifact unter v5 ${guard_out_43:+– Funde: $guard_out_43}"
+TMP_43="$(mktemp -d)"
+WF_UPDATE_43="$FACTORY_ROOT/.github/workflows/factory-update.yml"
+# mut_43 <name> <sed-ausdruck> – Kopie von factory-update.yml mit der Ersetzung; der Guard muss rot werden
+mut_43() {
+  sed -E "$2" "$WF_UPDATE_43" > "$TMP_43/$1.yml"
+  assert_true "$(! cmp -s "$WF_UPDATE_43" "$TMP_43/$1.yml"; echo $?)" "#43 Mutation $1: der Mutant ist verändert (Voraussetzung)"
+  node20_action_refs_43 "$TMP_43/$1.yml" >/dev/null; assert_exit 1 "$?" "#43 AK6 (Mutation): $1 → Guard rot"
+}
+mut_43 checkout-v4 's#actions/checkout@v[0-9]+#actions/checkout@v4#'
+mut_43 upload-artifact-v4 's#actions/upload-artifact@v[0-9]+#actions/upload-artifact@v4#'
+mut_43 download-artifact-v4 's#actions/download-artifact@v[0-9]+#actions/download-artifact@v4#'
+mut_43 checkout-v4-patch 's#actions/checkout@v[0-9]+#actions/checkout@v4.2.2#'
+mut_43 checkout-v4-gequotet 's#uses: actions/checkout@v[0-9]+#uses: "actions/checkout@v4"#'
+mut_43 checkout-v4-einfach-gequotet "s#uses: actions/checkout@v[0-9]+#uses: 'actions/checkout@v4'#"
+printf '%s\n' 'steps:' '  - uses: actions/checkout@v10' '  - uses: actions/download-artifact@v8.1.0' > "$TMP_43/spaeter.yml"
+node20_action_refs_43 "$TMP_43/spaeter.yml" >/dev/null; assert_exit 0 "$?" "#43 AK6 (Kontrolle): spätere Majors (v10, v8.1.0) bleiben grün – Major-Vergleich, kein Textvergleich"
+node20_action_refs_43 "$TMP_43/gibt-es-nicht.yml" >/dev/null; assert_exit 1 "$?" "#43 AK6 (fail-closed): unlesbarer Workflow → Guard rot"
+node20_action_refs_43 "$TMP_43" >/dev/null; assert_exit 1 "$?" "#43 AK6 (fail-closed): Verzeichnis statt Workflow-Datei → Guard rot"
+node20_action_refs_43 >/dev/null; assert_exit 1 "$?" "#43 AK6 (fail-closed): keine Eingabe → Guard rot"
+rm -rf "$TMP_43"
+
 # ─── Factory-Issue #23: Abholen, factory.lock, Integritäts-Gate ───────────────────────────────────
 # Die Testgruppen (TEST_GROUP_FILES_52, factory-lock-*-tests.sh) laufen seit dem Start als Teilprozesse; hier ihre Ausgabe und Zähler
 test_groups_collect

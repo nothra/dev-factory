@@ -17,7 +17,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Syntaxprüfung aller Shell-Skripte
         run: git ls-files -z '*.sh' | xargs -0 -n1 bash -n
 
@@ -27,7 +27,7 @@ jobs:
   project-self-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: yq bereitstellen
         run: sudo bash scripts/install-yq.sh
       - name: Projekt-Suite

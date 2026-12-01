@@ -56,7 +56,7 @@ jobs:
       FACTORY_MAX_RUNS_PER_DAY: ${{ vars.FACTORY_MAX_RUNS_PER_DAY }}
       FACTORY_RUN_TIMEOUT: ${{ vars.FACTORY_RUN_TIMEOUT }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # yq kommt über den zentralen Seam: gepinnte Version + SHA-256-Verifikation gegen die
       # Release-Checksums, statt ein `latest`-Asset ungeprüft auszuführen (nothra/tch-gastro-services#258). Dieser Job
       # läuft mit `contents: write` + `issues: write` – ein manipuliertes Asset hätte hier
