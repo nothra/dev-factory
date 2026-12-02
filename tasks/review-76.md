@@ -1,35 +1,38 @@
 # Review: Task 76
 
-Drei Runden (Logik, Code-Qualität, Architektur) gegen `git diff origin/main...HEAD`. Keine eigene Spec: Maßstab sind
-Issue #76 und `tasks/task-76-status-checkboxen-gate.md` (AK1–AK4).
+Iteration 2 (von max. 3, Circuit Breaker): drei Runden (Logik, Code-Qualität, Architektur) gegen
+`git diff origin/main...HEAD` (Stand `323d94c`). Maßstab: Issue #76 und `tasks/task-76-status-checkboxen-gate.md`.
+
+Iteration 1 (1 kritisch, 7 wichtig, 8 Nitpicks): alle behoben bis auf zwei bewusst teilweise – `task-checkboxes` als
+Required Check trägt ein Mensch nach dem Merge ein (ADR-029-Nachtrag, „Offen" in der Task-Datei); die Vorlagen-Zeile
+`- [ ] GIVEN …` ersetzt nur `/requirements` (sonst Gate rot, fail-closed, vertretbar).
 
 ## Kritische Findings (müssen behoben werden)
-- [ ] .claude/commands/pr-shepherd.md:117-125 – Schritt 6.1 verlangt, `task-checkboxes-check.sh` **vor** dem Setzen von `Fertig / PR erstellt` grün zu sehen; zu diesem Zeitpunkt ist genau dieser Haken offen, das Gate also immer rot. Ein wörtlich folgender Agent löst bei jedem Lauf einen Interrupt aus und merged nie. Reihenfolge: Haken + Notiz setzen → Gate lokal prüfen → committen. Kein Test deckt die Reihenfolge ab.
 
 ## Wichtige Findings (sollten behoben werden)
-- [ ] .github/workflows/factory-ci.yml:51-59 – `task-checkboxes` ist kein Required Check in `protect-main` (per `gh api` geprüft): ein roter Check ergibt `UNSTABLE`, `gh pr merge --auto` merged trotzdem. AK2 ist in der Task-Datei als `[x]` markiert, wirkt serverseitig aber nicht. Entweder Ruleset + ADR-029-Nachtrag (Präzedenz ADR-041) oder AK2 ehrlich als „beratend bis Required“ kennzeichnen und Folge-Issue anlegen.
-- [ ] .claude/commands/pr-shepherd.md:101-106 / factory-ci.yml:21-22 – `gh pr ready` in Schritt 5b feuert `ready_for_review` auf einem Head, auf dem `Fertig / PR erstellt` noch offen ist → jeder Shepherd-Lauf erzeugt einen sicher roten Check-Run. `gh pr ready` erst nach dem Push der Abschlussnotiz, oder die Folge dokumentieren; die Task-Notiz „Gate läuft auf dem finalen Head“ stimmt nur für den zweiten Lauf.
-- [ ] scripts/run-pipeline.sh:862-866, docs/factory/OPERATING.md:340-342 und :401-408 – Bei `PR_SHEPHERD=false` und im manuellen Weg setzt niemand `Fertig / PR erstellt`; OPERATING §2.2 sagt noch „vor `/pr-shepherd` alle Haken inkl. `Fertig / PR erstellt`“, widerspricht damit dem neuen Schritt 6.1 und nennt das Gate nicht.
-- [ ] docs/factory/OPERATING.md:444 – Interrupt-Tabelle nennt als Auslöser von `INCOMPLETE_OUTCOME` nur `run-pipeline.sh`; neu löst ihn auch `/pr-shepherd` Schritt 6.4 aus.
-- [ ] .claude/commands/pr-shepherd.md:143-150 – Endzustands-Prüfung dupliziert `scripts/lib/verify-final-state.sh:85-119` (isDraft/state/autoMergeRequest) als jq-Einzeiler im Skill-Text; zwei Definitionen von „Endzustand“ driften. Skill sollte die Lib (dünner Wrapper) aufrufen.
-- [ ] scripts/start-work.sh:398 – Vorlagen-Platzhalter `- [ ] GIVEN ... WHEN ... THEN ...` bleibt offen, wenn `/requirements` ihn nicht ersetzt (requirements.md:32 sagt nur „eintragen“) → Gate rot bei fachlich fertigem PR.
-- [ ] scripts/checks/tests/run-tests.sh (Block #76, AK1-Schleife) – Guard prüft nur, dass ein Haken in *irgendeinem* Skill steht, nicht beim zuständigen; nur implement/review sind gebunden. Tabelle Haken → Skill-Datei (7 Paare) statt Schleife + Einzel-Asserts.
-- [ ] .github/workflows/factory-ci.yml:21-22, CHANGELOG.md – `types: [..., ready_for_review]` auf Workflow-Ebene startet beim Draft-Wechsel *alle* Factory-Jobs neu (ausgeliefert, trifft jeden Konsumenten). Mindestens im CHANGELOG benennen; besser teure Jobs per `if:` ausnehmen oder das Gate in einen eigenen Workflow legen.
+- [ ] .claude/commands/pr-shepherd.md Schritt 6.4/6.5 + .github/workflows/factory-task-checkboxes.yml – Zeitfenster: der Push in 6.3 läuft noch im Draft (Job übersprungen = grün); liest 6.5 `mergeStateStatus` bevor GitHub den `ready_for_review`-Run angelegt hat, kann `CLEAN` → `gh pr merge --squash` ohne serverseitiges Gate kommen. Unwahrscheinlich (CI aus 6.3 läuft meist noch → `--auto`), Inhalt deckt das lokale Gate 6.2 ab; Text in 6.4 und Workflow-Kommentar verschweigen es. Mindestens dokumentieren, besser vor 6.5 auf einen `task-checkboxes`-Run mit Success warten.
+- [ ] .claude/commands/bug-fix.md:60 – „… und übrige Checkboxen abhaken" ist als „alle Status-Haken" lesbar (`Review bestanden` etc. ohne gelaufene Schritte) – das Gate würde grün und die Haken wertlos. Auf Akzeptanzkriterien einschränken; `In Bearbeitung` in bug-fix.md ist vom Test nicht abgesichert.
+- [ ] scripts/checks/tests/run-tests.sh (Block #76, `line_76` mit `tail -1`) – Reihenfolge-Test nimmt das letzte Vorkommen in der ganzen Datei; nachgewiesen: `gh pr ready` zurück in Schritt 5b bleibt grün. Je Anker genau ein Vorkommen verlangen oder die Suche auf `### Schritt 6` … `## Regeln` begrenzen.
+- [ ] scripts/checks/tests/run-tests.sh (Block #76, `INCOMPLETE_OUTCOME`-Assert) – der String steht auch in 6.2; Löschen der Eskalation in 6.6 bleibt grün. Anker `INCOMPLETE_OUTCOME "Endzustand nicht erreicht` als letzten Schritt in `order_76`.
+- [ ] scripts/checks/tests/run-tests.sh (Lib-Direktaufruf) / scripts/lib/verify-final-state.sh:131-135 – Repo ohne origin scheitert schon an der Push-Prüfung; ein Mutant mit `false` statt `true` bleibt grün; der Test ruft das echte `gh` (nicht hermetisch). Bare origin + Push + gh-Stub (Draft) → „PR noch Draft" erwarten.
+- [ ] docs/factory/OPERATING.md:238-256 (§0.7), :680-682 – kein Einrichtungsschritt für `task-checkboxes` im Konsumenten; der ADR-029-Nachtrag verlangt ihn „in jedem Konsumenten", nennt aber (anders als `factory-integrity`) keinen Einrichtungsschritt. §0.7 verallgemeinern und im Nachtrag verweisen.
 
 ## Nitpicks (optional)
-- [ ] scripts/checks/task-checkboxes-check.sh:40 – `grep … || continue` wertet Exit 2 (unlesbar) wie „kein Treffer“ → fail-open (mit `chmod 000` nachgewiesen). Exit 1 und 2 trennen.
-- [ ] scripts/checks/task-checkboxes-check.sh:19 – Muster findet `+ [ ]`, `1. [ ]`, `-  [ ]`, `> - [ ]` nicht, trifft aber `- [ ]` in Fenced Codeblöcken; als bekannte Grenze dokumentieren.
-- [ ] scripts/checks/task-checkboxes-check.sh:23 – Branch-Regex fail-open bei `fix/76`, `Fix/76-x`, detached HEAD; durch `start-work.sh` gedeckt, im Kopfkommentar erwähnen.
-- [ ] scripts/checks/task-checkboxes-check.sh:42-43 – `echo` mit Fremdinhalt; `printf '%s\n'` (bash-gotchas § 20).
-- [ ] .claude/commands/codify.md:115-116, review.md:111, security-review.md:61 – uneinheitliche Pfadform der Task-Datei (`$ARGUMENTS-*.md` / `<id>-*.md` / „in der Task-Datei“).
-- [ ] scripts/checks/tests/run-tests.sh (Block #76) – `ready_for_review`-Check läuft über die ganze `factory-ci.yml`, nicht über den `pull_request:`-Block.
-- [ ] scripts/checks/completion-check.sh:27 – anderes Muster (`^- \[ \]`) als das Gate; Muster teilen.
-- [ ] CHANGELOG.md – Gate/CI-Job unter „Neu“ statt „Behoben“; Konsumenten-Hinweis um laufende PRs, Nicht-Status-Checkboxen und Branches ohne `<typ>/<zahl>-` ergänzen.
+- [ ] .claude/commands/pr-shepherd.md 6.1 – „Schritt 5 … Schritt 6" innerhalb von Schritt 6 verwechselbar; „6.5"/„6.6".
+- [ ] .claude/commands/pr-shepherd.md 6.2 – nach dem Interrupt bleibt eine uncommittete Task-Datei mit gesetztem Haken; im Interrupt-Text nennen.
+- [ ] scripts/lib/verify-final-state.sh – Direktaufruf mit `git branch --show-current`, run-pipeline.sh:843 mit `rev-parse --abbrev-ref HEAD`; beide fail-closed, aber zwei Ableitungen. Außerdem einzige Lib mit Direktaufruf, Kopfzeile sagt „sourcebare Lib", Direktmodus ohne `set -uo pipefail`; Muster wäre ein Wrapper unter `scripts/checks/`.
+- [ ] scripts/checks/tests/run-tests.sh (Block #76) – Anker mit Einrückung (`'  gh pr ready '`) und Roh-Zeilen statt `flat_286`: Umformatieren macht rot (fail-safe, Fehlalarm).
+- [ ] scripts/checks/tests/run-tests.sh (Block #76) – kein Fall `* [ ]`; ein auf `- ` verengtes Muster bliebe grün.
+- [ ] scripts/checks/tests/run-tests.sh (Block #76) – `bash -c ". '$SCRIPTS_DIR/…'"` bricht bei `'` im Pfad; Pfad als `$1` übergeben.
+- [ ] docs/factory/OPERATING.md:448 – Abhilfe-Spalte bei `INCOMPLETE_OUTCOME` ohne „offene Checkbox abhaken" für den Fall Merge-Gate rot.
+- [ ] docs/factory/adr/029-branch-protection-main-ruleset.md:44-46 – Check-Liste im Abschnitt „Decision" ohne Querverweis auf `task-checkboxes` (Präzedenz `factory-integrity`).
+- [ ] CHANGELOG.md:13-18 – Konsumenten-Hinweis ohne „vor dem Update abgezweigte Branches hängen nach dem Eintragen auf ‚Expected – Waiting for status', rebasen".
+- [ ] (out-of-scope, bestand vorher) scripts/lib/verify-final-state.sh – bei gh-Fehler und fehlendem origin wird der Push-Zustand statt des PR-Grunds gemeldet.
 
 ## Positives
-- Echter Mutationsbeleg: Vorbedingung „genau die Musterzeile ersetzt“, dann derselbe rote Fall gegen den Mutanten; dazu Präfix-Kollisionstest (Task 7 gegen 76/77/78).
-- AK1-Drift-Guard liest die Status-Haken direkt aus der Vorlage in `start-work.sh`; neue Haken ohne Skill fallen automatisch auf.
-- Gate und Job folgen dem Schwester-Muster `pr-closes-keyword-check.sh`/`pr-closes-issue` (Eingabe über `env:`, injection-sicher; `chore/factory-update` ohne Sonderregel grün); Schritt 6.4 ist fail-closed und deterministisch.
+- Kritisches Finding aus Iteration 1 sauber behoben: Haken → Gate → Commit → `gh pr ready` → Merge → Nachweis über die Lib, eine Definition von „Endzustand".
+- Gate trennt grep-Exit 0/1/2; der fail-closed-Fall über einen ins Leere zeigenden Link ist auch als root im Container rot.
+- Haken→Skill-Tabelle mit Vorbedingung „gleiche Anzahl wie die Vorlage"; eigener Workflow hält `ready_for_review` von den übrigen Factory-Jobs fern, mit Guard.
 
 ## Empfehlung
 NEEDS_REWORK
