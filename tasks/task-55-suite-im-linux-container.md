@@ -230,3 +230,5 @@ Erstellt: 2026-12-01 21:38
 - **VM:** colima, aarch64, 2 CPUs, 1,9 GiB RAM. **Stand:** Commit 679d06e (Läufe auf 659ad96 + d96ee78 + leere Commits).
 - **Image-Bau (getrennt, einmalig je Image-Definition):** 23 s (`docker build --no-cache`, Basis-Image und apt-Index schon lokal bzw. schnell erreichbar). Er zählt nicht zur Push-Zeit.
 - **Vergleich:** Host macOS ca. 45–48 min je Gate (Defender-Prüfung jedes Prozessstarts), siehe Issue #55.
+
+PR-Shepherd 2026-12-02: Merge freigegeben – alle lokalen Gates grün (beide Suiten im Container 2950/402 grün, Push 158 s). Kein menschliches GitHub-Review angefordert; `/post-merge-verify` lief im PR bewusst nicht und folgt nach dem Merge.
