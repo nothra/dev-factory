@@ -37,11 +37,16 @@ Fix:
   Trigger inkl. `ready_for_review` – startet beim Draft-Wechsel nur das Gate, nicht die Jobs aus `factory-ci.yml`.
 - Skill-Texte: je Status-Haken der zuständige Skill (Name in Backticks; Test mit Tabelle Haken → Skill-Datei, gegen die
   Vorlage in `start-work.sh`); `/requirements` ersetzt die Vorlagen-Zeile `- [ ] GIVEN …`.
-- `pr-shepherd.md` Schritt 6 (Review-Runde 1): Haken + Notiz → Gate lokal prüfen → Commit/Push → erst dann `gh pr ready`
-  (Schritt 5b verweist dorthin) → Merge → Endzustand über `bash scripts/lib/verify-final-state.sh` (neuer Direktaufruf
-  der Lib, dieselbe Prüfung wie am Ende von `run-pipeline.sh`), sonst `INCOMPLETE_OUTCOME`.
-- Doku: OPERATING.md §1.2/§2.2/Interrupt-Tabelle, Factory-ADR-029 Nachtrag (`task-checkboxes` als Required Check),
-  CONTRIBUTING.md, CHANGELOG (Neu + Behoben, Konsumenten-Folgen), `run-pipeline.sh`-Abschlusshinweis bei `PR_SHEPHERD=false`.
+- `pr-shepherd.md` Schritt 6: Haken + Notiz → Gate lokal prüfen → Commit/Push → erst dann `gh pr ready` (Schritt 5b
+  verweist dorthin) → `scripts/checks/pr-check-wait.sh task-checkboxes` (neu: wartet auf einen bestandenen Lauf, schließt
+  das Zeitfenster „übersprungen = grün" nach dem Draft-Wechsel) → Merge → `scripts/checks/final-state-check.sh` (neu:
+  Wrapper über `lib/verify-final-state.sh`, dieselbe Prüfung wie am Ende von `run-pipeline.sh`), sonst `INCOMPLETE_OUTCOME`.
+- `bug-fix.md`: setzt `In Bearbeitung` und hakt nur Akzeptanzkriterien ab, nie fremde Status-Haken.
+- Doku: OPERATING.md §0.8 (neu, Einrichtung des Required Checks), §1.2/§2.2/Interrupt-Tabelle, Factory-ADR-029 Nachtrag
+  und Decision-Liste, CONTRIBUTING.md, CHANGELOG (Neu + Behoben, Konsumenten-Folgen), `run-pipeline.sh`-Abschlusshinweis
+  bei `PR_SHEPHERD=false`; out-of-scope-Fund der Lib-Meldung in `docs/factory/kleinfunde.md`.
+- Tests: Reihenfolge in Schritt 6 mit „genau ein Vorkommen je Anker", Wrapper hermetisch mit gh-Stub und Mutant
+  (`pr_shepherd=false`), Warte-Skript mit gh-Stub, `* [ ]`-Fall.
 
 Offen:
 - `task-checkboxes` als Required Check in `protect-main` eintragen (serverseitige Einstellung, Mensch) – erst nach dem
@@ -57,6 +62,8 @@ geschrieben wird.
 ## Review-Findings
 Runde 1 (`tasks/review-76.md`, NEEDS_REWORK): 1 kritisch, 7 wichtig, 8 Nitpicks – alle in der Rework-Iteration 1
 adressiert (siehe Fix oben); Ruleset-Eintrag bleibt Handgriff nach dem Merge.
+Iteration 2 (NEEDS_REWORK): 0 kritisch, 6 wichtig, 10 Nitpicks – alle in der Rework-Iteration 2 adressiert; der
+out-of-scope-Fund steht in `docs/factory/kleinfunde.md`. Nächstes `/review` ist die letzte Iteration (Circuit Breaker).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

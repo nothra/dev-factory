@@ -10,8 +10,12 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 - **Merge-Gate `task-checkboxes` (Factory-ADR-029, Nachtrag #76):** Neuer Workflow `factory-task-checkboxes.yml` mit dem
   Job `task-checkboxes` (`scripts/checks/task-checkboxes-check.sh`): rot, solange `tasks/task-<id>-*.md` zur Task-ID des
   Head-Branches eine offene Checkbox hat; im Draft übersprungen, `ready_for_review` startet nur diesen Workflow.
-  **Für Konsumenten:** nach dem Merge des Updates `task-checkboxes` als Required Check in `protect-main` eintragen, sonst
-  blockiert er nicht. Folgen nach dem Update:
+  **Für Konsumenten:** nach dem Merge des Updates `task-checkboxes` als Required Check in `protect-main` eintragen
+  (`OPERATING.md` §0.8), sonst blockiert er nicht. Neue Helfer für `/pr-shepherd`: `scripts/checks/pr-check-wait.sh`
+  (wartet nach `gh pr ready` auf einen bestandenen Gate-Lauf) und `scripts/checks/final-state-check.sh` (Endzustand über
+  `lib/verify-final-state.sh`). Folgen nach dem Update:
+  - Vor dem Update abgezweigte Branches enthalten den Workflow nicht und hängen nach dem Eintragen auf „Expected – Waiting
+    for status": gegen `origin/main` rebasen.
   - Offene PRs mit Task-Dateien aus der alten Vorlage werden beim Verlassen des Drafts oder beim nächsten Push rot, bis
     alle Haken gesetzt sind.
   - Jede offene Checkbox der Task-Datei zählt, nicht nur die Status-Haken: Akzeptanzkriterien, die Vorlagen-Zeile
@@ -65,8 +69,8 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
   Skill-Text benannt, der ihn setzt (`/implement`, `/review`, `/test`, `/refactor`, `/security-review`, `/codify`,
   `/pr-shepherd`); `/requirements` ersetzt die Vorlagen-Zeile `- [ ] GIVEN …`. Der Merge scheitert an offenen Haken über
   das neue Gate `task-checkboxes` (siehe „Neu"). `/pr-shepherd` Schritt 6 setzt `Fertig / PR erstellt`, prüft das Gate,
-  committet, löst erst dann den Draft auf und weist nach dem Merge-Befehl den Endzustand über
-  `scripts/lib/verify-final-state.sh` nach (sonst `INCOMPLETE_OUTCOME`) – keine „Merge freigegeben"-Notiz mehr vor dem
+  committet, löst erst dann den Draft auf, wartet auf einen bestandenen Gate-Lauf und weist nach dem Merge-Befehl den
+  Endzustand über `scripts/checks/final-state-check.sh` nach (sonst `INCOMPLETE_OUTCOME`) – keine „Merge freigegeben"-Notiz mehr vor dem
   Nachweis. Der Hinweis-Hook `completion-check.sh` nutzt dasselbe Checkbox-Muster wie das Gate.
 - **Locale-Erkennung der Self-Test-Suite unter glibc (#55):** `locale -a` meldet die deutsche UTF-8-Locale unter glibc als
   `de_DE.utf8`, unter macOS als `de_DE.UTF-8`; die Suite erkannte nur die zweite Schreibweise und übersprang die

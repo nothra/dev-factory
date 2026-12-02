@@ -6,7 +6,8 @@
 #
 # Eigener Workflow statt Job in factory-ci.yml: der Trigger `ready_for_review` soll nur dieses Gate starten, nicht die
 # übrigen Factory-Jobs. Nur für Nicht-Draft-PRs: im Draft sind offene Haken der Normalfall; ein übersprungener Job zählt
-# als grün, ein Draft ist ohnehin nicht mergebar.
+# als grün, ein Draft ist ohnehin nicht mergebar. Zeitfenster: direkt nach `gh pr ready` kann der neue Lauf fehlen und der
+# übersprungene als grün gelten – `/pr-shepherd` wartet deshalb mit scripts/checks/pr-check-wait.sh auf einen bestandenen Lauf.
 
 name: Factory Task-Checkboxen
 

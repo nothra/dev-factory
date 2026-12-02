@@ -63,12 +63,14 @@ Parser und liest nichts anderes:
 | factory | `scripts/checks/completion-check.sh` | Hook: Task-Abschluss |
 | factory | `scripts/checks/config-validation-check.sh` | Gate: `factory.config.yml` (ADR-010) |
 | factory | `scripts/checks/customization-points.txt` | Liste der Anpassungsstellen, die ein Projekt selbst besitzt (Factory-ADR-064 D4) |
+| factory | `scripts/checks/final-state-check.sh` | Endzustand eines PR-Laufs nachweisen, Wrapper über `lib/verify-final-state.sh` (`/pr-shepherd`, Factory-Issue #76) |
 | factory | `scripts/checks/factory-integrity-check.sh` | Gate: übernommene Dateien unverändert, lokal und in CI (Factory-ADR-063 E8) |
 | factory | `scripts/checks/git-context-check.sh` | Hook: Git-Kontext |
 | factory | `scripts/checks/hooks-installed-check.sh` | Gate: Git-Hooks installiert (ADR-042) |
 | factory | `scripts/checks/import-context-limit-check.sh` | Gate: `@import`-Deckel (ADR-047) |
 | factory | `scripts/checks/interrupt-check.sh` | Hook: Interrupt-Sentinel |
 | factory | `scripts/checks/ownership-check.sh` | Gate: diese Tabelle |
+| factory | `scripts/checks/pr-check-wait.sh` | Auf einen bestandenen Lauf eines PR-Checks warten (`/pr-shepherd`, Factory-Issue #76) |
 | factory | `scripts/checks/pr-closes-keyword-check.sh` | Gate: `Closes #<id>` im PR-Body |
 | factory | `scripts/checks/pre-commit.sh` | Git-Hook; Projekt-Checks über `scripts/project/checks/pre-commit.d/` |
 | factory | `scripts/checks/pre-push.sh` | Git-Hook; Projekt-Checks über `scripts/project/checks/pre-push.d/` |

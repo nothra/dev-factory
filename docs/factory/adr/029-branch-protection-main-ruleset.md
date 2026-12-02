@@ -43,7 +43,7 @@ Regeln:
 - **Merge-Methode ausschließlich `squash`** – nagelt die etablierte PR-Strategie fest.
 - **Required Status Checks:** `lint`, `test`, `issue-sync`, `factory-self-test`,
   `pr-closes-issue`, `config-validation` (Nachtrag ADR-041, Task 255); im Konsumenten zusätzlich `factory-integrity`
-  (s. Bezug zu anderen ADRs, Nachtrag ADR-063).
+  (s. Bezug zu anderen ADRs, Nachtrag ADR-063); in jedem Repo zusätzlich `task-checkboxes` (Nachtrag Factory-Issue #76).
 - **`strict_required_status_checks_policy: false`** (kein „up-to-date"-Zwang).
 - **Force-Push und Löschung blockiert** (`non_fast_forward`, `deletion`).
 
@@ -267,4 +267,7 @@ gh api repos/nothra/tch-gastro-services/rulesets/19162920 --jq \
     nicht die übrigen Factory-Jobs.
   - **Reihenfolge:** wie bei `factory-integrity` – erst den Workflow nach `main` mergen, dann das Ruleset ändern; offene PRs
     ohne den Workflow im Branch rebasen. Soll-Ist-Abgleich mit dem `gh api`-Aufruf oben; Erwartung: `checks` = bisherige
-    Liste **plus** `task-checkboxes`.
+    Liste **plus** `task-checkboxes`. Einrichtungsschritt: `docs/factory/OPERATING.md` §0.8.
+  - **Zeitfenster beim Draft-Wechsel:** Solange der PR Draft ist, wird der Job übersprungen (zählt als grün). Direkt nach
+    `gh pr ready` kann GitHub den neuen Lauf noch nicht angelegt haben; `/pr-shepherd` wartet daher vor dem Merge-Befehl mit
+    `scripts/checks/pr-check-wait.sh task-checkboxes` auf einen erfolgreichen Lauf.

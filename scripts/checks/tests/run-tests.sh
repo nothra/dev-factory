@@ -10133,6 +10133,9 @@ assert_contains_286 "$out_76" 'Review bestanden' "#76 AK2: Meldung nennt den off
 printf '%s\n' '# Task 78' '## Akzeptanzkriterien' '- [x] AK1' '  - [ ] Unterpunkt' > "$TMP_76/tasks/task-78-eingerueckt.md"
 gate_76 "$GATE_76" feature/78-eingerueckt >/dev/null
 assert_exit 1 "$?" "#76 AK2: eingerückte offene Checkbox → Gate rot"
+printf '%s\n' '# Task 80' '* [x] erledigt' '* [ ] Stern-Liste offen' > "$TMP_76/tasks/task-80-stern.md"
+gate_76 "$GATE_76" fix/80-stern >/dev/null
+assert_exit 1 "$?" "#76 AK2: offene Checkbox in einer *-Liste → Gate rot"
 printf '%s\n' '# Task 7' '- [x] erledigt' > "$TMP_76/tasks/task-7-andere.md"
 gate_76 "$GATE_76" fix/7-andere >/dev/null
 assert_exit 0 "$?" "#76 AK2: Branch 7 prüft nur task-7-*.md, nicht task-76/77/78 (Präfix-Kollision)"
@@ -10189,35 +10192,67 @@ while IFS= read -r status_76; do
 done <<< "$STATUS_76"
 assert_contains_286 "$(flat_286 "$FACTORY_ROOT/.claude/commands/requirements.md")" '`- [ ] GIVEN ... WHEN ... THEN ...`' \
   "#76: requirements.md lässt die Vorlagen-Zeile der Akzeptanzkriterien ersetzen"
-# AK4: Schritt 6 in der richtigen Reihenfolge – Haken setzen → Gate prüfen → committen → Draft auflösen → Merge → Nachweis
+assert_contains_286 "$(flat_286 "$FACTORY_ROOT/.claude/commands/bug-fix.md")" '`In Bearbeitung`' "#76 AK1: bug-fix.md (ersetzt /implement) benennt \`In Bearbeitung\`"
+assert_absent "$(flat_286 "$FACTORY_ROOT/.claude/commands/bug-fix.md")" 'übrige Checkboxen abhaken' \
+  "#76 AK1: bug-fix.md lässt nicht pauschal alle übrigen Haken setzen (nur Akzeptanzkriterien)"
+# AK4: Schritt 6 in der richtigen Reihenfolge – Haken → Gate → Commit → Draft auflösen → auf Gate-Lauf warten → Merge → Nachweis
 SHEP_76="$FACTORY_ROOT/.claude/commands/pr-shepherd.md"
 assert_absent "$(flat_286 "$SHEP_76")" 'Merge freigegeben – alle Gates grün' "#76 AK4: pr-shepherd.md schreibt keine Notiz 'Merge freigegeben' vor dem Merge"
-# line_76 <fixed-string> – Zeilennummer des letzten Vorkommens in pr-shepherd.md (leer, wenn keins)
-line_76() { grep -nF -- "$1" "$SHEP_76" | tail -1 | cut -d: -f1; }
 order_76=(
   'Status-Haken `Fertig / PR erstellt` setzen'
   'bash scripts/checks/task-checkboxes-check.sh ||'
-  'factory-commit.sh "docs: pr-shepherd-Abschlussnotiz'
-  '  gh pr ready '
+  'docs: pr-shepherd-Abschlussnotiz'
+  'gh pr ready'
+  'bash scripts/checks/pr-check-wait.sh task-checkboxes'
   'gh pr merge --auto --squash'
-  'bash scripts/lib/verify-final-state.sh'
+  'bash scripts/checks/final-state-check.sh'
+  'INCOMPLETE_OUTCOME "Endzustand nicht erreicht'
 )
+# Jeder Anker genau einmal in der Datei (sonst wäre die Reihenfolge nicht eindeutig, z. B. `gh pr ready` zurück in 5b),
+# dann streng aufsteigende Zeilennummern.
 prev_76=0
 for step_76 in "${order_76[@]}"; do
-  at_76="$(line_76 "$step_76")"
-  assert_true "$([ -n "$at_76" ] && [ "$at_76" -gt "$prev_76" ]; echo $?)" "#76 AK4: Schritt 6 – '$step_76' steht nach dem vorigen Schritt"
+  count_76="$(grep -cF -- "$step_76" "$SHEP_76")"
+  at_76="$(grep -nF -- "$step_76" "$SHEP_76" | head -1 | cut -d: -f1)"
+  assert_true "$([ "$count_76" = 1 ] && [ -n "$at_76" ] && [ "$at_76" -gt "$prev_76" ]; echo $?)" \
+    "#76 AK4: Schritt 6 – '$step_76' kommt genau einmal vor und steht nach dem vorigen Schritt (Anzahl $count_76)"
   prev_76="${at_76:-0}"
 done
-assert_contains_286 "$(flat_286 "$SHEP_76")" 'INCOMPLETE_OUTCOME' "#76 AK4: fehlender Endzustand → Interrupt INCOMPLETE_OUTCOME"
 assert_absent "$(cat "$SHEP_76")" 'autoMergeRequest' "#76: pr-shepherd.md baut die Endzustands-Prüfung nicht nach (eine Definition in verify-final-state.sh)"
-# Direkter Aufruf der Lib: ohne origin-Tracking fail-closed rot; source bleibt ohne Seiteneffekt
-REPO_76="$TMP_76/repo"; mkdir -p "$REPO_76"
-git -C "$REPO_76" init -q -b fix/76-x && git -C "$REPO_76" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
-out_76="$(cd "$REPO_76" && bash "$SCRIPTS_DIR/lib/verify-final-state.sh")"; rc_76=$?
-assert_exit 1 "$rc_76" "#76: verify-final-state.sh direkt aufgerufen – ohne origin-Tracking rot (fail-closed)"
-assert_contains_286 "$out_76" 'nicht verifizierbar' "#76: direkter Aufruf meldet den realen Zustand"
-out_76="$(bash -c ". '$SCRIPTS_DIR/lib/verify-final-state.sh' && type -t verify_final_state")"; rc_76=$?
-assert_true "$([ "$rc_76" = 0 ] && [ "$out_76" = function ]; echo $?)" "#76: source der Lib definiert die Funktionen, ohne die Prüfung auszuführen"
+# gh-Stub für die beiden Helfer: gibt FAKE_GH_OUT aus (hermetisch, kein echtes gh/Netz)
+STUB_76="$TMP_76/stub"; mkdir -p "$STUB_76"
+printf '%s\n' '#!/usr/bin/env bash' 'printf "%b\n" "${FAKE_GH_OUT:-}"' > "$STUB_76/gh"; chmod +x "$STUB_76/gh"
+# final-state-check.sh: Repo mit origin und gepushtem Branch, PR-Zustand aus dem Stub (isDraft, state, autoMerge als TSV)
+REPO_76="$TMP_76/repo"; ORIGIN_76="$TMP_76/origin.git"
+git init -q --bare "$ORIGIN_76"
+git init -q -b fix/76-x "$REPO_76" && git -C "$REPO_76" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
+git -C "$REPO_76" remote add origin "$ORIGIN_76" && git -C "$REPO_76" push -q origin fix/76-x 2>/dev/null
+# final_76 <skript> <tsv> – Wrapper im Test-Repo mit gh-Stub; Ausgabe stdout, Exit = Wrapper-Exit
+final_76() { (cd "$REPO_76" && PATH="$STUB_76:$PATH" FAKE_GH_OUT="$2" bash "$1"); }
+FINAL_76="$CHECKS_DIR/final-state-check.sh"
+out_76="$(final_76 "$FINAL_76" 'true\tOPEN\tfalse')"; rc_76=$?
+assert_exit 1 "$rc_76" "#76 AK4: final-state-check.sh – PR noch Draft → rot"
+assert_contains_286 "$out_76" 'PR noch Draft' "#76 AK4: final-state-check.sh meldet den PR-Grund (PR-Invarianten sind eingeschaltet)"
+final_76 "$FINAL_76" 'false\tOPEN\ttrue' >/dev/null
+assert_exit 0 "$?" "#76 AK4: final-state-check.sh – nicht Draft, Auto-Merge scharf → grün"
+final_76 "$FINAL_76" 'false\tOPEN\tfalse' >/dev/null
+assert_exit 1 "$?" "#76 AK4: final-state-check.sh – weder gemergt noch Auto-Merge → rot"
+# Mutation: ohne PR-Invarianten (pr_shepherd=false) käme der Draft-PR durch – derselbe Fall, der oben rot ist
+MUTROOT_76="$TMP_76/mut"; mkdir -p "$MUTROOT_76/scripts/checks" "$MUTROOT_76/scripts/lib"
+cp "$SCRIPTS_DIR/lib/verify-final-state.sh" "$MUTROOT_76/scripts/lib/"
+sed 's/verify_final_state "\$branch" true "\$PWD"/verify_final_state "$branch" false "$PWD"/' "$FINAL_76" > "$MUTROOT_76/scripts/checks/final-state-check.sh"
+assert_true "$(! cmp -s "$FINAL_76" "$MUTROOT_76/scripts/checks/final-state-check.sh"; echo $?)" "#76 AK4 (Mutation): der Mutant ist verändert (Voraussetzung)"
+final_76 "$MUTROOT_76/scripts/checks/final-state-check.sh" 'true\tOPEN\tfalse' >/dev/null
+assert_exit 0 "$?" "#76 AK4 (Mutation): mit pr_shepherd=false wäre der Draft-PR grün – der Wrapper muss true übergeben"
+# pr-check-wait.sh: wartet auf einen bestandenen Lauf; übersprungen zählt nicht
+WAIT_76="$CHECKS_DIR/pr-check-wait.sh"
+wait_76() { PATH="$STUB_76:$PATH" FAKE_GH_OUT="$1" FACTORY_CHECK_WAIT_TRIES=2 FACTORY_CHECK_WAIT_INTERVAL=0 bash "$WAIT_76" task-checkboxes >/dev/null 2>&1; }
+wait_76 'pass'; assert_exit 0 "$?" "#76: pr-check-wait.sh – bestandener Lauf → grün"
+wait_76 'skipping\npass'; assert_exit 0 "$?" "#76: pr-check-wait.sh – übersprungener Draft-Lauf plus bestandener → grün"
+wait_76 'skipping'; assert_exit 1 "$?" "#76: pr-check-wait.sh – nur übersprungen (Zeitfenster nach gh pr ready) → rot nach allen Versuchen"
+wait_76 ''; assert_exit 1 "$?" "#76: pr-check-wait.sh – noch kein Lauf angelegt → rot nach allen Versuchen"
+wait_76 'fail'; assert_exit 1 "$?" "#76: pr-check-wait.sh – fehlgeschlagener Lauf → rot"
+PATH="$STUB_76:$PATH" bash "$WAIT_76" >/dev/null 2>&1; assert_exit 2 "$?" "#76: pr-check-wait.sh ohne Check-Namen → Aufruffehler"
 rm -rf "$TMP_76"
 
 # ─── Factory-Issue #23: Abholen, factory.lock, Integritäts-Gate ───────────────────────────────────

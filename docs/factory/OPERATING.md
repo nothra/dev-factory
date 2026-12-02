@@ -255,6 +255,21 @@ Factory-Repo selbst entfällt der Schritt: dort ist der Job ein No-op und kein R
 Begründung der Reihenfolge, Abhilfe bei zu frühem Eintragen und das **Notfallverfahren** (Factory-Repo, Tag oder
 Release-Manifest nicht erreichbar → Check blockiert fail-closed alle PRs) stehen kanonisch im Nachtrag in Factory-ADR-029.
 
+### 0.8 Required Check `task-checkboxes` eintragen (jedes Repo, nach dem Merge des Workflows)
+
+Das Task-Checkbox-Gate (Workflow `factory-task-checkboxes.yml`, Job `task-checkboxes`) lehnt einen Nicht-Draft-PR ab, solange
+die Task-Datei eine offene Checkbox hat – blockierend aber erst als Required Check in `protect-main` (Factory-ADR-029,
+Nachtrag „Task-Checkbox-Gate"). Gilt für Konsumenten **und** das Factory-Repo.
+
+**Reihenfolge (menschlicher Schritt, einmalig):**
+
+1. Erst den PR, der `factory-task-checkboxes.yml` einbringt (Update-PR bzw. Erst-Einbindung), nach `main` mergen.
+2. **Danach** im Ruleset `protect-main` unter *Require status checks to pass* `task-checkboxes` hinzufügen – zusätzlich zu
+   den bestehenden Checks, sonst nichts ändern.
+3. Soll-Ist-Abgleich mit dem `gh api`-Befehl aus Factory-ADR-029: `checks` = bisherige Liste plus `task-checkboxes`.
+4. Offene PRs, deren Branch den Workflow noch nicht enthält, hängen danach auf „Expected – Waiting for status": gegen
+   `origin/main` rebasen (bei Factory-PRs über `/pr-shepherd`).
+
 ---
 
 ## 1. Der automatisierte Weg (Default)
@@ -445,7 +460,7 @@ Sentinel wird beim nächsten Lauf im Preflight entfernt, dann Pipeline neu start
 | `CI_FAILURE` | `/pr-shepherd` | CI rot, nicht selbst behebbar | Ursache fixen, CI grün, fortsetzen |
 | `APPROVAL_PENDING` | `/pr-shepherd` | Review-Approval fehlt | menschliches Approval einholen |
 | `POST_MERGE_FAIL` | `post-merge-verify.sh` | deployte Umgebung verhält sich falsch (CI-grün ≠ Prod-grün) | Deployment prüfen, ggf. Rollback, neu verifizieren |
-| `INCOMPLETE_OUTCOME` | `run-pipeline.sh` (Endzustands-Verifikation, ADR-040); `/pr-shepherd` Schritt 6 (Merge-Gate rot oder Endzustand nach dem Merge-Befehl nicht erreicht, Factory-Issue #76) | Lauf würde Erfolg melden, aber der reale Endzustand stimmt nicht (uncommittet/ungepusht, oder PR Draft bzw. weder gemergt noch Auto-Merge scharf) | realen Endzustand herstellen (pushen / PR aus Draft holen / Merge freigeben), dann neu starten |
+| `INCOMPLETE_OUTCOME` | `run-pipeline.sh` (Endzustands-Verifikation, ADR-040); `/pr-shepherd` Schritt 6 (Merge-Gate rot oder Endzustand nach dem Merge-Befehl nicht erreicht, Factory-Issue #76) | Lauf würde Erfolg melden, aber der reale Endzustand stimmt nicht (uncommittet/ungepusht, oder PR Draft bzw. weder gemergt noch Auto-Merge scharf) | realen Endzustand herstellen (pushen / PR aus Draft holen / Merge freigeben; bei rotem Merge-Gate die offene Checkbox abhaken oder als eigene Task erfassen und die uncommittete Task-Datei committen), dann neu starten |
 | `PUSH_GATE_BLOCKED` | `/pr-shepherd` | fremdes, den Push-Gate blockierendes getracktes Artefakt (z. B. versehentlich committete Coverage-Ausgaben) | Artefakt bewusst bereinigen/entfernen (kein autonomes `git rm --cached`), dann fortsetzen |
 
 Manuell einen Interrupt setzen (z. B. um einen Stage-3-Lauf gezielt anzuhalten):
@@ -679,6 +694,8 @@ Feedback und umgehbar (`--no-verify`, zweiter Clone); er ersetzt das Ruleset nic
   [Factory-ADR-029](adr/029-branch-protection-main-ruleset.md) – hier bewusst keine Kopie.
 - **Im Konsumenten-Repo** wirkt das Integritäts-Gate nur mit `factory-integrity` als Required Check in `protect-main`:
   Einrichtung und Reihenfolge in [0.7](#07-required-check-factory-integrity-eintragen-je-konsumenten-repo-nach-dem-ersten-merge).
+- **In jedem Repo** blockiert das Task-Checkbox-Gate erst mit `task-checkboxes` als Required Check: Einrichtung in
+  [0.8](#08-required-check-task-checkboxes-eintragen-jedes-repo-nach-dem-merge-des-workflows).
   Ohne Ruleset gibt es keinen Required Check.
 - **Ein Deploy-Gate** eines Projekts ist eine zusätzliche, nachgelagerte Sicherung nach dem Merge und ersetzt das Ruleset
   nicht. Projektspezifische Details dazu stehen in `docs/project/betrieb.md` des Projekts.
