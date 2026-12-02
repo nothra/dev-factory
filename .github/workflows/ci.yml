@@ -1,5 +1,6 @@
-# CI des Factory-Repos selbst (Factory-ADR-063 D9): die Jobs `lint` und `project-self-test` ergänzen die Factory-Jobs
-# aus factory-ci.yml (`factory-self-test`, `config-validation`, `pr-closes-issue`, …).
+# CI des Factory-Repos selbst (Factory-ADR-063 D9): die Jobs `lint`, `project-self-test` und der macOS-Hinweis
+# (`shell-changes` + `factory-self-test-macos`, #55) ergänzen die Factory-Jobs aus factory-ci.yml
+# (`factory-self-test`, `config-validation`, `pr-closes-issue`, …).
 # Lint = Syntaxprüfung `bash -n` über alle getrackten Shell-Skripte (gleicher Wortlaut wie
 # commands.lint in factory.config.yml; ShellCheck folgt als Issue).
 
@@ -32,3 +33,48 @@ jobs:
         run: sudo bash scripts/install-yq.sh
       - name: Projekt-Suite
         run: bash scripts/project/tests/run-tests.sh
+
+  # ─── macOS-Abdeckung, nur Hinweis (Factory-Issue #55, Spec AK-H1…H4) ─────────────────────────────────────────────
+  # Lokal laufen die Suiten seit #55 im Linux-Container; macOS-Eigenheiten (bash 3.2, BSD-Werkzeuge) prüft darum nur
+  # noch dieser Job – und nur bei PRs, die Shell-Code ändern. Kein Required Check (nicht im Ruleset protect-main,
+  # Factory-ADR-029); ein übersprungener Job blockiert so nichts. Liegt in ci.yml (Seite project), Konsumenten bekommen
+  # ihn nicht.
+  shell-changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      shell: ${{ steps.detect.outputs.shell }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Shell-Änderungen erkennen (Datei unter scripts/ oder *.sh)
+        id: detect
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          changed="$(git diff --name-only "origin/$BASE_REF...HEAD")"
+          if printf '%s\n' "$changed" | grep -qE '^scripts/|\.sh$'; then shell=true; else shell=false; fi
+          echo "shell=$shell" >> "$GITHUB_OUTPUT"
+          echo "Shell-Änderungen: $shell"
+
+  factory-self-test-macos:
+    needs: shell-changes
+    if: needs.shell-changes.outputs.shell == 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Die vorinstallierte bash 3.2 (/bin/bash) soll die Suite tragen, nicht eine Homebrew-bash weiter vorn im PATH.
+      - name: bash 3.2 vorziehen
+        run: echo /bin >> "$GITHUB_PATH"
+      # install-yq.sh bedient bewusst nur Linux; auf macOS kommt yq aus Homebrew, die Version steht im Log.
+      - name: Werkzeuge
+        run: |
+          command -v yq > /dev/null || brew install yq
+          [ "$(command -v bash)" = /bin/bash ] || { echo "bash ist nicht /bin/bash: $(command -v bash)"; exit 1; }
+          bash --version | head -1
+          yq --version
+      - name: Git-Hooks installieren
+        run: bash scripts/install-hooks.sh
+      - name: Self-Test-Suite (macOS)
+        run: bash scripts/checks/tests/run-tests.sh

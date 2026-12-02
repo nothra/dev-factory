@@ -9,6 +9,11 @@
 # Innerhalb der ausgelieferten Suite (FACTORY_SELF_TEST_RUN, gesetzt von scripts/checks/tests/run-tests.sh) wird nichts
 # gestartet: dort ruft die Suite pre-push.sh echt gegen dieses Repo auf, und die Projekt-Suite liefe sonst verschachtelt
 # mehrfach – ein Rot von ihr färbte außerdem unbeteiligte Gate-Tests falsch rot.
+#
+# Wo die Suite läuft (Factory-Issue #55): dieselbe Weiche wie scripts/project/checks/factory-suite-gate.sh, aber ohne
+# die Skip-Regel aus #51 (die Projekt-Suite lief schon bisher auch bei reinem Spec-/Task-Diff). Override
+# FACTORY_FORCE_FULL_SUITE, Container, CI → direkt; sonst bei laufendem Docker im Container, ohne Docker Warnung und
+# Exit 0. pre-push.sh zeigt die Ausgabe dieses Hooks nur bei Fehlschlag – die sichtbare Warnung kommt vom Gate.
 
 set -euo pipefail
 
@@ -18,4 +23,19 @@ if [ -n "${FACTORY_SELF_TEST_RUN:-}" ]; then
 fi
 
 ROOT="${FACTORY_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)}"
+
+if [ -z "${FACTORY_FORCE_FULL_SUITE:-}${FACTORY_IN_SELFTEST_CONTAINER:-}${CI:-}" ]; then
+  # shellcheck source=../../lib/selftest-container.sh
+  source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../lib/selftest-container.sh"
+  state="$(docker_env_state)"
+  if [ "$state" = running ]; then
+    rc=0
+    run_in_selftest_container scripts/project/tests/run-tests.sh || rc=$?
+    exit "$rc"
+  fi
+  selftest_skip_warning "Projekt-Suite" "$state"
+  exit 0
+fi
+
+[ -z "${FACTORY_FORCE_FULL_SUITE:-}" ] || echo "Projekt-Suite läuft auf dem Host: Override FACTORY_FORCE_FULL_SUITE gesetzt"
 exec bash "$ROOT/scripts/project/tests/run-tests.sh"

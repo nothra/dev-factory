@@ -32,7 +32,7 @@
 ```bash
 bash scripts/checks/tests/run-tests.sh                 # ausgelieferte Self-Test-Suite
 FACTORY_SELF_TEST_SERIAL=1 bash scripts/checks/tests/run-tests.sh  # dieselbe Suite, Testgruppen nacheinander (Factory-ADR-066 D6)
-bash scripts/project/checks/factory-suite-gate.sh      # commands.test: Suite, außer bei reinem tasks/-/docs/specs/-Diff
+bash scripts/project/checks/factory-suite-gate.sh      # commands.test/coverage: Suite im Container, außer bei reinem tasks/-/docs/specs/-Diff
 bash scripts/project/tests/run-tests.sh                # Projekt-Suite: Prüfungen, die dieses Repo voraussetzen
 git ls-files -z '*.sh' | xargs -0 -n1 bash -n          # Syntaxprüfung (commands.lint)
 bash scripts/install-hooks.sh                          # Git-Hooks einmalig installieren
@@ -43,6 +43,11 @@ bash scripts/install-hooks.sh                          # Git-Hooks einmalig inst
   `docs/factory/guidelines/testing-standards.md`.
 - **Lint:** `bash -n` über alle getrackten `*.sh` (CI-Job `lint`); ShellCheck folgt als Issue.
 - **Gates lokal:** `scripts/checks/pre-commit.sh`, `scripts/checks/pre-push.sh` (laufen ohne Node/DB).
+- **Suiten lokal im Linux-Container (#55):** Lokal wird eine laufende Docker-Umgebung erwartet (macOS: `colima start`).
+  Gate und pre-push-Hook führen beide Suiten dann in einem Container auf einer Kopie des Arbeitsstands aus (~2 min statt
+  ~45 min auf dem Host). Ohne Docker überspringen sie beide Suiten mit deutlicher Warnung, der Push gelingt, CI prüft.
+  Host-Lauf erzwingen: `FACTORY_FORCE_FULL_SUITE=1 git push`. `start-work.sh` und `run-pipeline.sh` prüfen Docker vorab
+  (`scripts/project/checks/preflight.d/10-docker-env.sh`, mit Terminal samt Startangebot).
 
 ---
 

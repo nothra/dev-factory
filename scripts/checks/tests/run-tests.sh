@@ -287,8 +287,16 @@ echo "#96 metrics.sh Lead-Time locale-sicher:"
 command -v jq >/dev/null 2>&1 && HAS_JQ=1 || HAS_JQ=0
 # Output erst einfangen, dann greppen (bash-gotchas.md #3: sonst SIGPIPE-Falschrot
 # unter set -o pipefail, weil grep -q beim ersten Treffer die Pipe schließt).
+# de_utf8_locale_in <ausgabe von locale -a> – Exit 0, wenn eine de_DE-UTF-8-Locale in einer der beiden Schreibweisen dabei ist
+de_utf8_locale_in() { grep_in "$1" -qxE 'de_DE\.(UTF-8|utf8)'; }
+# Factory-Issue #55 AK-E1/E2: `locale -a` schreibt die Locale auf macOS `de_DE.UTF-8`, unter glibc `de_DE.utf8`; beide zählen.
+# `LC_ALL=de_DE.UTF-8` in den Tests unten wirkt unter glibc auch für `de_DE.utf8` (glibc normalisiert den Zeichensatznamen).
 avail_locales="$(locale -a 2>/dev/null)"
-grep_in "$avail_locales" -qxF "de_DE.UTF-8" && HAS_DE_LOCALE=1 || HAS_DE_LOCALE=0
+de_utf8_locale_in "$avail_locales" && HAS_DE_LOCALE=1 || HAS_DE_LOCALE=0
+for loc_case_55 in "de_DE.UTF-8|0" "de_DE.utf8|0" "C|1" "de_DE.ISO8859-1|1" "xde_DE.utf8|1" "de_AT.utf8|1"; do
+  de_utf8_locale_in "$(printf 'C\nPOSIX\n%s\n' "${loc_case_55%|*}")"
+  assert_exit "${loc_case_55#*|}" $? "#55 AK-E1/E2: Locale-Erkennung für '${loc_case_55%|*}' → $([ "${loc_case_55#*|}" = 0 ] && echo erkannt || echo nicht erkannt)"
+done
 
 if [ "$HAS_JQ" -eq 1 ] && [ "$HAS_DE_LOCALE" -eq 1 ]; then
   TMP_METRICS="$(mktemp -d)"
@@ -5086,8 +5094,11 @@ assert_true "$?" "#258 AK1: install-yq.sh pinnt eine konkrete yq-Version (YQ_VER
 # stammen wie das Artefakt. Ohne einen im Repo gepinnten Hash wäre die Zusage des
 # Skript-Headers ("ein manipuliertes Release-Asset wird erkannt") unwahr – wer das Binary
 # ersetzen kann, ersetzt die daneben liegende checksums-Datei mit.
-grep -qE '^YQ_SHA256="[0-9a-f]{64}"$' "$INSTALL_YQ"
+grep -qE '^YQ_SHA256_AMD64="[0-9a-f]{64}"$' "$INSTALL_YQ" && grep -qE '^YQ_SHA256_ARM64="[0-9a-f]{64}"$' "$INSTALL_YQ"
 assert_true "$?" "#258 AK7: install-yq.sh pinnt den erwarteten SHA-256 im Repo (YQ_SHA256, 64 Hex)"
+# Factory-Issue #55 AK-G2: der amd64-Pin ist derselbe wie vor dem arm64-Pin (Literal, kein aus dem Skript gelesener Wert)
+grep -qxF 'YQ_SHA256_AMD64="fa52a4e758c63d38299163fbdd1edfb4c4963247918bf9c1c5d31d84789eded4"' "$INSTALL_YQ"
+assert_true "$?" "#55 AK-G2: der amd64-Pin ist unverändert"
 
 # …und der Pin ist am PRODUKTIONSAUFRUF verdrahtet. Der Check darüber belegt nur, dass die
 # Konstante existiert und formal ein Hash ist; die AK7-Verhaltenstests unten fahren `--verify`
@@ -5158,10 +5169,10 @@ assert_true "$?" "#258 AK3: verify_sha256-Aufruf steht VOR 'chmod 0755' (sonst w
 
 # Der Plattform-Guard muss ebenfalls VOR dem ersten Download stehen – ein Guard nach dem
 # Laden würde das Herunterladen nicht mehr verhindern (gleicher Anker-Grundsatz, Lesson nothra/tch-gastro-services#114).
-yq_guard_line="$(grep -n '^require_linux_amd64$' "$INSTALL_YQ" | head -1 | cut -d: -f1)"
+yq_guard_line="$(grep -n '^select_linux_artifact$' "$INSTALL_YQ" | head -1 | cut -d: -f1)"
 yq_fetch_line="$(grep -n '^fetch "' "$INSTALL_YQ" | head -1 | cut -d: -f1)"
 [ -n "$yq_guard_line" ] && [ -n "$yq_fetch_line" ] && [ "$yq_guard_line" -lt "$yq_fetch_line" ]
-assert_true "$?" "#258: require_linux_amd64 steht VOR dem ersten Download (fetch)"
+assert_true "$?" "#258: select_linux_artifact (Plattform-Guard) steht VOR dem ersten Download (fetch)"
 
 # ── Verifikationslogik gegen lokale Fixtures (AK2/AK3/AK5/AK6/AK7, netzwerkfrei) ──
 # Fixture-Binary ist bewusst LEER: SHA-256 der leeren Eingabe ist ein öffentlich bekannter
@@ -5375,13 +5386,50 @@ assert_true "$?" "#258: Abbruch nennt das gemeldete Betriebssystem (OS-Guard gre
 ! grep_in "$yq_os_out" -qF 'NETZWERK-STUB'
 assert_true "$?" "#258: OS-Guard greift VOR dem Download (nichts wurde geladen, nichts überschrieben)"
 
-yq_uname_stub "$YQTMP/arm" Linux aarch64
-yq_arch_out="$(PATH="$YQTMP/arm:$PATH" bash "$INSTALL_YQ" 2>&1)"; yq_rc=$?
+# Seit Factory-Issue #55 ist aarch64 unterstützt (AK-G1); „falsche Architektur" ist darum eine nicht gepinnte (AK-G3).
+yq_uname_stub "$YQTMP/riscv" Linux riscv64
+yq_arch_out="$(PATH="$YQTMP/riscv:$PATH" bash "$INSTALL_YQ" 2>&1)"; yq_rc=$?
 assert_true "$([[ $yq_rc -ne 0 ]]; echo $?)" "#258: Linux auf falscher Architektur → Installation bricht ab (exit ≠ 0)"
-grep_in "$yq_arch_out" -qF 'aarch64'
+grep_in "$yq_arch_out" -qF 'riscv64'
 assert_true "$?" "#258: Abbruch nennt die gemeldete Architektur (eigener Fehlerpfad, nicht der OS-Pfad)"
 ! grep_in "$yq_arch_out" -qF 'NETZWERK-STUB'
 assert_true "$?" "#258: Architektur-Guard greift VOR dem Download (nichts wurde geladen)"
+
+# ── Factory-Issue #55 · AK-G1/G2/G4: Auswahl von Artefakt und Pin nach Architektur, netzwerkfrei ──
+# Ein wget-Stub liefert eine Release-Attrappe: `checksums` trägt für beide Artefakte genau die Repo-Pins (Literale aus
+# Factory-ADR-067 §5 bzw. nothra/tch-gastro-services#258), das Binary selbst ist keine yq-Datei. Wählt das Skript Artefakt
+# UND Pin passend, besteht der Pin-Vergleich und erst der Binary-Hash scheitert („Checksum-Mismatch … erwartet <pin>");
+# mit vertauschtem Pin käme „Pin-Abweichung". So installiert der Test nie etwas und belegt trotzdem die Auswahl.
+YQ_PIN_AMD64_55="fa52a4e758c63d38299163fbdd1edfb4c4963247918bf9c1c5d31d84789eded4"
+YQ_PIN_ARM64_55="578648e463a11c1b6db6010cbf41eafed6bee79466fcffa1bb446672cf7945ea"
+# yq_release_stub_55 <dir> <os> <arch> – uname-Stub plus wget-Stub, der die URLs nach <dir>/urls protokolliert
+yq_release_stub_55() {
+  yq_uname_stub "$1" "$2" "$3"
+  cat > "$1/wget" <<STUB
+#!/bin/sh
+out=""; url=""
+while [ \$# -gt 0 ]; do case "\$1" in -O) out="\$2"; shift 2 ;; --) url="\$2"; shift 2 ;; *) shift ;; esac; done
+echo "\$url" >> "$1/urls"
+case "\$url" in
+  */checksums) printf 'yq_linux_amd64 %s\nyq_linux_arm64 %s\n' "$YQ_PIN_AMD64_55" "$YQ_PIN_ARM64_55" > "\$out" ;;
+  */checksums_hashes_order) printf 'SHA-256\n' > "\$out" ;;
+  *) printf 'keine-yq-binary\n' > "\$out" ;;
+esac
+STUB
+  chmod +x "$1/wget"
+}
+for yq_case_55 in "aarch64|yq_linux_arm64|$YQ_PIN_ARM64_55|AK-G1" "arm64|yq_linux_arm64|$YQ_PIN_ARM64_55|AK-G1" \
+    "x86_64|yq_linux_amd64|$YQ_PIN_AMD64_55|AK-G2" "amd64|yq_linux_amd64|$YQ_PIN_AMD64_55|AK-G2"; do
+  IFS='|' read -r yq_arch_55 yq_art_55 yq_pin_55 yq_ak_55 <<< "$yq_case_55"
+  yq_release_stub_55 "$YQTMP/sel-$yq_arch_55" Linux "$yq_arch_55"
+  yq_sel_out="$(PATH="$YQTMP/sel-$yq_arch_55:$PATH" bash "$INSTALL_YQ" 2>&1)"; yq_rc=$?
+  assert_true "$([[ $yq_rc -ne 0 ]]; echo $?)" "#55 $yq_ak_55/G3: Linux/$yq_arch_55 mit abweichendem Binary-Hash → exit ≠ 0, nichts installiert"
+  assert_true "$(grep -qsxF "https://github.com/mikefarah/yq/releases/download/v4.53.3/$yq_art_55" "$YQTMP/sel-$yq_arch_55/urls"; echo $?)" \
+    "#55 $yq_ak_55: Linux/$yq_arch_55 lädt $yq_art_55 der gepinnten Version"
+  assert_contains_286 "$yq_sel_out" "Checksum-Mismatch für '" "#55 $yq_ak_55: Linux/$yq_arch_55 – der Pin-Vergleich besteht, erst der Binary-Hash scheitert"
+  assert_contains_286 "$yq_sel_out" "erwartet $yq_pin_55" "#55 $yq_ak_55: Linux/$yq_arch_55 prüft gegen den Pin von $yq_art_55"
+  assert_absent "$yq_sel_out" 'Pin-Abweichung' "#55 $yq_ak_55: Linux/$yq_arch_55 – Artefakt und Pin passen zusammen"
+done
 
 rm -rf "$YQTMP"
 
@@ -8574,7 +8622,7 @@ assert_exit 0 "$adr_links_rc_426" "#426 AK-B3: im ganzen Repo zeigt kein ADR-Lin
 [ "$adr_links_rc_426" -eq 0 ] || echo "$out_426" | grep '^✗' | head -20 | sed 's/^/      /'
 
 # AK-B1/B2: Zuordnung der ADR-Dateien (Anhang 1 der Spec, final in ADR-063 Nachtrag Q3)
-FACTORY_ADR_NUMS_426="001 002 003 004 005 006 007 008 009 010 011 012 013 018 019 029 030 037 038 040 041 042 043 045 047 049 051 063 064 065 066"
+FACTORY_ADR_NUMS_426="001 002 003 004 005 006 007 008 009 010 011 012 013 018 019 029 030 037 038 040 041 042 043 045 047 049 051 063 064 065 066 067"
 adr_nums_426() { # $1 = Verzeichnis → Nummern der ADR-Dateien, eindeutig sortiert
   local f; for f in "$1"/[0-9][0-9][0-9]-*.md; do [ -e "$f" ] && basename "$f" | cut -c1-3; done | sort -u
 }
@@ -9095,6 +9143,108 @@ run_start_work_431() {
   ( cd "$2" && PATH="$1/bin:$PATH" FACTORY_DIR="$2" FACTORY_REPO=acme/demo \
       FACTORY_WORKTREE_BASE="$1/$3" bash "$SW" "$4" "$5" 2>&1 )
 }
+
+# ─── Factory-Issue #55 · Gruppe F: Erweiterungspunkt preflight.d – nur warnend (Factory-ADR-067, AK-F1…F7) ─────────────
+# Anders als pre-*.d (fail-closed) warnt run_project_checks_warn nur: Rückgabe immer 0, Ausgabe ungepuffert, stdin
+# /dev/null. Geprüft an der Lib direkt und an beiden Aufrufern (start-work.sh, run-pipeline.sh) – ohne Docker und ohne
+# Projektdateien dieses Repos (AK-F6).
+echo ""
+echo "#55 AK-F: preflight.d (nur warnend):"
+# run_warn_55 <factory-dir> <verzeichnis> – Lib in einer Subshell; stdin trägt eine Attrappe der Ref-Liste eines Hooks.
+# Ausgabe in OUT_55, Rückgabe in RC_55; REST_55 ist, was danach noch auf stdin lag (Beleg: das Skript las es nicht leer).
+run_warn_55() {
+  OUT_55="$(printf 'REF-LISTE-55\n' | bash -c 'FACTORY_DIR="$1"; RED=; GREEN=; YELLOW=; NC=
+    source "$2"; run_project_checks_warn "$3"; rc=$?; echo "REST:$(cat)"; exit "$rc"' _ "$1" "$GATE_LIB_431" "$2" 2>&1)"
+  RC_55=$?
+}
+TMP_F55="$(mktemp -d)"; PF_55="$TMP_F55/scripts/project/checks/preflight.d"
+run_warn_55 "$TMP_F55" "$PF_55"
+assert_exit 0 "$RC_55" "#55 AK-F2: preflight.d fehlt → Rückgabe 0"
+assert_true "$([ "$OUT_55" = "REST:REF-LISTE-55" ]; echo $?)" "#55 AK-F2: preflight.d fehlt → weder Fehler noch Warnung (Ist: $OUT_55)"
+mkdir -p "$PF_55"; : > "$PF_55/.gitkeep"
+run_warn_55 "$TMP_F55" "$PF_55"
+assert_true "$([ "$RC_55" = 0 ] && [ "$OUT_55" = "REST:REF-LISTE-55" ]; echo $?)" "#55 AK-F2: leeres preflight.d (nur .gitkeep) → still, Rückgabe 0"
+printf '#!/usr/bin/env bash\necho "zweiter-55 $FACTORY_DIR"\n' > "$PF_55/20-zweiter.sh"
+printf '#!/usr/bin/env bash\necho erster-55\n' > "$PF_55/10-erster.sh"
+printf '#!/usr/bin/env bash\necho "stdin-55:$(cat)"\necho rot-meldung-55\nexit 4\n' > "$PF_55/15-rot.sh"
+printf '#!/usr/bin/env bash\necho nie-55\n' > "$PF_55/30-ohne-bit.sh"
+chmod +x "$PF_55/10-erster.sh" "$PF_55/15-rot.sh" "$PF_55/20-zweiter.sh"
+run_warn_55 "$TMP_F55" "$PF_55"
+assert_exit 0 "$RC_55" "#55 AK-F3: fehlschlagendes Skript und fehlendes Ausführbar-Bit → Rückgabe trotzdem 0"
+assert_true "$([ "$(grep_in "$OUT_55" -oE 'erster-55|rot-meldung-55|zweiter-55' | tr '\n' ' ')" = "erster-55 rot-meldung-55 zweiter-55 " ]; echo $?)" \
+  "#55 AK-F1: Skripte laufen lexikalisch, ihre Ausgabe ist sichtbar, nach einem Fehlschlag läuft das nächste"
+assert_contains_286 "$OUT_55" "zweiter-55 $TMP_F55" "#55 AK-F1: die Skripte bekommen FACTORY_DIR wie bei pre-*.d"
+assert_contains_286 "$OUT_55" '15-rot.sh' "#55 AK-F3: die Warnung nennt das fehlgeschlagene Skript"
+assert_contains_286 "$OUT_55" '⚠' "#55 AK-F3: ein Fehlschlag ist eine Warnung (⚠), kein ✗"
+assert_absent "$OUT_55" '✗' "#55 AK-F3: kein ✗ im nur warnenden Erweiterungspunkt"
+assert_contains_286 "$OUT_55" 'chmod +x' "#55 AK-F4: fehlendes Ausführbar-Bit → Hinweis auf chmod +x"
+assert_contains_286 "$OUT_55" '30-ohne-bit.sh' "#55 AK-F4: die Warnung nennt die nicht ausführbare Datei"
+assert_absent "$OUT_55" 'nie-55' "#55 AK-F4: eine nicht ausführbare Datei wird nicht ausgeführt"
+assert_true "$(grep_in "$OUT_55" -qxF 'stdin-55:'; echo $?)" "#55 ADR-067 §2: ein Skript liest von stdin nichts (stdin ist /dev/null)"
+assert_contains_286 "$OUT_55" 'REST:REF-LISTE-55' "#55 ADR-067 §2: die stdin des Aufrufers bleibt unangetastet (Ref-Liste eines Hooks)"
+# Mutationsbeleg: mit geerbter stdin läse 15-rot.sh die Ref-Liste leer – derselbe Assert-Ausdruck würde rot.
+OUT_55="$(printf 'REF-LISTE-55\n' | bash -c '"$1/15-rot.sh"; echo "REST:$(cat)"' _ "$PF_55" 2>&1)"
+assert_absent "$OUT_55" 'REST:REF-LISTE-55' "#55 ADR-067 §2 (Mutation): mit geerbter stdin wäre die Ref-Liste weg"
+
+# Aufrufer: start-work.sh (AK-D9: vor Issue-Anlage und Worktree) und run-pipeline.sh (Preflight, auch --dry-run).
+# Die Fixture-Skripte protokollieren, ob der Worktree schon existiert; ein Skript schlägt fehl (AK-F3: Exit unverändert).
+TMP_SWF55="$(mktemp -d)"
+REPO_SWF55="$(mk_start_work_fixture_431 "$TMP_SWF55" 'commands: {}')"
+SWF55_PF="$REPO_SWF55/scripts/project/checks/preflight.d"; mkdir -p "$SWF55_PF"
+printf '#!/usr/bin/env bash\nif [ -d "%s/wt" ]; then echo "preflight-55 nach-worktree"; else echo "preflight-55 vor-worktree"; fi\n' "$TMP_SWF55" > "$SWF55_PF/10-marke.sh"
+printf '#!/usr/bin/env bash\nexit 7\n' > "$SWF55_PF/20-rot.sh"
+chmod +x "$SWF55_PF/10-marke.sh" "$SWF55_PF/20-rot.sh"
+out_55="$(run_start_work_431 "$TMP_SWF55" "$REPO_SWF55" wt pf-neu feature)"; rc_55=$?
+assert_exit 0 "$rc_55" "#55 AK-F3/D8: start-work.sh mit fehlschlagendem Preflight-Skript → Exit 0 wie ohne"
+assert_contains_286 "$out_55" 'preflight-55 vor-worktree' "#55 AK-F1/D9: start-work.sh führt preflight.d vor dem Worktree aus"
+assert_contains_286 "$out_55" '20-rot.sh' "#55 AK-F3: start-work.sh zeigt die Warnung mit Skriptname"
+ln_pf_55="$(grep_in "$out_55" -n 'preflight-55' | head -1 | cut -d: -f1)"
+ln_issue_55="$(grep_in "$out_55" -n 'Lege GitHub-Issue an' | head -1 | cut -d: -f1)"
+assert_true "$([ -n "$ln_pf_55" ] && [ -n "$ln_issue_55" ] && [ "$ln_pf_55" -lt "$ln_issue_55" ]; echo $?)" "#55 AK-D9: start-work.sh prüft vor der Issue-Anlage"
+assert_true "$([ -d "$TMP_SWF55/wt/feature-901-pf-neu" ]; echo $?)" "#55 AK-F3: start-work.sh legt den Worktree trotz Preflight-Warnung an"
+rm -rf "$SWF55_PF"
+out_55="$(run_start_work_431 "$TMP_SWF55" "$REPO_SWF55" wt2 902 ohne-pf)"; rc_55=$?
+assert_exit 0 "$rc_55" "#55 AK-F7: start-work.sh ohne preflight.d → Exit 0"
+assert_absent "$out_55" 'Preflight' "#55 AK-F7: start-work.sh ohne preflight.d → keine Preflight-Ausgabe (Konsument unverändert)"
+rm -rf "$TMP_SWF55"
+
+if [ "$HAS_YQ" = 1 ]; then
+  # mk_pipeline_55 <dir> [mit-preflight] – Wegwerf-Factory für run-pipeline.sh --dry-run (Task 55, Spec mit AK, sauberer Baum)
+  mk_pipeline_55() {
+    mkdir -p "$1/tasks" "$1/docs/factory" "$1/scripts/checks"
+    cp "$PIPELINE" "$1/scripts/"; cp "$CHECKS_DIR/config-validation-check.sh" "$1/scripts/checks/"
+    cp "$FACTORY_ROOT/factory.defaults.yml" "$1/"; cp_pipeline_libs "$1"
+    echo "# ctx" > "$1/docs/factory/PROJECT-CONTEXT.md"; echo "# Task 55: pf" > "$1/tasks/task-55-pf.md"
+    printf '## Empfehlung\nAPPROVED\n' > "$1/tasks/review-55.md"
+    mk_spec_fixture "$1" 55
+    if [ -n "${2:-}" ]; then
+      mkdir -p "$1/scripts/project/checks/preflight.d"
+      printf '#!/usr/bin/env bash\necho preflight-55-pipeline\nexit 3\n' > "$1/scripts/project/checks/preflight.d/10-marke.sh"
+      chmod +x "$1/scripts/project/checks/preflight.d/10-marke.sh"
+    fi
+    git -C "$1" init -q; git -C "$1" add .; git -C "$1" -c user.email=t@t.com -c user.name=t commit -q -m init
+  }
+  # pipeline_55 <factory-dir> – --dry-run mit neutralisierten Gate-Kommandos (die Fixture trägt keine commands.*)
+  pipeline_55() {
+    env FACTORY_LINT_COMMAND=true FACTORY_TEST_COMMAND=true FACTORY_TYPECHECK_COMMAND=true FACTORY_COVERAGE_COMMAND=true \
+      bash "$1/scripts/run-pipeline.sh" 55 --dry-run 2>&1
+  }
+  TMP_PL55="$(mktemp -d)"; mk_pipeline_55 "$TMP_PL55/mit" 1; mk_pipeline_55 "$TMP_PL55/ohne"
+  out_55="$(pipeline_55 "$TMP_PL55/mit")"; rc_55=$?
+  out0_55="$(pipeline_55 "$TMP_PL55/ohne")"; rc0_55=$?
+  assert_exit 0 "$rc0_55" "#55 AK-F7 (Vorbedingung): run-pipeline.sh --dry-run der Fixture ohne preflight.d läuft durch"
+  assert_contains_286 "$out_55" 'preflight-55-pipeline' "#55 AK-F1: run-pipeline.sh --dry-run führt preflight.d aus"
+  assert_contains_286 "$out_55" '10-marke.sh' "#55 AK-F3: run-pipeline.sh zeigt die Warnung mit Skriptname"
+  assert_true "$([ "$rc_55" = "$rc0_55" ]; echo $?)" "#55 AK-F3/D8: run-pipeline.sh-Exit mit rotem Preflight-Skript gleich dem ohne ($rc_55 = $rc0_55)"
+  ln_pf_55="$(grep_in "$out_55" -n 'preflight-55-pipeline' | head -1 | cut -d: -f1)"
+  ln_start_55="$(grep_in "$out_55" -n 'Starte: /' | head -1 | cut -d: -f1)"
+  assert_true "$([ -n "$ln_pf_55" ] && [ -n "$ln_start_55" ] && [ "$ln_pf_55" -lt "$ln_start_55" ]; echo $?)" "#55 AK-D9: run-pipeline.sh prüft vor dem ersten Agenten-Schritt"
+  assert_absent "$out0_55" 'Preflight-Check' "#55 AK-F7: run-pipeline.sh ohne preflight.d → keine Preflight-Ausgabe"
+  rm -rf "$TMP_PL55"
+else
+  skip_yq "#55 AK-F: run-pipeline.sh mit preflight.d"
+fi
+# AK-F6: die Gruppe setzt weder Docker noch Projektdateien dieses Repos voraus (Fixtures, keine Pfade unter scripts/project/ des Repos)
 
 # ─── nothra/tch-gastro-services#431 T1a-2 · Gruppe H: Gate-Kommandos aus der Konfiguration (AK-H1…H6, F-6) ─────────────
 echo ""

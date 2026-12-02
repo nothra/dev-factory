@@ -369,6 +369,9 @@ preflight_checks() {
     exit 1
   fi
 
+  # Projekt-Preflight (Factory-ADR-067): nur warnend, nach den blockierenden Prüfungen, vor dem ersten Agenten-Schritt
+  run_project_checks_warn "$FACTORY_DIR/scripts/project/checks/preflight.d"
+
   # 4. Stale Interrupt-Sentinel aus einem früheren Lauf entfernen
   #    (sonst würde der erste Schritt sofort wieder stoppen, siehe ADR-004)
   local sentinel="$FACTORY_DIR/tasks/INTERRUPT-${TASK_ID}.md"

@@ -21,18 +21,18 @@ macOS-CI-Job nur Hinweis und nur bei Shell-Änderungen (E3), Messung mit vorhand
 ## Akzeptanzkriterien
 <!-- Volltext GIVEN/WHEN/THEN in der Spec -->
 - [ ] A · Container-Lauf: AK-A1 Push < 3 min (Median 3 Läufe, Messung im Task-Abschluss)
-- [ ] A · AK-A2/A3 beide Suiten im Container, auch für `commands.coverage`
-- [ ] A · AK-A4/A5/A6 Arbeitsstand als Kopie, Hooks im Container
-- [ ] A · AK-A7/A8 Exit-Code durchgereicht, Startfehler nie grün
-- [ ] A · AK-A9 Skip-Regel #51 bleibt; AK-A10 gleiche Tests; AK-A11 kein verschachtelter Container
-- [ ] B · Image: Digest-Pin, yq nur aus install-yq.sh, Wiederverwendung/Neubau, unprivilegiert, de_DE-Locale (AK-B1–B6)
-- [ ] C · Rückfall ohne Docker (Skip + Warnung, Exit 0), keine Frage beim Push, Override FACTORY_FORCE_FULL_SUITE=1 (AK-C1–C3)
+- [x] A · AK-A2/A3 beide Suiten im Container, auch für `commands.coverage`
+- [x] A · AK-A4/A5/A6 Arbeitsstand als Kopie, Hooks im Container
+- [x] A · AK-A7/A8 Exit-Code durchgereicht, Startfehler nie grün
+- [ ] A · AK-A9 Skip-Regel #51 bleibt; AK-A10 gleiche Tests; AK-A11 kein verschachtelter Container (A9/A11 per Test grün; A10 = Messung offen)
+- [ ] B · Image: Digest-Pin, yq nur aus install-yq.sh, Wiederverwendung/Neubau, unprivilegiert, de_DE-Locale (AK-B1–B6) (statisch + Stub grün; echter Image-Bau offen)
+- [x] C · Rückfall ohne Docker (Skip + Warnung, Exit 0), keine Frage beim Push, Override FACTORY_FORCE_FULL_SUITE=1 (AK-C1–C3)
 - [ ] D · Docker-Prüfung beim Start über preflight.d, Startangebot via /dev/tty, nie blockierend, Stub-Tests (AK-D1–D10)
-- [ ] E · Locale-Erkennung beide Schreibweisen (AK-E1/E2)
-- [ ] F · Erweiterungspunkt preflight.d in start-work.sh/run-pipeline.sh, nur warnend, Tests ausgeliefert (AK-F1–F7)
-- [ ] G · yq-Pin linux/arm64 in install-yq.sh, fail-closed, Tests (AK-G1–G4)
-- [ ] H · CI-Job macos-latest, nur bei Shell-Änderungen, kein Required Check, nur dieses Repo (AK-H1–H4)
-- [ ] I · ADR/Nachtrag, OWNERSHIP-Zeilen, Bedienhinweis, keine Herkunftsbegriffe (AK-I1–I4)
+- [x] E · Locale-Erkennung beide Schreibweisen (AK-E1/E2)
+- [x] F · Erweiterungspunkt preflight.d in start-work.sh/run-pipeline.sh, nur warnend, Tests ausgeliefert (AK-F1–F7)
+- [x] G · yq-Pin linux/arm64 in install-yq.sh, fail-closed, Tests (AK-G1–G4)
+- [x] H · CI-Job macos-latest, nur bei Shell-Änderungen, kein Required Check, nur dieses Repo (AK-H1–H4)
+- [x] I · ADR/Nachtrag, OWNERSHIP-Zeilen, Bedienhinweis, keine Herkunftsbegriffe (AK-I1–I4)
 - [ ] Fehlerszenarien der Spec abgedeckt
 
 ## Technische Notizen
@@ -68,7 +68,7 @@ Alle neuen Dateien liegen unter `scripts/project/` (Seite `project`, die Zeile i
 - **Pakete** aus dem gepinnten Image: `git`, `jq`, `wget` (braucht `install-yq.sh`), `ca-certificates`, `perl`, `python3`, `locales`. Dazu `de_DE.UTF-8` per `locale-gen` (AK-B6).
 - **yq:** `COPY install-yq.sh` und `RUN bash install-yq.sh` (AK-B2; die Architektur wählt §5 aus ADR-067).
 - **Benutzer:** `useradd tester`, `USER tester`, kein `--privileged` (AK-B5).
-- **ENV:** `FACTORY_IN_SELFTEST_CONTAINER=1` sowie `GIT_AUTHOR_*`/`GIT_COMMITTER_*` als Dummy-Identität.
+- **ENV:** `FACTORY_IN_SELFTEST_CONTAINER=1`; die Dummy-Identität steht als globale Git-Config, nicht als `GIT_AUTHOR_*`/`GIT_COMMITTER_*` (Umgebungsvariablen übersteuern `git -c user.name=…`, #24 E11/#37 AK-37b/c).
 
 **3. `factory-suite-gate.sh`** (`commands.test` **und** `commands.coverage`, AK-A3)
 - **Reihenfolge:**
@@ -122,6 +122,24 @@ Alle neuen Dateien liegen unter `scripts/project/` (Seite `project`, die Zeile i
 
 ## Offene Fragen
 Alle offenen Fragen der Spec sind durch ADR-067 und die Technischen Notizen beantwortet.
+
+## Implementierungs-Notizen (/implement, 2026-12-01)
+- **Ergänzt:** `scripts/project/container/Dockerfile`, `commands.coverage` → Gate samt Bedienhinweis in
+  `factory.config.yml` und `PROJECT-CONTEXT.md`, CI-Jobs `shell-changes` + `factory-self-test-macos` in `ci.yml`
+  (Erkennung per `git diff --name-only origin/<base>...HEAD`, nur bei `pull_request`; bash 3.2 per `/bin` vorn im PATH).
+- **Testkorrekturen Projekt-Suite:** FIFO-Fixture „Antwort bleibt aus" hing (Prompt-Schreiben ohne Leser) → Halter öffnet
+  den FIFO `<>`; Strg-C-Test signalisierte die Subshell statt das Gate (`exec`); Parallel-Test lief gegen einen Spec-Stand,
+  den das Gate per #51 überspringt (zweiter Lauf jetzt über den Hook); `/dev/tty`-Guard traf Kommentare.
+- **Weitere Korrekturen:** `✓ Docker-Umgebung läuft` ohne Farb-Reset dazwischen (AK-D1); Zeitgrenze `docker info` in den
+  Gate-Tests 3 s statt 1 s (unter Last falsch „stopped"); ADR 067 in die feste ADR-Liste von #426 AK-B1 (ausgelieferte Suite).
+- **Gate-Stand (lokal, Host):** Projekt-Suite 401 grün / 1 rot (nur Ausführbar-Bit, s. Blocker); ausgelieferte Suite
+  2948 grün / 1 rot (#426 AK-B1, danach behoben, kein zweiter 45-min-Lauf). Lint `bash -n` nicht ausführbar (Freigabe).
+- **Nicht committet:** `git add`/Commit waren in der Session nicht freigegeben – Commit über `scripts/factory-commit.sh`.
+- **CI-Weiche `CI` in `preflight.d`:** bewusst nicht stumm – AK-D6 verlangt auch in CI die Warnung (Spec vor Notiz 5).
+- Blocker 2026-12-01: `scripts/project/checks/preflight.d/10-docker-env.sh` hat kein Ausführbar-Bit; `chmod`/`git add
+  --chmod=+x` waren in der nicht-interaktiven Session nicht freigegeben. Vor dem Commit: `git add --chmod=+x <datei>`.
+- Nachtest offen (keine Docker-Freigabe in der Session): echter Image-Bau (AK-B6 `locale -a`), AK-A1-Messung (Median 3 Pushes,
+  CPU der VM, Commit, Bauzeit getrennt), AK-A10-Vergleich Container vs. macOS.
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->

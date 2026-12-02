@@ -9,12 +9,15 @@
 # Die Gate-Kommandos des Factory-Repos. Es gibt weder pnpm noch Node noch eine Datenbank:
 #   lint      Syntaxprüfung `bash -n` über alle getrackten Shell-Skripte (ShellCheck folgt als Issue).
 #   test      Self-Test-Suite der Factory über den Wrapper scripts/project/checks/factory-suite-gate.sh: er
-#             überspringt die Suite, wenn der Branch nur tasks/ und docs/specs/ ändert (Factory-Issue #51;
-#             voller Lauf erzwingbar per FACTORY_FORCE_FULL_SUITE=1). CI ruft die Suite direkt auf.
+#             überspringt die Suite, wenn der Branch nur tasks/ und docs/specs/ ändert (Factory-Issue #51).
+#             Lokal läuft sie – wie die Projekt-Suite im pre-push-Hook – in einem Linux-Container (Docker/colima,
+#             Factory-Issue #55: auf macOS ~45 min statt ~2 min). Ohne laufendes Docker werden beide Suiten mit
+#             Warnung übersprungen (Exit 0, CI prüft); Docker starten mit `colima start`. Host-Lauf erzwingen:
+#             FACTORY_FORCE_FULL_SUITE=1 git push. CI ruft die Suiten direkt auf.
 #   typecheck Shell kennt keinen Typecheck – die Syntaxprüfung steht stellvertretend, damit das
 #             Pflicht-Kommando des pre-push-Gates gesetzt ist.
 #   coverage  Eine Abdeckungsmessung gibt es nicht – die Self-Test-Suite steht stellvertretend
-#             (run-pipeline.sh verlangt das Kommando).
+#             (run-pipeline.sh verlangt das Kommando); gleicher Wrapper und gleiches Verhalten wie test.
 #   format    leer = Format-Gate deaktiviert (kein Formatierer für Shell/Markdown eingerichtet).
 #   install   leer = kein Install-Schritt im neuen Worktree.
 # Env-Overrides FACTORY_*_COMMAND haben Vorrang. CI liest lint aus ci.yml (gleicher Wortlaut).
@@ -23,5 +26,5 @@ commands:
   test: "bash scripts/project/checks/factory-suite-gate.sh"
   typecheck: "git ls-files -z '*.sh' | xargs -0 -n1 bash -n"
   format: ""
-  coverage: "bash scripts/checks/tests/run-tests.sh"
+  coverage: "bash scripts/project/checks/factory-suite-gate.sh"
   install: ""

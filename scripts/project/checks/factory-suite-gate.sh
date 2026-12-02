@@ -20,16 +20,48 @@
 #
 # Grenze: geprüft wird HEAD samt Working Tree, nicht die Refs, die gerade gepusht werden (wie alle pre-push-Checks).
 # `git push origin anderer-branch` von einem reinen Spec-/Task-Stand aus überspringt die Suite also; CI bleibt fail-closed.
+#
+# Wo die Suite läuft (Factory-Issue #55, Spec docs/specs/spec-55-suite-im-linux-container.md): lokal in einem
+# Linux-Container (scripts/project/lib/selftest-container.sh), weil die Prozessstart-Prüfung auf macOS die Suite von
+# ~3 min auf ~45 min verlangsamt. Gilt auch für commands.coverage (zeigt auf dieses Gate). Reihenfolge:
+#   1. FACTORY_FORCE_FULL_SUITE → Host-Lauf (Override, auch ohne Docker);
+#   2. Skip-Regel oben (#51) – ohne Docker-Prüfung;
+#   3. Direktmodus im Container, in CI oder innerhalb der ausgelieferten Suite (FACTORY_IN_SELFTEST_CONTAINER, CI,
+#      FACTORY_SELF_TEST_RUN) → wie bisher direkt, nie verschachtelt;
+#   4. Docker läuft → Container-Lauf; sonst deutliche Warnung und Exit 0 (CI prüft). Keine Rückfrage, kein Terminal-Zugriff.
 
 set -uo pipefail
 
 ROOT="${FACTORY_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}"
 SUITE="$ROOT/scripts/checks/tests/run-tests.sh"
+SUITE_REL="scripts/checks/tests/run-tests.sh"
 CHANGES_FILE=""
 FAILED_STEP=""
 
+# shellcheck source=../lib/selftest-container.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/selftest-container.sh" || {
+  echo "factory-suite-gate: scripts/project/lib/selftest-container.sh nicht ladbar (fail-closed)" >&2
+  exit 2
+}
+
 run_full_suite() {
+  local state
   echo "Factory-Suite läuft vollständig: $1"
+  [ -z "$CHANGES_FILE" ] || rm -f "$CHANGES_FILE"
+  if [ -n "${FACTORY_IN_SELFTEST_CONTAINER:-}${CI:-}${FACTORY_SELF_TEST_RUN:-}" ]; then
+    exec bash "$SUITE"
+  fi
+  state="$(docker_env_state)"
+  if [ "$state" = running ]; then
+    run_in_selftest_container "$SUITE_REL"
+    exit $?
+  fi
+  selftest_skip_warning "Ausgelieferte Suite (die Projekt-Suite im pre-push-Hook entfällt ebenso)" "$state"
+  exit 0
+}
+
+run_on_host() {
+  echo "Factory-Suite läuft vollständig auf dem Host: $1"
   [ -z "$CHANGES_FILE" ] || rm -f "$CHANGES_FILE"
   exec bash "$SUITE"
 }
@@ -61,7 +93,7 @@ first_outside_path() {
 
 main() {
   local base outside
-  [ -z "${FACTORY_FORCE_FULL_SUITE:-}" ] || run_full_suite "Override FACTORY_FORCE_FULL_SUITE gesetzt"
+  [ -z "${FACTORY_FORCE_FULL_SUITE:-}" ] || run_on_host "Override FACTORY_FORCE_FULL_SUITE gesetzt"
 
   base="$(git -C "$ROOT" merge-base HEAD origin/main 2>/dev/null)" && [ -n "$base" ] \
     || run_full_suite "Merge-Base mit origin/main nicht bestimmbar"

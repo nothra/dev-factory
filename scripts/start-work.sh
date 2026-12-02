@@ -221,6 +221,9 @@ case "$BRANCH_TYPE" in
 esac
 ISSUE_LABEL="${FACTORY_ISSUE_LABEL:-$ISSUE_LABEL}"
 
+# ─── Projekt-Preflight (Factory-ADR-067): nur warnend, vor Issue-Anlage, Fetch und Worktree ──────────────────
+run_project_checks_warn "$FACTORY_DIR/scripts/project/checks/preflight.d"
+
 # Worktree-Default (Kern-Vorkehrung, nothra/tch-gastro-services#74). Ausschalten via FACTORY_NO_WORKTREE=1.
 if [ "${FACTORY_NO_WORKTREE:-0}" = "1" ]; then WORKTREE_MODE=false; else WORKTREE_MODE=true; fi
 

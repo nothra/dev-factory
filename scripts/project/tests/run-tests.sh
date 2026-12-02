@@ -353,7 +353,8 @@ rm -rf "$TMP_GI_431"
 assert_true "$([[ -f "$PCI_431" ]]; echo $?)" "#431 AK-F2: .github/workflows/ci.yml existiert"
 
 # ── verschoben aus der ausgelieferten Suite: #431 AK-F2: ci.yml: genau der Job lint, Trigger push main + pull_request, valides YAML ──
-assert_true "$([ "$(jobs_of_431 "$PCI_431")" = "lint project-self-test " ]; echo $?)" \
+# Factory-Issue #55 (AK-H1/H2): dazu der macOS-Hinweis-Job samt Vorab-Job, der Shell-Änderungen erkennt
+assert_true "$([ "$(jobs_of_431 "$PCI_431")" = "factory-self-test-macos lint project-self-test shell-changes " ]; echo $?)" \
   "#431 AK-F2: ci.yml enthält genau die Jobs lint und project-self-test (Ist: $(jobs_of_431 "$PCI_431"))"
 { grep -q '^  push:' "$PCI_431" && grep -q 'branches: \[main\]' "$PCI_431" && grep -q '^  pull_request:' "$PCI_431"; }
 assert_exit 0 "$?" "#431 AK-F2: ci.yml hat denselben Trigger wie vorher (push main + pull_request)"
@@ -641,7 +642,9 @@ hook_22() { # $1 = Exit-Code der Attrappe, $2… = zusätzliche Umgebung (NAME=W
   local code="$1" dir rc; shift
   dir="$(mktemp -d)"; mkdir -p "$dir/scripts/project/tests"
   printf '#!/usr/bin/env bash\nexit %s\n' "$code" > "$dir/scripts/project/tests/run-tests.sh"
-  env -u FACTORY_SELF_TEST_RUN FACTORY_DIR="$dir" "$@" bash "$HOOK_22" > /dev/null 2>&1; rc=$?   # eine von außen exportierte Markierung zählt nicht
+  # Eine von außen exportierte Markierung zählt nicht. FACTORY_IN_SELFTEST_CONTAINER=1 = Direktmodus: geprüft wird die
+  # Verdrahtung, nicht die Docker-Weiche des Hooks (die prüft Factory-Issue #55 unten).
+  env -u FACTORY_SELF_TEST_RUN FACTORY_IN_SELFTEST_CONTAINER=1 FACTORY_DIR="$dir" "$@" bash "$HOOK_22" > /dev/null 2>&1; rc=$?
   rm -rf "$dir"; return $rc
 }
 hook_22 0; assert_exit 0 $? "#22 AK2.16b-2: grüne Projekt-Suite → Hook grün"
@@ -755,8 +758,9 @@ mk_spec_only_51() {
   mkdir -p "$1/docs/specs"; printf 't\n' > "$1/tasks/task-1.md"; printf 's\n' > "$1/docs/specs/spec-1.md"
   commit_51 "$1" spec
 }
-# run_gate_51 <dir> [VAR=wert …] – Wrapper gegen das Wegwerf-Repo; Override nur, wenn der Test ihn übergibt
-run_gate_51() { local d="$1"; shift; (cd "$d" && env -u FACTORY_FORCE_FULL_SUITE FACTORY_DIR="$d" "$@" bash "$GATE_51" 2>&1); }
+# run_gate_51 <dir> [VAR=wert …] – Wrapper gegen das Wegwerf-Repo; Override nur, wenn der Test ihn übergibt.
+# FACTORY_IN_SELFTEST_CONTAINER=1 = Direktmodus: #51 prüft die Skip-Regel, nicht die Docker-Weiche (Factory-Issue #55).
+run_gate_51() { local d="$1"; shift; (cd "$d" && env -u FACTORY_FORCE_FULL_SUITE FACTORY_IN_SELFTEST_CONTAINER=1 FACTORY_DIR="$d" "$@" bash "$GATE_51" 2>&1); }
 
 # AK1: nur tasks/ + docs/specs/ → kein Suite-Start, Exit 0, Grund in der Ausgabe
 d_51="$(mktemp -d)"; mk_spec_only_51 "$d_51"
@@ -886,7 +890,7 @@ printf '#!/usr/bin/env bash\nFACTORY_DIR="$PWD" exec bash "%s"\n' "$GATE_51" > "
 git -C "$r_51/main" config core.hooksPath "$r_51/hooks"
 git -C "$r_51/main" worktree add -q -b feature/51-wt "$r_51/wt"
 wt_51="$r_51/wt"
-push_51() { (cd "$wt_51" && env -u FACTORY_FORCE_FULL_SUITE git push origin feature/51-wt 2>&1); }
+push_51() { (cd "$wt_51" && env -u FACTORY_FORCE_FULL_SUITE FACTORY_IN_SELFTEST_CONTAINER=1 git push origin feature/51-wt 2>&1); }
 printf 't\n' > "$wt_51/tasks/task-wt.md"; commit_51 "$wt_51" "wt spec"
 out_51="$(push_51)"; rc_51=$?
 assert_exit 0 "$rc_51" "#51 AK6: Push eines reinen Task-Commits aus einem Worktree gelingt"
@@ -911,6 +915,371 @@ else
 fi
 # Der Wrapper startet die ausgelieferte Suite per exec (Exit-Code unverändert, AK2)
 assert_true "$(grep -qF -- 'exec bash "$SUITE"' "$GATE_51"; echo $?)" "#51 AK2: der Wrapper startet die Suite per exec"
+
+# ─── Factory-Issue #55: beide Suiten lokal im Linux-Container (Gate, pre-push.d, preflight.d, Image) ───
+# Alle Läufe gegen Wegwerf-Repos mit Suite-Attrappen und einem Stub-`docker` (Naht FACTORY_DOCKER_CMD) – keine echte VM.
+# Der Stub spielt den Container nach: `docker run` führt das übergebene Kommando mit leerer Umgebung (wie das Image),
+# eigenem HOME und der tar-Übertragung auf stdin aus; so laufen Entpacken, Snapshot-Commit und Hook-Installation echt.
+echo ""
+echo "#55 Suiten im Linux-Container:"
+GATE_55="$FACTORY_ROOT/scripts/project/checks/factory-suite-gate.sh"
+HOOK_55="$FACTORY_ROOT/scripts/project/checks/pre-push.d/10-project-tests.sh"
+PREFLIGHT_55="$FACTORY_ROOT/scripts/project/checks/preflight.d/10-docker-env.sh"
+LIB_55="$FACTORY_ROOT/scripts/project/lib/selftest-container.sh"
+DOCKERFILE_55="$FACTORY_ROOT/scripts/project/container/Dockerfile"
+REAL_TAR_55="$(command -v tar)"
+
+# mk_stub_docker_55 <dir> – Stub-docker unter <dir>/docker; Zustand in <dir>/state (running|stopped|denied|hang),
+# Aufrufe in <dir>/log, gebaute Images als Dateien unter <dir>/images/, Schalter-Dateien build-fail, run-fail, slow.
+mk_stub_docker_55() {
+  mkdir -p "$1/images"
+  cat > "$1/docker" <<STUB
+#!/usr/bin/env bash
+d="$1"
+printf '%s\n' "\$*" >> "\$d/log"
+case "\$1" in
+  info)
+    case "\$(cat "\$d/state" 2>/dev/null)" in
+      running) exit 0 ;;
+      hang) sleep 30; exit 0 ;;
+      denied) echo "permission denied while trying to connect to the Docker daemon socket" >&2; exit 1 ;;
+      *) echo "Cannot connect to the Docker daemon" >&2; exit 1 ;;
+    esac ;;
+  image) [ -e "\$d/images/\$(printf '%s' "\$3" | tr '/:' '__')" ]; exit \$? ;;
+  build)
+    [ -e "\$d/build-fail" ] && { echo "stub: build kaputt" >&2; exit 1; }
+    ref=""; while [ \$# -gt 1 ]; do [ "\$1" = -t ] && ref="\$2"; shift; done
+    ls -A "\$1" > "\$d/build-ctx"
+    : > "\$d/images/\$(printf '%s' "\$ref" | tr '/:' '__')"; exit 0 ;;
+  run)
+    [ -e "\$d/run-fail" ] && { echo "stub: container start kaputt" >&2; exit 125; }
+    shift
+    while [ \$# -gt 0 ]; do case "\$1" in --name) shift 2 ;; -*) shift ;; *) break ;; esac; done
+    shift
+    [ -e "\$d/slow" ] && sleep 20
+    home="\$(mktemp -d)"
+    env -i HOME="\$home" PATH="\$PATH" FACTORY_IN_SELFTEST_CONTAINER=1 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
+      GIT_AUTHOR_NAME=s GIT_AUTHOR_EMAIL=s@s GIT_COMMITTER_NAME=s GIT_COMMITTER_EMAIL=s@s "\$@"
+    rc=\$?; rm -rf "\$home"; exit \$rc ;;
+  rm) exit 0 ;;
+esac
+exit 0
+STUB
+  chmod +x "$1/docker"
+}
+
+# mk_repo_55 <dir> – Fixture-Repo: Suite-Attrappen, Hook-Installer-Attrappe, Image-Definition; origin/main = main;
+# Feature-Branch mit einer Änderung außerhalb von tasks/ (voller Lauf nach #51). Die Suite-Attrappe meldet Ort, Hooks
+# und Branch, schreibt in ihr Arbeitsverzeichnis (AK-A5) und ist rot, sobald eine Datei genau die Zeile rot-55 trägt.
+mk_repo_55() {
+  local d="$1"
+  mk_feature_repo "$d" main
+  mkdir -p "$d/scripts/checks/tests" "$d/scripts/project/tests" "$d/scripts/project/container" "$d/tasks"
+  cat > "$d/scripts/checks/tests/run-tests.sh" <<'SUITE'
+#!/usr/bin/env bash
+echo "SUITE_RAN_55 ort=${FACTORY_IN_SELFTEST_CONTAINER:-host} hooks=$([ -e .hooks-55 ] && echo ja || echo nein) branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)"
+: > suite-schrieb-55.txt
+if grep -rqsx 'rot-55' --exclude-dir=.git . ; then echo SUITE_ROT_55; exit 1; fi
+exit "$(cat stub-rc-55 2>/dev/null || echo 0)"
+SUITE
+  printf '#!/usr/bin/env bash\necho "PROJECT_SUITE_RAN_55 ort=${FACTORY_IN_SELFTEST_CONTAINER:-host}"\nexit "$(cat stub-rc-55 2>/dev/null || echo 0)"\n' \
+    > "$d/scripts/project/tests/run-tests.sh"
+  printf '#!/usr/bin/env bash\n: > .hooks-55\n' > "$d/scripts/install-hooks.sh"
+  printf 'FROM scratch\n' > "$d/scripts/project/container/Dockerfile"
+  printf '#!/usr/bin/env bash\n' > "$d/scripts/install-yq.sh"
+  printf 'alt\n' > "$d/tasks/old.md"; printf '*.log\n' > "$d/.gitignore"
+  commit_51 "$d" base
+  git -C "$d" update-ref refs/remotes/origin/main HEAD
+  git -C "$d" checkout -q -b feature/55-fixture
+  printf 'code\n' > "$d/code.sh"; commit_51 "$d" code
+}
+# run_55 <skript> <repo> <stub-dir> [VAR=wert …] – Skript gegen die Fixture; Direktmodus-Marker und Override entfernt,
+# damit die Docker-Weiche geprüft wird, egal wo die Projekt-Suite selbst läuft (Host, Container, CI).
+run_55() {
+  local script="$1" d="$2" s="$3"; shift 3
+  (cd "$d" && env -u CI -u FACTORY_IN_SELFTEST_CONTAINER -u FACTORY_SELF_TEST_RUN -u FACTORY_FORCE_FULL_SUITE \
+    FACTORY_DIR="$d" FACTORY_DOCKER_CMD="$s/docker" FACTORY_DOCKER_INFO_TIMEOUT=3 "$@" bash "$script" 2>&1)
+  # 3 s statt 1 s: unter Last (Prozessstart-Prüfung auf macOS) braucht schon der Stub-`docker info` über 1 s – sonst
+  # gälte Docker als „stopped" und die Container-Tests würden falsch rot. Der Hang-Test (Stub schläft 30 s) bleibt scharf.
+}
+calls_55() { grep -c "^$2" "$1/log" 2>/dev/null; }   # calls_55 <stub-dir> <unterbefehl> → Zahl der Aufrufe
+
+r_55="$(mktemp -d)"; d_55="$r_55/repo"; s_55="$r_55/stub"; mkdir -p "$d_55"; mk_repo_55 "$d_55"; mk_stub_docker_55 "$s_55"
+echo running > "$s_55/state"
+
+# AK-A2/B3/A6/A4: erster Lauf baut das Image, die Suite läuft im Container auf dem Snapshot des Branches, mit Hooks
+out_55="$(run_55 "$GATE_55" "$d_55" "$s_55")"; rc_55=$?
+assert_exit 0 "$rc_55" "#55 AK-A2: Docker läuft → Gate grün, wenn die Suite im Container grün ist"
+assert_contains_286 "$out_55" 'SUITE_RAN_55 ort=1 ' "#55 AK-A2: die ausgelieferte Suite läuft im Container, nicht auf dem Host"
+assert_contains_286 "$out_55" 'hooks=ja' "#55 AK-A6: im Container sind vor der Suite die Hooks über scripts/install-hooks.sh installiert"
+assert_contains_286 "$out_55" 'branch=feature/55-fixture' "#55 AK-A4: der Snapshot im Container trägt den Branchnamen des Arbeitsstands"
+assert_true "$([ "$(calls_55 "$s_55" build)" = 1 ]; echo $?)" "#55 AK-B4: fehlendes Image → genau ein Neubau"
+assert_true "$([ "$(tr '\n' ' ' < "$s_55/build-ctx")" = "Dockerfile install-yq.sh " ]; echo $?)" "#55 AK-B2: Build-Kontext enthält nur Dockerfile und install-yq.sh (Ist: $(tr '\n' ' ' < "$s_55/build-ctx" 2>/dev/null))"
+run_line_55="$(grep '^run ' "$s_55/log" | head -1)"
+assert_contains_286 "$run_line_55" '--rm' "#55 Strg-C/Aufräumen: der Container wird mit --rm gestartet"
+assert_contains_286 "$run_line_55" '--init' "#55 Strg-C: der Container läuft mit --init (Signale erreichen die Suite)"
+assert_absent "$run_line_55" '--privileged' "#55 AK-B5: kein --privileged"
+assert_true "$(grep_in "$run_line_55" -qE '(^| )(-v|--volume|--mount)( |=)'; [ $? -ne 0 ]; echo $?)" "#55 AK-A5: kein Bind-Mount vom Host (Kopie über stdin)"
+assert_true "$([ ! -e "$d_55/suite-schrieb-55.txt" ] && [ ! -e "$d_55/.hooks-55" ]; echo $?)" "#55 AK-A5: der Lauf ändert keine Datei des Host-Worktrees"
+assert_true "$([ -z "$(git -C "$d_55" status --porcelain)" ]; echo $?)" "#55 AK-A5: der Host-Worktree bleibt sauber (git status leer)"
+
+# AK-B3: zweiter Lauf mit unveränderter Definition baut nicht neu
+run_55 "$GATE_55" "$d_55" "$s_55" > /dev/null
+assert_true "$([ "$(calls_55 "$s_55" build)" = 1 ]; echo $?)" "#55 AK-B3: vorhandenes Image mit unveränderter Definition → kein Neubau"
+# AK-B4: geänderte Definition (Dockerfile bzw. install-yq.sh) → Neubau mit neuem Tag, danach verwendet
+printf 'FROM scratch\n# geändert\n' > "$d_55/scripts/project/container/Dockerfile"
+run_55 "$GATE_55" "$d_55" "$s_55" > /dev/null
+assert_true "$([ "$(calls_55 "$s_55" build)" = 2 ]; echo $?)" "#55 AK-B4: geändertes Dockerfile → Neubau"
+printf '#!/usr/bin/env bash\n# geändert\n' > "$d_55/scripts/install-yq.sh"
+run_55 "$GATE_55" "$d_55" "$s_55" > /dev/null
+assert_true "$([ "$(calls_55 "$s_55" build)" = 3 ]; echo $?)" "#55 AK-B4: geändertes install-yq.sh → Neubau"
+img_55="$(grep '^build ' "$s_55/log" | tail -1 | grep -oE 'factory-selftest:[0-9a-f]+')"
+assert_contains_286 "$(grep '^run ' "$s_55/log" | tail -1)" "$img_55 " "#55 AK-B4: das neu gebaute Image wird danach verwendet"
+assert_true "$(grep_in "$img_55" -qxE 'factory-selftest:[0-9a-f]{12}'; echo $?)" "#55 AK-B3: Image-Tag ist ein Inhalts-Hash der Definition (Ist: $img_55)"
+git -C "$d_55" checkout -q -- scripts
+
+# AK-A4: staged, unstaged und untracked Änderung je für sich rot; ignorierte Datei kommt nicht in den Container
+for case_55 in staged unstaged untracked; do
+  case "$case_55" in
+    staged)    printf 'rot-55\n' > "$d_55/code.sh"; git -C "$d_55" add code.sh ;;
+    unstaged)  printf 'rot-55\n' > "$d_55/code.sh" ;;
+    untracked) printf 'rot-55\n' > "$d_55/neu-55.txt" ;;
+  esac
+  out_55="$(run_55 "$GATE_55" "$d_55" "$s_55")"; rc_55=$?
+  assert_exit 1 "$rc_55" "#55 AK-A4/A7: $case_55 Änderung, die die Suite rot macht → Gate rot"
+  assert_contains_286 "$out_55" SUITE_ROT_55 "#55 AK-A4: $case_55 Änderung kommt im Container an"
+  git -C "$d_55" reset -q --hard; rm -f "$d_55/neu-55.txt"
+done
+printf 'rot-55\n' > "$d_55/debug.log"
+out_55="$(run_55 "$GATE_55" "$d_55" "$s_55")"; rc_55=$?
+assert_exit 0 "$rc_55" "#55 AK-A4: ignorierte Datei (*.log) kommt nicht in den Container"
+rm -f "$d_55/debug.log"
+# Fehlerszenario: Dateinamen mit Leerzeichen und Nicht-ASCII kommen unverändert an
+printf 'rot-55\n' > "$d_55/mit leer ä-55.txt"
+out_55="$(run_55 "$GATE_55" "$d_55" "$s_55")"; rc_55=$?
+assert_exit 1 "$rc_55" "#55 Fehlerszenario: Datei 'mit leer ä-55.txt' kommt unverändert in den Container"
+rm -f "$d_55/mit leer ä-55.txt"
+# Gelöschte, noch getrackte Datei: fehlt im Container, statt den Lauf zu brechen
+rm -f "$d_55/tasks/old.md"
+out_55="$(run_55 "$GATE_55" "$d_55" "$s_55")"; rc_55=$?
+assert_exit 0 "$rc_55" "#55 AK-A4: eine im Worktree gelöschte getrackte Datei bricht die Übertragung nicht"
+git -C "$d_55" checkout -q -- tasks/old.md
+
+# AK-A7: Exit-Code der Suite unverändert durchgereicht
+printf '3\n' > "$d_55/stub-rc-55"
+run_55 "$GATE_55" "$d_55" "$s_55" > /dev/null; rc_55=$?
+assert_exit 3 "$rc_55" "#55 AK-A7: Suite endet im Container mit 3 → Gate endet mit 3"
+rm -f "$d_55/stub-rc-55"
+
+# AK-A8: Docker läuft, aber Image-Bau, Container-Start oder Kopieren scheitern → rot mit Schritt
+rm -f "$s_55"/images/*; : > "$s_55/build-fail"
+out_55="$(run_55 "$GATE_55" "$d_55" "$s_55")"; rc_55=$?
+assert_true "$([ "$rc_55" -ne 0 ]; echo $?)" "#55 AK-A8: Image-Bau scheitert → Gate rot (Exit $rc_55)"
+assert_contains_286 "$out_55" 'Image-Bau' "#55 AK-A8: die Meldung nennt den Image-Bau"
+assert_absent "$out_55" 'SUITE_RAN_55' "#55 AK-A8: nach gescheitertem Bau startet keine Suite"
+rm -f "$s_55/build-fail"; : > "$s_55/run-fail"
+out_55="$(run_55 "$GATE_55" "$d_55" "$s_55")"; rc_55=$?
+assert_true "$([ "$rc_55" -ne 0 ]; echo $?)" "#55 AK-A8: Container-Start scheitert → Gate rot (Exit $rc_55)"
+assert_contains_286 "$out_55" 'Container-Start' "#55 AK-A8: die Meldung nennt den Container-Start"
+rm -f "$s_55/run-fail"
+bin_55="$r_55/bin"; mkdir -p "$bin_55"
+printf '#!/usr/bin/env bash\ncase " $* " in *" -cf "*) echo "tar-stub: kaputt" >&2; exit 2 ;; esac\nexec "%s" "$@"\n' "$REAL_TAR_55" > "$bin_55/tar"
+chmod +x "$bin_55/tar"
+out_55="$(run_55 "$GATE_55" "$d_55" "$s_55" PATH="$bin_55:$PATH")"; rc_55=$?
+assert_true "$([ "$rc_55" -ne 0 ]; echo $?)" "#55 AK-A8: Kopieren des Arbeitsstands scheitert → Gate rot (Exit $rc_55)"
+assert_contains_286 "$out_55" 'Kopieren des Arbeitsstands' "#55 AK-A8: die Meldung nennt das Kopieren des Arbeitsstands"
+
+# AK-C1/C2: Docker fehlt, läuft nicht, verweigert den Socket oder hängt → Warnung, Exit 0, keine Suite, keine Frage
+tty_55="$r_55/tty"
+for state_55 in fehlt stopped denied hang; do
+  : > "$s_55/log"; printf 'j\n' > "$tty_55"; rm -f "$r_55/gestartet"
+  if [ "$state_55" = fehlt ]; then
+    start_55=$SECONDS; out_55="$(run_55 "$GATE_55" "$d_55" "$s_55" FACTORY_DOCKER_CMD="$r_55/kein-docker" FACTORY_TTY="$tty_55" \
+      FACTORY_DOCKER_START_COMMAND="touch $r_55/gestartet")"; rc_55=$?
+  else
+    echo "$state_55" > "$s_55/state"
+    start_55=$SECONDS; out_55="$(run_55 "$GATE_55" "$d_55" "$s_55" FACTORY_TTY="$tty_55" FACTORY_DOCKER_START_COMMAND="touch $r_55/gestartet")"; rc_55=$?
+  fi
+  assert_exit 0 "$rc_55" "#55 AK-C1: Docker $state_55 → Gate Exit 0"
+  assert_absent "$out_55" 'SUITE_RAN_55' "#55 AK-C1: Docker $state_55 → die Suite läuft weder im Container noch auf dem Host"
+  assert_true "$(grep -qs '^run ' "$s_55/log"; [ $? -ne 0 ]; echo $?)" "#55 AK-C1: Docker $state_55 → kein Container-Start"
+  # „Docker starten:" nennt den (hier überschriebenen) Startbefehl; der Default colima start ist unten getrennt belegt
+  for phrase_55 in 'lokal NICHT getestet' 'factory-self-test' 'project-self-test' "Docker starten: touch $r_55/gestartet" 'FACTORY_FORCE_FULL_SUITE=1'; do
+    assert_contains_286 "$out_55" "$phrase_55" "#55 AK-C1: Docker $state_55 → Warnung nennt '$phrase_55'"
+  done
+  assert_true "$([ ! -e "$r_55/gestartet" ] && [ "$(cat "$tty_55")" = j ]; echo $?)" "#55 AK-C2: Docker $state_55 → keine Frage, kein Start der Docker-Umgebung"
+  [ "$state_55" = hang ] && assert_true "$([ $((SECONDS - start_55)) -lt 10 ]; echo $?)" "#55 Fehlerszenario: hängendes docker info bricht nach der Zeitgrenze ab ($((SECONDS - start_55)) s)"
+done
+echo stopped > "$s_55/state"
+out_55="$(run_55 "$GATE_55" "$d_55" "$s_55")"
+assert_contains_286 "$out_55" 'Docker starten: colima start' "#55 AK-C1: ohne Override nennt die Warnung den Default-Startbefehl colima start"
+echo running > "$s_55/state"
+assert_true "$(grep -qsF '/dev/tty' "$GATE_55" "$HOOK_55" "$LIB_55"; [ $? -ne 0 ]; echo $?)" "#55 AK-C2: Gate, Hook und Bibliothek lesen nie /dev/tty"
+
+# AK-C3: Override → beide Suiten auf dem Host, unabhängig von Docker-Zustand und Änderungsmenge
+: > "$s_55/log"
+out_55="$(run_55 "$GATE_55" "$d_55" "$s_55" FACTORY_FORCE_FULL_SUITE=1)"; rc_55=$?
+assert_contains_286 "$out_55" 'SUITE_RAN_55 ort=host' "#55 AK-C3: Override → ausgelieferte Suite auf dem Host"
+assert_contains_286 "$out_55" 'FACTORY_FORCE_FULL_SUITE' "#55 AK-C3: die Ausgabe nennt den Override"
+out_55="$(run_55 "$HOOK_55" "$d_55" "$s_55" FACTORY_FORCE_FULL_SUITE=1)"
+assert_contains_286 "$out_55" 'PROJECT_SUITE_RAN_55 ort=host' "#55 AK-C3: Override → Projekt-Suite auf dem Host"
+assert_true "$([ ! -s "$s_55/log" ]; echo $?)" "#55 AK-C3: Override → keine Docker-Prüfung, kein Container"
+printf '3\n' > "$d_55/stub-rc-55"
+run_55 "$GATE_55" "$d_55" "$s_55" FACTORY_FORCE_FULL_SUITE=1 > /dev/null; rc_55=$?
+assert_exit 3 "$rc_55" "#55 AK-C3: Override → Exit-Code der Suite"
+rm -f "$d_55/stub-rc-55"
+
+# AK-A11: in Container, CI oder ausgelieferter Suite kein weiterer Container und keine Docker-Prüfung
+for marker_55 in FACTORY_IN_SELFTEST_CONTAINER=1 CI=true FACTORY_SELF_TEST_RUN=1; do
+  : > "$s_55/log"
+  out_55="$(run_55 "$GATE_55" "$d_55" "$s_55" "$marker_55")"
+  assert_contains_286 "$out_55" 'SUITE_RAN_55 ort=' "#55 AK-A11: $marker_55 → Suite läuft direkt"
+  assert_true "$([ ! -s "$s_55/log" ]; echo $?)" "#55 AK-A11: $marker_55 → kein docker-Aufruf"
+done
+
+# AK-A9: reiner Spec-/Task-Diff → Skip wie bisher, ohne Docker-Prüfung
+d9_55="$r_55/spec"; mkdir -p "$d9_55"; mk_repo_55 "$d9_55"; git -C "$d9_55" reset -q --hard HEAD~1
+printf 't\n' > "$d9_55/tasks/task-55.md"; commit_51 "$d9_55" spec
+: > "$s_55/log"
+out_55="$(run_55 "$GATE_55" "$d9_55" "$s_55")"; rc_55=$?
+assert_exit 0 "$rc_55" "#55 AK-A9: reiner Spec-/Task-Diff → Exit 0"
+assert_contains_286 "$out_55" 'nur Spec-/Task-Dateien geändert' "#55 AK-A9: Skip-Meldung mit Grund wie bisher"
+assert_true "$([ ! -s "$s_55/log" ]; echo $?)" "#55 AK-A9: Skip ohne Docker-Prüfung und Container-Start"
+
+# pre-push.d/10-project-tests.sh: gleiche Weiche ohne #51-Regel (AK-A2: Projekt-Suite je Push genau einmal, im Container)
+out_55="$(run_55 "$HOOK_55" "$d9_55" "$s_55")"; rc_55=$?
+assert_exit 0 "$rc_55" "#55 AK-A2: Hook grün bei grüner Projekt-Suite im Container"
+assert_contains_286 "$out_55" 'PROJECT_SUITE_RAN_55 ort=1' "#55 AK-A2: Projekt-Suite läuft im Container – auch bei reinem Spec-/Task-Diff (keine #51-Regel)"
+assert_true "$([ "$(grep -c 'PROJECT_SUITE_RAN_55' <<< "$out_55")" = 1 ]; echo $?)" "#55 AK-A2: Projekt-Suite läuft je Hook-Aufruf genau einmal"
+printf '1\n' > "$d9_55/stub-rc-55"
+run_55 "$HOOK_55" "$d9_55" "$s_55" > /dev/null; rc_55=$?
+assert_exit 1 "$rc_55" "#55 AK-A7: rote Projekt-Suite im Container → Hook rot"
+rm -f "$d9_55/stub-rc-55"
+echo stopped > "$s_55/state"; : > "$s_55/log"
+out_55="$(run_55 "$HOOK_55" "$d9_55" "$s_55")"; rc_55=$?
+assert_exit 0 "$rc_55" "#55 AK-C1: Hook ohne laufendes Docker → Exit 0"
+assert_absent "$out_55" 'PROJECT_SUITE_RAN_55' "#55 AK-C1: Hook ohne laufendes Docker → Projekt-Suite läuft nicht"
+assert_contains_286 "$out_55" 'lokal NICHT getestet' "#55 AK-C1: Hook ohne laufendes Docker → Warnung"
+for marker_55 in FACTORY_IN_SELFTEST_CONTAINER=1 CI=true; do
+  : > "$s_55/log"
+  out_55="$(run_55 "$HOOK_55" "$d9_55" "$s_55" "$marker_55")"
+  assert_contains_286 "$out_55" 'PROJECT_SUITE_RAN_55 ort=' "#55 AK-A11: Hook mit $marker_55 → Projekt-Suite direkt"
+  assert_true "$([ ! -s "$s_55/log" ]; echo $?)" "#55 AK-A11: Hook mit $marker_55 → kein docker-Aufruf"
+done
+echo running > "$s_55/state"
+
+# Fehlerszenario Strg-C: Abbruch während des Container-Laufs → Container entfernt, Exit ≠ 0
+: > "$s_55/slow"; : > "$s_55/log"
+# exec: die PID ist die des Gates selbst – ein Signal an eine umschließende Subshell erreichte dessen Trap nie
+(cd "$d_55" && exec env -u CI -u FACTORY_IN_SELFTEST_CONTAINER -u FACTORY_SELF_TEST_RUN -u FACTORY_FORCE_FULL_SUITE \
+  FACTORY_DIR="$d_55" FACTORY_DOCKER_CMD="$s_55/docker" bash "$GATE_55" > /dev/null 2>&1) &
+pid_55=$!
+for _ in 1 2 3 4 5 6 7 8 9 10; do grep -qs '^run ' "$s_55/log" && break; sleep 1; done
+sleep 1; kill -TERM "$pid_55" 2>/dev/null; wait "$pid_55"; rc_55=$?
+assert_true "$([ "$rc_55" -ne 0 ]; echo $?)" "#55 Fehlerszenario Strg-C: Abbruch → Exit ≠ 0 (Ist: $rc_55)"
+assert_true "$(grep -qsE '^rm -f factory-selftest-' "$s_55/log"; echo $?)" "#55 Fehlerszenario Strg-C: der Container wird entfernt (docker rm -f)"
+rm -f "$s_55/slow"
+
+# Fehlerszenario: zwei Worktrees gleichzeitig → beide grün, eindeutige Containernamen
+rm -f "$s_55"/images/*; : > "$s_55/log"
+run_55 "$GATE_55" "$d_55" "$s_55" > "$r_55/p1.out" & p1_55=$!
+# Zweiter Lauf über den Hook: d9_55 ist ein reiner Spec-Stand, das Gate überspränge ihn (#51) ohne Container
+run_55 "$HOOK_55" "$d9_55" "$s_55" > "$r_55/p2.out" & p2_55=$!
+wait "$p1_55"; rc1_55=$?; wait "$p2_55"; rc2_55=$?
+assert_true "$([ "$rc1_55" = 0 ] && [ "$rc2_55" = 0 ]; echo $?)" "#55 Fehlerszenario: parallele Läufe stören sich nicht ($rc1_55/$rc2_55)"
+names_55="$(grep '^run ' "$s_55/log" | grep -oE 'factory-selftest-[0-9]+-[0-9]+' | sort -u | wc -l | tr -d ' ')"
+assert_true "$([ "$names_55" = 2 ]; echo $?)" "#55 Fehlerszenario: parallele Läufe nutzen eindeutige Containernamen (Ist: $names_55)"
+rm -rf "$r_55"
+
+# ── preflight.d/10-docker-env.sh: Prüfung beim Start (AK-D1…D8, D10) ──
+echo ""
+echo "#55 preflight.d/10-docker-env.sh:"
+r_55="$(mktemp -d)"; s_55="$r_55/stub"; mk_stub_docker_55 "$s_55"; tty_55="$r_55/tty"
+# pf_55 <state> <tty-inhalt|-> [VAR=wert …] – Preflight-Skript gegen den Stub; „-" = kein Terminal (FACTORY_TTY fehlt)
+pf_55() {
+  local state="$1" answer="$2"; shift 2
+  echo "$state" > "$s_55/state"; rm -f "$r_55/gestartet" "$tty_55"
+  [ "$answer" = - ] || printf '%s' "$answer" > "$tty_55"
+  env -u CI FACTORY_DIR="$FACTORY_ROOT" FACTORY_DOCKER_CMD="$s_55/docker" FACTORY_DOCKER_INFO_TIMEOUT=1 FACTORY_TTY="$tty_55" \
+    FACTORY_DOCKER_START_TIMEOUT=3 FACTORY_DOCKER_START_COMMAND="touch $r_55/gestartet; echo running > $s_55/state" "$@" \
+    bash "$PREFLIGHT_55" < /dev/null 2>&1
+}
+assert_true "$([ -x "$PREFLIGHT_55" ]; echo $?)" "#55 AK-F1: preflight.d/10-docker-env.sh ist ausführbar (sonst nur Warnung statt Prüfung)"
+out_55="$(pf_55 running -)"; rc_55=$?
+assert_exit 0 "$rc_55" "#55 AK-D1: Docker läuft → Exit 0"
+assert_contains_286 "$out_55" '✓ Docker-Umgebung läuft' "#55 AK-D1: Docker läuft → ✓-Zeile"
+out_55="$(pf_55 running - FACTORY_DOCKER_CMD="$r_55/kein-docker")"; rc_55=$?
+assert_exit 0 "$rc_55" "#55 AK-D2: docker nicht installiert → Exit 0"
+assert_contains_286 "$out_55" '⚠' "#55 AK-D2: docker nicht installiert → Warnung"
+assert_true "$([ ! -e "$tty_55" ] && [ ! -e "$r_55/gestartet" ]; echo $?)" "#55 AK-D2: docker nicht installiert → kein Startangebot"
+out_55="$(pf_55 stopped $'j\n')"; rc_55=$?
+assert_exit 0 "$rc_55" "#55 AK-D4: Zustimmung → Exit 0"
+assert_contains_286 "$(cat "$tty_55")" 'Docker-Umgebung jetzt starten? [j/N]' "#55 AK-D3: Frage geht über das Terminal (FACTORY_TTY)"
+assert_true "$([ -e "$r_55/gestartet" ]; echo $?)" "#55 AK-D4/D7: „j“ → überschriebener Startbefehl wird ausgeführt"
+assert_contains_286 "$out_55" '✓ Docker-Umgebung läuft' "#55 AK-D4: nach erfolgreichem Start ✓-Zeile"
+out_55="$(pf_55 stopped $'j\n' FACTORY_DOCKER_START_COMMAND="touch $r_55/gestartet")"; rc_55=$?
+assert_exit 0 "$rc_55" "#55 AK-D4: Start ohne Erfolg (Zeitgrenze) → Exit 0"
+assert_true "$([ -e "$r_55/gestartet" ]; echo $?)" "#55 AK-D4: Startbefehl wurde ausgeführt"
+assert_contains_286 "$out_55" '⚠' "#55 AK-D4: Start ohne Erfolg → Warnung"
+assert_absent "$out_55" '✓ Docker-Umgebung läuft' "#55 AK-D4: Start ohne Erfolg → keine ✓-Zeile"
+for answer_case_55 in "n|n" "Enter|" "leer|-leer-"; do
+  answer_55="${answer_case_55#*|}"; label_55="${answer_case_55%%|*}"
+  case "$answer_55" in -leer-) answer_55="" ;; *) answer_55="$answer_55"$'\n' ;; esac
+  out_55="$(pf_55 stopped "$answer_55")"; rc_55=$?
+  assert_true "$([ "$rc_55" = 0 ] && [ ! -e "$r_55/gestartet" ]; echo $?)" "#55 AK-D5: Antwort $label_55 → nichts gestartet, Exit 0"
+  assert_contains_286 "$out_55" 'FACTORY_FORCE_FULL_SUITE=1' "#55 AK-D5: Antwort $label_55 → Hinweis auf den Rückfall"
+done
+out_55="$(pf_55 stopped - FACTORY_TTY="$r_55/kein-terminal")"; rc_55=$?
+assert_exit 0 "$rc_55" "#55 AK-D6: kein Terminal → Exit 0"
+assert_contains_286 "$out_55" '⚠' "#55 AK-D6: kein Terminal → Warnung"
+assert_absent "$out_55" '[j/N]' "#55 AK-D6: kein Terminal → keine Frage"
+assert_true "$([ ! -e "$r_55/gestartet" ]; echo $?)" "#55 AK-D6: kein Terminal → Docker-Umgebung wird nie gestartet"
+out_55="$(pf_55 stopped $'j\n' FACTORY_DOCKER_START_COMMAND="exit 127")"; rc_55=$?
+assert_exit 0 "$rc_55" "#55 Fehlerszenario: Startbefehl fehlt/scheitert → Exit 0"
+assert_contains_286 "$out_55" 'Startbefehl' "#55 Fehlerszenario: Startbefehl scheitert → Warnung nennt den Startbefehl"
+# Antwort bleibt aus: Terminal offen, aber niemand antwortet → nach der Zeitgrenze nichts gestartet. Der Halter öffnet den
+# FIFO lesend UND schreibend: so blockiert weder das Öffnen noch das Schreiben der Frage (ein reiner Schreiber ließe den
+# Prompt-Schreibvorgang ohne Leser ewig hängen); die Frage ohne Zeilenende ist keine Antwort.
+mkfifo "$r_55/fifo"; (exec 5<> "$r_55/fifo"; sleep 6) & w_55=$!
+start_55=$SECONDS; out_55="$(pf_55 stopped - FACTORY_TTY="$r_55/fifo" FACTORY_DOCKER_PROMPT_TIMEOUT=1)"; rc_55=$?
+assert_true "$([ "$rc_55" = 0 ] && [ ! -e "$r_55/gestartet" ] && [ $((SECONDS - start_55)) -lt 6 ]; echo $?)" "#55 AK-D5: Antwort bleibt aus → nach der Zeitgrenze nichts gestartet ($((SECONDS - start_55)) s)"
+kill "$w_55" 2>/dev/null; wait "$w_55" 2>/dev/null
+assert_true "$(grep -qF 'FACTORY_DOCKER_START_COMMAND:-colima start' "$PREFLIGHT_55"; echo $?)" "#55 AK-D7: Standard-Startbefehl ist colima start, per FACTORY_DOCKER_START_COMMAND überschreibbar"
+rm -rf "$r_55"
+
+# ── Image-Definition (AK-B1, B2, B5, B6) und Konfiguration (AK-A3) ──
+echo ""
+echo "#55 Image-Definition und Konfiguration:"
+assert_true "$(grep -qE '^FROM [^ ]+@sha256:[0-9a-f]{64}$' "$DOCKERFILE_55"; echo $?)" "#55 AK-B1: Basis-Image per Digest gepinnt"
+assert_true "$(grep -qxF 'RUN bash /tmp/install-yq.sh && rm /tmp/install-yq.sh' "$DOCKERFILE_55"; echo $?)" "#55 AK-B2: yq kommt aus install-yq.sh"
+other_yq_55="$(grep -iE 'yq' "$DOCKERFILE_55" | grep -viE 'install-yq\.sh|^#')"
+assert_true "$([ -z "$other_yq_55" ]; echo $?)" "#55 AK-B2: keine andere yq-Quelle im Dockerfile ${other_yq_55:+(Ist: $other_yq_55)}"
+assert_true "$(grep -qE '^RUN .*apt-get install .*\bgit\b.*\bjq\b' "$DOCKERFILE_55"; echo $?)" "#55 AK-B2: git und jq aus den Distributionspaketen"
+assert_true "$([ "$(grep -E '^USER ' "$DOCKERFILE_55" | tail -1)" = "USER tester" ]; echo $?)" "#55 AK-B5: die Suiten laufen als unprivilegierter Benutzer tester"
+assert_true "$(grep -qE 'locale-gen de_DE\.UTF-8' "$DOCKERFILE_55"; echo $?)" "#55 AK-B6: das Image erzeugt die Locale de_DE.UTF-8"
+assert_true "$(grep -qE '^ENV .*FACTORY_IN_SELFTEST_CONTAINER=1' "$DOCKERFILE_55"; echo $?)" "#55 AK-A11: das Image markiert sich mit FACTORY_IN_SELFTEST_CONTAINER=1"
+if [ "$HAS_YQ" = 1 ]; then
+  assert_true "$([ "$(yq '.commands.coverage' "$FACTORY_ROOT/factory.config.yml")" = "bash scripts/project/checks/factory-suite-gate.sh" ]; echo $?)" "#55 AK-A3: commands.coverage läuft über dasselbe Gate wie commands.test"
+else
+  skip_yq "#55 AK-A3"
+fi
+for doc_55 in "$FACTORY_ROOT/docs/factory/PROJECT-CONTEXT.md" "$FACTORY_ROOT/factory.config.yml"; do
+  for phrase_55 in colima FACTORY_FORCE_FULL_SUITE=1; do
+    assert_true "$(grep -qF -- "$phrase_55" "$doc_55"; echo $?)" "#55 AK-I3: $(basename "$doc_55") nennt $phrase_55"
+  done
+done
+
+# ── CI: macOS-Job nur als Hinweis, nur bei Shell-Änderungen (AK-H1…H4) ──
+JOB_MAC_55="$(ci_job_block factory-self-test-macos "$PCI_431")"
+assert_true "$(grep_in "$JOB_MAC_55" -qxF '    runs-on: macos-latest'; echo $?)" "#55 AK-H1: Job factory-self-test-macos läuft auf macos-latest"
+assert_true "$(grep_in "$JOB_MAC_55" -qxF '        run: bash scripts/checks/tests/run-tests.sh'; echo $?)" "#55 AK-H1: der Job führt die volle ausgelieferte Suite aus"
+assert_true "$(grep_in "$JOB_MAC_55" -qF '/bin/bash'; echo $?)" "#55 AK-H1: der Job nutzt die vorinstallierte bash 3.2 (/bin/bash)"
+assert_true "$(grep_in "$JOB_MAC_55" -qF "needs.shell-changes.outputs.shell == 'true'"; echo $?)" "#55 AK-H2: der Job startet nur bei Shell-Änderungen"
+JOB_CHG_55="$(ci_job_block shell-changes "$PCI_431")"
+assert_true "$(grep_in "$JOB_CHG_55" -qF "grep -qE '^scripts/|\\.sh\$'"; echo $?)" "#55 AK-H1/H2: Shell-Änderung = Datei unter scripts/ oder *.sh"
+assert_true "$(grep -qF 'factory-self-test-macos' "$FACTORY_ROOT/docs/factory/adr/029-branch-protection-main-ruleset.md"; [ $? -ne 0 ]; echo $?)" "#55 AK-H3: der macOS-Job steht nicht in den Required Checks (ADR-029)"
+own_side_426 project .github/workflows/ci.yml
+assert_exit 0 $? "#55 AK-H4: der macOS-Job liegt in ci.yml (Seite project, wird nicht ausgeliefert)"
 
 # ─── Factory-Issue #61 AK6: keine Pipe in grep -q in der Projekt-Suite (SIGPIPE-Race unter pipefail) ───
 # Die ausgelieferte Suite prüft scripts/checks/tests/ und belegt den Guard per Mutation; hier läuft er über das eigene Verzeichnis.
