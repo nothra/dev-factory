@@ -108,4 +108,4 @@ Wenn dieser Review zum 3. Mal auf denselben Code angewendet wird:
 Input: Task-ID
 Output: `tasks/review-<id>.md`
 Bei NEEDS_REWORK: `run-pipeline.sh` ruft `/implement` erneut auf (max. 2x)
-Bei APPROVED: weiter zu `/test`
+Bei APPROVED: Status-Haken `Review bestanden` in `tasks/task-<id>-*.md` setzen (Zuständigkeit dieses Skills), dann weiter zu `/test`

@@ -71,6 +71,7 @@ Parser und liest nichts anderes:
 | factory | `scripts/checks/pr-closes-keyword-check.sh` | Gate: `Closes #<id>` im PR-Body |
 | factory | `scripts/checks/pre-commit.sh` | Git-Hook; Projekt-Checks über `scripts/project/checks/pre-commit.d/` |
 | factory | `scripts/checks/pre-push.sh` | Git-Hook; Projekt-Checks über `scripts/project/checks/pre-push.d/` |
+| factory | `scripts/checks/task-checkboxes-check.sh` | Gate: keine offene Checkbox in der Task-Datei vor dem Merge (Factory-Issue #76) |
 | factory | `scripts/checks/tests/**` | Self-Test-Suite der Factory |
 | factory | `scripts/checks/tests/lib/**` | gemeinsame Prüf-Helfer der Test-Suiten; Factory- und Projekt-Suite sourcen sie (nothra/tch-gastro-services#432, Q10) |
 | factory | `scripts/factory-sync.sh` | Holt eine Factory-Version ab (`<version>`, ADR-063 E3/E4) und setzt `settings.json`/`.gitignore` aus Fragmenten zusammen (`--compose`, ADR-063 Q2) |

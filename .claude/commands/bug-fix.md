@@ -57,7 +57,7 @@ Wenn Regression: zurück zu Schritt 3, Fix einschränken.
 ### Schritt 5: Task-Datei aktualisieren
 
 Trage in `tasks/task-$ARGUMENTS.md` ein:
-- Checkboxen abhaken
+- Status-Haken `In Bearbeitung` setzen (dieser Skill ersetzt `/implement`) und übrige Checkboxen abhaken
 - Root Cause (aus Schritt 2)
 - Kurzform des Fix (Datei:Zeile → was geändert)
 - Hinweis für `/codify`: welches Muster den Bug verursacht hat

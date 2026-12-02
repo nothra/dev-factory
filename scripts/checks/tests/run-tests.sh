@@ -9034,8 +9034,8 @@ echo "#431 AK-F: factory-ci.yml nur Factory, ci.yml projekteigen:"
 FCI_431="$FACTORY_ROOT/.github/workflows/factory-ci.yml"
 jobs_of_431() { awk '/^jobs:/{j=1;next} j && /^  [A-Za-z0-9_-]+:[[:space:]]*$/{sub(/^  /,"");sub(/:.*/,"");print}' "$1" | sort | tr '\n' ' '; }
 
-assert_true "$([ "$(jobs_of_431 "$FCI_431")" = "config-validation factory-integrity factory-self-test fetch-container-smoke issue-sync post-merge-verify pr-closes-issue " ]; echo $?)" \
-  "#431 AK-F1: factory-ci.yml enthält genau die sieben Factory-Jobs (fetch-container-smoke seit #41) (Ist: $(jobs_of_431 "$FCI_431"))"
+assert_true "$([ "$(jobs_of_431 "$FCI_431")" = "config-validation factory-integrity factory-self-test fetch-container-smoke issue-sync post-merge-verify pr-closes-issue task-checkboxes " ]; echo $?)" \
+  "#431 AK-F1: factory-ci.yml enthält genau die acht Factory-Jobs (fetch-container-smoke seit #41, task-checkboxes seit #76) (Ist: $(jobs_of_431 "$FCI_431"))"
 grep -q 'pnpm' "$FCI_431"
 assert_exit 1 "$?" "#431 AK-F1: factory-ci.yml enthält keinen pnpm-Aufruf"
 
@@ -10143,7 +10143,7 @@ assert_exit 0 "$?" "#76 AK2: Task-ID ohne Task-Datei → grün, nichts zu prüfe
 # Mutationsbeleg (AK3): ohne das Checkbox-Muster findet das Gate nichts – derselbe offene Fall wird grün
 PATTERN_LINE_76="OPEN_CHECKBOX_PATTERN='^[[:space:]]*[-*] \\[ \\]'"
 MUT_76="$TMP_76/mutant/task-checkboxes-check.sh"; mkdir -p "$(dirname "$MUT_76")"
-awk -v l="$PATTERN_LINE_76" '$0 == l { print "OPEN_CHECKBOX_PATTERN='"'"'^NIE-TREFFER$'"'"'"; next } { print }' "$GATE_76" > "$MUT_76" 2>/dev/null
+L_76="$PATTERN_LINE_76" awk '$0 == ENVIRON["L_76"] { print "OPEN_CHECKBOX_PATTERN='"'"'^NIE-TREFFER$'"'"'"; next } { print }' "$GATE_76" > "$MUT_76" 2>/dev/null
 assert_true "$([ "$(grep -cxF -- "$PATTERN_LINE_76" "$GATE_76" 2>/dev/null)" = 1 ] && ! grep -qxF -- "$PATTERN_LINE_76" "$MUT_76"; echo $?)" \
   "#76 AK3 (Mutation): genau die Muster-Zeile ist im Mutanten ersetzt"
 gate_76 "$MUT_76" fix/77-offen >/dev/null

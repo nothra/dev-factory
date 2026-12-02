@@ -18,6 +18,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    # Standard-Typen plus ready_for_review: das Task-Checkbox-Gate läuft erst, wenn der PR den Draft verlässt.
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -41,6 +43,20 @@ jobs:
           PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           PR_BASE_REPO: ${{ github.repository }}
         run: bash scripts/checks/pr-closes-keyword-check.sh
+
+  # ─── Task-Checkbox-Gate (Factory-Issue #76) ─────────────────────────────────
+  # Guardrail aus FACTORY.md: keine offenen Checkboxen in der Task-Datei → kein Done. Prüft tasks/task-<id>-*.md
+  # zur Task-ID des Head-Branches. Nur für Nicht-Draft-PRs: im Draft sind offene Haken der Normalfall; ein
+  # übersprungener Job zählt als grün, ein Draft ist ohnehin nicht mergebar.
+  task-checkboxes:
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Task-Datei auf offene Checkboxen prüfen
+        env:
+          PR_HEAD_REF: ${{ github.head_ref }}
+        run: bash scripts/checks/task-checkboxes-check.sh
 
   # ─── Issue-Sync-Gate ────────────────────────────────────────────────────────
   # Invariante (ADR-013): jede tasks/task-<id>-*.md hat ein GitHub-Issue #<id>.

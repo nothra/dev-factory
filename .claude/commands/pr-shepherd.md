@@ -114,10 +114,15 @@ Auto-Merge aktiviert wird. Sonst landet eine nur lokal geschriebene Notiz **nie 
 `main`** – nach dem Merge liegt die Task-Datei auf `main` und ist nur noch über einen
 neuen PR änderbar (Direkt-Commit auf `main` ist verboten). Vorfall: nothra/tch-gastro-services#112/#114.
 
-1. Ergebnis in die Task-Datei schreiben:
+1. Status-Haken `Fertig / PR erstellt` setzen (Zuständigkeit dieses Skills) und die Notiz in die
+   Task-Datei schreiben. Sie nennt nur, was **jetzt** nachgewiesen ist – nie den Merge selbst, der
+   erst in Schritt 3 angefordert und in Schritt 4 nachgewiesen wird (Factory-Issue #76):
    ```
-   PR-Shepherd [Datum]: Merge freigegeben – alle Gates grün.
+   PR-Shepherd [Datum]: Gates grün, PR nicht Draft – Merge wird nach diesem Commit angefordert.
    ```
+   Vorher prüfen (fail-closed, sonst Interrupt statt Notiz): `gh pr view --json isDraft -q .isDraft`
+   liefert `false`, und `bash scripts/checks/task-checkboxes-check.sh` ist grün (keine offene Checkbox,
+   dasselbe Gate wie der CI-Job `task-checkboxes`).
 2. Abschlussnotiz committen **und** pushen (Feature-Branch, *vor* dem Merge) – über den
    Commit/Push-Seam, nicht über rohes `git commit`/`git push` (ADR-019):
    ```bash

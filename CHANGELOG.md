@@ -49,6 +49,12 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ### Behoben
 
+- **Offene Status-Checkboxen der Task-Datei vor dem Merge (#76):** Neues Gate `scripts/checks/task-checkboxes-check.sh`
+  und CI-Job `task-checkboxes` (nur Nicht-Draft-PRs; `pull_request` löst jetzt auch bei `ready_for_review` aus): rot, solange
+  `tasks/task-<id>-*.md` zur Task-ID des Branches eine offene Checkbox hat. Jeder Status-Haken der Vorlage ist in genau dem
+  Skill-Text benannt, der ihn setzt (`/implement`, `/review`, `/test`, `/refactor`, `/security-review`, `/codify`,
+  `/pr-shepherd`). **Für Konsumenten:** den Job `task-checkboxes` als Required Check in `protect-main` eintragen, sonst
+  blockiert er den Merge nicht.
 - **Locale-Erkennung der Self-Test-Suite unter glibc (#55):** `locale -a` meldet die deutsche UTF-8-Locale unter glibc als
   `de_DE.utf8`, unter macOS als `de_DE.UTF-8`; die Suite erkannte nur die zweite Schreibweise und übersprang die
   Locale-Tests (nothra/tch-gastro-services#96, nothra/tch-gastro-services#341) unter Linux auch dann, wenn die Locale
