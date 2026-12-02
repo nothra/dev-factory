@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Volle Suite und Projekt-Suite laufen lokal in einem Linux-Container (Docker/colima), damit `git push` lokal
@@ -20,21 +20,21 @@ macOS-CI-Job nur Hinweis und nur bei Shell-Änderungen (E3), Messung mit vorhand
 
 ## Akzeptanzkriterien
 <!-- Volltext GIVEN/WHEN/THEN in der Spec -->
-- [ ] A · Container-Lauf: AK-A1 Push < 3 min (Median 3 Läufe, Messung im Task-Abschluss)
+- [x] A · Container-Lauf: AK-A1 Push < 3 min (Median 3 Läufe: 158 s, siehe „Messung AK-A1“ im Task-Abschluss)
 - [x] A · AK-A2/A3 beide Suiten im Container, auch für `commands.coverage` (beim Push beide Suiten; in `run-pipeline.sh`
   laufen über `commands.test`/`commands.coverage` nur die ausgelieferte Suite – die Projekt-Suite lief dort schon vor #55 nicht)
 - [x] A · AK-A4/A5/A6 Arbeitsstand als Kopie, Hooks im Container
 - [x] A · AK-A7/A8 Exit-Code durchgereicht, Startfehler nie grün
-- [ ] A · AK-A9 Skip-Regel #51 bleibt; AK-A10 gleiche Tests; AK-A11 kein verschachtelter Container (A9/A11 per Test grün; A10 = Messung offen)
-- [ ] B · Image: Digest-Pin, yq nur aus install-yq.sh, Wiederverwendung/Neubau, unprivilegiert, de_DE-Locale (AK-B1–B6) (statisch + Stub grün; echter Image-Bau offen)
+- [x] A · AK-A9 Skip-Regel #51 bleibt; AK-A10 gleiche Tests; AK-A11 kein verschachtelter Container (A9/A11 per Test grün; A10: Container 2950 grün/0 rot, Host-Lauf von /implement 2948 grün + 1 rot vor der ADR-Listen-Korrektur = dieselbe Testmenge)
+- [x] B · Image: Digest-Pin, yq nur aus install-yq.sh, Wiederverwendung/Neubau, unprivilegiert, de_DE-Locale (AK-B1–B6) (echter Image-Bau belegt: `locale -a` nennt de_DE.utf8, Benutzer tester, aarch64, yq v4.53.3)
 - [x] C · Rückfall ohne Docker (Skip + Warnung, Exit 0), keine Frage beim Push, Override FACTORY_FORCE_FULL_SUITE=1 (AK-C1–C3)
-- [ ] D · Docker-Prüfung beim Start über preflight.d, Startangebot via /dev/tty, nie blockierend, Stub-Tests (AK-D1–D10)
+- [x] D · Docker-Prüfung beim Start über preflight.d, Startangebot via /dev/tty, nie blockierend, Stub-Tests (AK-D1–D10)
 - [x] E · Locale-Erkennung beide Schreibweisen (AK-E1/E2)
 - [x] F · Erweiterungspunkt preflight.d in start-work.sh/run-pipeline.sh, nur warnend, Tests ausgeliefert (AK-F1–F7)
 - [x] G · yq-Pin linux/arm64 in install-yq.sh, fail-closed, Tests (AK-G1–G4)
 - [x] H · CI-Job macos-latest, nur bei Shell-Änderungen, kein Required Check, nur dieses Repo (AK-H1–H4)
 - [x] I · ADR/Nachtrag, OWNERSHIP-Zeilen, Bedienhinweis, keine Herkunftsbegriffe (AK-I1–I4)
-- [ ] Fehlerszenarien der Spec abgedeckt
+- [x] Fehlerszenarien der Spec abgedeckt (Startfehler, Docker fehlt/gestoppt, Abbruch per Strg-C, Image-Bau-Fehler: Stub-Tests grün)
 
 ## Technische Notizen
 **ADR:** [Factory-ADR-067](../docs/factory/adr/067-preflight-erweiterungspunkt-nur-warnend.md). Darin stehen der Erweiterungspunkt
@@ -223,3 +223,10 @@ Alle offenen Fragen der Spec sind durch ADR-067 und die Technischen Notizen bean
 ---
 Branch: `feature/55-suite-im-linux-container`
 Erstellt: 2026-12-01 21:38
+
+## Task-Abschluss: Messung AK-A1
+- **Messung:** drei `git push` mit leerem Commit (`--no-verify` beim Commit), vorhandenes Image `factory-selftest:a52b334c56a1`, Pre-Push-Hook voll (ausgelieferte Suite + Projekt-Suite im Container).
+- **Wanduhrzeit:** 158 s, 159 s, 158 s – **Median 158 s** (Ziel < 180 s).
+- **VM:** colima, aarch64, 2 CPUs, 1,9 GiB RAM. **Stand:** Commit 679d06e (Läufe auf 659ad96 + d96ee78 + leere Commits).
+- **Image-Bau (getrennt, einmalig je Image-Definition):** 23 s (`docker build --no-cache`, Basis-Image und apt-Index schon lokal bzw. schnell erreichbar). Er zählt nicht zur Push-Zeit.
+- **Vergleich:** Host macOS ca. 45–48 min je Gate (Defender-Prüfung jedes Prozessstarts), siehe Issue #55.
