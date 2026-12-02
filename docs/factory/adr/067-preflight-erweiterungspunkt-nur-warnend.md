@@ -2,9 +2,9 @@
 
 ## Status
 
-Proposed (2026-12-01, Spec #55). Ergänzt das `pre-*.d`-Muster aus Factory-ADR-063 (Tabelle „übernommen", Zeile
-`pre-commit.sh`/`pre-push.sh`) und Factory-ADR-064 D6. Enthält als Nebenentscheidung den zweiten yq-Pin für
-`linux/arm64` (§5).
+Accepted (2026-12-02, umgesetzt mit Spec #55; vorgeschlagen 2026-12-01). Ergänzt das `pre-*.d`-Muster aus
+Factory-ADR-063 (Tabelle „übernommen", Zeile `pre-commit.sh`/`pre-push.sh`) und Factory-ADR-064 D6. Enthält als
+Nebenentscheidungen den zweiten yq-Pin für `linux/arm64` (§5) und die Ausnahme für yq im macOS-Hinweis-Job (§6).
 
 ## Kontext
 
@@ -65,7 +65,22 @@ Container-Runtimes auf Apple Silicon (colima, Docker Desktop, OrbStack) laufen `
 
 - **Pins je Architektur:** Je Architektur gibt es ein Paar aus Artefaktname und SHA-256 (`amd64`: `yq_linux_amd64`, `arm64`: `yq_linux_arm64`). Ausgewählt wird über `uname -m`: `x86_64|amd64` bzw. `aarch64|arm64`. Eine andere Architektur oder ein anderes OS bricht weiter fail-closed ab.
 - **Herkunft des arm64-Pins:** Die `checksums`-Datei derselben Version v4.53.3, die den bestehenden amd64-Pin bestätigt, abgerufen am 2026-12-01: `578648e463a11c1b6db6010cbf41eafed6bee79466fcffa1bb446672cf7945ea`. Er ist wie der amd64-Pin ein Trust-on-First-Use-Anker; die Grenze der Zusage aus nothra/tch-gastro-services#258 gilt unverändert.
-- **Versions-Bump:** Er ändert künftig drei Zeilen (Version und zwei Hashes) statt zwei.
+- **Versions-Bump:** Er ändert künftig drei Zeilen im Skript (Version und zwei Hashes) statt zwei, dazu die zwei
+  Pin-Literale der ausgelieferten Suite. Die Suite liest die Pins bewusst nicht aus dem Skript, sie sind ihr
+  unabhängiges Orakel für die Auswahl je Architektur.
+
+### §6 Ausnahme: yq im macOS-Hinweis-Job ungepinnt
+
+Der CI-Job `factory-self-test-macos` in `ci.yml` (Seite project, nur dieses Repo) nimmt yq aus dem Runner-Image bzw.
+aus Homebrew. Er weicht damit bewusst von der Guardrail „Fremd-Binaries in CI nur aus `install-yq.sh`" ab.
+
+- **Grund:** `install-yq.sh` installiert nur Linux-Binaries (§5). macOS-Pins würden eine ausgelieferte Datei um eine
+  Plattform erweitern, die kein Konsument in CI braucht – nur für einen Job, der nichts entscheidet.
+- **Grenze:** Der Job ist ein Hinweis auf bash-3.2-/BSD-Abweichungen, **kein** Required Check (Factory-ADR-029) und läuft
+  nur bei Shell-Änderungen. Fail-closed bleibt `factory-self-test` mit gepinntem yq. Die verwendete yq-Version steht im
+  Log (`yq --version`).
+- **Geltungsbereich:** genau dieser Job. Jeder andere Job, auch ein künftiger macOS-Job, der entscheidet, folgt der
+  Guardrail.
 
 ## Alternativen
 
@@ -99,3 +114,7 @@ D nutzt das eingeführte `*.d`-Muster und erfüllt die Festlegung „nie blockie
   - `scripts/project/checks/preflight.d/` enthält die Docker-Prüfung.
   - Der Container-Lauf der Suiten liegt projekteigen hinter `commands.test`/`commands.coverage` und `pre-push.d/10-project-tests.sh`; die Begründung steht in `tasks/task-55-*.md`.
 - **Startdauer:** Ein langsames Preflight-Skript verlängert den Start. Skripte müssen ihre Wartezeiten selbst begrenzen (§3).
+- **Restrisiko „Gates grün ohne Testlauf" (dieses Repo):** Ohne laufendes Docker enden `commands.test` und
+  `commands.coverage` mit Warnung und Exit 0 (Spec #55 E1/AK-C1). Die Quality-Gates von `run-pipeline.sh` sind dann grün,
+  ohne dass lokal ein Test lief. Das ist bewusst entschieden: Fail-closed bleiben die Required Checks in CI
+  (`factory-self-test`, `project-self-test`), und das Preflight weist schon beim Start auf das fehlende Docker hin.

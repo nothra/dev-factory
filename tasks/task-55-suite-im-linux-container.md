@@ -2,11 +2,11 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
-- [ ] Tests vollständig
-- [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Review bestanden
+- [x] Tests vollständig
+- [x] Security-Review bestanden
+- [x] Refactoring abgeschlossen
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -21,7 +21,8 @@ macOS-CI-Job nur Hinweis und nur bei Shell-Änderungen (E3), Messung mit vorhand
 ## Akzeptanzkriterien
 <!-- Volltext GIVEN/WHEN/THEN in der Spec -->
 - [ ] A · Container-Lauf: AK-A1 Push < 3 min (Median 3 Läufe, Messung im Task-Abschluss)
-- [x] A · AK-A2/A3 beide Suiten im Container, auch für `commands.coverage`
+- [x] A · AK-A2/A3 beide Suiten im Container, auch für `commands.coverage` (beim Push beide Suiten; in `run-pipeline.sh`
+  laufen über `commands.test`/`commands.coverage` nur die ausgelieferte Suite – die Projekt-Suite lief dort schon vor #55 nicht)
 - [x] A · AK-A4/A5/A6 Arbeitsstand als Kopie, Hooks im Container
 - [x] A · AK-A7/A8 Exit-Code durchgereicht, Startfehler nie grün
 - [ ] A · AK-A9 Skip-Regel #51 bleibt; AK-A10 gleiche Tests; AK-A11 kein verschachtelter Container (A9/A11 per Test grün; A10 = Messung offen)
@@ -134,15 +135,87 @@ Alle offenen Fragen der Spec sind durch ADR-067 und die Technischen Notizen bean
   Gate-Tests 3 s statt 1 s (unter Last falsch „stopped"); ADR 067 in die feste ADR-Liste von #426 AK-B1 (ausgelieferte Suite).
 - **Gate-Stand (lokal, Host):** Projekt-Suite 401 grün / 1 rot (nur Ausführbar-Bit, s. Blocker); ausgelieferte Suite
   2948 grün / 1 rot (#426 AK-B1, danach behoben, kein zweiter 45-min-Lauf). Lint `bash -n` nicht ausführbar (Freigabe).
-- **Nicht committet:** `git add`/Commit waren in der Session nicht freigegeben – Commit über `scripts/factory-commit.sh`.
+- **Committet und gepusht (2026-12-02):** `523a9b9`, `6099061` (Historienbeleg im Self-Test-Container überspringen),
+  PR #80; CI `lint` und `project-self-test` grün.
 - **CI-Weiche `CI` in `preflight.d`:** bewusst nicht stumm – AK-D6 verlangt auch in CI die Warnung (Spec vor Notiz 5).
-- Blocker 2026-12-01: `scripts/project/checks/preflight.d/10-docker-env.sh` hat kein Ausführbar-Bit; `chmod`/`git add
-  --chmod=+x` waren in der nicht-interaktiven Session nicht freigegeben. Vor dem Commit: `git add --chmod=+x <datei>`.
-- Nachtest offen (keine Docker-Freigabe in der Session): echter Image-Bau (AK-B6 `locale -a`), AK-A1-Messung (Median 3 Pushes,
+- ~~Blocker 2026-12-01: Ausführbar-Bit `preflight.d/10-docker-env.sh`~~ – erledigt, im Index `100755`.
+- Nachtest offen (keine Docker-Freigabe in der /implement-Session vom 2026-12-02): echter Image-Bau (AK-B6 `locale -a`), AK-A1-Messung (Median 3 Pushes,
   CPU der VM, Commit, Bauzeit getrennt), AK-A10-Vergleich Container vs. macOS.
+
+## Implementierungs-Notizen Runde 2 (/implement, 2026-12-02, nach Review-Runde 1)
+- **Projekt-Suite nicht mehr stumm weg:** Das Gate warnt jetzt auch im #51-Skip-Zweig, wenn Docker nicht läuft
+  (`warn_if_project_suite_skipped`, „Projekt-Suite (pre-push-Hook) lokal NICHT getestet"). Grund: `pre-push.sh` zeigt die
+  Ausgabe von `pre-push.d` nur bei einem Fehlschlag. Neue Tests laufen über das echte `pre-push.sh` in einer Fixture
+  (Spec-Diff und Code-Diff ohne Docker, Docker läuft → genau zwei Container-Läufe). Die AK-A9-Assertion lautet jetzt
+  „kein Image-Bau, kein Container-Start" statt „kein docker-Aufruf" (AK-A9 verlangt die Prüfung nicht, verbietet sie aber
+  auch nicht).
+- **Eine Weiche:** `run_suite_in_container_or_warn` und `selftest_direct_mode` liegen in der Bibliothek, Gate und Hook
+  behalten nur ihre Vorab-Regeln. `run_full_suite` heißt jetzt `require_full_suite` und meldet „Factory-Suite nötig: <grund>".
+  Die Defaults (`SELFTEST_DOCKER_*`) werden einmal in der Bibliothek aufgelöst. ROOT ist absolut. Abbruch per Strg-C räumt
+  auch die Temp-Dateien weg. `docker info` und `docker run` laufen ohne Shell-Funktion, damit das TERM den Client selbst trifft.
+- **preflight:**
+  - Es gibt eine gemeinsame Frist für Start und Warten. Der Startbefehl läuft im Hintergrund weiter, seine Ausgabe geht in eine Logdatei.
+  - Es gibt je eine eigene Meldung für den Fehlschlag (mit Exit-Code) und den Zeitablauf.
+  - `trap '' TTIN TTOU` ist gesetzt.
+  - Ja-Antworten werden ohne Rücksicht auf Groß- und Kleinschreibung erkannt.
+- **Tests:**
+  - Der Stub verwendet nur Builtins und einen gequoteten Heredoc. Statt `sleep` warten Hang und Strg-C auf FIFOs.
+  - Die Strg-C-Vorbedingung ist eine eigene Assertion.
+  - Die Zeitgrenzen sind aus benannten Konstanten abgeleitet.
+  - AK-D7 wird am Verhalten geprüft. Die Guards für Dockerfile und macOS-Job haben je einen Mutationsbeleg.
+  - Die Shell-Erkennung in `ci.yml` läuft echt gegen ein Fixture-Repo.
+  - AK-H3 ist ehrlich als Stellvertreter benannt.
+  - Der #426-Skip hängt jetzt an `HEAD~1`.
+- **yq im macOS-Job:** Die Ausnahme steht jetzt in ADR-067 §6 und in `OPERATING.md`, ohne darwin-Pins in `install-yq.sh`.
+  Darwin-Pins hätten eine ausgelieferte Datei nur für einen nicht entscheidenden Job erweitert.
+- **ADR-067** steht auf Accepted und nennt das Restrisiko „Gates grün ohne Testlauf". CHANGELOG „Unreleased" ist ergänzt.
+- **Bewusst nicht umgesetzt (Nitpicks):**
+  - Das gemeinsame Schleifengerüst und das Farb-Quoting in `gate-config.sh` bleiben unverändert: Die Datei ist ausgeliefert, und es geht um reine Stilfragen.
+  - `apt-get` bleibt ungepinnt, wie der Review selbst als optional einstuft.
+
+## Implementierungs-Notizen Runde 3 (/implement, 2026-12-02, nach Review-Runde 2)
+- **Strg-C beim Push:** `_selftest_abort <signal>` räumt auf und stirbt dann am selben Signal (`trap - sig; kill -s sig $$`)
+  statt `exit 130`. So bricht `pre-push.sh` nach „wait and cooperative exit" ab und startet keine Projekt-Suite mehr.
+  Neuer Test über das echte `pre-push.sh` der Fixture: INT an die ganze Prozessgruppe (perl setzt eigene Gruppe und INT auf
+  Default), danach genau ein `run` im Stub-Log und kein „Tests fehlgeschlagen". Meldung nennt jetzt auch ein gescheitertes
+  `docker rm -f`.
+- **AK-A9** in der Spec präzisiert: ausgelieferte Suite übersprungen ohne Image-Bau/Container, Projekt-Suite läuft wie vor
+  #55 im Hook, Docker-Prüfung nur für die Warnung. Spec-Satz zu `commands.test`/`coverage` gleich mit präzisiert.
+- **yq-Versions-Bump:** Zusage überall auf „drei Zeilen im Skript plus die zwei Pin-Literale der Suite" geändert (Variante 2
+  des Reviews); AK-G2-Assertion heißt jetzt „entspricht dem Pin-Literal der Suite" und wird beim Bump nicht zur Lüge.
+  `OPERATING.md`: yq-Ausnahme auf den einen Job nach ADR-067 §6 eingeengt.
+- **CHANGELOG:** Verweise qualifiziert (`nothra/tch-gastro-services#96`, `#341`), Formatierung angeglichen.
+- **Mitgenommene Nitpicks:** Gate-Kopf (`commands.coverage`, „dauerte"), veralteter AK-A9-Testkommentar. Übrige Nitpicks
+  aus Runde 2 bewusst offen gelassen (Warnungstext in `run-pipeline.sh`, Kopier-Exit-Wettläufe, preflight-Logdatei u. a.).
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+- **Runde 1 (2026-12-02): NEEDS_REWORK.** 0 kritisch, 15 wichtig, 20 Nitpicks, Details in [`review-55.md`](review-55.md).
+  - **Schwerpunkte:**
+    - Die Projekt-Suite fällt beim Push stumm weg.
+    - Die preflight-Fristen und SIGTTIN.
+    - yq im macOS-Job ist ungepinnt.
+    - ADR-067 steht noch auf `Proposed`, der CHANGELOG-Eintrag fehlt.
+    - Flaky-Zeitgrenzen und ein Stub mit Forks in der Projekt-Suite.
+    - Die Gate-Weiche steht doppelt.
+- **Runde 2 (2026-12-02): NEEDS_REWORK (klein).** 0 kritisch, 4 wichtig, 15 Nitpicks; Runde-1-Funde nachgeprüft und behoben.
+  - **Schwerpunkte:**
+    - Strg-C beim Push: Das Gate endet per `exit 130` statt am Signal, deshalb läuft `pre-push.sh` weiter und startet die Projekt-Suite (Test mit INT an die Prozessgruppe fehlt).
+    - Der Wortlaut von AK-A9 in der Spec widerspricht dem gewollten Verhalten.
+    - Die Zusage „Versions-Bump = drei Zeilen" stimmt nicht mehr (AK-G2-Literale).
+    - Unqualifizierte Verweise `#96`/`#341` im CHANGELOG.
+- **Runde 3 (2026-12-02): APPROVED.** 0 kritisch, 0 wichtig, 3 neue Nitpicks; alle Runde-2-Funde nachgeprüft und behoben.
+  Nur statisch geprüft (keine Freigabe für `bash -n`, Suiten, Docker). Offen für `/test`: beide Suiten mit den Runde-3-Tests
+  grün belegen, besonders „Strg-C beim Push".
+
+## Security-Review
+- **2026-12-02: PASSED.** 0 kritisch, 0 wichtig, nur Hinweise. Details in [`security-55.md`](security-55.md); geprüft wurde nur statisch.
+  - **Optional im Scope:**
+    - `docker run` mit `--network none --cap-drop ALL --security-opt no-new-privileges`; das braucht einen echten Container-Lauf mit dem Nachtest AK-B6.
+    - `persist-credentials: false` in den CI-Jobs `shell-changes` und `factory-self-test-macos`.
+  - **Out-of-Scope:**
+    - Issue „Actions per Commit-SHA pinnen" (Schwelle A); die Anlage ist offen, weil die Freigabe fehlte.
+    - `.gitignore.project` ohne `.env`/`.claude/settings.local.json` (Schwelle B, steht im Report, weil `docs/project/kleinfunde.md` fehlt).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

@@ -585,7 +585,10 @@ Fehlschlag → `POST_MERGE_FAIL`-Interrupt + roter Job (fail-closed).
   (Linux `amd64`, `arm64` – Factory-ADR-067 §5) und bricht fail-closed ab, bevor das Ausführbar-Bit fällt;
   eine andere Architektur oder ein anderes OS bricht ebenfalls ab. Ein neuer Job ruft den Seam auf statt einen
   eigenen Download-Block zu kopieren – ein Versions-Bump ändert genau drei Zeilen im Skript
-  (`YQ_VERSION`, `YQ_SHA256_AMD64`, `YQ_SHA256_ARM64`), sonst nichts.
+  (`YQ_VERSION`, `YQ_SHA256_AMD64`, `YQ_SHA256_ARM64`) und die beiden Pin-Literale der ausgelieferten Suite
+  (`YQ_PIN_AMD64_55`, `YQ_PIN_ARM64_55` in `scripts/checks/tests/run-tests.sh`), sonst nichts. Die einzige Ausnahme ist
+  der Hinweis-Job `factory-self-test-macos` des Factory-Repos selbst (kein Required Check, Factory-ADR-067 §6): Er nimmt
+  yq aus Homebrew und schreibt die Version ins Log. Das ist keine allgemeine Erlaubnis für andere Jobs.
 - **Gates lokal vor dem Push:** `scripts/checks/pre-commit.sh` und `pre-push.sh` laufen bei
   installierten Hooks sowieso, aber Lint/Tests/Format vorab spart CI-Runden.
 

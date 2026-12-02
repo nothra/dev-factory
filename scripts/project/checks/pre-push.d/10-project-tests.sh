@@ -10,10 +10,10 @@
 # gestartet: dort ruft die Suite pre-push.sh echt gegen dieses Repo auf, und die Projekt-Suite liefe sonst verschachtelt
 # mehrfach – ein Rot von ihr färbte außerdem unbeteiligte Gate-Tests falsch rot.
 #
-# Wo die Suite läuft (Factory-Issue #55): dieselbe Weiche wie scripts/project/checks/factory-suite-gate.sh, aber ohne
-# die Skip-Regel aus #51 (die Projekt-Suite lief schon bisher auch bei reinem Spec-/Task-Diff). Override
-# FACTORY_FORCE_FULL_SUITE, Container, CI → direkt; sonst bei laufendem Docker im Container, ohne Docker Warnung und
-# Exit 0. pre-push.sh zeigt die Ausgabe dieses Hooks nur bei Fehlschlag – die sichtbare Warnung kommt vom Gate.
+# Wo die Suite läuft (Factory-Issue #55): Override FACTORY_FORCE_FULL_SUITE → Host; sonst dieselbe Weiche wie
+# scripts/project/checks/factory-suite-gate.sh (run_suite_in_container_or_warn), aber ohne die Skip-Regel aus #51 – die
+# Projekt-Suite lief schon bisher auch bei reinem Spec-/Task-Diff. pre-push.sh zeigt die Ausgabe dieses Hooks nur bei
+# Fehlschlag; die sichtbare Warnung ohne Docker kommt deshalb vom Gate (commands.test), in beiden Zweigen der #51-Regel.
 
 set -euo pipefail
 
@@ -22,20 +22,19 @@ if [ -n "${FACTORY_SELF_TEST_RUN:-}" ]; then
   exit 0
 fi
 
-ROOT="${FACTORY_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)}"
+# Absolut: die Bibliothek kopiert aus "$ROOT" heraus; ein relatives FACTORY_DIR ergäbe sonst ein leeres Archiv.
+ROOT="$(cd "${FACTORY_DIR:-$(dirname "${BASH_SOURCE[0]}")/../../../..}" && pwd)"
 
-if [ -z "${FACTORY_FORCE_FULL_SUITE:-}${FACTORY_IN_SELFTEST_CONTAINER:-}${CI:-}" ]; then
+if [ -z "${FACTORY_FORCE_FULL_SUITE:-}" ]; then
   # shellcheck source=../../lib/selftest-container.sh
-  source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../lib/selftest-container.sh"
-  state="$(docker_env_state)"
-  if [ "$state" = running ]; then
-    rc=0
-    run_in_selftest_container scripts/project/tests/run-tests.sh || rc=$?
-    exit "$rc"
-  fi
-  selftest_skip_warning "Projekt-Suite" "$state"
-  exit 0
+  source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../lib/selftest-container.sh" || {
+    echo "10-project-tests: scripts/project/lib/selftest-container.sh nicht ladbar (fail-closed)" >&2
+    exit 2
+  }
+  rc=0
+  run_suite_in_container_or_warn scripts/project/tests/run-tests.sh "Projekt-Suite" || rc=$?
+  exit "$rc"
 fi
 
-[ -z "${FACTORY_FORCE_FULL_SUITE:-}" ] || echo "Projekt-Suite läuft auf dem Host: Override FACTORY_FORCE_FULL_SUITE gesetzt"
+echo "Projekt-Suite läuft auf dem Host: Override FACTORY_FORCE_FULL_SUITE gesetzt"
 exec bash "$ROOT/scripts/project/tests/run-tests.sh"

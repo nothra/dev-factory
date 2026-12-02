@@ -5,6 +5,19 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ## Unreleased
 
+### Neu
+
+- **Erweiterungspunkt `scripts/project/checks/preflight.d/` beim Start (Factory-ADR-067, #55):** `start-work.sh` (vor
+  Issue-Anlage und Worktree) und `run-pipeline.sh` (im Preflight, auch bei `--dry-run`) führen die ausführbaren Skripte
+  dieses Verzeichnisses lexikalisch aus, über die neue Funktion `run_project_checks_warn` in `scripts/lib/gate-config.sh`.
+  Anders als `pre-*.d` ist der Punkt **nur warnend**: Ein Fehlschlag oder ein fehlendes Ausführbar-Bit ergibt eine `⚠`-Zeile
+  mit Skriptname, Ablauf und Exit-Code des Aufrufers bleiben unverändert. stdin der Skripte ist `/dev/null`, die Ausgabe
+  erscheint direkt. Vertrag für Skripte: `OPERATING.md` → Erweiterungspunkte. Ohne Verzeichnis ändert sich nichts.
+- **`install-yq.sh` auch für Linux/arm64 (Factory-ADR-067 §5, #55):** Je Architektur ein eigener gepinnter SHA-256
+  (`amd64` unverändert, `arm64` neu), Auswahl über `uname -m`; jede andere Architektur und jedes andere OS bricht weiter
+  fail-closed ab. Ein Versions-Bump ändert jetzt drei Zeilen (`YQ_VERSION`, `YQ_SHA256_AMD64`, `YQ_SHA256_ARM64`) und
+  die zwei Pin-Literale der ausgelieferten Suite. Für Konsumenten nichts zu tun.
+
 ### Geändert
 
 - **Release-Code im Job `fetch` nur noch im Container (Factory-ADR-063, Nachtrag 2026-11-20 E28–E34, #41):** `factory-update.yml`
@@ -36,6 +49,10 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ### Behoben
 
+- **Locale-Erkennung der Self-Test-Suite unter glibc (#55):** `locale -a` meldet die deutsche UTF-8-Locale unter glibc als
+  `de_DE.utf8`, unter macOS als `de_DE.UTF-8`; die Suite erkannte nur die zweite Schreibweise und übersprang die
+  Locale-Tests (nothra/tch-gastro-services#96, nothra/tch-gastro-services#341) unter Linux auch dann, wenn die Locale
+  installiert war. Beide Schreibweisen zählen jetzt. Für Konsumenten nichts zu tun.
 - **`pre-commit.sh` prüft einen großen Staged-Diff fail-closed (#70):** Konfliktmarker, Debug-Statements und Credentials
   wurden per `git diff --cached | grep -q` gesucht; bei einem Diff über der Pipe-Puffergröße und frühem Treffer brach `git diff`
   an SIGPIPE ab, die Prüfung meldete „✓" und der Commit ging durch. Der Diff wird jetzt einmal gelesen und per Here-String

@@ -8,18 +8,23 @@
 #
 # Fragen nur über ein Terminal (FACTORY_TTY, Default /dev/tty; les- und schreibbar und öffnbar). Ohne Terminal
 # (Claude-Session, GUI-Client, CI) nur die Warnung – nie ein Start. Variablen:
-#   FACTORY_DOCKER_START_COMMAND   Startbefehl (Default: colima start)
-#   FACTORY_DOCKER_START_TIMEOUT   Wartezeit nach dem Start bis `docker info` antwortet (Default: 90 s)
+#   FACTORY_DOCKER_START_COMMAND   Startbefehl (Default in der Bibliothek: colima start)
+#   FACTORY_DOCKER_START_TIMEOUT   EINE Frist für Startbefehl und Warten auf `docker info` zusammen (Default: 90 s);
+#                                  danach geht der Ablauf weiter, der Startbefehl läuft im Hintergrund weiter
 #   FACTORY_DOCKER_PROMPT_TIMEOUT  Wartezeit auf die Antwort (Default: 30 s)
-#   FACTORY_DOCKER_INFO_TIMEOUT    Zeitgrenze je `docker info` (Default: 5 s, siehe Bibliothek)
+#   FACTORY_DOCKER_INFO_TIMEOUT    Zeitgrenze je `docker info` (Default in der Bibliothek: 5 s)
 
 set -uo pipefail
+
+# Aus einer Hintergrund-Prozessgruppe (z. B. `run-pipeline.sh 55 &`) hielte SIGTTIN das Skript beim Lesen vom Terminal
+# an, `read -t` griffe nie (AK-D8). Ignoriert scheitert das Lesen mit EIO, und der Rückfall-Hinweis greift.
+trap '' TTIN TTOU
 
 YELLOW='\033[1;33m'
 GREEN='\033[0;32m'
 NC='\033[0m'
 TTY="${FACTORY_TTY:-/dev/tty}"
-START_COMMAND="${FACTORY_DOCKER_START_COMMAND:-colima start}"
+PROMPT_TIMEOUT="${FACTORY_DOCKER_PROMPT_TIMEOUT:-30}"
 
 # shellcheck source=../../lib/selftest-container.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../lib/selftest-container.sh" || exit 0
@@ -36,29 +41,40 @@ terminal_available() {
   [ -r "$TTY" ] && [ -w "$TTY" ] && { exec 3< "$TTY"; } 2> /dev/null && exec 3<&-
 }
 
-# wait_until_running – pollt `docker info` bis zur Zeitgrenze; Exit 0, sobald die Umgebung läuft
-wait_until_running() {
-  local deadline=$((SECONDS + ${FACTORY_DOCKER_START_TIMEOUT:-90}))
-  while [ "$SECONDS" -lt "$deadline" ]; do
-    [ "$(docker_env_state)" = running ] && return 0
-    sleep 1
-  done
-  [ "$(docker_env_state)" = running ]
+# is_yes <antwort> – j/ja/y/yes in beliebiger Groß-/Kleinschreibung (bash 3.2: kein ${var,,})
+is_yes() {
+  case "$1" in
+    [jJ] | [jJ][aA] | [yY] | [yY][eE][sS]) return 0 ;;
+    *) return 1 ;;
+  esac
 }
 
+# start_docker – startet den Startbefehl im Hintergrund und wartet bis zur EINEN Frist, dass `docker info` antwortet.
+# Der Startbefehl wird nach Ablauf nicht beendet (ein erster colima-Start lädt ggf. ein VM-Image); seine Ausgabe geht in
+# eine Logdatei, damit er weder die Ausgabe des Aufrufers noch eine Befehlsersetzung offen hält.
 start_docker() {
-  echo "  → Starte Docker-Umgebung: $START_COMMAND"
-  if ! run_with_timeout "${FACTORY_DOCKER_START_TIMEOUT:-90}" bash -c "$START_COMMAND" < /dev/null; then
-    warn "Startbefehl '$START_COMMAND' ist fehlgeschlagen oder fehlt (FACTORY_DOCKER_START_COMMAND)."
-    fallback_hint
-    return 0
-  fi
-  if wait_until_running; then
-    ok
-  else
-    warn "Docker-Umgebung antwortet nach ${FACTORY_DOCKER_START_TIMEOUT:-90} s noch nicht."
-    fallback_hint
-  fi
+  local deadline=$((SECONDS + SELFTEST_DOCKER_START_TIMEOUT)) log pid start_rc=""
+  log="$(mktemp "${TMPDIR:-/tmp}/factory-docker-start.XXXXXX")" || log=/dev/null
+  echo "  → Starte Docker-Umgebung: $SELFTEST_DOCKER_START_COMMAND (Ausgabe: $log)"
+  bash -c "$SELFTEST_DOCKER_START_COMMAND" < /dev/null > "$log" 2>&1 &
+  pid=$!
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    [ "$(docker_env_state)" = running ] && { ok; return 0; }
+    if [ -z "$start_rc" ] && ! kill -0 "$pid" 2> /dev/null; then
+      start_rc=0
+      wait "$pid" || start_rc=$?
+      if [ "$start_rc" -ne 0 ]; then
+        warn "Startbefehl '$SELFTEST_DOCKER_START_COMMAND' ist fehlgeschlagen (Exit $start_rc, FACTORY_DOCKER_START_COMMAND; Ausgabe: $log)."
+        fallback_hint
+        return 0
+      fi
+    fi
+    sleep 1
+  done
+  [ "$(docker_env_state)" = running ] && { ok; return 0; }
+  warn "Zeitgrenze ${SELFTEST_DOCKER_START_TIMEOUT} s abgelaufen: die Docker-Umgebung antwortet noch nicht."
+  [ -n "$start_rc" ] || warn "Der Startbefehl läuft im Hintergrund weiter (Ausgabe: $log)."
+  fallback_hint
 }
 
 main() {
@@ -73,16 +89,13 @@ main() {
   esac
   warn "Docker-Umgebung läuft nicht – die Self-Test-Suiten laufen lokal im Linux-Container."
   if ! terminal_available; then
-    warn "Starten mit: $START_COMMAND"
+    warn "Starten mit: $SELFTEST_DOCKER_START_COMMAND"
     fallback_hint
     return 0
   fi
-  printf 'Docker-Umgebung jetzt starten? [j/N] ' >> "$TTY"
-  read -r -t "${FACTORY_DOCKER_PROMPT_TIMEOUT:-30}" answer < "$TTY" || answer=""
-  case "$answer" in
-    j|J|ja|Ja|JA|y|Y|yes) start_docker ;;
-    *) fallback_hint ;;
-  esac
+  printf 'Docker-Umgebung jetzt starten? [j/N] ' 2> /dev/null >> "$TTY"
+  read -r -t "$PROMPT_TIMEOUT" answer < "$TTY" 2> /dev/null || answer=""
+  if is_yes "$answer"; then start_docker; else fallback_hint; fi
 }
 
 main

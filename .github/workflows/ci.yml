@@ -67,7 +67,8 @@ jobs:
       # Die vorinstallierte bash 3.2 (/bin/bash) soll die Suite tragen, nicht eine Homebrew-bash weiter vorn im PATH.
       - name: bash 3.2 vorziehen
         run: echo /bin >> "$GITHUB_PATH"
-      # install-yq.sh bedient bewusst nur Linux; auf macOS kommt yq aus Homebrew, die Version steht im Log.
+      # Bewusste Ausnahme von „yq nur aus install-yq.sh" (Factory-ADR-067 §6): install-yq.sh bedient nur Linux, dieser
+      # Job ist nur ein Hinweis und kein Required Check. yq kommt aus dem Runner-Image bzw. Homebrew, die Version steht im Log.
       - name: Werkzeuge
         run: |
           command -v yq > /dev/null || brew install yq

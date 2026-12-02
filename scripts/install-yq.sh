@@ -30,7 +30,8 @@
 # verifizierten CI-Lauf 30805947583 zu v4.53.3, arm64 aus der checksums-Datei derselben Version,
 # abgerufen am 2026-12-01, Factory-ADR-067 §5), keine Prüfung der Publisher-Identität.
 # Eine Signaturkette (cosign/GPG) ist bewusst nicht Teil dieser Stufe (spec-258 §Nicht
-# inbegriffen). Ein Versions-Bump ändert genau drei Zeilen: YQ_VERSION + YQ_SHA256_AMD64 + YQ_SHA256_ARM64.
+# inbegriffen). Ein Versions-Bump ändert hier genau drei Zeilen (YQ_VERSION + YQ_SHA256_AMD64 + YQ_SHA256_ARM64)
+# und in der ausgelieferten Suite die beiden Pin-Literale YQ_PIN_AMD64_55/YQ_PIN_ARM64_55 (unabhängiges Orakel).
 #
 # Fail-closed: jeder Fehlerfall (Pin-Abweichung, Mismatch, fehlender Eintrag, Format-Drift,
 # fremde Plattform, unbekanntes Argument, abgebrochener Download) bricht mit Exit ≠ 0 ab,

@@ -30,8 +30,9 @@ Die Akzeptanzkriterien leiten sich aus dem Kommentar „Festlegung 2026-12-01" i
 
 **Inbegriffen:**
 
-- **Container-Lauf (nur dieses Repo):** Das Kommando hinter `commands.test` und `commands.coverage` führt beide Suiten in einem Linux-Container aus.
-  - Betroffen sind die ausgelieferte Suite und die Projekt-Suite.
+- **Container-Lauf (nur dieses Repo):** Lokal laufen beide Suiten in einem Linux-Container.
+  - Die ausgelieferte Suite über das Kommando hinter `commands.test` und `commands.coverage`, die Projekt-Suite über den
+    pre-push-Hook (`pre-push.d`). In `run-pipeline.sh` läuft damit nur die ausgelieferte Suite, wie vor #55.
   - Getestet wird der aktuelle Arbeitsstand.
   - Die Skip-Regel für reine Spec-/Task-Diffs aus #51 bleibt erhalten.
 - **Gepinntes Image** mit Neubau nur bei geänderter Definition.
@@ -77,7 +78,7 @@ Die Akzeptanzkriterien leiten sich aus dem Kommentar „Festlegung 2026-12-01" i
 - [ ] **AK-A6 – Hooks im Container:** GIVEN ein Container-Lauf WHEN die Suiten starten THEN sind im Container zuvor die Hooks über `bash scripts/install-hooks.sh` installiert, wie im CI-Job `factory-self-test`.
 - [ ] **AK-A7 – Exit-Code:** GIVEN ein Container-Lauf WHEN eine der beiden Suiten rot ist THEN ist der Exit-Code des Test-Kommandos ungleich 0. Sind beide grün, ist er 0.
 - [ ] **AK-A8 – Startfehler nie grün:** GIVEN die Docker-Umgebung läuft (`docker info` ist erfolgreich) WHEN Image-Bau, Container-Start oder das Kopieren des Arbeitsstands fehlschlagen THEN endet das Test-Kommando mit Exit-Code ungleich 0 und nennt den gescheiterten Schritt.
-- [ ] **AK-A9 – Skip-Regel aus #51 bleibt:** GIVEN eine Änderungsmenge nur unter `tasks/` und `docs/specs/` WHEN das Test-Kommando läuft THEN werden beide Suiten wie bisher übersprungen (Exit 0, Meldung mit Grund). Dafür ist weder eine Docker-Prüfung noch ein Container-Start nötig.
+- [ ] **AK-A9 – Skip-Regel aus #51 bleibt:** GIVEN eine Änderungsmenge nur unter `tasks/` und `docs/specs/` WHEN das Test-Kommando läuft THEN wird die ausgelieferte Suite wie bisher übersprungen (Exit 0, Meldung mit Grund), ohne Image-Bau und ohne Container-Start. Die Projekt-Suite läuft wie vor #55 weiter im pre-push-Hook, der die #51-Regel nicht kennt (im Container oder, ohne Docker, übersprungen mit Warnung). Die Docker-Prüfung des Gates dient in diesem Zweig nur der Warnung, nicht der Skip-Entscheidung.
 - [ ] **AK-A10 – Gleiche Tests:** GIVEN derselbe Stand WHEN die ausgelieferte Suite im Container und direkt auf macOS läuft THEN sind Anzahl und Namen der `✓`-/`✗`-Zeilen gleich, abgesehen von Temp-Pfaden in Testnamen, und das Ergebnis ist gleich. Das setzt AK-E1 voraus.
 - [ ] **AK-A11 – Kein verschachtelter Container:** GIVEN die Suite läuft bereits im Container oder in CI WHEN sie `pre-push.sh` und damit `commands.test` echt aufruft THEN startet das Kommando keinen weiteren Container und keine Docker-Prüfung.
 

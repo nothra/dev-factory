@@ -895,3 +895,29 @@ lockern → Ausschnitt nicht leer → Assertion müsste rot werden) zeigte die W
 Gegenprobe, die es rot macht (Muster lockern, Fixture ändern); nur grün sehen beweist nichts.
 
 → `/implement`, `/test`, `/review` – bei Fehlerszenario- und Leer-Ausschnitt-Assertions in `run-tests.sh`
+
+## Warnung nur im Skip-/Erfolgszweig eines Hook-Teils ist unsichtbar – Sichtbarkeit am echten Aufrufer testen (aus Factory-Task #55, Review-Runde 1)
+
+Das Gate warnte „Suite lokal nicht getestet", wenn Docker fehlt – aber nur im Zweig, der die Suite ausführt. Im Zweig der
+Skip-Regel (reiner Spec-/Task-Diff) fehlte die Warnung, und `pre-push.sh` zeigt die Ausgabe von `pre-push.d/*` **nur bei einem
+Fehlschlag**. Ergebnis: Die Projekt-Suite fiel beim Push stumm weg, obwohl jeder Einzeltest des Gates grün war. Die Tests riefen
+das Gate direkt auf und sahen die Warnung dort.
+
+**Regel:** Eine Warnung, die den Menschen erreichen soll, wird am **echten Aufrufer** (hier `pre-push.sh` in einer Fixture) auf
+Sichtbarkeit geprüft – für jeden Zweig, der die Hauptarbeit auslässt, nicht nur für den Hauptzweig. Vorher klären, welche
+Ausgabe der Aufrufer bei Erfolg verwirft; sich nicht auf Direktaufruf-Tests verlassen.
+
+→ `/implement`, `/test`, `/review` – bei Warn-/Skip-Meldungen eines Gates oder Hook-Teils, den ein anderes Skript aufruft
+
+## Fixtures für Terminal und Hänger: FIFO mit Halter, nur Builtins im Stub, Zeitgrenzen benennen (aus Factory-Task #55, Implementierung + Review-Runde 1)
+
+Drei Fallen in einer Suite für ein Skript mit `/dev/tty`-Rückfrage und `docker info`-Zeitgrenze: (1) Das Schreiben eines Prompts
+in einen FIFO blockiert ohne Leser – der Test hing; ein Halter, der den FIFO mit `<>` öffnet, löst das. (2) Ein Stub mit `sleep`
+forkt und überlebt den Test; Hänger und Strg-C warten besser auf FIFOs (nur Builtins, vgl. Lesson zu Fake-Werkzeugen). (3) Eine
+Zeitgrenze von 1 s für `docker info` war unter Last zu knapp (falsch „stopped"); Fristen gehören als benannte Konstanten in den
+Test, Erwartungswerte werden daraus abgeleitet.
+
+**Regel:** Terminal-Ersatz per FIFO mit Halter (`exec 3<>fifo`), Hänger per FIFO-Wartezeit statt `sleep`, jede Zeitgrenze als
+benannte Konstante mit Lastreserve. Ein Test, der unter Last rot wird, gilt als defekt.
+
+→ `/implement`, `/test` – bei Tests mit `/dev/tty`-Ersatz, Hänger-Stubs oder Zeitgrenzen

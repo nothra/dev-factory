@@ -566,6 +566,30 @@ und erwartet ein rotes Ergebnis, nicht nur leere Ausgabe.
 
 ---
 
+## 22. INT/TERM-Trap mit `exit 130`: das aufrufende Skript läuft nach Strg-C weiter
+
+Ein Aufräum-Trap, der mit `exit 130` endet, beendet das Skript normal. Bash des **aufrufenden** Skripts hält das für einen
+gewöhnlichen Fehlschlag, nicht für einen Abbruch durch Strg-C: Es bricht nur dann ab, wenn sein Kind **am selben Signal gestorben
+ist** („wait and cooperative exit"). In Factory-Task #55 räumte das Gate den Container sauber weg, `pre-push.sh` startete danach
+trotzdem die nächste Suite im Hook (Review-Runde 2).
+
+```bash
+# FALSCH – Aufrufer sieht nur „Exit 130" und macht weiter
+trap 'cleanup; exit 130' INT
+
+# RICHTIG – aufräumen, Handler zurücksetzen, mit demselben Signal sterben
+_abort() { cleanup; trap - "$1"; kill -s "$1" "$$"; }
+trap '_abort INT' INT
+trap '_abort TERM' TERM
+```
+
+**Regel:** Ein Signal-Trap räumt auf und stirbt dann am selben Signal (`trap - SIG; kill -s SIG $$`), nie per `exit 130`/`143`.
+`$$` ist in `$(…)`/`( … )` die Hauptshell – nicht aus einer Subshell aufrufen. Der Test läuft über den **echten** Aufrufer
+(`pre-push.sh` in einer Fixture), schickt INT an die ganze Prozessgruppe und belegt, dass der Folgeschritt nicht mehr startet
+(Stub-Log), statt nur den Exit-Code des Kindes zu prüfen.
+
+---
+
 ## Querregel
 
 `set -euo pipefail` ist Default, aber **`-e` bewusst weglassen, wo Befehls-Fehler explizit

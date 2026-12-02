@@ -285,12 +285,12 @@ echo ""
 echo "#96 metrics.sh Lead-Time locale-sicher:"
 
 command -v jq >/dev/null 2>&1 && HAS_JQ=1 || HAS_JQ=0
-# Output erst einfangen, dann greppen (bash-gotchas.md #3: sonst SIGPIPE-Falschrot
-# unter set -o pipefail, weil grep -q beim ersten Treffer die Pipe schließt).
 # de_utf8_locale_in <ausgabe von locale -a> – Exit 0, wenn eine de_DE-UTF-8-Locale in einer der beiden Schreibweisen dabei ist
-de_utf8_locale_in() { grep_in "$1" -qxE 'de_DE\.(UTF-8|utf8)'; }
 # Factory-Issue #55 AK-E1/E2: `locale -a` schreibt die Locale auf macOS `de_DE.UTF-8`, unter glibc `de_DE.utf8`; beide zählen.
 # `LC_ALL=de_DE.UTF-8` in den Tests unten wirkt unter glibc auch für `de_DE.utf8` (glibc normalisiert den Zeichensatznamen).
+de_utf8_locale_in() { grep_in "$1" -qxE 'de_DE\.(UTF-8|utf8)'; }
+# Output erst einfangen, dann greppen (bash-gotchas.md #3: sonst SIGPIPE-Falschrot
+# unter set -o pipefail, weil grep -q beim ersten Treffer die Pipe schließt).
 avail_locales="$(locale -a 2>/dev/null)"
 de_utf8_locale_in "$avail_locales" && HAS_DE_LOCALE=1 || HAS_DE_LOCALE=0
 for loc_case_55 in "de_DE.UTF-8|0" "de_DE.utf8|0" "C|1" "de_DE.ISO8859-1|1" "xde_DE.utf8|1" "de_AT.utf8|1"; do
@@ -5095,10 +5095,14 @@ assert_true "$?" "#258 AK1: install-yq.sh pinnt eine konkrete yq-Version (YQ_VER
 # Skript-Headers ("ein manipuliertes Release-Asset wird erkannt") unwahr – wer das Binary
 # ersetzen kann, ersetzt die daneben liegende checksums-Datei mit.
 grep -qE '^YQ_SHA256_AMD64="[0-9a-f]{64}"$' "$INSTALL_YQ" && grep -qE '^YQ_SHA256_ARM64="[0-9a-f]{64}"$' "$INSTALL_YQ"
-assert_true "$?" "#258 AK7: install-yq.sh pinnt den erwarteten SHA-256 im Repo (YQ_SHA256, 64 Hex)"
-# Factory-Issue #55 AK-G2: der amd64-Pin ist derselbe wie vor dem arm64-Pin (Literal, kein aus dem Skript gelesener Wert)
-grep -qxF 'YQ_SHA256_AMD64="fa52a4e758c63d38299163fbdd1edfb4c4963247918bf9c1c5d31d84789eded4"' "$INSTALL_YQ"
-assert_true "$?" "#55 AK-G2: der amd64-Pin ist unverändert"
+assert_true "$?" "#258 AK7: install-yq.sh pinnt den erwarteten SHA-256 im Repo (YQ_SHA256_AMD64, YQ_SHA256_ARM64, je 64 Hex)"
+# Factory-Issue #55 AK-G2: der amd64-Pin im Skript entspricht dem Literal hier (bei Einführung des arm64-Pins unverändert).
+# Die Pins stehen als Literale, nicht aus dem Skript gelesen: unabhängiges Orakel (Factory-ADR-067 §5 bzw.
+# nothra/tch-gastro-services#258); die Auswahl-Tests unten nutzen dieselben Werte. Ein Versions-Bump zieht beide Literale mit.
+YQ_PIN_AMD64_55="fa52a4e758c63d38299163fbdd1edfb4c4963247918bf9c1c5d31d84789eded4"
+YQ_PIN_ARM64_55="578648e463a11c1b6db6010cbf41eafed6bee79466fcffa1bb446672cf7945ea"
+grep -qxF "YQ_SHA256_AMD64=\"$YQ_PIN_AMD64_55\"" "$INSTALL_YQ"
+assert_true "$?" "#55 AK-G2: der amd64-Pin im Skript entspricht dem Pin-Literal der Suite"
 
 # …und der Pin ist am PRODUKTIONSAUFRUF verdrahtet. Der Check darüber belegt nur, dass die
 # Konstante existiert und formal ein Hash ist; die AK7-Verhaltenstests unten fahren `--verify`
@@ -5400,8 +5404,10 @@ assert_true "$?" "#258: Architektur-Guard greift VOR dem Download (nichts wurde 
 # Factory-ADR-067 §5 bzw. nothra/tch-gastro-services#258), das Binary selbst ist keine yq-Datei. Wählt das Skript Artefakt
 # UND Pin passend, besteht der Pin-Vergleich und erst der Binary-Hash scheitert („Checksum-Mismatch … erwartet <pin>");
 # mit vertauschtem Pin käme „Pin-Abweichung". So installiert der Test nie etwas und belegt trotzdem die Auswahl.
-YQ_PIN_AMD64_55="fa52a4e758c63d38299163fbdd1edfb4c4963247918bf9c1c5d31d84789eded4"
-YQ_PIN_ARM64_55="578648e463a11c1b6db6010cbf41eafed6bee79466fcffa1bb446672cf7945ea"
+# Pins: YQ_PIN_AMD64_55/YQ_PIN_ARM64_55 (oben bei #258 AK7, ein Bump zieht sie mit); die Version liest der Test aus dem
+# Skript – die Version ist kein Orakel der Auswahl, nur Teil der URL.
+YQ_VERSION_55="$(sed -n 's/^YQ_VERSION="\(.*\)"$/\1/p' "$INSTALL_YQ")"
+assert_true "$(grep_in "$YQ_VERSION_55" -qxE 'v[0-9]+\.[0-9]+\.[0-9]+'; echo $?)" "#55 AK-G1 (Vorbedingung): YQ_VERSION aus install-yq.sh gelesen (Ist: $YQ_VERSION_55)"
 # yq_release_stub_55 <dir> <os> <arch> – uname-Stub plus wget-Stub, der die URLs nach <dir>/urls protokolliert
 yq_release_stub_55() {
   yq_uname_stub "$1" "$2" "$3"
@@ -5424,7 +5430,7 @@ for yq_case_55 in "aarch64|yq_linux_arm64|$YQ_PIN_ARM64_55|AK-G1" "arm64|yq_linu
   yq_release_stub_55 "$YQTMP/sel-$yq_arch_55" Linux "$yq_arch_55"
   yq_sel_out="$(PATH="$YQTMP/sel-$yq_arch_55:$PATH" bash "$INSTALL_YQ" 2>&1)"; yq_rc=$?
   assert_true "$([[ $yq_rc -ne 0 ]]; echo $?)" "#55 $yq_ak_55/G3: Linux/$yq_arch_55 mit abweichendem Binary-Hash → exit ≠ 0, nichts installiert"
-  assert_true "$(grep -qsxF "https://github.com/mikefarah/yq/releases/download/v4.53.3/$yq_art_55" "$YQTMP/sel-$yq_arch_55/urls"; echo $?)" \
+  assert_true "$(grep -qsxF "https://github.com/mikefarah/yq/releases/download/$YQ_VERSION_55/$yq_art_55" "$YQTMP/sel-$yq_arch_55/urls"; echo $?)" \
     "#55 $yq_ak_55: Linux/$yq_arch_55 lädt $yq_art_55 der gepinnten Version"
   assert_contains_286 "$yq_sel_out" "Checksum-Mismatch für '" "#55 $yq_ak_55: Linux/$yq_arch_55 – der Pin-Vergleich besteht, erst der Binary-Hash scheitert"
   assert_contains_286 "$yq_sel_out" "erwartet $yq_pin_55" "#55 $yq_ak_55: Linux/$yq_arch_55 prüft gegen den Pin von $yq_art_55"

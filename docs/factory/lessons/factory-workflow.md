@@ -1918,3 +1918,15 @@ Lessons, Handbuch, Specs) und jeden Treffer bewusst behalten (Historie, Mutant, 
 und Verhalten („pusht aus dem Worktree“) vor dem Eintragen am Aufrufer im Code belegen.
 
 → `/implement`, `/review` – bei Versionshebung (Actions, Tools, Images) oder Begründungen zu Aufrufpfaden in Task/Spec/ADR
+
+## Zusage mit Zahl oder AK-Wortlaut steht an mehreren Orten – bei Mechanik-Änderung alle Stellen und die Assertion mitziehen (aus Factory-Task #55, Review-Runde 2)
+
+Die Zusage „yq-Versions-Bump = drei Zeilen" stand in `install-yq.sh`, `OPERATING.md`, ADR-067 und CHANGELOG. Sobald die AK-G2-Assertion
+die Version als Literal enthielt, stimmte sie nicht mehr; ebenso widersprach der Wortlaut von AK-A9 in der Spec dem gewollten
+Verhalten, das Code und Tests längst umsetzten. Beides fand erst `/review`, nicht `/implement`.
+
+**Regel:** Eine Zusage mit Zahl („drei Zeilen", „genau ein Lauf") oder ein AK-Wortlaut wird beim Ändern der Mechanik per `git grep`
+über Spec, ADR, Handbuch, CHANGELOG und Skriptkopf gesucht und überall gleich nachgezogen. Zusätze, die die Zusage verändern
+(zwei Pin-Literale in der Suite), gehören in jede Nennung; weicht der Code vom AK ab, wird zuerst der AK-Text entschieden.
+
+→ `/implement`, `/review` – bei Änderung einer Mechanik, die Spec, ADR, Handbuch oder CHANGELOG namentlich mit Zahl oder Zusage beschreiben
