@@ -64,6 +64,11 @@ Runde 1 (`tasks/review-76.md`, NEEDS_REWORK): 1 kritisch, 7 wichtig, 8 Nitpicks 
 adressiert (siehe Fix oben); Ruleset-Eintrag bleibt Handgriff nach dem Merge.
 Iteration 2 (NEEDS_REWORK): 0 kritisch, 6 wichtig, 10 Nitpicks – alle in der Rework-Iteration 2 adressiert; der
 out-of-scope-Fund steht in `docs/factory/kleinfunde.md`. Nächstes `/review` ist die letzte Iteration (Circuit Breaker).
+Iteration 3 (NEEDS_REWORK, Circuit Breaker): 0 kritisch, 1 wichtig, 11 Nitpicks. Nach Entscheidung des Menschen
+(„Fix + kurzes Nachreview") behoben: das wichtige Finding (gh-Stub wendet den `-q`-Ausdruck mit `jq` auf Fixtures je
+Aufruf an, `sleep`-Stub protokolliert; sieben Mutanten von `pr-check-wait.sh` rot) und die Nitpicks „fail vor pass",
+„Exit-2-Grund auf stdout" samt Test, Usage-Präfix und Test für nicht-numerisches `FACTORY_CHECK_WAIT_TRIES`. Die übrigen
+Nitpicks bleiben bewusst offen (Doku-Feinschliff, optionales Umbenennen, out-of-scope `factory-poll.yml`).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

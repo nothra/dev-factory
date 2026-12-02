@@ -15,15 +15,17 @@ set -uo pipefail
 
 check_name="${1:-}"
 if [ -z "$check_name" ]; then
-  echo "Verwendung: bash scripts/checks/pr-check-wait.sh <check-name>" >&2
+  echo "pr-check-wait: Verwendung: bash scripts/checks/pr-check-wait.sh <check-name>" >&2
   exit 2
 fi
 tries="${FACTORY_CHECK_WAIT_TRIES:-30}"
 interval="${FACTORY_CHECK_WAIT_INTERVAL:-10}"
 case "$tries$interval" in *[!0-9]*|'') echo "pr-check-wait: TRIES/INTERVAL müssen Zahlen sein" >&2; exit 2 ;; esac
 
-# check_buckets – die Buckets (pass/fail/pending/skipping/cancel) aller Läufe dieses Checks, eine Zeile je Lauf.
-# gh pr checks endet bei laufenden oder roten Checks mit Exit ≠ 0; maßgeblich ist allein die Ausgabe.
+# check_buckets – die Buckets (pass/fail/pending/skipping/cancel) der Checks dieses Namens, eine Zeile je Check. gh zeigt
+# je Check den neuesten Lauf; mehrere Zeilen entstehen nur, wenn mehrere Workflows einen Job gleichen Namens haben – dann
+# gewinnt rot (unten fail vor pass). gh pr checks endet bei laufenden oder roten Checks mit Exit ≠ 0; maßgeblich ist allein
+# die Ausgabe.
 check_buckets() {
   CHECK_NAME="$check_name" gh pr checks --json name,bucket \
     -q '.[] | select(.name == env.CHECK_NAME) | .bucket' 2>/dev/null || true
@@ -32,13 +34,13 @@ check_buckets() {
 attempt=1
 while [ "$attempt" -le "$tries" ]; do
   buckets="$(check_buckets)"
-  if grep -qx 'pass' <<< "$buckets"; then
-    printf '✓ Check %s bestanden.\n' "$check_name"
-    exit 0
-  fi
   if grep -qxE 'fail|cancel' <<< "$buckets"; then
     printf '✗ Check %s fehlgeschlagen oder abgebrochen.\n' "$check_name"
     exit 1
+  fi
+  if grep -qx 'pass' <<< "$buckets"; then
+    printf '✓ Check %s bestanden.\n' "$check_name"
+    exit 0
   fi
   [ "$attempt" -lt "$tries" ] && sleep "$interval"
   attempt=$((attempt + 1))

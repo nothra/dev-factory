@@ -10244,15 +10244,50 @@ sed 's/verify_final_state "\$branch" true "\$PWD"/verify_final_state "$branch" f
 assert_true "$(! cmp -s "$FINAL_76" "$MUTROOT_76/scripts/checks/final-state-check.sh"; echo $?)" "#76 AK4 (Mutation): der Mutant ist verändert (Voraussetzung)"
 final_76 "$MUTROOT_76/scripts/checks/final-state-check.sh" 'true\tOPEN\tfalse' >/dev/null
 assert_exit 0 "$?" "#76 AK4 (Mutation): mit pr_shepherd=false wäre der Draft-PR grün – der Wrapper muss true übergeben"
-# pr-check-wait.sh: wartet auf einen bestandenen Lauf; übersprungen zählt nicht
+# Exit 2: ohne Lib fail-closed, der Grund steht auf stdout (dort liest ihn /pr-shepherd 6.6 für den Interrupt)
+NOLIB_76="$TMP_76/nolib/scripts/checks"; mkdir -p "$NOLIB_76"; cp "$FINAL_76" "$NOLIB_76/"
+out_76="$(final_76 "$NOLIB_76/final-state-check.sh" '' 2>/dev/null)"; rc_76=$?
+assert_exit 2 "$rc_76" "#76: final-state-check.sh ohne Lib → Exit 2 (fail-closed)"
+assert_contains_286 "$out_76" 'nicht ladbar' "#76: final-state-check.sh nennt den Lib-Fehler auf stdout"
+# pr-check-wait.sh: wartet auf einen bestandenen Lauf; übersprungen zählt nicht. Eigener gh-Stub, der den -q-Ausdruck des
+# Skripts mit jq auf eine JSON-Fixture je Aufruf anwendet (Namensfilter wirkt echt), und ein sleep-Stub, der protokolliert.
 WAIT_76="$CHECKS_DIR/pr-check-wait.sh"
-wait_76() { PATH="$STUB_76:$PATH" FAKE_GH_OUT="$1" FACTORY_CHECK_WAIT_TRIES=2 FACTORY_CHECK_WAIT_INTERVAL=0 bash "$WAIT_76" task-checkboxes >/dev/null 2>&1; }
-wait_76 'pass'; assert_exit 0 "$?" "#76: pr-check-wait.sh – bestandener Lauf → grün"
-wait_76 'skipping\npass'; assert_exit 0 "$?" "#76: pr-check-wait.sh – übersprungener Draft-Lauf plus bestandener → grün"
-wait_76 'skipping'; assert_exit 1 "$?" "#76: pr-check-wait.sh – nur übersprungen (Zeitfenster nach gh pr ready) → rot nach allen Versuchen"
-wait_76 ''; assert_exit 1 "$?" "#76: pr-check-wait.sh – noch kein Lauf angelegt → rot nach allen Versuchen"
-wait_76 'fail'; assert_exit 1 "$?" "#76: pr-check-wait.sh – fehlgeschlagener Lauf → rot"
-PATH="$STUB_76:$PATH" bash "$WAIT_76" >/dev/null 2>&1; assert_exit 2 "$?" "#76: pr-check-wait.sh ohne Check-Namen → Aufruffehler"
+WSTUB_76="$TMP_76/wait-stub"; mkdir -p "$WSTUB_76"
+cat > "$WSTUB_76/gh" <<'EOF'
+#!/usr/bin/env bash
+# n-ter Aufruf liest $FAKE_CHECKS/<n>.json (danach last.json) und wendet den -q-Ausdruck des Aufrufers mit jq an
+q=''; while [ $# -gt 0 ]; do [ "$1" = -q ] && { q="$2"; shift; }; shift; done
+n=$(( $(cat "$FAKE_CHECKS/calls" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$FAKE_CHECKS/calls"
+f="$FAKE_CHECKS/$n.json"; [ -f "$f" ] || f="$FAKE_CHECKS/last.json"
+jq -r "$q" "$f"
+EOF
+printf '%s\n' '#!/usr/bin/env bash' 'echo "$1" >> "$FAKE_CHECKS/sleeps"' > "$WSTUB_76/sleep"
+chmod +x "$WSTUB_76/gh" "$WSTUB_76/sleep"
+# wait_76 <json je gh-Aufruf …> – task-checkboxes mit 3 Versuchen, Intervall 7 (gestubbt); Protokoll in $FAKE_CHECKS_76
+wait_76() {
+  local i=0 fixture
+  FAKE_CHECKS_76="$(mktemp -d "$TMP_76/checks.XXXXXX")"
+  for fixture in "$@"; do i=$((i + 1)); printf '%s\n' "$fixture" > "$FAKE_CHECKS_76/$i.json"; done
+  cp "$FAKE_CHECKS_76/$i.json" "$FAKE_CHECKS_76/last.json"
+  PATH="$WSTUB_76:$PATH" FAKE_CHECKS="$FAKE_CHECKS_76" FACTORY_CHECK_WAIT_TRIES=3 FACTORY_CHECK_WAIT_INTERVAL=7 \
+    bash "$WAIT_76" task-checkboxes >/dev/null 2>&1
+}
+wait_76 '[{"name":"lint","bucket":"skipping"},{"name":"task-checkboxes","bucket":"pass"}]'
+assert_exit 0 "$?" "#76: pr-check-wait.sh – bestandener Lauf → grün"
+wait_76 '[{"name":"lint","bucket":"pass"},{"name":"task-checkboxes","bucket":"skipping"}]'
+assert_exit 1 "$?" "#76: pr-check-wait.sh – fremder Check bestanden, task-checkboxes nur übersprungen → rot (Namensfilter)"
+wait_76 '[{"name":"task-checkboxes","bucket":"skipping"}]' '[{"name":"task-checkboxes","bucket":"pass"}]'
+assert_exit 0 "$?" "#76: pr-check-wait.sh – erst übersprungen (Zeitfenster nach gh pr ready), dann bestanden → grün"
+assert_true "$([ "$(cat "$FAKE_CHECKS_76/sleeps" 2>/dev/null)" = 7 ]; echo $?)" "#76: pr-check-wait.sh wartet zwischen zwei Versuchen genau einmal FACTORY_CHECK_WAIT_INTERVAL"
+wait_76 '[]'
+assert_exit 1 "$?" "#76: pr-check-wait.sh – noch kein Lauf angelegt → rot nach allen Versuchen"
+assert_true "$([ "$(cat "$FAKE_CHECKS_76/calls")" = 3 ] && [ "$(cat "$FAKE_CHECKS_76/sleeps" 2>/dev/null | wc -l)" -eq 2 ]; echo $?)" "#76: pr-check-wait.sh fragt FACTORY_CHECK_WAIT_TRIES-mal, ohne Warten nach dem letzten Versuch"
+wait_76 '[{"name":"lint","bucket":"pass"},{"name":"task-checkboxes","bucket":"fail"}]'
+assert_exit 1 "$?" "#76: pr-check-wait.sh – fehlgeschlagener Lauf → rot"
+wait_76 '[{"name":"task-checkboxes","bucket":"pass"},{"name":"task-checkboxes","bucket":"cancel"}]'
+assert_exit 1 "$?" "#76: pr-check-wait.sh – gleichnamig bestanden und abgebrochen → rot (rot gewinnt)"
+PATH="$WSTUB_76:$PATH" bash "$WAIT_76" >/dev/null 2>&1; assert_exit 2 "$?" "#76: pr-check-wait.sh ohne Check-Namen → Aufruffehler"
+FACTORY_CHECK_WAIT_TRIES=x bash "$WAIT_76" task-checkboxes >/dev/null 2>&1; assert_exit 2 "$?" "#76: pr-check-wait.sh mit nicht-numerischem FACTORY_CHECK_WAIT_TRIES → Aufruffehler"
 rm -rf "$TMP_76"
 
 # ─── Factory-Issue #23: Abholen, factory.lock, Integritäts-Gate ───────────────────────────────────
