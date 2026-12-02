@@ -581,10 +581,14 @@ Fehlschlag → `POST_MERGE_FAIL`-Interrupt + roter Job (fail-closed).
   Gate-Ebene gar nicht.
 - **`yq` in CI nur über den verifizierten Seam** (nothra/tch-gastro-services#258): `bash scripts/install-yq.sh` ist die
   kanonische Quelle der yq-Bereitstellung für alle Jobs (`config-validation`,
-  `factory-self-test`, `factory-poll`). Das Skript pinnt Version **und** SHA-256 und bricht
-  fail-closed ab, bevor das Ausführbar-Bit fällt. Ein neuer Job ruft den Seam auf statt einen
-  eigenen Download-Block zu kopieren – ein Versions-Bump ändert genau zwei Zeilen im Skript
-  (`YQ_VERSION` + `YQ_SHA256`), sonst nichts.
+  `factory-self-test`, `factory-poll`). Das Skript pinnt Version **und** je Architektur einen SHA-256
+  (Linux `amd64`, `arm64` – Factory-ADR-067 §5) und bricht fail-closed ab, bevor das Ausführbar-Bit fällt;
+  eine andere Architektur oder ein anderes OS bricht ebenfalls ab. Ein neuer Job ruft den Seam auf statt einen
+  eigenen Download-Block zu kopieren – ein Versions-Bump ändert genau drei Zeilen im Skript
+  (`YQ_VERSION`, `YQ_SHA256_AMD64`, `YQ_SHA256_ARM64`) und die beiden Pin-Literale der ausgelieferten Suite
+  (`YQ_PIN_AMD64_55`, `YQ_PIN_ARM64_55` in `scripts/checks/tests/run-tests.sh`), sonst nichts. Die einzige Ausnahme ist
+  der Hinweis-Job `factory-self-test-macos` des Factory-Repos selbst (kein Required Check, Factory-ADR-067 §6): Er nimmt
+  yq aus Homebrew und schreibt die Version ins Log. Das ist keine allgemeine Erlaubnis für andere Jobs.
 - **Gates lokal vor dem Push:** `scripts/checks/pre-commit.sh` und `pre-push.sh` laufen bei
   installierten Hooks sowieso, aber Lint/Tests/Format vorab spart CI-Runden.
 
@@ -641,6 +645,14 @@ Die Git-Gates und die Pipeline kennen **keinen Paketmanager** (Factory-ADR-063 D
   Scheitert eines, ist das Gate rot und nennt den Skriptnamen; eine nicht ausführbare Datei ist
   ebenfalls rot (`chmod +x`). Fehlt das Verzeichnis oder ist es leer, läuft das Gate normal weiter;
   Punkt-Dateien (`.gitkeep`) zählen nicht.
+- **Preflight-Checks (nur warnend, Factory-ADR-067):** ausführbare Skripte in `scripts/project/checks/preflight.d/`
+  laufen lexikalisch beim Start von `start-work.sh` (vor Issue-Anlage und Worktree) und im Preflight von
+  `run-pipeline.sh` (nach den blockierenden Prüfungen, vor dem ersten Agenten-Schritt, auch bei `--dry-run`).
+  Anders als bei `pre-*.d` ist ein Fehlschlag oder ein fehlendes Ausführbar-Bit nur eine Warnung (`⚠`) mit
+  Skriptname; Ablauf und Exit-Code des Aufrufers bleiben unverändert. Die Ausgabe erscheint direkt, stdin der
+  Skripte ist `/dev/null`; eine Rückfrage öffnet `/dev/tty` selbst und nur, wenn es les- und schreibbar ist.
+  Ein Skript begrenzt seine Wartezeiten selbst und verändert weder Branch noch Dateien im Repo.
+  Fehlt das Verzeichnis, ändert sich nichts.
 - **`start-work.sh`** liest den Install-Schritt aus `commands.install`, den Abschluss-Hinweis aus
   `start_work.hint` (in jedem Modus) und die in neue Worktrees zu spiegelnden lokalen Dateien aus
   `start_work.copy_files` (Liste relativer Dateipfade, Default `[]`; Opt-out `FACTORY_WT_SKIP_COPY=1`;

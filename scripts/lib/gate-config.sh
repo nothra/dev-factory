@@ -19,9 +19,12 @@
 #                                    commands.<schluessel> aus der Config. Fehlt ein "required"-Kommando
 #                                    in beiden, nennt die Meldung den Schlüssel (kein stiller Default).
 #   run_project_checks <verzeichnis> Projekt-Erweiterungspunkt: führt die ausführbaren Skripte des
-#                                    Verzeichnisses lexikalisch aus (scripts/project/checks/*.d/).
+#                                    Verzeichnisses lexikalisch aus (scripts/project/checks/pre-*.d/), fail-closed.
+#   run_project_checks_warn <verzeichnis>
+#                                    Dasselbe nur warnend (scripts/project/checks/preflight.d/, Factory-ADR-067):
+#                                    Rückgabe immer 0, Ausgabe ungepuffert, stdin der Skripte ist /dev/null.
 #
-# Erwartet vom Aufrufer FACTORY_DIR (Projektwurzel) und – für run_project_checks – die Farbvariablen
+# Erwartet vom Aufrufer FACTORY_DIR (Projektwurzel) und – für run_project_checks* – die Farbvariablen
 # RED/GREEN/YELLOW/NC. Fail-closed: kein pnpm-Fallback (ADR-063, nothra/tch-gastro-services#431).
 
 # Effektive Config je Aufruf neu lesen (billig; die Gates laufen selten) – kein Cache, der veralten kann.
@@ -112,4 +115,27 @@ run_project_checks() {
     fi
   done
   return "$rc"
+}
+
+# Nur warnend (Factory-ADR-067 §2): der Start einer Task darf nicht an einer lokalen Voraussetzung scheitern.
+# Die Ausgabe geht direkt durch, damit Rückfragen eines Skripts (über /dev/tty) sichtbar sind; stdin ist /dev/null,
+# damit kein Skript die stdin des Aufrufers leerliest. `|| rc=$?` hält den Aufrufer unter `set -e` am Leben.
+run_project_checks_warn() {
+  local dir="$1" f name rc
+  [ -d "$dir" ] || return 0
+  for f in "$dir"/*; do
+    [ -f "$f" ] || continue
+    name="$(basename "$f")"
+    case "$name" in .*) continue ;; esac
+    if [ ! -x "$f" ]; then
+      echo -e "  ${YELLOW:-}⚠${NC:-}  Preflight-Check $name ist nicht ausführbar – übersprungen (chmod +x $f)"
+      continue
+    fi
+    rc=0
+    FACTORY_DIR="$FACTORY_DIR" "$f" < /dev/null || rc=$?
+    if [ "$rc" -ne 0 ]; then
+      echo -e "  ${YELLOW:-}⚠${NC:-}  Preflight-Check $name endete mit Exit $rc – nur Warnung, der Ablauf geht weiter"
+    fi
+  done
+  return 0
 }

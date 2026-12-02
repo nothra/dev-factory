@@ -5,7 +5,8 @@
 #   bash scripts/install-yq.sh
 #       lädt die gepinnte Version, verifiziert sie und installiert sie nach /usr/local/bin/yq
 #       (Schreibrecht dort nötig – in CI: `sudo bash scripts/install-yq.sh`).
-#       Nur Linux/amd64: der gepinnte Hash gilt für genau ein Artefakt.
+#       Nur Linux auf amd64 oder arm64: je Architektur ein Artefakt mit eigenem gepinnten Hash
+#       (arm64 für Container-Runtimes auf Apple Silicon, Factory-ADR-067 §5).
 #   bash scripts/install-yq.sh --verify <binary> <checksums> <checksums_hashes_order> <sha256>
 #       prüft nur eine bereits vorliegende Datei – netzwerkfrei, für den Self-Test
 #   bash scripts/install-yq.sh --help
@@ -25,10 +26,12 @@
 #   2. Die mitgeladenen `checksums` + `checksums_hashes_order` liefern den veröffentlichten
 #      Vergleichswert und werden gegen den Pin geprüft. Sie erkennen Korruption,
 #      Teil-Download und Asset-/Format-Drift, ersetzen den Pin aber nicht.
-# Grenze der Zusage: der Pin ist ein Trust-on-First-Use-Anker (übernommen aus dem
-# verifizierten CI-Lauf 30805947583 zu v4.53.3), keine Prüfung der Publisher-Identität.
+# Grenze der Zusage: der Pin ist ein Trust-on-First-Use-Anker (amd64 übernommen aus dem
+# verifizierten CI-Lauf 30805947583 zu v4.53.3, arm64 aus der checksums-Datei derselben Version,
+# abgerufen am 2026-12-01, Factory-ADR-067 §5), keine Prüfung der Publisher-Identität.
 # Eine Signaturkette (cosign/GPG) ist bewusst nicht Teil dieser Stufe (spec-258 §Nicht
-# inbegriffen). Ein Versions-Bump ändert genau zwei Zeilen: YQ_VERSION + YQ_SHA256.
+# inbegriffen). Ein Versions-Bump ändert hier genau drei Zeilen (YQ_VERSION + YQ_SHA256_AMD64 + YQ_SHA256_ARM64)
+# und in der ausgelieferten Suite die beiden Pin-Literale YQ_PIN_AMD64_55/YQ_PIN_ARM64_55 (unabhängiges Orakel).
 #
 # Fail-closed: jeder Fehlerfall (Pin-Abweichung, Mismatch, fehlender Eintrag, Format-Drift,
 # fremde Plattform, unbekanntes Argument, abgebrochener Download) bricht mit Exit ≠ 0 ab,
@@ -37,8 +40,11 @@
 set -euo pipefail
 
 YQ_VERSION="v4.53.3"
-YQ_SHA256="fa52a4e758c63d38299163fbdd1edfb4c4963247918bf9c1c5d31d84789eded4"
-YQ_BINARY="yq_linux_amd64"
+YQ_SHA256_AMD64="fa52a4e758c63d38299163fbdd1edfb4c4963247918bf9c1c5d31d84789eded4"
+YQ_SHA256_ARM64="578648e463a11c1b6db6010cbf41eafed6bee79466fcffa1bb446672cf7945ea"
+# Artefakt und Pin des laufenden Systems – gesetzt von select_linux_artifact, vor dem ersten Download.
+YQ_BINARY=""
+YQ_SHA256=""
 YQ_INSTALL_PATH="/usr/local/bin/yq"
 # Welche Hash-Spalte der `checksums`-Datei SHA-256 ist, sagt allein
 # `checksums_hashes_order` – mikefarah/yq rotiert diese Reihenfolge pro Release.
@@ -55,7 +61,7 @@ fail() {
 
 usage() {
   echo "Verwendung:"
-  echo "  install-yq.sh                    lädt, verifiziert und installiert yq $YQ_VERSION (Linux/amd64)"
+  echo "  install-yq.sh                    lädt, verifiziert und installiert yq $YQ_VERSION (Linux/amd64, Linux/arm64)"
   echo "  install-yq.sh --verify <binary> <checksums> <checksums_hashes_order> <sha256>"
   echo "                                   prüft eine vorliegende Datei, netzwerkfrei"
   echo "  install-yq.sh --help             diese Ausgabe"
@@ -130,20 +136,22 @@ verify_sha256() {
   echo -e "${GREEN}✓${NC} install-yq: SHA-256 von '$target' verifiziert ($pinned)"
 }
 
-# require_linux_amd64 – der gepinnte Hash gilt für genau EIN Artefakt ($YQ_BINARY).
-# Ohne diesen Guard würde ein Aufruf auf macOS erfolgreich verifizieren (der Hash passt ja)
-# und ein funktionierendes yq durch ein Linux-Binary ersetzen; auffallen würde das erst beim
-# --version-Aufruf – also nach dem Überschreiben und ohne Rollback.
-require_linux_amd64() {
+# select_linux_artifact – wählt Artefakt und gepinnten Hash nach Architektur (setzt YQ_BINARY, YQ_SHA256).
+# Jeder Pin gilt für genau EIN Artefakt. Ohne diesen Guard würde ein Aufruf auf macOS erfolgreich
+# verifizieren (der Hash passt ja) und ein funktionierendes yq durch ein Linux-Binary ersetzen; auffallen
+# würde das erst beim --version-Aufruf – also nach dem Überschreiben und ohne Rollback. Eine nicht gepinnte
+# Architektur bricht ebenso ab (fail-closed).
+select_linux_artifact() {
   local os arch
   os="$(uname -s)"
   arch="$(uname -m)"
   [ "$os" = "Linux" ] ||
-    fail "$YQ_BINARY ist ein Linux-Binary, dieses System meldet '$os' – Abbruch ohne Installation ('$YQ_INSTALL_PATH' bleibt unberührt). Lokal yq über den Paketmanager installieren."
+    fail "yq wird hier nur als Linux-Binary installiert, dieses System meldet '$os' – Abbruch ohne Installation ('$YQ_INSTALL_PATH' bleibt unberührt). Lokal yq über den Paketmanager installieren."
   case "$arch" in
-    x86_64 | amd64) ;;
+    x86_64 | amd64) YQ_BINARY="yq_linux_amd64"; YQ_SHA256="$YQ_SHA256_AMD64" ;;
+    aarch64 | arm64) YQ_BINARY="yq_linux_arm64"; YQ_SHA256="$YQ_SHA256_ARM64" ;;
     *)
-      fail "$YQ_BINARY ist ein amd64-Binary, dieses System meldet Architektur '$arch' – Abbruch ohne Installation ('$YQ_INSTALL_PATH' bleibt unberührt)."
+      fail "für Architektur '$arch' ist kein yq-Artefakt gepinnt (nur amd64, arm64) – Abbruch ohne Installation ('$YQ_INSTALL_PATH' bleibt unberührt)."
       ;;
   esac
 }
@@ -186,7 +194,7 @@ case "${1:-}" in
     ;;
 esac
 
-require_linux_amd64
+select_linux_artifact
 
 DOWNLOAD_DIR="$(mktemp -d)"
 trap 'rm -rf "$DOWNLOAD_DIR"' EXIT
