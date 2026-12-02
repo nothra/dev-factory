@@ -30,5 +30,11 @@ Check trägt ein Mensch nach dem Merge ein (OPERATING §0.8). Runde 1 (Logik) un
 - `final-state-check.sh` hält eine einzige Definition von „Endzustand erreicht"; hermetischer Test mit bare origin, gh-Stub und Mutant (`pr_shepherd=false`).
 - Zeitfenster „übersprungen = grün" konsistent an drei Stellen dokumentiert (Workflow, ADR-029-Nachtrag, Skill) und per Warte-Skript geschlossen.
 
+## Nachreview nach Circuit Breaker (Commit `842c794`, Entscheidung des Menschen: „Fix + kurzes Nachreview")
+Gezielt auf die Warte-Tests und die mitbehobenen Nitpicks. 0 kritisch, 0 wichtig. Von 13 Mutanten von `pr-check-wait.sh`
+sind 11 rot. Überlebt haben `grep -q` (äquivalent) und ein fest verdrahteter Check-Name. Den letzten fängt seit dem Folge-Commit
+ein Fall mit dem Argument `lint`; im selben Commit ist der Header-Kommentar angepasst. Offen bleibt bewusst ein Nitpick:
+kein `HAS_JQ`-Guard im Stub. Die Suite nutzt `jq` auch an anderer Stelle ohne Guard, und ohne `jq` scheitert der Test laut.
+
 ## Empfehlung
-NEEDS_REWORK
+APPROVED (nach Nachreview; Iteration 3 selbst: NEEDS_REWORK)

@@ -10286,6 +10286,10 @@ wait_76 '[{"name":"lint","bucket":"pass"},{"name":"task-checkboxes","bucket":"fa
 assert_exit 1 "$?" "#76: pr-check-wait.sh – fehlgeschlagener Lauf → rot"
 wait_76 '[{"name":"task-checkboxes","bucket":"pass"},{"name":"task-checkboxes","bucket":"cancel"}]'
 assert_exit 1 "$?" "#76: pr-check-wait.sh – gleichnamig bestanden und abgebrochen → rot (rot gewinnt)"
+FAKE_CHECKS_76="$(mktemp -d "$TMP_76/checks.XXXXXX")"
+printf '%s\n' '[{"name":"lint","bucket":"pass"},{"name":"task-checkboxes","bucket":"skipping"}]' > "$FAKE_CHECKS_76/last.json"
+PATH="$WSTUB_76:$PATH" FAKE_CHECKS="$FAKE_CHECKS_76" FACTORY_CHECK_WAIT_TRIES=1 bash "$WAIT_76" lint >/dev/null 2>&1
+assert_exit 0 "$?" "#76: pr-check-wait.sh filtert nach dem übergebenen Check-Namen (kein fest verdrahteter Name)"
 PATH="$WSTUB_76:$PATH" bash "$WAIT_76" >/dev/null 2>&1; assert_exit 2 "$?" "#76: pr-check-wait.sh ohne Check-Namen → Aufruffehler"
 FACTORY_CHECK_WAIT_TRIES=x bash "$WAIT_76" task-checkboxes >/dev/null 2>&1; assert_exit 2 "$?" "#76: pr-check-wait.sh mit nicht-numerischem FACTORY_CHECK_WAIT_TRIES → Aufruffehler"
 rm -rf "$TMP_76"

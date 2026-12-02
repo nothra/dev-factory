@@ -5,8 +5,8 @@
 #
 # Hintergrund: Im Draft wird der Job `task-checkboxes` übersprungen (zählt als grün). Direkt nach `gh pr ready` hat GitHub
 # den neuen Lauf eventuell noch nicht angelegt; liest `/pr-shepherd` dann `mergeStateStatus`, kann `CLEAN` einen Direkt-Merge
-# auslösen, ohne dass das Gate serverseitig lief. Dieses Skript wartet deshalb, bis der Check des aktuellen PRs mindestens
-# einen bestandenen Lauf zeigt – ein übersprungener zählt nicht.
+# auslösen, ohne dass das Gate serverseitig lief. Dieses Skript wartet deshalb, bis der Check des aktuellen PRs einen
+# bestandenen Lauf zeigt – ein übersprungener zählt nicht, ein roter oder abgebrochener gleichen Namens macht es rot.
 #
 # Umgebung: FACTORY_CHECK_WAIT_TRIES (Default 30), FACTORY_CHECK_WAIT_INTERVAL (Sekunden, Default 10).
 # Exit: 0 = bestanden; 1 = fehlgeschlagen/abgebrochen oder nach allen Versuchen kein bestandener Lauf; 2 = Aufruffehler.
