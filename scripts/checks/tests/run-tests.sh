@@ -10112,6 +10112,69 @@ node20_action_refs_43 "$TMP_43" >/dev/null; assert_exit 1 "$?" "#43 AK6 (fail-cl
 node20_action_refs_43 >/dev/null; assert_exit 1 "$?" "#43 AK6 (fail-closed): keine Eingabe → Guard rot"
 rm -rf "$TMP_43"
 
+# ─── Factory-Issue #76: Status-Checkboxen der Task-Datei – Zuständigkeit und Merge-Gate ────────────────────────
+# Vorfall: PRs liefen mit offenen Status-Haken durch, weil kein Skill-Text den Haken zuwies und kein Gate ihn prüfte;
+# der PR-Shepherd notierte „Merge freigegeben", bevor der Merge angefordert und nachgewiesen war.
+echo ""
+echo "Factory-Issue #76: Status-Checkboxen – Zuständigkeit in den Skills, Gate vor dem Merge:"
+GATE_76="$CHECKS_DIR/task-checkboxes-check.sh"
+TMP_76="$(mktemp -d)"
+mkdir -p "$TMP_76/tasks"
+# gate_76 <gate> <branch> – Gate-Lauf gegen das Temp-Repo; Ausgabe stdout, Exit = Gate-Exit
+gate_76() { FACTORY_DIR="$TMP_76" PR_HEAD_REF="$2" bash "$1" 2>&1; }
+printf '%s\n' '# Task 76' '## Status' '- [x] In Bearbeitung' '- [x] Fertig / PR erstellt' > "$TMP_76/tasks/task-76-fertig.md"
+gate_76 "$GATE_76" fix/76-fertig >/dev/null
+assert_exit 0 "$?" "#76 AK2: alle Haken gesetzt → Gate grün"
+printf '%s\n' '# Task 77' '## Status' '- [x] In Bearbeitung' '- [ ] Review bestanden' > "$TMP_76/tasks/task-77-offen.md"
+out_76="$(gate_76 "$GATE_76" fix/77-offen)"; rc_76=$?
+assert_exit 1 "$rc_76" "#76 AK2/AK3: offene Checkbox → Gate rot"
+assert_contains_286 "$out_76" 'task-77-offen.md' "#76 AK2: Meldung nennt die Task-Datei"
+assert_contains_286 "$out_76" 'Review bestanden' "#76 AK2: Meldung nennt den offenen Haken"
+printf '%s\n' '# Task 78' '## Akzeptanzkriterien' '- [x] AK1' '  - [ ] Unterpunkt' > "$TMP_76/tasks/task-78-eingerueckt.md"
+gate_76 "$GATE_76" feature/78-eingerueckt >/dev/null
+assert_exit 1 "$?" "#76 AK2: eingerückte offene Checkbox → Gate rot"
+printf '%s\n' '# Task 7' '- [x] erledigt' > "$TMP_76/tasks/task-7-andere.md"
+gate_76 "$GATE_76" fix/7-andere >/dev/null
+assert_exit 0 "$?" "#76 AK2: Branch 7 prüft nur task-7-*.md, nicht task-76/77/78 (Präfix-Kollision)"
+gate_76 "$GATE_76" chore/factory-update >/dev/null
+assert_exit 0 "$?" "#76 AK2: Branch ohne Task-ID (Update-PR) → grün, nichts zu prüfen"
+gate_76 "$GATE_76" fix/99-ohne-datei >/dev/null
+assert_exit 0 "$?" "#76 AK2: Task-ID ohne Task-Datei → grün, nichts zu prüfen"
+# Mutationsbeleg (AK3): ohne das Checkbox-Muster findet das Gate nichts – derselbe offene Fall wird grün
+PATTERN_LINE_76="OPEN_CHECKBOX_PATTERN='^[[:space:]]*[-*] \\[ \\]'"
+MUT_76="$TMP_76/mutant/task-checkboxes-check.sh"; mkdir -p "$(dirname "$MUT_76")"
+awk -v l="$PATTERN_LINE_76" '$0 == l { print "OPEN_CHECKBOX_PATTERN='"'"'^NIE-TREFFER$'"'"'"; next } { print }' "$GATE_76" > "$MUT_76" 2>/dev/null
+assert_true "$([ "$(grep -cxF -- "$PATTERN_LINE_76" "$GATE_76" 2>/dev/null)" = 1 ] && ! grep -qxF -- "$PATTERN_LINE_76" "$MUT_76"; echo $?)" \
+  "#76 AK3 (Mutation): genau die Muster-Zeile ist im Mutanten ersetzt"
+gate_76 "$MUT_76" fix/77-offen >/dev/null
+assert_exit 0 "$?" "#76 AK3 (Mutation): ohne Muster käme die offene Checkbox durch – derselbe Fall, der oben rot ist"
+# Verdrahtung (AK2): eigener pull_request-Job, nur für Nicht-Draft-PRs, und ready_for_review löst ihn aus
+job_76="$(ci_job_block task-checkboxes "$CI_FILE")"
+assert_contains_286 "$job_76" 'bash scripts/checks/task-checkboxes-check.sh' "#76 AK2: CI-Job task-checkboxes ruft das Gate auf"
+assert_contains_286 "$job_76" 'PR_HEAD_REF: ${{ github.head_ref }}' "#76 AK2: CI-Job reicht den Head-Branch durch"
+assert_contains_286 "$job_76" 'github.event.pull_request.draft == false' "#76 AK2: CI-Job läuft nur für Nicht-Draft-PRs"
+assert_true "$(grep -qE '^[[:space:]]+types:.*ready_for_review' "$CI_FILE"; echo $?)" \
+  "#76 AK2: pull_request-Trigger enthält ready_for_review (Gate läuft beim Verlassen des Drafts)"
+# Zuständigkeit (AK1): jeder Status-Haken der Vorlage aus start-work.sh ist in einem Skill-Text benannt
+STATUS_76="$(awk '/^## Status$/{f=1; next} f && /^- \[ \] /{sub(/^- \[ \] /, ""); print; next} f && /^$/{exit}' "$FACTORY_ROOT/scripts/start-work.sh")"
+assert_true "$([ "$(grep -c . <<< "$STATUS_76")" -ge 7 ]; echo $?)" "#76 AK1 Vorbedingung: Status-Haken aus der start-work.sh-Vorlage gelesen"
+while IFS= read -r status_76; do
+  [ -n "$status_76" ] || continue
+  grep -rqF -- "\`$status_76\`" "$FACTORY_ROOT/.claude/commands/"
+  assert_true "$?" "#76 AK1: Status-Haken '$status_76' ist in einem Skill-Text als \`…\` benannt"
+done <<< "$STATUS_76"
+assert_contains_286 "$(flat_286 "$FACTORY_ROOT/.claude/commands/implement.md")" '`In Bearbeitung`' "#76 AK1: implement.md benennt \`In Bearbeitung\`"
+assert_contains_286 "$(flat_286 "$FACTORY_ROOT/.claude/commands/review.md")" '`Review bestanden`' "#76 AK1: review.md benennt \`Review bestanden\`"
+# AK4: keine Freigabe-Notiz vor dem Nachweis; nach dem Merge-Befehl wird der Endzustand geprüft
+SHEP_76="$FACTORY_ROOT/.claude/commands/pr-shepherd.md"
+assert_absent "$(flat_286 "$SHEP_76")" 'Merge freigegeben – alle Gates grün' "#76 AK4: pr-shepherd.md schreibt keine Notiz 'Merge freigegeben' vor dem Merge"
+merge_line_76="$(grep -n 'gh pr merge --auto --squash' "$SHEP_76" | head -1 | cut -d: -f1)"
+proof_line_76="$(grep -n 'autoMergeRequest' "$SHEP_76" | tail -1 | cut -d: -f1)"
+assert_true "$([ -n "$merge_line_76" ] && [ -n "$proof_line_76" ] && [ "$proof_line_76" -gt "$merge_line_76" ]; echo $?)" \
+  "#76 AK4: pr-shepherd.md prüft nach dem Merge-Befehl state/autoMergeRequest (Endzustand-Nachweis)"
+assert_contains_286 "$(flat_286 "$SHEP_76")" 'INCOMPLETE_OUTCOME' "#76 AK4: fehlender Endzustand → Interrupt INCOMPLETE_OUTCOME"
+rm -rf "$TMP_76"
+
 # ─── Factory-Issue #23: Abholen, factory.lock, Integritäts-Gate ───────────────────────────────────
 # Die Testgruppen (TEST_GROUP_FILES_52, factory-lock-*-tests.sh) laufen seit dem Start als Teilprozesse; hier ihre Ausgabe und Zähler
 test_groups_collect
