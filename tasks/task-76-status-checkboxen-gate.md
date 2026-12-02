@@ -20,7 +20,7 @@ offene Haken vor dem Merge ab (PR #74 und #75 liefen mit offenen Haken durch). D
   jeden Pipeline-PR rot)
 - [x] AK2 – ein Gate (Skript, kein Agenten-Schritt) lehnt eine Task-Datei mit offenen Checkboxen vor dem Merge ab
 - [x] AK3 – Mutationsbeleg: das Gate ist rot gegen eine Task-Datei mit offener Checkbox
-- [ ] AK4 – `/pr-shepherd` schreibt keine Freigabe-Notiz, solange der Endzustand nicht hergestellt ist
+- [x] AK4 – `/pr-shepherd` schreibt keine Freigabe-Notiz, solange der Endzustand nicht hergestellt ist
 
 ## Technische Notizen
 Root Cause 2026-12-02: `.github/workflows/factory-ci.yml` (kein Job) – die Guardrail „keine offenen Checkboxen → kein Done"
@@ -37,11 +37,11 @@ Fix:
   `gh pr ready`, das Gate läuft also auf dem finalen Head.
 - Skill-Texte: je Status-Haken der zuständige Skill (Name in Backticks; Drift-Guard gegen die Vorlage in `start-work.sh`).
 - `pr-shepherd.md` Schritt 6.1: Notiz nennt nur Nachgewiesenes, Vorbedingung `isDraft == false` + Gate grün.
+- `pr-shepherd.md` Schritt 6.4: nach dem Merge-Befehl Endzustand per `state`/`autoMergeRequest` nachweisen, sonst
+  `raise-interrupt.sh … INCOMPLETE_OUTCOME`.
 - Test-Guard #431 AK-F1 (Job-Liste von `factory-ci.yml`) um `task-checkboxes` erweitert.
 
 Offen:
-- `pr-shepherd.md` Schritt 6.4 (Endzustand nach dem Merge-Befehl per `state`/`autoMergeRequest` nachweisen, sonst
-  `raise-interrupt.sh … INCOMPLETE_OUTCOME`): Edit vom Auto-Mode-Klassifikator abgelehnt, wartet auf Freigabe.
 - `task-checkboxes` als Required Check in `protect-main` eintragen (serverseitige Einstellung, Mensch) und ADR-029
   nachtragen.
 

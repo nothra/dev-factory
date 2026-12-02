@@ -140,6 +140,14 @@ neuen PR änderbar (Direkt-Commit auf `main` ist verboten). Vorfall: nothra/tch-
      gh pr merge --auto --squash   # Checks laufen noch → GitHub wartet server-seitig
    fi
    ```
+4. **Endzustand nachweisen**, bevor eine Freigabe gemeldet wird: der PR ist gemergt **oder**
+   Auto-Merge ist server-seitig eingeschaltet. Sonst nichts melden, sondern eskalieren:
+   ```bash
+   if [ "$(gh pr view --json state,autoMergeRequest -q '.state == "MERGED" or .autoMergeRequest != null')" != "true" ]; then
+     bash scripts/raise-interrupt.sh $ARGUMENTS INCOMPLETE_OUTCOME \
+       "Merge angefordert, aber weder gemergt noch Auto-Merge aktiv"
+   fi
+   ```
 
 ## Regeln
 
