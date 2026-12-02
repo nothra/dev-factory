@@ -270,13 +270,14 @@ done
 
 # ── verschoben aus der ausgelieferten Suite: #426 AK-B1: git log --follow zeigt die Historie vor dem Umzug (Historie dieses Repos) ──
 # `git mv` statt Kopie: die Historie vor dem Umzug ist über --follow erreichbar. Ein flacher
-# Klon (CI) hat nur einen Commit – dort bleibt der Beleg lokal, der Rest oben gilt überall.
-if [ "$(git -C "$FACTORY_ROOT" rev-parse --is-shallow-repository 2>/dev/null)" = "false" ]; then
+# Klon hat nur einen Commit – dort bleibt der Beleg lokal, der Rest oben gilt überall. Der Self-Test-Container (Factory-Issue #55)
+# arbeitet auf einem Snapshot mit genau einem Commit (kein flacher Klon im Sinne von git, aber ohne Historie): auch dort entfällt er.
+if [ "$(git -C "$FACTORY_ROOT" rev-parse --is-shallow-repository 2>/dev/null)" = "false" ] && [ -z "${FACTORY_IN_SELFTEST_CONTAINER:-}" ]; then
   follow_n_426="$(git -C "$FACTORY_ROOT" log --follow --oneline -- docs/factory/adr/018-central-issue-seam.md | wc -l | tr -d ' ')"
   assert_true "$([ "$follow_n_426" -ge 2 ]; echo $?)" \
     "#426 AK-B1: git log --follow zeigt die Historie vor dem Umzug (ADR-018: $follow_n_426 Commits)"
 else
-  echo "  • #426 AK-B1: --follow-Beleg übersprungen (flacher Klon)"
+  echo "  • #426 AK-B1: --follow-Beleg übersprungen (flacher Klon oder Self-Test-Container)"
 fi
 
 # ── verschoben aus der ausgelieferten Suite: #426 AK-B5: aktive Projekt-Dateien schreiben Factory-ADR-NNN statt ADR-NNN ──
