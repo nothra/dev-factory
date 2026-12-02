@@ -254,3 +254,17 @@ gh api repos/nothra/tch-gastro-services/rulesets/19162920 --jq \
 
     Erwartung: `checks` = bisherige Check-Liste des Repos **plus** `factory-integrity`, sonst unverändert (`enforcement`,
     `bypass`, `strict`, `merge` wie vor der Änderung). Einrichtungsschritt: `docs/factory/OPERATING.md` §0.7.
+- **Task-Checkbox-Gate `task-checkboxes`** (Nachtrag 2026-12-02, Factory-Issue #76):
+  - **Entscheidung:** Der Job `task-checkboxes` aus dem ausgelieferten Workflow `factory-task-checkboxes.yml` wird Required
+    Check von `protect-main` – im Factory-Repo (Liste dann `lint`, `factory-self-test`, `pr-closes-issue`,
+    `config-validation`, `project-self-test`, `task-checkboxes`) und in jedem Konsumenten. Er lehnt einen Nicht-Draft-PR ab,
+    solange `tasks/task-<id>-*.md` zur Task-ID des Head-Branches eine offene Checkbox hat
+    (`scripts/checks/task-checkboxes-check.sh`); im Draft wird er übersprungen und zählt damit als grün.
+  - **Begründung:** Die Guardrail „keine offenen Checkboxen → kein Done" hatte nur den nicht blockierenden Stop-Hook
+    `completion-check.sh`; PRs liefen mit offenen Status-Haken durch. Ohne Required Check bliebe das Gate beratend:
+    ein roter, nicht geforderter Check ergibt `UNSTABLE`, und `gh pr merge --auto` merged trotzdem.
+  - **Eigener Workflow statt Job in `factory-ci.yml`:** Der Trigger `ready_for_review` soll nur dieses Gate starten,
+    nicht die übrigen Factory-Jobs.
+  - **Reihenfolge:** wie bei `factory-integrity` – erst den Workflow nach `main` mergen, dann das Ruleset ändern; offene PRs
+    ohne den Workflow im Branch rebasen. Soll-Ist-Abgleich mit dem `gh api`-Aufruf oben; Erwartung: `checks` = bisherige
+    Liste **plus** `task-checkboxes`.

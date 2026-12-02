@@ -28,6 +28,10 @@
 #     Fail-closed: kein origin/<branch>-Tracking oder fehlgeschlagener git/gh-Aufruf →
 #     nicht verifiziert (nie stilles „Erfolg" bei unklarer Lage).
 #
+#   Direkter Aufruf (Factory-Issue #76, `/pr-shepherd` Schritt 6.6): `bash scripts/lib/verify-final-state.sh`
+#     prüft den aktuellen Branch mit PR-Invarianten (pr_shepherd=true) im aktuellen Verzeichnis – dieselbe
+#     Definition von „Endzustand erreicht" wie am Ende von run-pipeline.sh, keine zweite Kopie im Skill-Text.
+#
 # Nur POSIX-Regex/portables Shell, macOS/BSD + GNU/Alpine (bash-gotchas.md § 20 „Portabilität").
 
 # Reine Entscheidung über die erhobenen Fakten. Reihenfolge = Meldungs-Priorität.
@@ -123,3 +127,9 @@ verify_final_state() {
 
   evaluate_final_state "$tree_status" "$unpushed" "$pr_shepherd" "$pr_state" "$is_draft" "$auto_merge"
 }
+
+# Direkter Aufruf statt source: aktueller Branch, PR-Invarianten, aktuelles Verzeichnis.
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  verify_final_state "$(git branch --show-current 2>/dev/null)" true "$PWD"
+  exit $?
+fi

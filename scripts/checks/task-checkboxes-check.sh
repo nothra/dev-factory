@@ -3,11 +3,14 @@
 #
 # Guardrail aus FACTORY.md: keine offenen Checkboxen in der Task-Datei → kein Done. Ohne Gate hing das am
 # Agenten – PRs liefen mit offenen Status-Haken durch (Factory-Issue #76). Das Gate leitet die Task-ID aus dem
-# Branch ab (<typ>/<id>-<slug>, start-work.sh) und lehnt jede offene Checkbox in tasks/task-<id>-*.md ab.
+# Branch ab (<typ>/<id>-<slug>, start-work.sh) und lehnt jede offene Checkbox in tasks/task-<id>-*.md ab –
+# Status-Haken, Akzeptanzkriterien und jede weitere Liste.
 #
 # Eingabe: Branch aus $PR_HEAD_REF (in CI: github.head_ref), sonst der aktuelle Git-Branch.
-# Grün ohne Prüfung: Branch ohne Task-ID (z. B. chore/factory-update) oder keine Task-Datei zur ID.
-# Läuft in CI nur für Nicht-Draft-PRs: während der Arbeit sind offene Haken der Normalfall.
+# Grün ohne Prüfung: Branch ohne <typ>/<zahl>- (z. B. chore/factory-update, fix/76 ohne Slug, detached HEAD)
+# oder keine Task-Datei zur ID. Fail-closed: eine unlesbare Task-Datei ist rot.
+# Bekannte Grenzen des Musters: `+ [ ]`, `1. [ ]`, `-  [ ]` und `> - [ ]` zählen nicht; ein `- [ ]` in einem
+# Codeblock zählt mit. Dasselbe Muster nutzt der Hinweis-Hook completion-check.sh.
 
 set -uo pipefail
 
@@ -21,7 +24,7 @@ OPEN_CHECKBOX_PATTERN='^[[:space:]]*[-*] \[ \]'
 branch="${PR_HEAD_REF:-$(git -C "$FACTORY_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null || true)}"
 
 if [[ ! "$branch" =~ ^[a-z]+/([0-9]+)- ]]; then
-  echo -e "${GREEN}✓${NC} Branch '${branch}' trägt keine Task-ID – keine Task-Datei zu prüfen."
+  printf '%b✓%b Branch %s trägt keine Task-ID – keine Task-Datei zu prüfen.\n' "$GREEN" "$NC" "'$branch'"
   exit 0
 fi
 task_id="${BASH_REMATCH[1]}"
@@ -31,16 +34,21 @@ task_files=("$FACTORY_DIR"/tasks/task-"$task_id"-*.md)
 shopt -u nullglob
 
 if [ "${#task_files[@]}" -eq 0 ]; then
-  echo -e "${GREEN}✓${NC} Keine Task-Datei tasks/task-${task_id}-*.md – nichts zu prüfen."
+  printf '%b✓%b Keine Task-Datei tasks/task-%s-*.md – nichts zu prüfen.\n' "$GREEN" "$NC" "$task_id"
   exit 0
 fi
 
 found_open=0
 for task_file in "${task_files[@]}"; do
-  open_lines="$(grep -nE -- "$OPEN_CHECKBOX_PATTERN" "$task_file")" || continue
+  open_lines="$(grep -nE -- "$OPEN_CHECKBOX_PATTERN" "$task_file")"
+  case $? in
+    0) ;;
+    1) continue ;;
+    *) printf '%b✗ Task-Datei nicht lesbar: %s%b\n' "$RED" "${task_file#"$FACTORY_DIR"/}" "$NC"; exit 1 ;;
+  esac
   found_open=1
-  echo -e "${RED}✗ Offene Checkboxen in ${task_file#"$FACTORY_DIR"/}:${NC}"
-  echo "$open_lines" | sed 's/^/    /'
+  printf '%b✗ Offene Checkboxen in %s:%b\n' "$RED" "${task_file#"$FACTORY_DIR"/}" "$NC"
+  while IFS= read -r open_line; do printf '    %s\n' "$open_line"; done <<< "$open_lines"
 done
 
 if [ "$found_open" -eq 1 ]; then
@@ -48,5 +56,5 @@ if [ "$found_open" -eq 1 ]; then
   exit 1
 fi
 
-echo -e "${GREEN}✓${NC} Task-Datei(en) zu Task ${task_id} ohne offene Checkbox."
+printf '%b✓%b Task-Datei(en) zu Task %s ohne offene Checkbox.\n' "$GREEN" "$NC" "$task_id"
 exit 0

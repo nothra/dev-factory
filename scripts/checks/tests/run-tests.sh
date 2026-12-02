@@ -9034,8 +9034,8 @@ echo "#431 AK-F: factory-ci.yml nur Factory, ci.yml projekteigen:"
 FCI_431="$FACTORY_ROOT/.github/workflows/factory-ci.yml"
 jobs_of_431() { awk '/^jobs:/{j=1;next} j && /^  [A-Za-z0-9_-]+:[[:space:]]*$/{sub(/^  /,"");sub(/:.*/,"");print}' "$1" | sort | tr '\n' ' '; }
 
-assert_true "$([ "$(jobs_of_431 "$FCI_431")" = "config-validation factory-integrity factory-self-test fetch-container-smoke issue-sync post-merge-verify pr-closes-issue task-checkboxes " ]; echo $?)" \
-  "#431 AK-F1: factory-ci.yml enthält genau die acht Factory-Jobs (fetch-container-smoke seit #41, task-checkboxes seit #76) (Ist: $(jobs_of_431 "$FCI_431"))"
+assert_true "$([ "$(jobs_of_431 "$FCI_431")" = "config-validation factory-integrity factory-self-test fetch-container-smoke issue-sync post-merge-verify pr-closes-issue " ]; echo $?)" \
+  "#431 AK-F1: factory-ci.yml enthält genau die sieben Factory-Jobs (fetch-container-smoke seit #41) (Ist: $(jobs_of_431 "$FCI_431"))"
 grep -q 'pnpm' "$FCI_431"
 assert_exit 1 "$?" "#431 AK-F1: factory-ci.yml enthält keinen pnpm-Aufruf"
 
@@ -10140,6 +10140,10 @@ gate_76 "$GATE_76" chore/factory-update >/dev/null
 assert_exit 0 "$?" "#76 AK2: Branch ohne Task-ID (Update-PR) → grün, nichts zu prüfen"
 gate_76 "$GATE_76" fix/99-ohne-datei >/dev/null
 assert_exit 0 "$?" "#76 AK2: Task-ID ohne Task-Datei → grün, nichts zu prüfen"
+# Fail-closed (AK2): eine nicht lesbare Task-Datei (hier ein ins Leere zeigender Link – auch als root unlesbar) ist rot
+ln -s "$TMP_76/gibt-es-nicht.md" "$TMP_76/tasks/task-79-unlesbar.md"
+gate_76 "$GATE_76" fix/79-unlesbar >/dev/null
+assert_exit 1 "$?" "#76 AK2 (fail-closed): unlesbare Task-Datei → Gate rot, nicht 'ohne offene Checkbox'"
 # Mutationsbeleg (AK3): ohne das Checkbox-Muster findet das Gate nichts – derselbe offene Fall wird grün
 PATTERN_LINE_76="OPEN_CHECKBOX_PATTERN='^[[:space:]]*[-*] \\[ \\]'"
 MUT_76="$TMP_76/mutant/task-checkboxes-check.sh"; mkdir -p "$(dirname "$MUT_76")"
@@ -10148,31 +10152,72 @@ assert_true "$([ "$(grep -cxF -- "$PATTERN_LINE_76" "$GATE_76" 2>/dev/null)" = 1
   "#76 AK3 (Mutation): genau die Muster-Zeile ist im Mutanten ersetzt"
 gate_76 "$MUT_76" fix/77-offen >/dev/null
 assert_exit 0 "$?" "#76 AK3 (Mutation): ohne Muster käme die offene Checkbox durch – derselbe Fall, der oben rot ist"
-# Verdrahtung (AK2): eigener pull_request-Job, nur für Nicht-Draft-PRs, und ready_for_review löst ihn aus
-job_76="$(ci_job_block task-checkboxes "$CI_FILE")"
-assert_contains_286 "$job_76" 'bash scripts/checks/task-checkboxes-check.sh' "#76 AK2: CI-Job task-checkboxes ruft das Gate auf"
-assert_contains_286 "$job_76" 'PR_HEAD_REF: ${{ github.head_ref }}' "#76 AK2: CI-Job reicht den Head-Branch durch"
-assert_contains_286 "$job_76" 'github.event.pull_request.draft == false' "#76 AK2: CI-Job läuft nur für Nicht-Draft-PRs"
-assert_true "$(grep -qE '^[[:space:]]+types:.*ready_for_review' "$CI_FILE"; echo $?)" \
-  "#76 AK2: pull_request-Trigger enthält ready_for_review (Gate läuft beim Verlassen des Drafts)"
-# Zuständigkeit (AK1): jeder Status-Haken der Vorlage aus start-work.sh ist in einem Skill-Text benannt
+assert_true "$([ "$(grep -cxF -- "$PATTERN_LINE_76" "$CHECKS_DIR/completion-check.sh")" = 1 ]; echo $?)" \
+  "#76: Hinweis-Hook completion-check.sh nutzt dasselbe Checkbox-Muster wie das Gate"
+# Verdrahtung (AK2): eigener Workflow – ready_for_review startet nur das Gate, nicht die Jobs aus factory-ci.yml
+WF_76="$FACTORY_ROOT/.github/workflows/factory-task-checkboxes.yml"
+job_76="$(ci_job_block task-checkboxes "$WF_76" 2>/dev/null)"
+assert_contains_286 "$job_76" 'bash scripts/checks/task-checkboxes-check.sh' "#76 AK2: Job task-checkboxes ruft das Gate auf"
+assert_contains_286 "$job_76" 'PR_HEAD_REF: ${{ github.head_ref }}' "#76 AK2: Job reicht den Head-Branch über env durch"
+assert_contains_286 "$job_76" 'github.event.pull_request.draft == false' "#76 AK2: Job läuft nur für Nicht-Draft-PRs"
+on_76="$(awk '/^on:/{f=1; next} /^[a-z]/{f=0} f' "$WF_76" 2>/dev/null)"
+assert_contains_286 "$on_76" 'pull_request:' "#76 AK2: Workflow läuft auf pull_request"
+assert_true "$(grep -qE '^[[:space:]]+types:.*ready_for_review' <<< "$on_76"; echo $?)" \
+  "#76 AK2: pull_request-Trigger des Gate-Workflows enthält ready_for_review"
+assert_absent "$(cat "$CI_FILE")" 'ready_for_review' "#76: factory-ci.yml bleibt ohne ready_for_review (kein zweiter Lauf aller Factory-Jobs)"
+# Zuständigkeit (AK1): jeder Status-Haken der Vorlage aus start-work.sh steht beim zuständigen Skill
 STATUS_76="$(awk '/^## Status$/{f=1; next} f && /^- \[ \] /{sub(/^- \[ \] /, ""); print; next} f && /^$/{exit}' "$FACTORY_ROOT/scripts/start-work.sh")"
-assert_true "$([ "$(grep -c . <<< "$STATUS_76")" -ge 7 ]; echo $?)" "#76 AK1 Vorbedingung: Status-Haken aus der start-work.sh-Vorlage gelesen"
+owner_76=(
+  "In Bearbeitung|implement.md"
+  "Review bestanden|review.md"
+  "Tests vollständig|test.md"
+  "Security-Review bestanden|security-review.md"
+  "Refactoring abgeschlossen|refactor.md"
+  "Codify ausgeführt|codify.md"
+  "Fertig / PR erstellt|pr-shepherd.md"
+)
+assert_true "$([ "$(grep -c . <<< "$STATUS_76")" = "${#owner_76[@]}" ]; echo $?)" \
+  "#76 AK1 Vorbedingung: Vorlage und Zuständigkeitstabelle haben gleich viele Status-Haken (${#owner_76[@]})"
 while IFS= read -r status_76; do
   [ -n "$status_76" ] || continue
-  grep -rqF -- "\`$status_76\`" "$FACTORY_ROOT/.claude/commands/"
-  assert_true "$?" "#76 AK1: Status-Haken '$status_76' ist in einem Skill-Text als \`…\` benannt"
+  skill_76=""
+  for pair_76 in "${owner_76[@]}"; do [ "${pair_76%%|*}" = "$status_76" ] && skill_76="${pair_76#*|}"; done
+  assert_true "$([ -n "$skill_76" ]; echo $?)" "#76 AK1: Status-Haken '$status_76' hat einen zuständigen Skill in der Tabelle"
+  [ -n "$skill_76" ] || continue
+  assert_contains_286 "$(flat_286 "$FACTORY_ROOT/.claude/commands/$skill_76")" "\`$status_76\`" \
+    "#76 AK1: $skill_76 benennt den Status-Haken \`$status_76\`"
 done <<< "$STATUS_76"
-assert_contains_286 "$(flat_286 "$FACTORY_ROOT/.claude/commands/implement.md")" '`In Bearbeitung`' "#76 AK1: implement.md benennt \`In Bearbeitung\`"
-assert_contains_286 "$(flat_286 "$FACTORY_ROOT/.claude/commands/review.md")" '`Review bestanden`' "#76 AK1: review.md benennt \`Review bestanden\`"
-# AK4: keine Freigabe-Notiz vor dem Nachweis; nach dem Merge-Befehl wird der Endzustand geprüft
+assert_contains_286 "$(flat_286 "$FACTORY_ROOT/.claude/commands/requirements.md")" '`- [ ] GIVEN ... WHEN ... THEN ...`' \
+  "#76: requirements.md lässt die Vorlagen-Zeile der Akzeptanzkriterien ersetzen"
+# AK4: Schritt 6 in der richtigen Reihenfolge – Haken setzen → Gate prüfen → committen → Draft auflösen → Merge → Nachweis
 SHEP_76="$FACTORY_ROOT/.claude/commands/pr-shepherd.md"
 assert_absent "$(flat_286 "$SHEP_76")" 'Merge freigegeben – alle Gates grün' "#76 AK4: pr-shepherd.md schreibt keine Notiz 'Merge freigegeben' vor dem Merge"
-merge_line_76="$(grep -n 'gh pr merge --auto --squash' "$SHEP_76" | head -1 | cut -d: -f1)"
-proof_line_76="$(grep -n 'autoMergeRequest' "$SHEP_76" | tail -1 | cut -d: -f1)"
-assert_true "$([ -n "$merge_line_76" ] && [ -n "$proof_line_76" ] && [ "$proof_line_76" -gt "$merge_line_76" ]; echo $?)" \
-  "#76 AK4: pr-shepherd.md prüft nach dem Merge-Befehl state/autoMergeRequest (Endzustand-Nachweis)"
+# line_76 <fixed-string> – Zeilennummer des letzten Vorkommens in pr-shepherd.md (leer, wenn keins)
+line_76() { grep -nF -- "$1" "$SHEP_76" | tail -1 | cut -d: -f1; }
+order_76=(
+  'Status-Haken `Fertig / PR erstellt` setzen'
+  'bash scripts/checks/task-checkboxes-check.sh ||'
+  'factory-commit.sh "docs: pr-shepherd-Abschlussnotiz'
+  '  gh pr ready '
+  'gh pr merge --auto --squash'
+  'bash scripts/lib/verify-final-state.sh'
+)
+prev_76=0
+for step_76 in "${order_76[@]}"; do
+  at_76="$(line_76 "$step_76")"
+  assert_true "$([ -n "$at_76" ] && [ "$at_76" -gt "$prev_76" ]; echo $?)" "#76 AK4: Schritt 6 – '$step_76' steht nach dem vorigen Schritt"
+  prev_76="${at_76:-0}"
+done
 assert_contains_286 "$(flat_286 "$SHEP_76")" 'INCOMPLETE_OUTCOME' "#76 AK4: fehlender Endzustand → Interrupt INCOMPLETE_OUTCOME"
+assert_absent "$(cat "$SHEP_76")" 'autoMergeRequest' "#76: pr-shepherd.md baut die Endzustands-Prüfung nicht nach (eine Definition in verify-final-state.sh)"
+# Direkter Aufruf der Lib: ohne origin-Tracking fail-closed rot; source bleibt ohne Seiteneffekt
+REPO_76="$TMP_76/repo"; mkdir -p "$REPO_76"
+git -C "$REPO_76" init -q -b fix/76-x && git -C "$REPO_76" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
+out_76="$(cd "$REPO_76" && bash "$SCRIPTS_DIR/lib/verify-final-state.sh")"; rc_76=$?
+assert_exit 1 "$rc_76" "#76: verify-final-state.sh direkt aufgerufen – ohne origin-Tracking rot (fail-closed)"
+assert_contains_286 "$out_76" 'nicht verifizierbar' "#76: direkter Aufruf meldet den realen Zustand"
+out_76="$(bash -c ". '$SCRIPTS_DIR/lib/verify-final-state.sh' && type -t verify_final_state")"; rc_76=$?
+assert_true "$([ "$rc_76" = 0 ] && [ "$out_76" = function ]; echo $?)" "#76: source der Lib definiert die Funktionen, ohne die Prüfung auszuführen"
 rm -rf "$TMP_76"
 
 # ─── Factory-Issue #23: Abholen, factory.lock, Integritäts-Gate ───────────────────────────────────

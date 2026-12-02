@@ -11,7 +11,8 @@ bash scripts/install-hooks.sh   # idempotent; installiert pre-commit, pre-push u
 
 Der `commit-msg`-Hook lehnt Messages ab, die in Wahrheit ein CLI-Flag sind (`--help`/`-h`). Die Hooks
 sind lokales, umgehbares Feedback; serverseitig schützt das Ruleset `protect-main` (PR-Pflicht, Squash,
-Required Checks `lint`, `factory-self-test`, `pr-closes-issue`, `config-validation`).
+Required Checks `lint`, `factory-self-test`, `pr-closes-issue`, `config-validation`, `project-self-test`; `task-checkboxes`
+nach Factory-ADR-029, Nachtrag #76).
 
 ## Ablauf
 

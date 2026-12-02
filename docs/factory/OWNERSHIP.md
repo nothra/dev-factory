@@ -44,6 +44,7 @@ Parser und liest nichts anderes:
 | factory | `.claude/commands/**` | Skills der Pipeline |
 | factory | `.github/workflows/factory-ci.yml` | Factory-Jobs (`pr-closes-issue`, `issue-sync`, `config-validation`, `factory-integrity`, `factory-self-test`, `fetch-container-smoke`, `post-merge-verify`); kein `pnpm` |
 | factory | `.github/workflows/factory-poll.yml` | Async-Start der Pipeline (ADR-008) |
+| factory | `.github/workflows/factory-task-checkboxes.yml` | Merge-Gate `task-checkboxes`: keine offene Checkbox in der Task-Datei (Factory-ADR-029, Nachtrag #76) |
 | factory | `.github/workflows/factory-update.yml` | Täglicher Auslöser des Update-PRs auf `chore/factory-update` (ADR-063 E10) |
 | factory | `config/otel.env.example` | Vorlage für die Telemetrie-Erhebung |
 | factory | `docs/factory/FACTORY.md` | Generischer Teil der Agenten-Regeln (aus `CLAUDE.md`, nothra/tch-gastro-services#431) |

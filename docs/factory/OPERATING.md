@@ -339,7 +339,9 @@ PR-Lifecycle bis zum (Auto-)Merge. **Eigenschaften:**
 > **Kosten:** Der Lauf fährt 6+ Claude-Sessions pro Feature hintereinander – deutlich mehr Token als
 > interaktive Nutzung. Die **Task-Datei** wird von der Automatik abgeschlossen; die letzte Checkbox
 > `Fertig / PR erstellt` muss **vor** dem Merge im Branch stehen (Guardrail aus nothra/tch-gastro-services#63) – bei
-> `PR_SHEPHERD=true` erledigt der Lauf das, sonst manuell vor `/pr-shepherd` prüfen ([2.2](#22-vor-dem-merge-task-datei-auf-dem-branch-abschließen-)).
+> `PR_SHEPHERD=true` setzt sie `/pr-shepherd` (Schritt 6), sonst setzt du sie selbst vor dem Merge ([2.2](#22-vor-dem-merge-task-datei-auf-dem-branch-abschließen-)).
+> Der Required Check `task-checkboxes` (Workflow `factory-task-checkboxes.yml`, Factory-Issue #76) lehnt einen
+> Nicht-Draft-PR ab, solange die Task-Datei eine offene Checkbox hat.
 
 ### 1.3 Vollautomatisch, unbeaufsichtigt in CI
 
@@ -403,9 +405,11 @@ müssen **im Feature-Branch** gesetzt sein, **bevor** der Merge läuft. Nach dem
 Datei auf `main` und ist nur noch über einen **neuen** PR änderbar (Direkt-Commit auf `main` ist
 verboten) – für ein Häkchen unverhältnismäßig.
 
-Konkret vor `/pr-shepherd`:
+Konkret vor `/pr-shepherd` bzw. vor dem eigenen Merge:
 
-- [ ] Alle Status-Checkboxen in `tasks/task-<id>-*.md` abgehakt (inkl. `Fertig / PR erstellt`).
+- [ ] Alle Status-Checkboxen in `tasks/task-<id>-*.md` bis `Codify ausgeführt` abgehakt; `Fertig / PR erstellt`
+      setzt `/pr-shepherd` in Schritt 6 – ohne Shepherd setzt du ihn selbst und pushst, bevor du den Draft auflöst.
+      Das Merge-Gate `task-checkboxes` (Factory-Issue #76) prüft jede offene Checkbox der Datei, auch Akzeptanzkriterien.
 - [ ] Review `APPROVED`, Security `PASSED`, Codify ausgeführt.
 - [ ] Bewusst offen gelassene Nitpicks als Backlog notiert (nicht stillschweigend).
 - [ ] Änderungen committet und gepusht.
@@ -441,7 +445,7 @@ Sentinel wird beim nächsten Lauf im Preflight entfernt, dann Pipeline neu start
 | `CI_FAILURE` | `/pr-shepherd` | CI rot, nicht selbst behebbar | Ursache fixen, CI grün, fortsetzen |
 | `APPROVAL_PENDING` | `/pr-shepherd` | Review-Approval fehlt | menschliches Approval einholen |
 | `POST_MERGE_FAIL` | `post-merge-verify.sh` | deployte Umgebung verhält sich falsch (CI-grün ≠ Prod-grün) | Deployment prüfen, ggf. Rollback, neu verifizieren |
-| `INCOMPLETE_OUTCOME` | `run-pipeline.sh` (Endzustands-Verifikation, ADR-040) | Lauf würde Erfolg melden, aber der reale Endzustand stimmt nicht (uncommittet/ungepusht, oder PR Draft bzw. weder gemergt noch Auto-Merge scharf) | realen Endzustand herstellen (pushen / PR aus Draft holen / Merge freigeben), dann neu starten |
+| `INCOMPLETE_OUTCOME` | `run-pipeline.sh` (Endzustands-Verifikation, ADR-040); `/pr-shepherd` Schritt 6 (Merge-Gate rot oder Endzustand nach dem Merge-Befehl nicht erreicht, Factory-Issue #76) | Lauf würde Erfolg melden, aber der reale Endzustand stimmt nicht (uncommittet/ungepusht, oder PR Draft bzw. weder gemergt noch Auto-Merge scharf) | realen Endzustand herstellen (pushen / PR aus Draft holen / Merge freigeben), dann neu starten |
 | `PUSH_GATE_BLOCKED` | `/pr-shepherd` | fremdes, den Push-Gate blockierendes getracktes Artefakt (z. B. versehentlich committete Coverage-Ausgaben) | Artefakt bewusst bereinigen/entfernen (kein autonomes `git rm --cached`), dann fortsetzen |
 
 Manuell einen Interrupt setzen (z. B. um einen Stage-3-Lauf gezielt anzuhalten):
