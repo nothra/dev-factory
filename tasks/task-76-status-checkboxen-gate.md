@@ -4,7 +4,7 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
@@ -81,6 +81,13 @@ am Wrapper (prüft die Lib direkt, #212-Block), Checkbox im Code-Fence (dokument
 `/refactor` 2026-12-03: In `task-checkboxes-check.sh` den doppelten Ausdruck für den relativen Dateipfad in die Variable
 `task_file_relative` gezogen; Ausgabe und Exit-Codes unverändert. Sonst nichts geändert. Die Muster-Zeile in zwei Skripten
 bleibt bewusst doppelt (per Test bewacht), und testverankerte Textstellen in Skills und Workflow bleiben unangetastet.
+
+## Security-Notizen
+`/security-review` 2026-12-03 (`tasks/security-76.md`): PASSED, ohne Blocker und ohne wichtige Findings. Vier Hinweise:
+- Ein PR-Autor kann das Gate aus dem eigenen PR-Stand umgehen. Das gilt für jeden Required Check unter `pull_request`, ist also nicht neu.
+- Direkt nach `gh pr ready` bleibt ein kurzes Fenster für einen manuellen Merge. Den Shepherd-Pfad schließt `pr-check-wait.sh`.
+- `pr-check-wait.sh` ist robust.
+- Tag- statt SHA-Pinning der Actions betrifft das ganze Repo (out-of-scope, Issue #85).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
