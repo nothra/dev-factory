@@ -15,6 +15,8 @@ NC='\033[0m'
 # Newline-sichere Iteration (while read) statt `for f in $VAR` – sonst werden
 # Pfade mit Leerzeichen am Space zerlegt (Bug nothra/tch-gastro-services#8: "…/Mein Projekt").
 # head -5 kann SIGPIPE auslösen → Pipeline mit `|| true` gegen pipefail absichern.
+# Dasselbe Muster wie das Merge-Gate task-checkboxes-check.sh (Factory-Issue #76; ein Test hält beide gleich).
+OPEN_CHECKBOX_PATTERN='^[[:space:]]*[-*] \[ \]'
 found_open=0
 while IFS= read -r task_file; do
   [ -z "$task_file" ] && continue
@@ -24,8 +26,8 @@ while IFS= read -r task_file; do
     found_open=1
   fi
   echo "  ${task_file}:"
-  grep "^- \[ \]" "$task_file" 2>/dev/null | head -5 | sed 's/^/    /' || true
-done < <(find "$FACTORY_DIR/tasks" -name "task-*.md" -exec grep -l "^- \[ \]" {} \; 2>/dev/null || true)
+  grep -E -- "$OPEN_CHECKBOX_PATTERN" "$task_file" 2>/dev/null | head -5 | sed 's/^/    /' || true
+done < <(find "$FACTORY_DIR/tasks" -name "task-*.md" -exec grep -lE -- "$OPEN_CHECKBOX_PATTERN" {} \; 2>/dev/null || true)
 
 if [ "$found_open" -eq 1 ]; then
   echo ""

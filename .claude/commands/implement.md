@@ -106,7 +106,8 @@ das nicht gegeben, die offene UI-Verifikation als Blocker/Nachtest in der Task-D
 protokollieren (Nachweis später über `/post-merge-verify`) – nicht still überspringen.
 
 ### Schritt 5: Task-Datei aktualisieren
-- Abgearbeitete Checkboxen abhaken
+- Status-Haken `In Bearbeitung` setzen (Zuständigkeit dieses Skills)
+- Abgearbeitete Akzeptanzkriterien-Checkboxen abhaken
 - Notizen zu nicht-offensichtlichen Entscheidungen eintragen
 
 ## Regeln

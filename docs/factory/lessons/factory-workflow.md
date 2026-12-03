@@ -1930,3 +1930,28 @@ Verhalten, das Code und Tests längst umsetzten. Beides fand erst `/review`, nic
 (zwei Pin-Literale in der Suite), gehören in jede Nennung; weicht der Code vom AK ab, wird zuerst der AK-Text entschieden.
 
 → `/implement`, `/review` – bei Änderung einer Mechanik, die Spec, ADR, Handbuch oder CHANGELOG namentlich mit Zahl oder Zusage beschreiben
+
+## Guardrail ohne zuständigen Schritt und ohne Gate hängt am Zufall (aus Factory-Task #76)
+
+„Keine offenen Checkboxen → kein Done" stand als Prosa in `FACTORY.md`, geprüft nur von `completion-check.sh` als Stop-Hook mit
+`exit 0` (Hinweis, kein Gate). Kein Skill-Text wies die Status-Haken einem Schritt zu. Zwei PRs liefen mit offenen Haken durch.
+
+**Regel:** Wer eine Guardrail oder einen Status einführt, benennt im selben PR (1) den **zuständigen Schritt** je Status im
+Skill-Text, per Test gegen die Vorlage abgeglichen, und (2) ein **deterministisches, fail-closed Gate**, das vor dem Merge prüft –
+als Required Check wirksam erst nach dem Ruleset-Eintrag durch einen Menschen. Ein Hook mit `exit 0` ist Hinweis, kein Gate.
+Siehe auch die Testing-Lesson „Prosa-Regel gegen ein Fehlermuster reicht nicht".
+
+→ `/requirements`, `/architecture`, `/implement` – bei neuer Guardrail, neuem Status-Haken oder neuer Vorlage in `start-work.sh`
+
+## Erfolgsmeldung erst nach dem Nachweis; ein übersprungener Required Check zählt als grün (aus Factory-Task #76)
+
+`/pr-shepherd` schrieb „Merge freigegeben", bevor der Merge-Befehl lief – der PR war Draft, Auto-Merge aus. Beim Fix zeigte sich
+eine zweite Falle: Ein Job mit `if: …draft == false` wird im Draft übersprungen, und ein übersprungener Required Check gilt bei
+GitHub als bestanden. Direkt nach `gh pr ready` kann ein `CLEAN` deshalb einen Merge ohne Gate-Lauf auslösen.
+
+**Regel:** Eine Notiz nennt nur, was **jetzt** nachgewiesen ist. Der Endzustand wird mit derselben einzigen Definition geprüft, die
+auch `run-pipeline.sh` nutzt (`scripts/checks/final-state-check.sh` über `lib/verify-final-state.sh`), keine Kopie im Skill-Text.
+Hängt ein Merge an einem Required Check mit Job-`if`, wartet der Schritt auf einen **bestandenen** Lauf (`pr-check-wait.sh`),
+`skipping` zählt nicht. Die Reihenfolge solcher Schritte wird per Test mit „genau ein Vorkommen je Anker" abgesichert.
+
+→ `/pr-shepherd`, `/implement` – bei Skill-Schritten, die Erfolg melden, oder bei Required Checks mit Job-Bedingung

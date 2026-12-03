@@ -376,3 +376,10 @@
 - **Was:** awk wertet einen Datei-Operanden der Form `a=b.yml` als Variablenzuweisung und `-` als stdin (POSIX). Ein solcher relativer Pfad würde nicht gelesen, der Guard bliebe grün (fail-open). Heute übergeben alle Aufrufer absolute Pfade (`FACTORY_ROOT` per `cd … && pwd`, Mutanten unter `mktemp -d`), der Auslöser ist im Repo also nicht herstellbar.
 - **Fix:** Datei per Umleitung lesen (`awk … < "$f"`, `f` bleibt per `-v` für die Ausgabe) oder den Operanden mit `./` präfixen, dazu ein Mutant mit Dateinamen `a=b.yml`. Etwa fünf Zeilen.
 - **Herkunft:** `/security-review` zu Task 43 (Hinweis, statisch aus der POSIX-Semantik abgeleitet).
+
+### `verify-final-state.sh` meldet bei gh-Fehler ohne origin den Push- statt des PR-Grunds
+
+- **Wo:** `scripts/lib/verify-final-state.sh:54` (Push-Prüfung vor den PR-Invarianten in `evaluate_final_state`), verifiziert am 2026-12-02.
+- **Was:** Schlägt `gh pr view` fehl und fehlt zugleich `origin/<branch>`, meldet die Lib „Push-Zustand nicht verifizierbar" statt „PR-Zustand nicht verifizierbar". Ergebnis (rot) stimmt, nur die Meldung führt auf die falsche Ursache.
+- **Fix:** bei `pr_shepherd=true` und leerem `pr_state` den PR-Grund mit ausgeben (beide Gründe verketten), dazu ein Testfall mit gh-Stub ohne Ausgabe und ohne origin. Etwa fünf Zeilen.
+- **Herkunft:** `/review` zu Task 76, Iteration 2 (out-of-scope, bestand vor dem PR).

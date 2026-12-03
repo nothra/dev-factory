@@ -47,6 +47,7 @@ Alle Tests müssen grün sein. Coverage-Schwelle muss erreicht sein.
 - Vervollständigte Test-Suite
 - Coverage-Report (in `tasks/coverage-$ARGUMENTS.md` falls detailliert)
 - Alle Tests grün, Coverage ≥ Schwelle
+- Status-Haken `Tests vollständig` in der Task-Datei gesetzt (Zuständigkeit dieses Skills)
 
 ## Regeln
 

@@ -112,7 +112,8 @@ Schreibe den Report in `tasks/codify-$ARGUMENTS.md`:
 [Optional: Hinweise für die nächste Iteration]
 ```
 
-Gib den Report zusätzlich auf der Konsole aus.
+Gib den Report zusätzlich auf der Konsole aus und setze den Status-Haken `Codify ausgeführt` in
+der Task-Datei (Zuständigkeit dieses Skills).
 
 ## Hinweis
 

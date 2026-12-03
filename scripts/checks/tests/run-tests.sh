@@ -10112,6 +10112,209 @@ node20_action_refs_43 "$TMP_43" >/dev/null; assert_exit 1 "$?" "#43 AK6 (fail-cl
 node20_action_refs_43 >/dev/null; assert_exit 1 "$?" "#43 AK6 (fail-closed): keine Eingabe → Guard rot"
 rm -rf "$TMP_43"
 
+# ─── Factory-Issue #76: Status-Checkboxen der Task-Datei – Zuständigkeit und Merge-Gate ────────────────────────
+# Vorfall: PRs liefen mit offenen Status-Haken durch, weil kein Skill-Text den Haken zuwies und kein Gate ihn prüfte;
+# der PR-Shepherd notierte „Merge freigegeben", bevor der Merge angefordert und nachgewiesen war.
+echo ""
+echo "Factory-Issue #76: Status-Checkboxen – Zuständigkeit in den Skills, Gate vor dem Merge:"
+GATE_76="$CHECKS_DIR/task-checkboxes-check.sh"
+TMP_76="$(mktemp -d)"
+mkdir -p "$TMP_76/tasks"
+# gate_76 <gate> <branch> – Gate-Lauf gegen das Temp-Repo; Ausgabe stdout, Exit = Gate-Exit
+gate_76() { FACTORY_DIR="$TMP_76" PR_HEAD_REF="$2" bash "$1" 2>&1; }
+printf '%s\n' '# Task 76' '## Status' '- [x] In Bearbeitung' '- [x] Fertig / PR erstellt' > "$TMP_76/tasks/task-76-fertig.md"
+gate_76 "$GATE_76" fix/76-fertig >/dev/null
+assert_exit 0 "$?" "#76 AK2: alle Haken gesetzt → Gate grün"
+printf '%s\n' '# Task 77' '## Status' '- [x] In Bearbeitung' '- [ ] Review bestanden' > "$TMP_76/tasks/task-77-offen.md"
+out_76="$(gate_76 "$GATE_76" fix/77-offen)"; rc_76=$?
+assert_exit 1 "$rc_76" "#76 AK2/AK3: offene Checkbox → Gate rot"
+assert_contains_286 "$out_76" 'task-77-offen.md' "#76 AK2: Meldung nennt die Task-Datei"
+assert_contains_286 "$out_76" 'Review bestanden' "#76 AK2: Meldung nennt den offenen Haken"
+printf '%s\n' '# Task 78' '## Akzeptanzkriterien' '- [x] AK1' '  - [ ] Unterpunkt' > "$TMP_76/tasks/task-78-eingerueckt.md"
+gate_76 "$GATE_76" feature/78-eingerueckt >/dev/null
+assert_exit 1 "$?" "#76 AK2: eingerückte offene Checkbox → Gate rot"
+printf '%s\n' '# Task 80' '* [x] erledigt' '* [ ] Stern-Liste offen' > "$TMP_76/tasks/task-80-stern.md"
+gate_76 "$GATE_76" fix/80-stern >/dev/null
+assert_exit 1 "$?" "#76 AK2: offene Checkbox in einer *-Liste → Gate rot"
+printf '%s\n' '# Task 7' '- [x] erledigt' > "$TMP_76/tasks/task-7-andere.md"
+gate_76 "$GATE_76" fix/7-andere >/dev/null
+assert_exit 0 "$?" "#76 AK2: Branch 7 prüft nur task-7-*.md, nicht task-76/77/78 (Präfix-Kollision)"
+gate_76 "$GATE_76" chore/factory-update >/dev/null
+assert_exit 0 "$?" "#76 AK2: Branch ohne Task-ID (Update-PR) → grün, nichts zu prüfen"
+gate_76 "$GATE_76" fix/99-ohne-datei >/dev/null
+assert_exit 0 "$?" "#76 AK2: Task-ID ohne Task-Datei → grün, nichts zu prüfen"
+# Fail-closed (AK2): eine nicht lesbare Task-Datei (hier ein ins Leere zeigender Link – auch als root unlesbar) ist rot
+ln -s "$TMP_76/gibt-es-nicht.md" "$TMP_76/tasks/task-79-unlesbar.md"
+out_76="$(gate_76 "$GATE_76" fix/79-unlesbar)"; rc_76=$?
+assert_exit 1 "$rc_76" "#76 AK2 (fail-closed): unlesbare Task-Datei → Gate rot, nicht 'ohne offene Checkbox'"
+assert_contains_286 "$out_76" 'nicht lesbar: tasks/task-79-unlesbar.md' "#76 AK2 (fail-closed): Meldung nennt die unlesbare Datei als Grund"
+printf '%s\n' '# Task 81' '- [X] groß abgehakt' '* [X] Stern groß abgehakt' > "$TMP_76/tasks/task-81-gross.md"
+gate_76 "$GATE_76" fix/81-gross >/dev/null
+assert_exit 0 "$?" "#76 AK2: '- [X]' mit Großbuchstabe gilt als gesetzt → Gate grün (GitHub rendert ihn als abgehakt)"
+# Mehrere Task-Dateien zur selben ID: jede wird geprüft, nicht nur die erste (Glob-Reihenfolge a vor b)
+printf '%s\n' '# Task 82' '- [x] erledigt' > "$TMP_76/tasks/task-82-a-fertig.md"
+printf '%s\n' '# Task 82' '- [ ] Zweitdatei offen' > "$TMP_76/tasks/task-82-b-offen.md"
+out_76="$(gate_76 "$GATE_76" fix/82-zwei)"; rc_76=$?
+assert_exit 1 "$rc_76" "#76 AK2: zwei Task-Dateien zur ID, nur die zweite offen → Gate rot"
+assert_contains_286 "$out_76" 'task-82-b-offen.md' "#76 AK2: Meldung nennt die offene Zweitdatei"
+# Branch-Quelle: PR_HEAD_REF vor dem Git-Branch (in CI ist HEAD detached bzw. der Merge-Commit), lokal der Git-Branch
+PREC_76="$TMP_76/prec"; mkdir -p "$PREC_76/tasks"; cp "$TMP_76/tasks/task-77-offen.md" "$PREC_76/tasks/"
+git init -q -b chore/factory-update "$PREC_76" && git -C "$PREC_76" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
+FACTORY_DIR="$PREC_76" PR_HEAD_REF=fix/77-offen bash "$GATE_76" >/dev/null 2>&1
+assert_exit 1 "$?" "#76 AK2: PR_HEAD_REF hat Vorrang vor dem Git-Branch (Git: chore/factory-update ohne Task-ID, PR: fix/77-offen → rot)"
+git -C "$PREC_76" checkout -q -b fix/77-offen
+(unset PR_HEAD_REF; FACTORY_DIR="$PREC_76" bash "$GATE_76" >/dev/null 2>&1)
+assert_exit 1 "$?" "#76 AK2: ohne PR_HEAD_REF gilt der Git-Branch (lokaler Lauf in /pr-shepherd, fix/77-offen → rot)"
+# Mutationsbeleg (AK3): ohne das Checkbox-Muster findet das Gate nichts – derselbe offene Fall wird grün
+PATTERN_LINE_76="OPEN_CHECKBOX_PATTERN='^[[:space:]]*[-*] \\[ \\]'"
+MUT_76="$TMP_76/mutant/task-checkboxes-check.sh"; mkdir -p "$(dirname "$MUT_76")"
+L_76="$PATTERN_LINE_76" awk '$0 == ENVIRON["L_76"] { print "OPEN_CHECKBOX_PATTERN='"'"'^NIE-TREFFER$'"'"'"; next } { print }' "$GATE_76" > "$MUT_76" 2>/dev/null
+assert_true "$([ "$(grep -cxF -- "$PATTERN_LINE_76" "$GATE_76" 2>/dev/null)" = 1 ] && ! grep -qxF -- "$PATTERN_LINE_76" "$MUT_76"; echo $?)" \
+  "#76 AK3 (Mutation): genau die Muster-Zeile ist im Mutanten ersetzt"
+gate_76 "$MUT_76" fix/77-offen >/dev/null
+assert_exit 0 "$?" "#76 AK3 (Mutation): ohne Muster käme die offene Checkbox durch – derselbe Fall, der oben rot ist"
+assert_true "$([ "$(grep -cxF -- "$PATTERN_LINE_76" "$CHECKS_DIR/completion-check.sh")" = 1 ]; echo $?)" \
+  "#76: Hinweis-Hook completion-check.sh nutzt dasselbe Checkbox-Muster wie das Gate"
+# Verdrahtung (AK2): eigener Workflow – ready_for_review startet nur das Gate, nicht die Jobs aus factory-ci.yml
+WF_76="$FACTORY_ROOT/.github/workflows/factory-task-checkboxes.yml"
+job_76="$(ci_job_block task-checkboxes "$WF_76" 2>/dev/null)"
+assert_contains_286 "$job_76" 'bash scripts/checks/task-checkboxes-check.sh' "#76 AK2: Job task-checkboxes ruft das Gate auf"
+assert_contains_286 "$job_76" 'PR_HEAD_REF: ${{ github.head_ref }}' "#76 AK2: Job reicht den Head-Branch über env durch"
+assert_contains_286 "$job_76" 'github.event.pull_request.draft == false' "#76 AK2: Job läuft nur für Nicht-Draft-PRs"
+assert_true "$([ "$(grep -c 'github\.head_ref' <<< "$job_76")" = 1 ]; echo $?)" \
+  "#76: github.head_ref steht nur in der env-Zeile, nie inline in run: (Script-Injection über den Branch-Namen)"
+assert_contains_286 "$job_76" 'persist-credentials: false' "#76: Gate-Job checkt ohne persistierte Git-Credentials aus (braucht kein Token)"
+on_76="$(awk '/^on:/{f=1; next} /^[a-z]/{f=0} f' "$WF_76" 2>/dev/null)"
+assert_contains_286 "$on_76" 'pull_request:' "#76 AK2: Workflow läuft auf pull_request"
+assert_true "$(grep -qE '^[[:space:]]+types:.*ready_for_review' <<< "$on_76"; echo $?)" \
+  "#76 AK2: pull_request-Trigger des Gate-Workflows enthält ready_for_review"
+assert_absent "$(cat "$CI_FILE")" 'ready_for_review' "#76: factory-ci.yml bleibt ohne ready_for_review (kein zweiter Lauf aller Factory-Jobs)"
+# Zuständigkeit (AK1): jeder Status-Haken der Vorlage aus start-work.sh steht beim zuständigen Skill
+STATUS_76="$(awk '/^## Status$/{f=1; next} f && /^- \[ \] /{sub(/^- \[ \] /, ""); print; next} f && /^$/{exit}' "$FACTORY_ROOT/scripts/start-work.sh")"
+owner_76=(
+  "In Bearbeitung|implement.md"
+  "Review bestanden|review.md"
+  "Tests vollständig|test.md"
+  "Security-Review bestanden|security-review.md"
+  "Refactoring abgeschlossen|refactor.md"
+  "Codify ausgeführt|codify.md"
+  "Fertig / PR erstellt|pr-shepherd.md"
+)
+assert_true "$([ "$(grep -c . <<< "$STATUS_76")" = "${#owner_76[@]}" ]; echo $?)" \
+  "#76 AK1 Vorbedingung: Vorlage und Zuständigkeitstabelle haben gleich viele Status-Haken (${#owner_76[@]})"
+while IFS= read -r status_76; do
+  [ -n "$status_76" ] || continue
+  skill_76=""
+  for pair_76 in "${owner_76[@]}"; do [ "${pair_76%%|*}" = "$status_76" ] && skill_76="${pair_76#*|}"; done
+  assert_true "$([ -n "$skill_76" ]; echo $?)" "#76 AK1: Status-Haken '$status_76' hat einen zuständigen Skill in der Tabelle"
+  [ -n "$skill_76" ] || continue
+  assert_contains_286 "$(flat_286 "$FACTORY_ROOT/.claude/commands/$skill_76")" "\`$status_76\`" \
+    "#76 AK1: $skill_76 benennt den Status-Haken \`$status_76\`"
+done <<< "$STATUS_76"
+assert_contains_286 "$(flat_286 "$FACTORY_ROOT/.claude/commands/requirements.md")" '`- [ ] GIVEN ... WHEN ... THEN ...`' \
+  "#76: requirements.md lässt die Vorlagen-Zeile der Akzeptanzkriterien ersetzen"
+assert_contains_286 "$(flat_286 "$FACTORY_ROOT/.claude/commands/bug-fix.md")" '`In Bearbeitung`' "#76 AK1: bug-fix.md (ersetzt /implement) benennt \`In Bearbeitung\`"
+assert_absent "$(flat_286 "$FACTORY_ROOT/.claude/commands/bug-fix.md")" 'übrige Checkboxen abhaken' \
+  "#76 AK1: bug-fix.md lässt nicht pauschal alle übrigen Haken setzen (nur Akzeptanzkriterien)"
+# AK4: Schritt 6 in der richtigen Reihenfolge – Haken → Gate → Commit → Draft auflösen → auf Gate-Lauf warten → Merge → Nachweis
+SHEP_76="$FACTORY_ROOT/.claude/commands/pr-shepherd.md"
+assert_absent "$(flat_286 "$SHEP_76")" 'Merge freigegeben – alle Gates grün' "#76 AK4: pr-shepherd.md schreibt keine Notiz 'Merge freigegeben' vor dem Merge"
+order_76=(
+  'Status-Haken `Fertig / PR erstellt` setzen'
+  'bash scripts/checks/task-checkboxes-check.sh ||'
+  'docs: pr-shepherd-Abschlussnotiz'
+  'gh pr ready'
+  'bash scripts/checks/pr-check-wait.sh task-checkboxes'
+  'gh pr merge --auto --squash'
+  'bash scripts/checks/final-state-check.sh'
+  'INCOMPLETE_OUTCOME "Endzustand nicht erreicht'
+)
+# Jeder Anker genau einmal in der Datei (sonst wäre die Reihenfolge nicht eindeutig, z. B. `gh pr ready` zurück in 5b),
+# dann streng aufsteigende Zeilennummern.
+prev_76=0
+for step_76 in "${order_76[@]}"; do
+  count_76="$(grep -cF -- "$step_76" "$SHEP_76")"
+  at_76="$(grep -nF -- "$step_76" "$SHEP_76" | head -1 | cut -d: -f1)"
+  assert_true "$([ "$count_76" = 1 ] && [ -n "$at_76" ] && [ "$at_76" -gt "$prev_76" ]; echo $?)" \
+    "#76 AK4: Schritt 6 – '$step_76' kommt genau einmal vor und steht nach dem vorigen Schritt (Anzahl $count_76)"
+  prev_76="${at_76:-0}"
+done
+assert_absent "$(cat "$SHEP_76")" 'autoMergeRequest' "#76: pr-shepherd.md baut die Endzustands-Prüfung nicht nach (eine Definition in verify-final-state.sh)"
+# gh-Stub für die beiden Helfer: gibt FAKE_GH_OUT aus (hermetisch, kein echtes gh/Netz)
+STUB_76="$TMP_76/stub"; mkdir -p "$STUB_76"
+printf '%s\n' '#!/usr/bin/env bash' 'printf "%b\n" "${FAKE_GH_OUT:-}"' > "$STUB_76/gh"; chmod +x "$STUB_76/gh"
+# final-state-check.sh: Repo mit origin und gepushtem Branch, PR-Zustand aus dem Stub (isDraft, state, autoMerge als TSV)
+REPO_76="$TMP_76/repo"; ORIGIN_76="$TMP_76/origin.git"
+git init -q --bare "$ORIGIN_76"
+git init -q -b fix/76-x "$REPO_76" && git -C "$REPO_76" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
+git -C "$REPO_76" remote add origin "$ORIGIN_76" && git -C "$REPO_76" push -q origin fix/76-x 2>/dev/null
+# final_76 <skript> <tsv> – Wrapper im Test-Repo mit gh-Stub; Ausgabe stdout, Exit = Wrapper-Exit
+final_76() { (cd "$REPO_76" && PATH="$STUB_76:$PATH" FAKE_GH_OUT="$2" bash "$1"); }
+FINAL_76="$CHECKS_DIR/final-state-check.sh"
+out_76="$(final_76 "$FINAL_76" 'true\tOPEN\tfalse')"; rc_76=$?
+assert_exit 1 "$rc_76" "#76 AK4: final-state-check.sh – PR noch Draft → rot"
+assert_contains_286 "$out_76" 'PR noch Draft' "#76 AK4: final-state-check.sh meldet den PR-Grund (PR-Invarianten sind eingeschaltet)"
+final_76 "$FINAL_76" 'false\tOPEN\ttrue' >/dev/null
+assert_exit 0 "$?" "#76 AK4: final-state-check.sh – nicht Draft, Auto-Merge scharf → grün"
+final_76 "$FINAL_76" 'false\tOPEN\tfalse' >/dev/null
+assert_exit 1 "$?" "#76 AK4: final-state-check.sh – weder gemergt noch Auto-Merge → rot"
+# Mutation: ohne PR-Invarianten (pr_shepherd=false) käme der Draft-PR durch – derselbe Fall, der oben rot ist
+MUTROOT_76="$TMP_76/mut"; mkdir -p "$MUTROOT_76/scripts/checks" "$MUTROOT_76/scripts/lib"
+cp "$SCRIPTS_DIR/lib/verify-final-state.sh" "$MUTROOT_76/scripts/lib/"
+sed 's/verify_final_state "\$branch" true "\$PWD"/verify_final_state "$branch" false "$PWD"/' "$FINAL_76" > "$MUTROOT_76/scripts/checks/final-state-check.sh"
+assert_true "$(! cmp -s "$FINAL_76" "$MUTROOT_76/scripts/checks/final-state-check.sh"; echo $?)" "#76 AK4 (Mutation): der Mutant ist verändert (Voraussetzung)"
+final_76 "$MUTROOT_76/scripts/checks/final-state-check.sh" 'true\tOPEN\tfalse' >/dev/null
+assert_exit 0 "$?" "#76 AK4 (Mutation): mit pr_shepherd=false wäre der Draft-PR grün – der Wrapper muss true übergeben"
+# Exit 2: ohne Lib fail-closed, der Grund steht auf stdout (dort liest ihn /pr-shepherd 6.6 für den Interrupt)
+NOLIB_76="$TMP_76/nolib/scripts/checks"; mkdir -p "$NOLIB_76"; cp "$FINAL_76" "$NOLIB_76/"
+out_76="$(final_76 "$NOLIB_76/final-state-check.sh" '' 2>/dev/null)"; rc_76=$?
+assert_exit 2 "$rc_76" "#76: final-state-check.sh ohne Lib → Exit 2 (fail-closed)"
+assert_contains_286 "$out_76" 'nicht ladbar' "#76: final-state-check.sh nennt den Lib-Fehler auf stdout"
+# pr-check-wait.sh: wartet auf einen bestandenen Lauf; übersprungen zählt nicht. Eigener gh-Stub, der den -q-Ausdruck des
+# Skripts mit jq auf eine JSON-Fixture je Aufruf anwendet (Namensfilter wirkt echt), und ein sleep-Stub, der protokolliert.
+WAIT_76="$CHECKS_DIR/pr-check-wait.sh"
+WSTUB_76="$TMP_76/wait-stub"; mkdir -p "$WSTUB_76"
+cat > "$WSTUB_76/gh" <<'EOF'
+#!/usr/bin/env bash
+# n-ter Aufruf liest $FAKE_CHECKS/<n>.json (danach last.json) und wendet den -q-Ausdruck des Aufrufers mit jq an
+q=''; while [ $# -gt 0 ]; do [ "$1" = -q ] && { q="$2"; shift; }; shift; done
+n=$(( $(cat "$FAKE_CHECKS/calls" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$FAKE_CHECKS/calls"
+f="$FAKE_CHECKS/$n.json"; [ -f "$f" ] || f="$FAKE_CHECKS/last.json"
+jq -r "$q" "$f"
+EOF
+printf '%s\n' '#!/usr/bin/env bash' 'echo "$1" >> "$FAKE_CHECKS/sleeps"' > "$WSTUB_76/sleep"
+chmod +x "$WSTUB_76/gh" "$WSTUB_76/sleep"
+# wait_76 <json je gh-Aufruf …> – task-checkboxes mit 3 Versuchen, Intervall 7 (gestubbt); Protokoll in $FAKE_CHECKS_76
+wait_76() {
+  local i=0 fixture
+  FAKE_CHECKS_76="$(mktemp -d "$TMP_76/checks.XXXXXX")"
+  for fixture in "$@"; do i=$((i + 1)); printf '%s\n' "$fixture" > "$FAKE_CHECKS_76/$i.json"; done
+  cp "$FAKE_CHECKS_76/$i.json" "$FAKE_CHECKS_76/last.json"
+  PATH="$WSTUB_76:$PATH" FAKE_CHECKS="$FAKE_CHECKS_76" FACTORY_CHECK_WAIT_TRIES=3 FACTORY_CHECK_WAIT_INTERVAL=7 \
+    bash "$WAIT_76" task-checkboxes >/dev/null 2>&1
+}
+wait_76 '[{"name":"lint","bucket":"skipping"},{"name":"task-checkboxes","bucket":"pass"}]'
+assert_exit 0 "$?" "#76: pr-check-wait.sh – bestandener Lauf → grün"
+wait_76 '[{"name":"lint","bucket":"pass"},{"name":"task-checkboxes","bucket":"skipping"}]'
+assert_exit 1 "$?" "#76: pr-check-wait.sh – fremder Check bestanden, task-checkboxes nur übersprungen → rot (Namensfilter)"
+wait_76 '[{"name":"task-checkboxes","bucket":"skipping"}]' '[{"name":"task-checkboxes","bucket":"pass"}]'
+assert_exit 0 "$?" "#76: pr-check-wait.sh – erst übersprungen (Zeitfenster nach gh pr ready), dann bestanden → grün"
+assert_true "$([ "$(cat "$FAKE_CHECKS_76/sleeps" 2>/dev/null)" = 7 ]; echo $?)" "#76: pr-check-wait.sh wartet zwischen zwei Versuchen genau einmal FACTORY_CHECK_WAIT_INTERVAL"
+wait_76 '[]'
+assert_exit 1 "$?" "#76: pr-check-wait.sh – noch kein Lauf angelegt → rot nach allen Versuchen"
+assert_true "$([ "$(cat "$FAKE_CHECKS_76/calls")" = 3 ] && [ "$(cat "$FAKE_CHECKS_76/sleeps" 2>/dev/null | wc -l)" -eq 2 ]; echo $?)" "#76: pr-check-wait.sh fragt FACTORY_CHECK_WAIT_TRIES-mal, ohne Warten nach dem letzten Versuch"
+wait_76 '[{"name":"lint","bucket":"pass"},{"name":"task-checkboxes","bucket":"fail"}]'
+assert_exit 1 "$?" "#76: pr-check-wait.sh – fehlgeschlagener Lauf → rot"
+wait_76 '[{"name":"task-checkboxes","bucket":"pass"},{"name":"task-checkboxes","bucket":"cancel"}]'
+assert_exit 1 "$?" "#76: pr-check-wait.sh – gleichnamig bestanden und abgebrochen → rot (rot gewinnt)"
+FAKE_CHECKS_76="$(mktemp -d "$TMP_76/checks.XXXXXX")"
+printf '%s\n' '[{"name":"lint","bucket":"pass"},{"name":"task-checkboxes","bucket":"skipping"}]' > "$FAKE_CHECKS_76/last.json"
+PATH="$WSTUB_76:$PATH" FAKE_CHECKS="$FAKE_CHECKS_76" FACTORY_CHECK_WAIT_TRIES=1 bash "$WAIT_76" lint >/dev/null 2>&1
+assert_exit 0 "$?" "#76: pr-check-wait.sh filtert nach dem übergebenen Check-Namen (kein fest verdrahteter Name)"
+PATH="$WSTUB_76:$PATH" bash "$WAIT_76" >/dev/null 2>&1; assert_exit 2 "$?" "#76: pr-check-wait.sh ohne Check-Namen → Aufruffehler"
+FACTORY_CHECK_WAIT_TRIES=x bash "$WAIT_76" task-checkboxes >/dev/null 2>&1; assert_exit 2 "$?" "#76: pr-check-wait.sh mit nicht-numerischem FACTORY_CHECK_WAIT_TRIES → Aufruffehler"
+rm -rf "$TMP_76"
+
 # ─── Factory-Issue #23: Abholen, factory.lock, Integritäts-Gate ───────────────────────────────────
 # Die Testgruppen (TEST_GROUP_FILES_52, factory-lock-*-tests.sh) laufen seit dem Start als Teilprozesse; hier ihre Ausgabe und Zähler
 test_groups_collect

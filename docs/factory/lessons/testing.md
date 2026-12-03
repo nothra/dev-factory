@@ -921,3 +921,29 @@ Test, Erwartungswerte werden daraus abgeleitet.
 benannte Konstante mit Lastreserve. Ein Test, der unter Last rot wird, gilt als defekt.
 
 → `/implement`, `/test` – bei Tests mit `/dev/tty`-Ersatz, Hänger-Stubs oder Zeitgrenzen
+
+## Ein Stub, der seine Argumente ignoriert, kann Filter und Wiederholung nicht testen (aus Factory-Task #76, Review-Iteration 3)
+
+`pr-check-wait.sh` filtert die Ausgabe von `gh pr checks` per `-q`-Ausdruck auf einen Check-Namen und wiederholt die Abfrage mit
+`sleep`. Der gh-Stub der Tests gab unabhängig von Argumenten und Aufrufzahl immer dieselbe Zeile aus. Fünf Mutanten überlebten alle
+Warte-Tests (kein Wiederholen, Namensfilter entfernt, kein `sleep`, falscher Name), darunter ein fail-open: ohne Filter machte jeder
+andere grüne Check das Skript grün – genau das Zeitfenster, das das Skript schließen sollte.
+
+**Regel:** Ein Stub für ein CLI, dessen Ausgabe das Skript filtert, wendet den **Filter des Aufrufers** an (hier `-q` aus den
+Argumenten, mit `jq -r` auf eine JSON-Fixture mit mehreren Einträgen, darunter ein fremder mit anderem Ergebnis). Wiederholung
+braucht Fixtures **je Aufruf** (Zähler im Stub), Wartezeit einen protokollierenden `sleep`-Stub (Wert und Anzahl prüfen). Jede
+Zusicherung des Skripts (Filter, Versuche, Intervall, Reihenfolge rot vor grün) bekommt einen Mutanten, der rot wird.
+
+→ `/implement`, `/test`, `/review` – bei Stubs für CLIs (`gh`, `git`, `docker`), deren Ausgabe das Skript filtert, zählt oder wiederholt abfragt
+
+## Vorrang zweier Eingabequellen nur mit widersprechenden Quellen testen (aus Factory-Task #76, `/test`)
+
+`task-checkboxes-check.sh` liest den Branch aus `PR_HEAD_REF`, sonst aus `git`. Alle Tests liefen in einem Verzeichnis ohne Git, die
+zweite Quelle war also stets leer – eine umgedrehte Reihenfolge wäre grün geblieben. In CI ist HEAD detached (`HEAD`, keine
+Task-ID), das Gate wäre dort mit umgedrehter Reihenfolge **immer grün** gewesen.
+
+**Regel:** Liest ein Skript einen Wert aus mehreren Quellen mit Vorrang, gibt es je einen Test, in dem **beide Quellen gesetzt sind
+und sich widersprechen** (Vorrang), und einen, in dem nur die nachrangige gesetzt ist (Rückfall). Der Vorrang-Test wählt die
+Werte so, dass die falsche Quelle zum gefährlichen Ergebnis führte (hier grün).
+
+→ `/implement`, `/test` – bei Skripten mit Env-Variable plus Rückfall (git, Config, Default)

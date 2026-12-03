@@ -43,7 +43,7 @@ Regeln:
 - **Merge-Methode ausschließlich `squash`** – nagelt die etablierte PR-Strategie fest.
 - **Required Status Checks:** `lint`, `test`, `issue-sync`, `factory-self-test`,
   `pr-closes-issue`, `config-validation` (Nachtrag ADR-041, Task 255); im Konsumenten zusätzlich `factory-integrity`
-  (s. Bezug zu anderen ADRs, Nachtrag ADR-063).
+  (s. Bezug zu anderen ADRs, Nachtrag ADR-063); in jedem Repo zusätzlich `task-checkboxes` (Nachtrag Factory-Issue #76).
 - **`strict_required_status_checks_policy: false`** (kein „up-to-date"-Zwang).
 - **Force-Push und Löschung blockiert** (`non_fast_forward`, `deletion`).
 
@@ -254,3 +254,20 @@ gh api repos/nothra/tch-gastro-services/rulesets/19162920 --jq \
 
     Erwartung: `checks` = bisherige Check-Liste des Repos **plus** `factory-integrity`, sonst unverändert (`enforcement`,
     `bypass`, `strict`, `merge` wie vor der Änderung). Einrichtungsschritt: `docs/factory/OPERATING.md` §0.7.
+- **Task-Checkbox-Gate `task-checkboxes`** (Nachtrag 2026-12-02, Factory-Issue #76):
+  - **Entscheidung:** Der Job `task-checkboxes` aus dem ausgelieferten Workflow `factory-task-checkboxes.yml` wird Required
+    Check von `protect-main` – im Factory-Repo (Liste dann `lint`, `factory-self-test`, `pr-closes-issue`,
+    `config-validation`, `project-self-test`, `task-checkboxes`) und in jedem Konsumenten. Er lehnt einen Nicht-Draft-PR ab,
+    solange `tasks/task-<id>-*.md` zur Task-ID des Head-Branches eine offene Checkbox hat
+    (`scripts/checks/task-checkboxes-check.sh`); im Draft wird er übersprungen und zählt damit als grün.
+  - **Begründung:** Die Guardrail „keine offenen Checkboxen → kein Done" hatte nur den nicht blockierenden Stop-Hook
+    `completion-check.sh`; PRs liefen mit offenen Status-Haken durch. Ohne Required Check bliebe das Gate beratend:
+    ein roter, nicht geforderter Check ergibt `UNSTABLE`, und `gh pr merge --auto` merged trotzdem.
+  - **Eigener Workflow statt Job in `factory-ci.yml`:** Der Trigger `ready_for_review` soll nur dieses Gate starten,
+    nicht die übrigen Factory-Jobs.
+  - **Reihenfolge:** wie bei `factory-integrity` – erst den Workflow nach `main` mergen, dann das Ruleset ändern; offene PRs
+    ohne den Workflow im Branch rebasen. Soll-Ist-Abgleich mit dem `gh api`-Aufruf oben; Erwartung: `checks` = bisherige
+    Liste **plus** `task-checkboxes`. Einrichtungsschritt: `docs/factory/OPERATING.md` §0.8.
+  - **Zeitfenster beim Draft-Wechsel:** Solange der PR Draft ist, wird der Job übersprungen (zählt als grün). Direkt nach
+    `gh pr ready` kann GitHub den neuen Lauf noch nicht angelegt haben; `/pr-shepherd` wartet daher vor dem Merge-Befehl mit
+    `scripts/checks/pr-check-wait.sh task-checkboxes` auf einen erfolgreichen Lauf.

@@ -1,0 +1,32 @@
+# Development Factory – Task-Checkbox-Gate (Factory-Issue #76)
+#
+# Guardrail aus FACTORY.md: keine offenen Checkboxen in der Task-Datei → kein Done. Prüft tasks/task-<id>-*.md zur
+# Task-ID des Head-Branches (scripts/checks/task-checkboxes-check.sh). Wirksam erst als Required Check `task-checkboxes`
+# im Ruleset `protect-main` (Factory-ADR-029, Nachtrag #76).
+#
+# Eigener Workflow statt Job in factory-ci.yml: der Trigger `ready_for_review` soll nur dieses Gate starten, nicht die
+# übrigen Factory-Jobs. Nur für Nicht-Draft-PRs: im Draft sind offene Haken der Normalfall; ein übersprungener Job zählt
+# als grün, ein Draft ist ohnehin nicht mergebar. Zeitfenster: direkt nach `gh pr ready` kann der neue Lauf fehlen und der
+# übersprungene als grün gelten – `/pr-shepherd` wartet deshalb mit scripts/checks/pr-check-wait.sh auf einen bestandenen Lauf.
+
+name: Factory Task-Checkboxen
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  task-checkboxes:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Task-Datei auf offene Checkboxen prüfen
+        env:
+          PR_HEAD_REF: ${{ github.head_ref }}
+        run: bash scripts/checks/task-checkboxes-check.sh

@@ -58,6 +58,7 @@ PASSED | NEEDS_FIXES
 ```
 
 Bei kritischen Findings: Merge BLOCKIERT bis behoben.
+Bei PASSED: Status-Haken `Security-Review bestanden` in der Task-Datei setzen (Zuständigkeit dieses Skills).
 
 ## Out-of-Scope-Findings: Schwelle klassifizieren (ADR-018/ADR-043)
 

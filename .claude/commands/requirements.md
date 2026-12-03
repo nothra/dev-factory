@@ -30,7 +30,8 @@ Erarbeite gemeinsam mit dem Entwickler eine präzise Spezifikation:
 3. **Spec-Datei erstellen**: `docs/specs/spec-<id>-<name>.md`
 
 4. **Task-Datei aktualisieren** (falls vorhanden): Checkboxen für jeden
-   Akzeptanzkriterium eintragen.
+   Akzeptanzkriterium eintragen und die Vorlagen-Zeile `- [ ] GIVEN ... WHEN ... THEN ...`
+   ersetzen – sie bliebe sonst offen und hielte das Merge-Gate rot (Factory-Issue #76).
 
 ## Output-Format (docs/specs/spec-<id>-<name>.md)
 

@@ -7,6 +7,22 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ### Neu
 
+- **Merge-Gate `task-checkboxes` (Factory-ADR-029, Nachtrag #76):** Neuer Workflow `factory-task-checkboxes.yml` mit dem
+  Job `task-checkboxes` (`scripts/checks/task-checkboxes-check.sh`): rot, solange `tasks/task-<id>-*.md` zur Task-ID des
+  Head-Branches eine offene Checkbox hat; im Draft übersprungen, `ready_for_review` startet nur diesen Workflow.
+  **Für Konsumenten:** nach dem Merge des Updates `task-checkboxes` als Required Check in `protect-main` eintragen
+  (`OPERATING.md` §0.8), sonst blockiert er nicht. Neue Helfer für `/pr-shepherd`: `scripts/checks/pr-check-wait.sh`
+  (wartet nach `gh pr ready` auf einen bestandenen Gate-Lauf) und `scripts/checks/final-state-check.sh` (Endzustand über
+  `lib/verify-final-state.sh`). Folgen nach dem Update:
+  - Vor dem Update abgezweigte Branches enthalten den Workflow nicht und hängen nach dem Eintragen auf „Expected – Waiting
+    for status": gegen `origin/main` rebasen.
+  - Offene PRs mit Task-Dateien aus der alten Vorlage werden beim Verlassen des Drafts oder beim nächsten Push rot, bis
+    alle Haken gesetzt sind.
+  - Jede offene Checkbox der Task-Datei zählt, nicht nur die Status-Haken: Akzeptanzkriterien, die Vorlagen-Zeile
+    `- [ ] GIVEN …`, eigene Abschnitte.
+  - Branches ohne `<typ>/<zahl>-` (z. B. `feature/ABC-12-x`) und Task-IDs ohne Task-Datei bleiben ungeprüft grün.
+  - Bekannte Grenzen des Musters: `+ [ ]`, `1. [ ]` und `> - [ ]` zählen nicht, `- [ ]` in Codeblöcken zählt mit.
+
 - **Erweiterungspunkt `scripts/project/checks/preflight.d/` beim Start (Factory-ADR-067, #55):** `start-work.sh` (vor
   Issue-Anlage und Worktree) und `run-pipeline.sh` (im Preflight, auch bei `--dry-run`) führen die ausführbaren Skripte
   dieses Verzeichnisses lexikalisch aus, über die neue Funktion `run_project_checks_warn` in `scripts/lib/gate-config.sh`.
@@ -49,6 +65,13 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ### Behoben
 
+- **Offene Status-Checkboxen der Task-Datei vor dem Merge (#76):** Jeder Status-Haken der Vorlage ist jetzt in genau dem
+  Skill-Text benannt, der ihn setzt (`/implement`, `/review`, `/test`, `/refactor`, `/security-review`, `/codify`,
+  `/pr-shepherd`); `/requirements` ersetzt die Vorlagen-Zeile `- [ ] GIVEN …`. Der Merge scheitert an offenen Haken über
+  das neue Gate `task-checkboxes` (siehe „Neu"). `/pr-shepherd` Schritt 6 setzt `Fertig / PR erstellt`, prüft das Gate,
+  committet, löst erst dann den Draft auf, wartet auf einen bestandenen Gate-Lauf und weist nach dem Merge-Befehl den
+  Endzustand über `scripts/checks/final-state-check.sh` nach (sonst `INCOMPLETE_OUTCOME`) – keine „Merge freigegeben"-Notiz mehr vor dem
+  Nachweis. Der Hinweis-Hook `completion-check.sh` nutzt dasselbe Checkbox-Muster wie das Gate.
 - **Locale-Erkennung der Self-Test-Suite unter glibc (#55):** `locale -a` meldet die deutsche UTF-8-Locale unter glibc als
   `de_DE.utf8`, unter macOS als `de_DE.UTF-8`; die Suite erkannte nur die zweite Schreibweise und übersprang die
   Locale-Tests (nothra/tch-gastro-services#96, nothra/tch-gastro-services#341) unter Linux auch dann, wenn die Locale
