@@ -36,7 +36,7 @@ Spec: `docs/specs/spec-81-stage3-interrupt-statt-rueckfrage.md`
   auf einer gepatchten Kopie 18/18 grün (GREEN). Volle Suite nicht gelaufen (Push-Gate ist bis zum Apply ohnehin rot).
 - Nach dem Apply (Mensch, 2026-12-03): volle Suite zeigte zwei Folgefehler im neuen Testblock, behoben –
   (1) #264-Drift-Guard las `guard_out_81="$(stage3_guard_81 "$PIPELINE_81" …` als ungehärteten run-pipeline.sh-Aufruf
-  → Variable heißt `ORCHESTRATOR_81` (Kommentar am Ort); (2) C1-Herkunftsbegriffe: `tch-gastro-services#212` im
+  → Variable heißt `ORCHESTRATOR_81` (Kommentar am Ort); (2) C1-Herkunftsbegriffe: Herkunftsverweis #212 im
   Regex/sed unqualifiziert → `nothra/tch-gastro-services#212`. Danach ausgelieferte Suite 3042/0, Projekt-Suite 442/0.
 
 ## Blocker
