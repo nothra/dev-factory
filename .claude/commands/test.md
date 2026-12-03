@@ -56,3 +56,13 @@ Alle Tests müssen grün sein. Coverage-Schwelle muss erreicht sein.
 - Keine Test-Helfer, die Produktions-Logik duplizieren
 - Fertige Tests committen und pushen über `bash scripts/factory-commit.sh "<message>"`
   (nicht rohes `git commit`/`git push`; fail-closed gegen main/master & `--force`, ADR-019).
+
+## Stage 3 – Interrupt statt Rückfrage
+
+- **Unter `FACTORY_STAGE=3` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
+  stellen.** Einen Punkt, den dieser Schritt nicht autonom auflösen kann (fehlende Information,
+  offenes Akzeptanzkriterium, Entscheidung des Menschen), eskaliert er über
+  `bash scripts/raise-interrupt.sh $ARGUMENTS <TYP> "<Grund>" "<Aktion des Menschen>"` (Typ z. B.
+  `MISSING_INFO` oder `INCOMPLETE_OUTCOME`) und endet ohne den betroffenen Teil; die Pipeline stoppt
+  dann deterministisch (ADR-004). Eine unbeantwortete Rückfrage endet sonst als stiller Exit 0, und die
+  Pipeline läuft am offenen Punkt vorbei (Vorfälle nothra/dev-factory#81, nothra/tch-gastro-services#212).

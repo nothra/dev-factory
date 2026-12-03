@@ -10315,6 +10315,121 @@ PATH="$WSTUB_76:$PATH" bash "$WAIT_76" >/dev/null 2>&1; assert_exit 2 "$?" "#76:
 FACTORY_CHECK_WAIT_TRIES=x bash "$WAIT_76" task-checkboxes >/dev/null 2>&1; assert_exit 2 "$?" "#76: pr-check-wait.sh mit nicht-numerischem FACTORY_CHECK_WAIT_TRIES → Aufruffehler"
 rm -rf "$TMP_76"
 
+# ─── #81: Stage-3-Regel „Interrupt statt Rückfrage" in jedem Pipeline-Skill ──────────────────────
+# Unter FACTORY_STAGE=3 beantwortet niemand eine Rückfrage: der Schritt endet still mit Exit 0, die Pipeline läuft am
+# offenen Punkt vorbei (Lauf zu #55, ADR-004). Jeder Skill, den run-pipeline.sh per run_skill aufruft, muss die Regel
+# tragen. Die Skill-Liste kommt aus run-pipeline.sh selbst – ein neu aufgerufener Skill ohne Regel macht den Guard rot.
+echo ""
+echo "Stage-3-Regel in den Pipeline-Skills (#81):"
+
+STAGE3_ANCHOR_81='Unter `FACTORY_STAGE=3` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage'
+
+# pipeline_skills_81 <run-pipeline.sh> – die per run_skill aufgerufenen Skills, je Zeile einer, ohne Duplikate
+pipeline_skills_81() {
+  sed -nE 's/^[[:space:]]*run_skill "([a-z][a-z-]*)".*/\1/p' "$1" 2>/dev/null | sort -u
+}
+
+# stage3_rule_block_81 <command-datei> – der Regel-Punkt: Ankerzeile plus eingerückte Folgezeilen (bis Leerzeile,
+# neuem Listenpunkt oder Überschrift). Nur in diesem Block zählen Interrupt-Skript, ADR- und Vorfall-Verweis.
+stage3_rule_block_81() {
+  awk -v anchor="$STAGE3_ANCHOR_81" '
+    index($0, anchor) { in_block = 1; print; next }
+    in_block && /^[[:space:]]+[^[:space:]]/ && !/^[[:space:]]*- / { print; next }
+    { in_block = 0 }' "$1"
+}
+
+# stage3_guard_81 <run-pipeline.sh> <commands-verzeichnis> – meldet je Skill ohne vollständige Regel eine Zeile
+# `<skill>: <grund>`; Exit 1 bei Fund oder leerer Skill-Liste (fail-closed), sonst 0.
+stage3_guard_81() {
+  local skills skill file block rc=0
+  skills="$(pipeline_skills_81 "$1")"
+  if [ -z "$skills" ]; then
+    echo "keine run_skill-Aufrufe in $1 gefunden (fail-closed)"
+    return 1
+  fi
+  for skill in $skills; do
+    file="$2/$skill.md"
+    if [ ! -f "$file" ]; then echo "$skill: Command-Datei fehlt"; rc=1; continue; fi
+    block="$(stage3_rule_block_81 "$file")"
+    if [ -z "$block" ]; then echo "$skill: Stage-3-Regel fehlt"; rc=1; continue; fi
+    grep_in "$block" -qF 'scripts/raise-interrupt.sh' || { echo "$skill: Stage-3-Regel ohne scripts/raise-interrupt.sh"; rc=1; }
+    grep_in "$block" -qF 'ADR-004' || { echo "$skill: Stage-3-Regel ohne Verweis auf ADR-004"; rc=1; }
+    grep_in "$block" -qE '#81([^0-9]|$)|nothra/tch-gastro-services#212([^0-9]|$)' \
+      || { echo "$skill: Stage-3-Regel ohne Vorfall-Verweis (#81 oder #212)"; rc=1; }
+  done
+  return "$rc"
+}
+
+# Bewusst kein „PIPELINE" im Variablennamen: der #264-Drift-Guard liest `x="$(f "$…PIPELINE…"` als Aufruf von
+# run-pipeline.sh ohne env -u (Fehlalarm) – hier wird die Datei nur gelesen, nie ausgeführt.
+ORCHESTRATOR_81="$FACTORY_ROOT/scripts/run-pipeline.sh"
+COMMANDS_81="$FACTORY_ROOT/.claude/commands"
+TMP_81="$(mktemp -d)"
+
+# AK1–AK4: der Guard auf dem echten Stand
+guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$COMMANDS_81")"
+assert_true "$?" "#81: jeder per run_skill aufgerufene Skill trägt die Stage-3-Regel${guard_out_81:+ – $guard_out_81}"
+skills_81="$(pipeline_skills_81 "$ORCHESTRATOR_81")"
+assert_true "$([ "$(grep_in "$skills_81" -c .)" -ge 7 ]; echo $?)" "#81: Skill-Liste aus run-pipeline.sh ermittelt (mindestens die sieben Pipeline-Skills)"
+
+# AK2: implement.md behält den ADR-Sonderfall neben der allgemeinen Regel
+grep -qF 'Sonderfall Stage 3' "$COMMANDS_81/implement.md" \
+  && grep -qF 'raise-interrupt.sh $ARGUMENTS ADR' "$COMMANDS_81/implement.md"
+assert_true "$?" "#81: implement.md behält den ADR-Sonderfall (raise-interrupt.sh \$ARGUMENTS ADR)"
+# AK3: pr-shepherd.md behält Grund und Vorfall der bestehenden Regel
+grep -qF 'endet sonst als stiller Exit 0 mit ungemergtem PR' "$COMMANDS_81/pr-shepherd.md"
+assert_true "$?" "#81: pr-shepherd.md behält die bestehende Regel unverändert (stiller Exit 0, #212)"
+
+# AK4: Extraktion – Aufrufe in jeder Einrückung, keine Funktionsdefinition, keine Kommentar-Erwähnung, ohne Duplikate
+printf '%s\n' '# in run_skill() erwähnt' 'run_skill() {' 'run_skill "alpha" "$TASK_ID"' '  run_skill "beta" "$TASK_ID"' \
+  'run_skill "alpha" "$TASK_ID"' > "$TMP_81/pipeline.sh"
+assert_true "$([ "$(pipeline_skills_81 "$TMP_81/pipeline.sh" | tr '\n' ' ')" = 'alpha beta ' ]; echo $?)" \
+  "#81: Skill-Liste = genau die run_skill-Aufrufe (eingerückt, dedupliziert, ohne Definition/Kommentar)"
+# AK4: neu aufgerufener Skill ohne Regel → rot mit Skill-Namen
+mkdir -p "$TMP_81/new"
+cp "$COMMANDS_81"/*.md "$TMP_81/new/"
+{ cat "$ORCHESTRATOR_81"; echo 'run_skill "neu-ohne-regel" "$TASK_ID"'; } > "$TMP_81/pipeline-neu.sh"
+printf '%s\n' '# /neu-ohne-regel' '' 'Bei Unklarheit frage den Menschen nach.' > "$TMP_81/new/neu-ohne-regel.md"
+guard_out_81="$(stage3_guard_81 "$TMP_81/pipeline-neu.sh" "$TMP_81/new")"
+assert_true "$([ $? -ne 0 ] && grep_in "$guard_out_81" -qxF 'neu-ohne-regel: Stage-3-Regel fehlt'; echo $?)" \
+  "#81: neu aufgerufener Skill ohne Regel (nur „frage nach\") → Guard rot mit Skill-Namen"
+rm -f "$TMP_81/new/neu-ohne-regel.md"
+guard_out_81="$(stage3_guard_81 "$TMP_81/pipeline-neu.sh" "$TMP_81/new")"
+assert_true "$([ $? -ne 0 ] && grep_in "$guard_out_81" -qxF 'neu-ohne-regel: Command-Datei fehlt'; echo $?)" \
+  "#81: aufgerufener Skill ohne Command-Datei → Guard rot mit Skill-Namen"
+
+# AK5: Mutationsbeleg – Regel aus genau einem Skill entfernt → rot mit genau diesem Skill, für jeden Pipeline-Skill
+for skill_81 in $skills_81; do
+  rm -rf "$TMP_81/mut" && mkdir -p "$TMP_81/mut" && cp "$COMMANDS_81"/*.md "$TMP_81/mut/"
+  grep -vF "$STAGE3_ANCHOR_81" "$COMMANDS_81/$skill_81.md" > "$TMP_81/mut/$skill_81.md"
+  guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
+  assert_true "$([ $? -ne 0 ] && [ "$guard_out_81" = "$skill_81: Stage-3-Regel fehlt" ]; echo $?)" \
+    "#81: Mutation – Regel aus /$skill_81 entfernt → Guard rot und nennt nur $skill_81"
+done
+# AK7 + Blockgrenze: ADR-004 nur außerhalb des Regel-Punkts (implement.md nennt ADR-004 auch anderswo) → rot
+rm -rf "$TMP_81/mut" && mkdir -p "$TMP_81/mut" && cp "$COMMANDS_81"/*.md "$TMP_81/mut/"
+stage3_rule_block_81 "$COMMANDS_81/implement.md" > "$TMP_81/block-implement"
+grep -vxFf "$TMP_81/block-implement" "$COMMANDS_81/implement.md" > "$TMP_81/mut/implement.md"
+sed 's/ADR-004/ADR-000/g' "$TMP_81/block-implement" >> "$TMP_81/mut/implement.md"
+guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
+assert_true "$([ $? -ne 0 ] && grep_in "$guard_out_81" -qxF 'implement: Stage-3-Regel ohne Verweis auf ADR-004' \
+    && grep -qF 'ADR-004' "$TMP_81/mut/implement.md"; echo $?)" \
+  "#81: ADR-004 nur außerhalb des Regel-Punkts → Guard rot (Verweis muss in der Regel stehen)"
+# AK7: Vorfall-Verweis fehlt im Regel-Punkt → rot
+sed -E 's,#81|nothra/tch-gastro-services#212,#0,g' "$COMMANDS_81/test.md" > "$TMP_81/mut/test.md"
+guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
+assert_true "$([ $? -ne 0 ] && grep_in "$guard_out_81" -qxF 'test: Stage-3-Regel ohne Vorfall-Verweis (#81 oder #212)'; echo $?)" \
+  "#81: Regel ohne Vorfall-Verweis → Guard rot"
+
+# AK6: leere Skill-Liste (Aufrufmuster geändert) bzw. fehlende Pipeline-Datei → rot, nicht grün
+sed 's/run_skill "/run_step "/' "$ORCHESTRATOR_81" > "$TMP_81/pipeline-leer.sh"
+guard_out_81="$(stage3_guard_81 "$TMP_81/pipeline-leer.sh" "$COMMANDS_81")"
+assert_true "$([ $? -ne 0 ] && grep_in "$guard_out_81" -qF 'fail-closed'; echo $?)" \
+  "#81: keine run_skill-Aufrufe ermittelbar → Guard rot (fail-closed)"
+stage3_guard_81 "$TMP_81/gibt-es-nicht.sh" "$COMMANDS_81" >/dev/null
+assert_true "$([ $? -ne 0 ]; echo $?)" "#81: fehlende run-pipeline.sh → Guard rot (fail-closed)"
+rm -rf "$TMP_81"
+
 # ─── Factory-Issue #23: Abholen, factory.lock, Integritäts-Gate ───────────────────────────────────
 # Die Testgruppen (TEST_GROUP_FILES_52, factory-lock-*-tests.sh) laufen seit dem Start als Teilprozesse; hier ihre Ausgabe und Zähler
 test_groups_collect
