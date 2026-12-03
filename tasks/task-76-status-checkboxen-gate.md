@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -69,6 +69,13 @@ Iteration 3 (NEEDS_REWORK, Circuit Breaker): 0 kritisch, 1 wichtig, 11 Nitpicks.
 Aufruf an, `sleep`-Stub protokolliert; sieben Mutanten von `pr-check-wait.sh` rot) und die Nitpicks „fail vor pass",
 „Exit-2-Grund auf stdout" samt Test, Usage-Präfix und Test für nicht-numerisches `FACTORY_CHECK_WAIT_TRIES`. Die übrigen
 Nitpicks bleiben bewusst offen (Doku-Feinschliff, optionales Umbenennen, out-of-scope `factory-poll.yml`).
+
+## Test-Notizen
+`/test` 2026-12-03: Abdeckung je AK geprüft; keine Zeilen-Coverage (Bash), Maßstab ist das Suite-Gate. Ergänzt
+(8 Assertions, je per Mutant rot belegt): Meldung bei unlesbarer Datei, `[X]` gilt als gesetzt, mehrere Task-Dateien zur
+ID, `PR_HEAD_REF` vor Git-Branch und Rückfall auf den Git-Branch (umgedrehte Reihenfolge wäre in CI stets grün gewesen),
+Workflow: `github.head_ref` nur über `env:`, `persist-credentials: false`. Bewusst offen: detached HEAD/ungepushter Commit
+am Wrapper (prüft die Lib direkt, #212-Block), Checkbox im Code-Fence (dokumentierte Grenze).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

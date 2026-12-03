@@ -10145,8 +10145,26 @@ gate_76 "$GATE_76" fix/99-ohne-datei >/dev/null
 assert_exit 0 "$?" "#76 AK2: Task-ID ohne Task-Datei → grün, nichts zu prüfen"
 # Fail-closed (AK2): eine nicht lesbare Task-Datei (hier ein ins Leere zeigender Link – auch als root unlesbar) ist rot
 ln -s "$TMP_76/gibt-es-nicht.md" "$TMP_76/tasks/task-79-unlesbar.md"
-gate_76 "$GATE_76" fix/79-unlesbar >/dev/null
-assert_exit 1 "$?" "#76 AK2 (fail-closed): unlesbare Task-Datei → Gate rot, nicht 'ohne offene Checkbox'"
+out_76="$(gate_76 "$GATE_76" fix/79-unlesbar)"; rc_76=$?
+assert_exit 1 "$rc_76" "#76 AK2 (fail-closed): unlesbare Task-Datei → Gate rot, nicht 'ohne offene Checkbox'"
+assert_contains_286 "$out_76" 'nicht lesbar: tasks/task-79-unlesbar.md' "#76 AK2 (fail-closed): Meldung nennt die unlesbare Datei als Grund"
+printf '%s\n' '# Task 81' '- [X] groß abgehakt' '* [X] Stern groß abgehakt' > "$TMP_76/tasks/task-81-gross.md"
+gate_76 "$GATE_76" fix/81-gross >/dev/null
+assert_exit 0 "$?" "#76 AK2: '- [X]' mit Großbuchstabe gilt als gesetzt → Gate grün (GitHub rendert ihn als abgehakt)"
+# Mehrere Task-Dateien zur selben ID: jede wird geprüft, nicht nur die erste (Glob-Reihenfolge a vor b)
+printf '%s\n' '# Task 82' '- [x] erledigt' > "$TMP_76/tasks/task-82-a-fertig.md"
+printf '%s\n' '# Task 82' '- [ ] Zweitdatei offen' > "$TMP_76/tasks/task-82-b-offen.md"
+out_76="$(gate_76 "$GATE_76" fix/82-zwei)"; rc_76=$?
+assert_exit 1 "$rc_76" "#76 AK2: zwei Task-Dateien zur ID, nur die zweite offen → Gate rot"
+assert_contains_286 "$out_76" 'task-82-b-offen.md' "#76 AK2: Meldung nennt die offene Zweitdatei"
+# Branch-Quelle: PR_HEAD_REF vor dem Git-Branch (in CI ist HEAD detached bzw. der Merge-Commit), lokal der Git-Branch
+PREC_76="$TMP_76/prec"; mkdir -p "$PREC_76/tasks"; cp "$TMP_76/tasks/task-77-offen.md" "$PREC_76/tasks/"
+git init -q -b chore/factory-update "$PREC_76" && git -C "$PREC_76" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
+FACTORY_DIR="$PREC_76" PR_HEAD_REF=fix/77-offen bash "$GATE_76" >/dev/null 2>&1
+assert_exit 1 "$?" "#76 AK2: PR_HEAD_REF hat Vorrang vor dem Git-Branch (Git: chore/factory-update ohne Task-ID, PR: fix/77-offen → rot)"
+git -C "$PREC_76" checkout -q -b fix/77-offen
+(unset PR_HEAD_REF; FACTORY_DIR="$PREC_76" bash "$GATE_76" >/dev/null 2>&1)
+assert_exit 1 "$?" "#76 AK2: ohne PR_HEAD_REF gilt der Git-Branch (lokaler Lauf in /pr-shepherd, fix/77-offen → rot)"
 # Mutationsbeleg (AK3): ohne das Checkbox-Muster findet das Gate nichts – derselbe offene Fall wird grün
 PATTERN_LINE_76="OPEN_CHECKBOX_PATTERN='^[[:space:]]*[-*] \\[ \\]'"
 MUT_76="$TMP_76/mutant/task-checkboxes-check.sh"; mkdir -p "$(dirname "$MUT_76")"
@@ -10163,6 +10181,9 @@ job_76="$(ci_job_block task-checkboxes "$WF_76" 2>/dev/null)"
 assert_contains_286 "$job_76" 'bash scripts/checks/task-checkboxes-check.sh' "#76 AK2: Job task-checkboxes ruft das Gate auf"
 assert_contains_286 "$job_76" 'PR_HEAD_REF: ${{ github.head_ref }}' "#76 AK2: Job reicht den Head-Branch über env durch"
 assert_contains_286 "$job_76" 'github.event.pull_request.draft == false' "#76 AK2: Job läuft nur für Nicht-Draft-PRs"
+assert_true "$([ "$(grep -c 'github\.head_ref' <<< "$job_76")" = 1 ]; echo $?)" \
+  "#76: github.head_ref steht nur in der env-Zeile, nie inline in run: (Script-Injection über den Branch-Namen)"
+assert_contains_286 "$job_76" 'persist-credentials: false' "#76: Gate-Job checkt ohne persistierte Git-Credentials aus (braucht kein Token)"
 on_76="$(awk '/^on:/{f=1; next} /^[a-z]/{f=0} f' "$WF_76" 2>/dev/null)"
 assert_contains_286 "$on_76" 'pull_request:' "#76 AK2: Workflow läuft auf pull_request"
 assert_true "$(grep -qE '^[[:space:]]+types:.*ready_for_review' <<< "$on_76"; echo $?)" \
