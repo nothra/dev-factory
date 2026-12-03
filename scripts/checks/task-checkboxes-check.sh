@@ -40,14 +40,15 @@ fi
 
 found_open=0
 for task_file in "${task_files[@]}"; do
+  task_file_relative="${task_file#"$FACTORY_DIR"/}"
   open_lines="$(grep -nE -- "$OPEN_CHECKBOX_PATTERN" "$task_file")"
   case $? in
     0) ;;
     1) continue ;;
-    *) printf '%b✗ Task-Datei nicht lesbar: %s%b\n' "$RED" "${task_file#"$FACTORY_DIR"/}" "$NC"; exit 1 ;;
+    *) printf '%b✗ Task-Datei nicht lesbar: %s%b\n' "$RED" "$task_file_relative" "$NC"; exit 1 ;;
   esac
   found_open=1
-  printf '%b✗ Offene Checkboxen in %s:%b\n' "$RED" "${task_file#"$FACTORY_DIR"/}" "$NC"
+  printf '%b✗ Offene Checkboxen in %s:%b\n' "$RED" "$task_file_relative" "$NC"
   while IFS= read -r open_line; do printf '    %s\n' "$open_line"; done <<< "$open_lines"
 done
 

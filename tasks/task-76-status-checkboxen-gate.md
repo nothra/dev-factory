@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -76,6 +76,11 @@ Nitpicks bleiben bewusst offen (Doku-Feinschliff, optionales Umbenennen, out-of-
 ID, `PR_HEAD_REF` vor Git-Branch und Rückfall auf den Git-Branch (umgedrehte Reihenfolge wäre in CI stets grün gewesen),
 Workflow: `github.head_ref` nur über `env:`, `persist-credentials: false`. Bewusst offen: detached HEAD/ungepushter Commit
 am Wrapper (prüft die Lib direkt, #212-Block), Checkbox im Code-Fence (dokumentierte Grenze).
+
+## Refactoring-Notizen
+`/refactor` 2026-12-03: In `task-checkboxes-check.sh` den doppelten Ausdruck für den relativen Dateipfad in die Variable
+`task_file_relative` gezogen; Ausgabe und Exit-Codes unverändert. Sonst nichts geändert. Die Muster-Zeile in zwei Skripten
+bleibt bewusst doppelt (per Test bewacht), und testverankerte Textstellen in Skills und Workflow bleiben unangetastet.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
