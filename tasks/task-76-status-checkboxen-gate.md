@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Bug (Issue #76): Die Status-Checkboxen in `tasks/task-<id>-*.md` werden nicht verlässlich gesetzt, und kein Gate fängt
@@ -47,6 +47,8 @@ Fix:
   bei `PR_SHEPHERD=false`; out-of-scope-Fund der Lib-Meldung in `docs/factory/kleinfunde.md`.
 - Tests: Reihenfolge in Schritt 6 mit „genau ein Vorkommen je Anker", Wrapper hermetisch mit gh-Stub und Mutant
   (`pr_shepherd=false`), Warte-Skript mit gh-Stub, `* [ ]`-Fall.
+
+PR-Shepherd 2026-12-03: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 Offen:
 - `task-checkboxes` als Required Check in `protect-main` eintragen (serverseitige Einstellung, Mensch) – erst nach dem
