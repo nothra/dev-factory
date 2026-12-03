@@ -6,7 +6,7 @@
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -90,7 +90,11 @@ bleibt bewusst doppelt (per Test bewacht), und testverankerte Textstellen in Ski
 - Tag- statt SHA-Pinning der Actions betrifft das ganze Repo (out-of-scope, Issue #85).
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+`/codify` 2026-12-03 (`tasks/codify-76.md`): vier Lessons.
+- `factory-workflow.md`: Guardrail ohne zuständigen Schritt und ohne Gate; Erfolgsmeldung erst nach dem Nachweis, ein übersprungener Required Check zählt als grün.
+- `testing.md`: Ein Stub, der seine Argumente ignoriert, testet weder Filter noch Wiederholung; Vorrang zweier Eingabequellen nur mit widersprechenden Quellen testen.
+
+Dazu gibt es je Lesson eine Index-Zeile. CLAUDE.md und die Guidelines bleiben unverändert (Deckel durch Factory-ADR-047).
 
 ---
 Branch: `fix/76-status-checkboxen-gate`
