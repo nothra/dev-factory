@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# content-guard.sh – sourcebare Bibliothek: Inhaltsprüfung vor dem Übertragen eines Funds (Factory-ADR-063, Nachtrag
+# 2026-12-05 E46).
+#
+# Stellt bereit:
+#   CONTENT_GUARD_CREDENTIAL_RE      Credential-Muster (grep -iE), die EINZIGE Quelle der Heuristik: pre-commit.sh (Check 4)
+#                                    präfixiert es mit `^\+.*` für Diff-Zeilen, damit Gate und Seam nicht auseinanderlaufen.
+#   content_guard_check <text> <wurzel>
+#                                    0 = unbedenklich (keine Ausgabe); 1 = abgelehnt, die Kategorie steht auf stdout:
+#                                    `credential`, `email`, `env-wert` oder `pruefung-fehlgeschlagen` (fail-closed).
+#
+# Meldungen nennen nur die Kategorie, nie den Treffer. Werte aus Env-Dateien gelangen nie in die Prozessliste und nie in
+# eine Ausgabe: sie werden mit Builtins gelesen und grep per Prozess-Substitution als Musterdatei übergeben.
+
+CONTENT_GUARD_CREDENTIAL_RE="(password|secret|api_key|apikey|private_key)[[:space:]]*=[[:space:]]*['\"][^'\"]{8,}['\"]"
+CONTENT_GUARD_EMAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+CONTENT_GUARD_MIN_ENV_VALUE=8
+
+# _cg_grep <grep-optionen…> – grep auf $_CG_TEXT (Here-String, nie Pipe); 0 Treffer, 1 kein Treffer, 2 Fehler
+_cg_grep() {
+  local rc=0
+  grep -q "$@" <<< "$_CG_TEXT" || rc=$?
+  [ "$rc" -le 1 ] || rc=2
+  return "$rc"
+}
+
+# _cg_env_values <wurzel> – Werte (≥ CONTENT_GUARD_MIN_ENV_VALUE Zeichen, Anführungszeichen entfernt) aus `KEY=VALUE`-Zeilen
+# von .env und .env.* (ohne .env.example) im Wurzelverzeichnis, je Zeile ein Wert. Nur Builtins.
+_cg_env_values() {
+  local file line value
+  for file in "$1"/.env "$1"/.env.*; do
+    [ -f "$file" ] || continue
+    [ "${file##*/}" = .env.example ] && continue
+    while IFS= read -r line || [ -n "$line" ]; do
+      line="${line%$'\r'}"
+      line="${line#"${line%%[![:space:]]*}"}"
+      line="${line#export }"
+      [[ "$line" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] || continue
+      value="${line#*=}"
+      case "$value" in
+        \"*\") value="${value#\"}"; value="${value%\"}" ;;
+        \'*\') value="${value#\'}"; value="${value%\'}" ;;
+      esac
+      [ "${#value}" -ge "$CONTENT_GUARD_MIN_ENV_VALUE" ] && printf '%s\n' "$value"
+    done < "$file"
+  done
+}
+
+content_guard_check() {
+  local _CG_TEXT="$1" root="${2:-.}" rc
+  rc=0; _cg_grep -iE -- "$CONTENT_GUARD_CREDENTIAL_RE" || rc=$?
+  [ "$rc" -eq 1 ] || { _cg_verdict "$rc" credential; return 1; }
+  rc=0; _cg_grep -E -- "$CONTENT_GUARD_EMAIL_RE" || rc=$?
+  [ "$rc" -eq 1 ] || { _cg_verdict "$rc" email; return 1; }
+  # Leere Musterdatei trifft nichts (keine Env-Datei → Teilprüfung entfällt); leere Zeilen schließt _cg_env_values aus.
+  rc=0; _cg_grep -F -f <(_cg_env_values "$root") || rc=$?
+  [ "$rc" -eq 1 ] || { _cg_verdict "$rc" env-wert; return 1; }
+  return 0
+}
+
+# _cg_verdict <grep-status> <kategorie> – Treffer → Kategorie, Fehler der Prüfung → pruefung-fehlgeschlagen
+_cg_verdict() {
+  if [ "$1" -eq 0 ]; then printf '%s\n' "$2"; else printf '%s\n' pruefung-fehlgeschlagen; fi
+}

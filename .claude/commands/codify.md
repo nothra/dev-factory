@@ -28,18 +28,17 @@ Für jeden Fehler-Typ:
 - Ist er durch eine neue Regel in CLAUDE.md verhinderbar?
 - Ist er durch eine Ergänzung der Guidelines verhinderbar?
 - Ist er eine Lesson → Volltext in `docs/factory/lessons/<thema>.md` **oder**
-  `docs/project/lessons/<thema>.md` (Zuordnungsregel in Schritt 3) + eine Index-Zeile mit
+  `docs/project/lessons/<thema>.md` (Zuordnung in Schritt 3) + eine Index-Zeile mit
   „Laden bei"-Trigger im Index der Seite (Factory: `docs/factory/lessons/INDEX.md`, Projekt: `PROJECT-CONTEXT.md`)?
 
 ### 3. Änderungen vornehmen
 
 **Neue Lesson (häufig):**
-→ **Zwei Orte, eine Zuordnungsregel:** Betrifft das Learning eine **Factory-Datei** (Seite `factory`, d. h. von
-`bash scripts/checks/ownership-check.sh --list factory` gelistet: Pipeline-Skripte, Skills, Gates,
-Guidelines, Self-Tests) und ist es generisch, kommt es nach `docs/factory/lessons/<thema>.md`.
-Betrifft es App-/Projekt-Code (Seite `project`: `app/`, `db/`, `lib/`, E2E, Build/Abhängigkeiten der
-App), kommt es nach `docs/project/lessons/<thema>.md`; bei mehreren Dateien entscheidet die in der
-Lesson zuerst genannte. Schreibe den **Volltext** in die thematisch passende Datei der Seite
+→ **Wohin** (Factory- oder Projekt-Lesson, im Konsumenten Issue `lesson-vorschlag` im Factory-Repo) entscheidet
+allein die Regel in `docs/factory/guidelines/git-workflow.md` → „Fund-Ablage: Factory oder Projekt". Im
+Konsumenten schreibst du eine Factory-Lesson **nicht** nach `docs/factory/lessons/` (die Datei ist gesperrt),
+sondern legst den Volltext als Body über `create_factory_issue … "lesson-vorschlag"` ab. Sonst schreibe den
+**Volltext** in die thematisch passende Datei der Seite
 (Factory: `testing`, `build-tooling`, `code-style`, `factory-workflow`; Projekt: die Themen der Gruppe
 „Projekt-Lessons" im Index von `PROJECT-CONTEXT.md`) **plus** eine **Index-Zeile** im Index der Seite – **nicht** in den @import-Volltext (ADR-037, Nachtrag #44):
 
@@ -70,9 +69,11 @@ Stößt du auf ein Learning, das eigenen Aufwand braucht (Refactoring, fehlende 
 Härtung), klassifiziere es zuerst gegen die Schwellen-Tabelle in
 `docs/factory/guidelines/git-workflow.md` → „Zentraler Anlage-Weg (ADR-018)": ein echtes
 Sicherheitsrisiko, ein funktionaler Defekt mit reproduzierbarem Auslöser oder ein Zweifelsfall
-(**im Zweifel Issue**) folgen Schritt A; alles andere folgt Schritt B.
+(**im Zweifel Issue**) folgen Schritt A; alles andere folgt Schritt B. Das Ziel (Factory oder Projekt,
+Konsument oder Eigenbetrieb) bestimmt „Fund-Ablage: Factory oder Projekt".
 
-**A – oberhalb der Schwelle:** über den zentralen Seam anlegen:
+**A – oberhalb der Schwelle:** über den zentralen Seam anlegen (Projekt-Fund bzw. Eigenbetrieb; Factory-Fund im
+Konsumenten: `create_factory_issue`):
 
 ```bash
 . scripts/lib/create-issue.sh
@@ -82,14 +83,12 @@ create_issue_idempotent "<Titel im Imperativ>" "<Kontext: warum, woraus>" enhanc
 Konvention (kanonisch in `docs/factory/guidelines/git-workflow.md` → „GitHub-Labels"):
 **genau ein Art-Label** (`bug`/`enhancement`/`documentation`) + passende **Aspekt-Labels**
 (`security`/`tech-debt`/`test`/`factory-pipeline`). Die Issue-Nummer erscheint auf stdout; im
-Report verlinken.
+Report verlinken (ein Factory-Issue qualifiziert: `<upstream.repo>#<nr>`).
 
-**B – unterhalb der Schwelle:** Eintrag in
-[`docs/factory/kleinfunde.md`](../../docs/factory/kleinfunde.md) (Fund an einer Factory-Datei) **oder**
-`docs/project/kleinfunde.md` (Fund an einer Projekt-Datei) ergänzen –
-welche Datei, entscheidet die betroffene Datei (Seite `factory`, wenn
-`bash scripts/checks/ownership-check.sh --list factory` sie listet, sonst Seite `project`). Schema,
-Duplikat-Prüfung und Verhalten bei fehlgeschlagenem Edit stehen im Dateikopf.
+**B – unterhalb der Schwelle:** als Kleinfund ablegen – Ziel (Sammeldatei wie
+[`docs/factory/kleinfunde.md`](../../docs/factory/kleinfunde.md) oder Issue `kleinfund`) nach „Fund-Ablage:
+Factory oder Projekt". Schema, Duplikat-Prüfung und Verhalten bei fehlgeschlagenem Edit stehen im Kopf der
+Sammeldatei.
 
 > **Sicherheit:** Labels sind **feste Literale** – niemals aus Finding-/Diff-/Fremdinhalt
 > ableiten (nur Titel/Body dürfen Inhalt zitieren). Der `factory::`-Präfix ist der Pipeline

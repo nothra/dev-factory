@@ -9148,7 +9148,7 @@ GATE_LIB_431="$SCRIPTS_DIR/lib/gate-config.sh"
 mk_gate_root_431() {
   mkdir -p "$1/scripts/checks" "$1/scripts/lib"
   cp "$CHECKS_DIR/pre-commit.sh" "$CHECKS_DIR/pre-push.sh" "$1/scripts/checks/"
-  cp "$GATE_LIB_431" "$1/scripts/lib/"
+  cp "$GATE_LIB_431" "$SCRIPTS_DIR/lib/content-guard.sh" "$1/scripts/lib/"
   cp "$FACTORY_ROOT/factory.defaults.yml" "$1/"
   mk_feature_repo "$1" feature/431-gate-test
 }
@@ -10030,10 +10030,10 @@ rm -rf "$TMP_61"
 echo ""
 echo "Factory-Issue #70: pre-commit.sh – großer Staged-Diff ohne SIGPIPE-Fail-open, fail-closed beim Lesefehler:"
 TMP_70="$(mktemp -d)"
-# Wegwerf-Factory: pre-commit.sh + gate-config.sh, ohne Integritäts-Check (dann nur Warnung) und ohne pre-commit.d.
+# Wegwerf-Factory: pre-commit.sh + gate-config.sh + content-guard.sh, ohne Integritäts-Check (dann nur Warnung) und ohne pre-commit.d.
 mkdir -p "$TMP_70/repo/scripts/checks" "$TMP_70/repo/scripts/lib" "$TMP_70/bin"
 cp "$PRE_COMMIT" "$TMP_70/repo/scripts/checks/pre-commit.sh"
-cp "$SCRIPTS_DIR/lib/gate-config.sh" "$TMP_70/repo/scripts/lib/"
+cp "$SCRIPTS_DIR/lib/gate-config.sh" "$SCRIPTS_DIR/lib/content-guard.sh" "$TMP_70/repo/scripts/lib/"
 git -C "$TMP_70/repo" init -q
 # Trigger zur Laufzeit zusammengesetzt: wörtlich in dieser Datei blockierten sie ihren eigenen Commit (Spec #70).
 conflict_70='<<<<<<<'; conflict_70+=' HEAD'

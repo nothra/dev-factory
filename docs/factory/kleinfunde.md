@@ -36,7 +36,9 @@
 > `docs/project/kleinfunde.md`. Maßgeblich ist die **betroffene Datei**: Seite `factory`, wenn
 > `bash scripts/checks/ownership-check.sh --list factory` sie listet, sonst Seite `project` (bei mehreren:
 > die in **Wo** zuerst genannte). Schema und Regeln gelten
-> für beide Dateien gleich.
+> für beide Dateien gleich. In einem **Konsumenten** (Repo mit `factory.lock`) wird diese Datei nicht beschrieben:
+> Factory-Kleinfunde gehen dort als Issue `kleinfund` ins Factory-Repo (`git-workflow.md` → „Fund-Ablage: Factory
+> oder Projekt").
 
 ---
 

@@ -17,6 +17,13 @@
 #       `create_issue`. Gleiche Signatur + gleicher stdout/stderr-Kontrakt. Verhindert
 #       Duplikat-Issues, wenn ein gedächtnisloser Retry denselben Fund erneut anlegen würde.
 #
+#   create_factory_issue <title> <body> <art-label> [aspekt-csv]   (Factory-ADR-063, Nachtrag 2026-12-05 E44–E48)
+#     → legt einen Factory-Fund ab: im Eigenbetrieb (kein factory.lock) unverändert über create_issue_idempotent im
+#       eigenen Repo; im Konsumenten im Factory-Repo (`upstream.repo`) mit vorangestelltem Herkunftsblock.
+#       Vorher Inhaltsprüfung (scripts/lib/content-guard.sh). Exit-Codes: 0 angelegt/vorhanden (Nummer auf stdout)
+#       oder Fallback F8 in die Task-Datei (stdout leer); 1 nichts angelegt und nichts gesichert (F8b, Fund auf
+#       stderr); 3 Inhaltsprüfung lehnt ab (nichts gesendet, nichts geschrieben).
+#
 # Label-Degradation (fail-open aufs Label, ADR-018 §3) – das verpflichtende Art-Label
 # wird nie durch ein fehlendes Aspekt-Label mitgerissen:
 #
@@ -224,4 +231,151 @@ create_issue_idempotent() {
   fi
 
   create_issue "$title" "$body" "$art_label" "$aspect_csv"
+}
+
+# ─── create_factory_issue (Factory-ADR-063, Nachtrag 2026-12-05 E42–E48) ──────────────────────────────────────────────
+_CRI_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_CRI_F8_SECTION='## Factory-Funde (nicht übertragen)'
+_CRI_UNKNOWN='unbekannt'
+
+# _cri_repo_root – Projektwurzel: FACTORY_DIR, sonst die Git-Wurzel, sonst das Arbeitsverzeichnis
+_cri_repo_root() {
+  [ -n "${FACTORY_DIR:-}" ] && { printf '%s' "$FACTORY_DIR"; return 0; }
+  git rev-parse --show-toplevel 2>/dev/null || pwd
+}
+
+# _cri_upstream_repo <wurzel> – Ziel-Repo aus upstream.repo (Slug-geprüft, fl_upstream_repo); Rückgabe 1 ohne gültigen Slug.
+# In einer Subshell, damit factory-lock.sh/gate-config.sh den Namensraum des Aufrufers nicht berühren.
+_cri_upstream_repo() {
+  ( FACTORY_DIR="$1"
+    # shellcheck source=factory-lock.sh
+    source "$_CRI_LIB_DIR/factory-lock.sh" >/dev/null 2>&1 || exit 1
+    fl_upstream_repo 2>/dev/null )
+}
+
+# _cri_project_slug <wurzel> – REPO, sonst `<owner>/<repo>` aus dem GitHub-Remote origin (HTTPS/SSH), sonst unbekannt
+_cri_project_slug() {
+  local url re='github\.com[:/]([A-Za-z0-9._-]+/[A-Za-z0-9._-]+)$'
+  if [[ "${REPO:-}" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]]; then printf '%s' "$REPO"; return 0; fi
+  url="$(git -C "$1" remote get-url origin 2>/dev/null)" || url=""
+  url="${url%.git}"
+  if [[ "$url" =~ $re ]]; then printf '%s' "${BASH_REMATCH[1]}"; else printf '%s' "$_CRI_UNKNOWN"; fi
+}
+
+# _cri_task_id <wurzel> – FACTORY_TASK_ID, sonst die Zahl aus dem Branch <typ>/<id>-…, sonst unbekannt
+_cri_task_id() {
+  local branch
+  if [[ "${FACTORY_TASK_ID:-}" =~ ^[0-9]+$ ]]; then printf '%s' "$FACTORY_TASK_ID"; return 0; fi
+  branch="$(git -C "$1" rev-parse --abbrev-ref HEAD 2>/dev/null)" || branch=""
+  if [[ "$branch" =~ ^[a-z]+/([0-9]+)- ]]; then printf '%s' "${BASH_REMATCH[1]}"; else printf '%s' "$_CRI_UNKNOWN"; fi
+}
+
+# _cri_pr_url <wurzel> – URL des PRs zum aktuellen Branch (gh pr view), sonst unbekannt
+_cri_pr_url() {
+  local url=""
+  if command -v gh >/dev/null 2>&1; then
+    url="$(cd "$1" && gh pr view --json url -q .url 2>/dev/null)" || url=""
+  fi
+  if [[ "$url" =~ ^https://[^[:space:]]+$ ]]; then printf '%s' "$url"; else printf '%s' "$_CRI_UNKNOWN"; fi
+}
+
+# _cri_labels_text <art> <aspekt-csv> – Labels für den F8-Eintrag (Komma-getrennt, ohne leere Felder)
+_cri_labels_text() {
+  local text="$1"
+  [ -n "$2" ] && text="${text:+$text,}$2"
+  printf '%s' "${text:-keine}"
+}
+
+# _cri_print_fund <titel> <labels> <ziel> <body> – Fund vollständig (für F8b auf stderr umgeleitet)
+_cri_print_fund() {
+  printf 'Titel: %s\nLabels: %s\nZiel-Repo: %s\n\n%s\n' "$1" "$2" "$3" "$4"
+}
+
+# _cri_append_f8 <datei> <titel> <labels> <ziel> <body> – Eintrag im Abschnitt „Factory-Funde (nicht übertragen)" anhängen
+# (Abschnitt bei Bedarf anlegen). Body als eingerückter Codeblock mit `> `-Präfix je Zeile: Fund-Inhalt erzeugt so weder
+# Markdown-Gerüst noch eine Zeile, die das Checkbox-Muster `^[[:space:]]*[-*] \[ \]` trifft (E48, FS91.2: nur printf '%s').
+_cri_append_f8() {
+  local file="$1" title="$2" labels="$3" target="$4" body="$5" line
+  {
+    grep -qxF -- "$_CRI_F8_SECTION" "$file" || printf '\n%s\n' "$_CRI_F8_SECTION"
+    printf '\n### %s\n\n' "$title"
+    printf 'Datum: %s · Labels: %s · Ziel-Repo: %s\n\n' "$(date +%Y-%m-%d)" "$labels" "$target"
+    while IFS= read -r line || [ -n "$line" ]; do
+      printf '    > %s\n' "$line"
+    done <<< "$body"
+  } >> "$file"
+}
+
+# _cri_fallback_f8 <wurzel> <task-id> <titel> <labels> <ziel> <body> – F8: Fund in die Task-Datei (Exit 0); F8b: Task-Datei
+# fehlt, ist mehrdeutig oder nicht schreibbar → Fund vollständig auf stderr, Exit 1.
+_cri_fallback_f8() {
+  local root="$1" task_id="$2" title="$3" labels="$4" target="$5" body="$6" rel
+  local -a files=()
+  if [[ "$task_id" =~ ^[0-9]+$ ]]; then
+    shopt -s nullglob; files=("$root"/tasks/task-"$task_id"-*.md); shopt -u nullglob
+  fi
+  if [ "${#files[@]}" -eq 1 ] && [ -w "${files[0]}" ]; then
+    rel="tasks/${files[0]##*/}"
+    if grep -qxF -- "### $title" "${files[0]}"; then
+      echo "create_factory_issue: Fund nicht übertragen; steht bereits in $rel – kein zweiter Eintrag." >&2
+      return 0
+    fi
+    if _cri_append_f8 "${files[0]}" "$title" "$labels" "$target" "$body" 2>/dev/null; then
+      echo "create_factory_issue: Fund nicht übertragen – gesichert in $rel, Abschnitt '${_CRI_F8_SECTION#\#\# }' (F8)." >&2
+      return 0
+    fi
+  fi
+  {
+    echo "create_factory_issue: Fund weder übertragen noch in einer Task-Datei gesichert (F8b) – vollständig:"
+    _cri_print_fund "$title" "$labels" "$target" "$body"
+  } >&2
+  return 1
+}
+
+# create_factory_issue <title> <body> <art-label> [aspekt-csv]
+create_factory_issue() {
+  local title="$1" body="$2" art_label="${3:-}" aspect_csv="${4:-}"
+  local root category upstream task_id herkunft full_body labels num
+  root="$(_cri_repo_root)"
+  # Titel einzeilig: er wird Überschrift des F8-Eintrags und Duplikat-Schlüssel
+  title="${title//$'\n'/ }"; title="${title//$'\r'/ }"
+
+  # (1) Inhaltsprüfung vor jedem Netz- und Dateizugriff (E47: Ablehnung schlägt F8)
+  # shellcheck source=content-guard.sh
+  if ! source "$_CRI_LIB_DIR/content-guard.sh" 2>/dev/null; then
+    echo "create_factory_issue: Inhaltsprüfung nicht ladbar (scripts/lib/content-guard.sh) – nichts gesendet, nichts gespeichert." >&2
+    return 3
+  fi
+  if ! category="$(content_guard_check "$title"$'\n'"$body" "$root")"; then
+    echo "create_factory_issue: Inhaltsprüfung lehnt ab (Kategorie: $category) – nichts gesendet, nichts gespeichert." >&2
+    return 3
+  fi
+
+  # (2) Eigenbetrieb (E42: kein factory.lock) → unveränderter Weg im eigenen Repo
+  if [ ! -f "$root/factory.lock" ]; then
+    create_issue_idempotent "$title" "$body" "$art_label" "$aspect_csv"
+    return
+  fi
+
+  # (3) Konsument → Herkunftsblock (E45), Ziel upstream.repo (FS91.1: ungültig → F8, nie ein unbeabsichtigtes Repo)
+  task_id="$(_cri_task_id "$root")"
+  herkunft="Herkunft: $(_cri_project_slug "$root") · Task $task_id · $(_cri_pr_url "$root")"
+  if ! category="$(content_guard_check "$herkunft" "$root")"; then
+    echo "create_factory_issue: Inhaltsprüfung lehnt den Herkunftsblock ab (Kategorie: $category) – nichts gesendet, nichts gespeichert." >&2
+    return 3
+  fi
+  full_body="$herkunft"$'\n\n---\n\n'"$body"
+  labels="$(_cri_labels_text "$art_label" "$aspect_csv")"
+
+  if ! upstream="$(_cri_upstream_repo "$root")"; then
+    echo "create_factory_issue: upstream.repo fehlt oder ist kein <owner>/<repo>-Slug – keine Anlage, Fallback F8." >&2
+    _cri_fallback_f8 "$root" "$task_id" "$title" "$labels" "$_CRI_UNKNOWN" "$full_body"
+    return
+  fi
+  if num="$(FACTORY_REPO="$upstream" create_issue_idempotent "$title" "$full_body" "$art_label" "$aspect_csv")"; then
+    printf '%s\n' "$num"
+    return 0
+  fi
+  echo "create_factory_issue: Anlage im Factory-Repo $upstream gescheitert (gh fehlt, Repo nicht erreichbar oder keine Berechtigung) – Fallback F8." >&2
+  _cri_fallback_f8 "$root" "$task_id" "$title" "$labels" "$upstream" "$full_body"
 }
