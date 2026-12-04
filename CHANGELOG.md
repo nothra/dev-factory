@@ -5,6 +5,13 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ## Unreleased
 
+## v0.9.0 – 2026-12-04
+
+Bündelt alles seit v0.8.0 (#41, #43, #55, #60, #61, #62, #63, #64, #66, #67, #70, #72, #76, #81, #87). **Für Konsumenten
+zu tun:** `factory-integrity` (#62) und `task-checkboxes` (#76) als Required Checks in `protect-main` eintragen
+(`OPERATING.md` §0.7/§0.8). **Breaking nur für selbst gehostete Runner** ohne Docker, ohne passwortloses `sudo`/`iptables`
+oder unter Runner-Version 2.327.1 (#41, #66, #43); GitHub-gehostete Runner: nichts zu tun.
+
 ### Neu
 
 - **Merge-Gate `task-checkboxes` (Factory-ADR-029, Nachtrag #76):** Neuer Workflow `factory-task-checkboxes.yml` mit dem
@@ -68,6 +75,13 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
   zwischen `fetch` und `publish` per Default ab (vorher Warnung) – gewollt fail-closed. **Breaking für selbst gehostete
   Runner unter Version 2.327.1:** Dort scheitert jeder ausgelieferte Workflow beim Laden der Action; Runner aktualisieren.
   GitHub-gehostete Runner: nichts zu tun.
+- **Anhang „Branch-Protection richtig einordnen" in `OPERATING.md` an Factory-ADR-029 angeglichen (#72):** Branch-Protection
+  per Ruleset `protect-main` ist Voraussetzung (PR-Pflicht, Required Checks, Integritäts-Gate nach §0.7), keine optionale
+  Hygiene mehr; projektspezifische Aussagen zum Deploy-Gate sind aus der ausgelieferten Datei entfernt. Ein Guard der
+  Self-Test-Suite verhindert die Rückkehr der alten Einstufung.
+- **Lessons nachgetragen (#60, #64):** Learnings aus nothra/tch-gastro-services#427 und nothra/tch-gastro-services#428
+  stehen jetzt in `docs/factory/lessons/` (`testing.md`, `build-tooling.md`, `factory-workflow.md`) samt Index sowie in
+  `guidelines/bash-gotchas.md` (u. a. Mutationsbeleg bei Floor-Bumps, Umgang mit Wegwerf-Artefakten).
 
 ### Behoben
 
@@ -88,6 +102,16 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
   geprüft; ein Lesefehler blockiert den Commit mit der Meldung „Staged-Diff nicht lesbar". Scheitert `grep` selbst
   (Exit > 1 oder keine Temp-Datei für den Here-String), blockiert der Check mit „Prüfung nicht ausführbar" statt „✓"
   zu melden. Für Konsumenten nichts zu tun.
+- **`ownership-check.sh` liest getrackte Pfade byte-genau (#63):** `git ls-files -z` statt Quoting-Abhängigkeit: Pfade mit
+  Nicht-ASCII-Zeichen, Anführungszeichen, Backslash oder Tab werden korrekt zugeordnet, der Tabellenmodus überspringt keinen
+  Pfad mit `|` mehr, ein Zeilenumbruch im Pfad endet fail-closed mit Exit 2.
+- **`ownership-check.sh` räumt Temp-Dateien per EXIT-Trap auf (#87):** auch bei Abbruch per Signal (SIGTERM); Temp-Dateien
+  liegen unter `${TMPDIR:-/tmp}`, ein Fehler beim Anlegen endet mit Exit 2.
+- **Pipeline-Summary findet die Task-Datei (#67):** `run-pipeline.sh` las in der Abschluss-Zusammenfassung
+  `tasks/task-<id>.md` statt `tasks/task-<id>-<slug>.md` (Factory-ADR-013) und meldete die Task-Datei als fehlend; die
+  Summary nutzt jetzt dieselbe Datei wie der Pipeline-Start.
+- **SIGPIPE-Flakes in den Self-Tests (#61):** `printf … | grep -q` konnte unter Last sporadisch rot werden; die Suiten prüfen
+  per Here-String (Helfer `grep_in`), ein Guard (`pipe_grep_q_lines`) verhindert neue Fundstellen. Für Konsumenten nichts zu tun.
 
 ## v0.8.0 – 2026-11-15
 
