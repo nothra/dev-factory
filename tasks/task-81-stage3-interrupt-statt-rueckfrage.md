@@ -6,8 +6,8 @@
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Codify ausgeführt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Jeder Skill, den `run-pipeline.sh` aufruft (implement, review, test, refactor, security-review, codify,
@@ -82,7 +82,10 @@ Spec: `docs/specs/spec-81-stage3-interrupt-statt-rueckfrage.md`
   kein neues Verhalten, Suite 3051/0.
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+2026-12-04: Lesson „Regel für alle Pipeline-Skills" (factory-workflow.md + INDEX), Report `tasks/codify-81.md`.
+
+## PR-Shepherd-Notizen
+PR-Shepherd 2026-12-04: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `fix/81-stage3-interrupt-statt-rueckfrage`

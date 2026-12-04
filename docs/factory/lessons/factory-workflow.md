@@ -1955,3 +1955,17 @@ Hängt ein Merge an einem Required Check mit Job-`if`, wartet der Schritt auf ei
 `skipping` zählt nicht. Die Reihenfolge solcher Schritte wird per Test mit „genau ein Vorkommen je Anker" abgesichert.
 
 → `/pr-shepherd`, `/implement` – bei Skill-Schritten, die Erfolg melden, oder bei Required Checks mit Job-Bedingung
+
+## Regel für alle Pipeline-Skills: Skill-Liste aus dem Orchestrator ableiten, Aufrufe nicht zeilenanfangs-verankert (aus Factory-Task #81)
+
+Die Stage-3-Regel „Interrupt statt Rückfrage" stand nur in zwei von sieben Skills; die fünf anderen endeten bei einer
+unbeantworteten Rückfrage als stiller Exit 0, die Pipeline lief am offenen Punkt vorbei. Die erste Extraktion der
+`run_skill`-Aufrufe fand nur Zeilenanfänge – `if run_skill …` und `… || run_skill …` fielen heraus (Review W6). Ein im
+Regel-Text empfohlener Typ (`INCOMPLETE_OUTCOME`) passte semantisch nicht (W4).
+
+**Regel:** Gilt eine Regel für jeden Skill, den `run-pipeline.sh` aufruft, leitet der Guard die Skill-Liste per Extraktion aus den
+`run_skill`-Aufrufen ab (nie hart kodiert; leere Liste = rot) und erfasst alle Aufrufformen (`grep -o`, Definition und
+Kommentarzeilen ausgenommen). Der Regel-Punkt wird je Skill einzeln geprüft, mit Mutationsbeleg je Skill auf einer **frischen**
+Kopie. Der im Regel-Text genannte Interrupt-Typ muss zur Signatur von `raise-interrupt.sh` und zur Semantik des Typs passen.
+
+→ `/implement`, `/review`, `/test` – bei einer Regel oder einem Guard, der alle von `run-pipeline.sh` aufgerufenen Skills betrifft
