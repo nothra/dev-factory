@@ -1115,3 +1115,83 @@ Smoke-Probe), `.github/workflows/factory-ci.yml` (Kommentar im Smoke-Job), Tests
 Nachtrags zu #41, `tasks/security-41.md` (Hinweis „Netz" → #66). Konsumenten auf GitHub-gehosteten Runnern brauchen
 nichts einzurichten. Selbst gehostete Runner ohne passwortloses `sudo`, `iptables` oder `flock` werden in `fetch` rot; das
 gehört in die Release-Notes.
+
+---
+
+## Nachtrag 2026-12-05 · Schnitt von T2b und Fund-Ablage im Factory-Repo (Spec #91, Q1–Q4)
+
+Aus `/requirements` und `/architecture` zu #91; Status: Proposed (2026-12-05, Q1–Q3 vom Menschen entschieden, E42–E50
+nimmt der Mensch mit der Freigabe von Phase 2 an). **Präzisiert** D7; D7 gilt sonst unverändert. Die
+Verhaltensentscheidungen stehen in `docs/specs/spec-91-factory-funde-ins-factory-repo.md`.
+
+**Schnitt von T2b (wie T2a, Entscheidung Mensch 2026-12-04).** Seit der Erst-Einbindung sind alle Dateien, die T2b
+ändert, im Ursprungs-Projekt gesperrt. T2b läuft deshalb als drei Tasks: **T2b-1 Fund-Ablage** (#91, AK2.9–AK2.13b,
+F8), **T2b-2 Neuprojekt** (#92, AK2.7a–d), danach **ein** Release mit beiden, danach **T2b-3 Einbindung** im
+Ursprungs-Projekt (nothra/tch-gastro-services#441: Update-PR, Token-Recht, Ende-zu-Ende-Nachweis, Projekttexte).
+
+- **E42 · Konsument oder Eigenbetrieb.** Ein Repo ist **Konsument**, wenn im Repo-Wurzelverzeichnis `factory.lock`
+  liegt (dieselbe Quelle wie die Ownership nach ADR-064); sonst **Eigenbetrieb**. Offline entscheidbar, kein
+  Slug-Vergleich über das Netz. Ein Projekt ohne Lock (vor der Einbindung) verhält sich damit wie bisher.
+- **E43 · Ablage-Tabelle, eine Stelle.** Die Zuordnungsregel (AK2.12) und die Ablage je Fall stehen allein in
+  `docs/factory/guidelines/git-workflow.md`, neuer Abschnitt „Fund-Ablage: Factory oder Projekt" direkt nach der
+  Schwelle (ADR-043). Die fünf Skills verweisen auf den Abschnitt und wiederholen keine Ziele:
+
+  | Fund | Konsument, Seite `factory` | Eigenbetrieb, Seite `factory` | Seite `project` |
+  |---|---|---|---|
+  | oberhalb der Schwelle | `create_factory_issue` | `create_issue_idempotent` | `create_issue_idempotent` |
+  | Kleinfund | `create_factory_issue` + `kleinfund` | `docs/factory/kleinfunde.md` | `docs/project/kleinfunde.md` |
+  | Lesson (`/codify`) | `create_factory_issue` + `lesson-vorschlag` | `docs/factory/lessons/` | `docs/project/lessons/` |
+
+  Der Eigenbetrieb behält seine Datei-Wege (Q1); der Bestand von `kleinfunde.md` wird nicht migriert.
+- **E44 · `create_factory_issue` delegiert.** Signatur und Kontrakt wie `create_issue`. Ablauf: (1) Inhaltsprüfung
+  (E46) auf Titel und fertigen Body, (2) Eigenbetrieb → unverändert `create_issue_idempotent` im eigenen Repo,
+  (3) Konsument → Ziel aus `upstream.repo` (`fl_upstream_repo`, Default `nothra/dev-factory` aus
+  `factory.defaults.yml`; ungültiger Slug → F8), Herkunftsblock voranstellen, dann `create_issue_idempotent` mit
+  `FACTORY_REPO=<upstream>` nur für diesen Aufruf. Idempotenz (ADR-040), Label-Degradation und `factory::`-Guard
+  kommen damit aus dem vorhandenen Code, nicht aus einer Kopie. Immer idempotent: alle Aufrufer sind autonome Skills.
+- **E45 · Herkunftsblock.** Erste Zeilen des Bodys, danach eine Trennlinie:
+  `Herkunft: <projekt-slug> · Task <id> · <pr-url>`. Quellen in dieser Reihenfolge, jede fail-open auf `unbekannt`:
+  Projekt-Slug aus `REPO`, sonst aus `git remote get-url origin` (GitHub-HTTPS/SSH geparst); Task-ID aus
+  `FACTORY_TASK_ID`, sonst aus dem Branch-Namen `<typ>/<id>-…`; PR-Link aus `gh pr view --json url` für den
+  aktuellen Branch. Kein Wert bricht die Anlage ab.
+- **E46 · Inhaltsprüfung, eine Heuristik-Quelle.** Neue sourcebare Bibliothek `scripts/lib/content-guard.sh`
+  (Seite `factory`): Konstante mit dem Credential-Muster (heute in `pre-commit.sh` Check 4) und Funktion
+  `content_guard_check <text>` mit drei Kategorien `credential`, `email`, `env-wert`. `pre-commit.sh` bezieht sein
+  Muster aus dieser Konstante (präfixiert mit `^\+.*` für Diff-Zeilen), damit Seam und Gate nicht auseinanderlaufen.
+  E-Mail: `[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`. Env-Wert: Werte ≥ 8 Zeichen aus `KEY=VALUE`-Zeilen von
+  `.env` und `.env.*` (ohne `.env.example`) im Repo-Wurzelverzeichnis, Anführungszeichen entfernt, Vergleich per
+  `grep -F` mit dem Wert aus einer Datei bzw. Prozess-Substitution, **nie** als Argument in der Prozessliste und nie
+  ausgegeben. Meldungen nennen nur die Kategorie.
+- **E47 · Exit-Codes.** `0` angelegt oder vorhandenes Issue (Nummer auf stdout) **oder** F8 gesichert (stdout leer);
+  `1` nichts angelegt und nichts gesichert (F8b, Fund vollständig auf stderr); `3` Inhaltsprüfung lehnt ab (Q3,
+  nichts gesendet, nichts geschrieben). Ablehnung schlägt F8 (FS91.4): Prüfung läuft vor jedem Netz- und Dateizugriff.
+- **E48 · Fallback F8 in die Task-Datei.** Task-Datei = `tasks/task-<id>-*.md` im Repo-Wurzelverzeichnis zur Task-ID
+  aus E45 (genau eine Datei, sonst F8b). Abschnitt `## Factory-Funde (nicht übertragen)` am Dateiende anlegen, falls
+  er fehlt; Eintrag `### <titel>` mit Datum, Labels, Ziel-Repo und Body (inkl. Herkunftsblock) als eingerückter
+  Codeblock, damit Fund-Inhalt kein Markdown-Gerüst und keine Checkbox erzeugt (das Checkbox-Gate bliebe sonst rot).
+  Gleicher Titel schon vorhanden → kein zweiter Eintrag. Schreiben per `printf '%s'`, nie `echo -e`/`eval` (FS91.2).
+- **E49 · Labels des Factory-Repos.** `kleinfund` und `lesson-vorschlag` sind **Eingangs-Labels des Factory-Repos**,
+  keine Aspekte der Konsumenten: sie stehen nicht in `labels.aspects`, sondern als feste Literale in der
+  Ablage-Tabelle (E43) und werden als Aspekt-CSV an `create_factory_issue` übergeben; Art-Label wählt der Skill wie
+  bisher. `git-workflow.md` → „GitHub-Labels" beschreibt sie in einem eigenen Absatz. Angelegt einmalig per
+  `gh label create` in Phase 2 (Q2); fehlen sie, greift die Label-Degradation.
+- **E50 · Tests offline.** Neue Fälle in der ausgelieferten Suite mit `gh`-Stub auf `PATH` (protokolliert Argumente,
+  simuliert Erfolg/Fehler) und Temp-Repo mit bzw. ohne `factory.lock`; ein Drift-Fall prüft, dass alle fünf Skills
+  den Abschnitt aus E43 verweisen und die alte Zwei-Dateien-Formulierung nirgends mehr steht; ein Fall prüft, dass
+  `pre-commit.sh` das Muster aus `content-guard.sh` nutzt.
+
+**Alternativen (verworfen):**
+- *Eigenbetrieb über Slug-Vergleich `upstream.repo` = eigenes Repo* – braucht Netz oder Remote-Parsing, scheitert bei
+  Forks und Spiegeln; `factory.lock` ist die vorhandene, offline prüfbare Grenze (E42).
+- *Eigene Kopie von Idempotenz und Label-Degradation in `create_factory_issue`* – zweite Implementierung desselben
+  Kontrakts, Drift-Risiko; Delegation mit gesetztem `FACTORY_REPO` reicht (E44).
+- *Heuristik in `create-issue.sh` duplizieren* – genau der Drift, den AK2.13a ausschließt (E46).
+- *Ablehnung wie F8 behandeln (Exit 0 + Task-Datei)* – schriebe den sensiblen Inhalt in eine committete Datei (Q3).
+- *`kleinfund`/`lesson-vorschlag` in `labels.aspects`* – Konsumenten bekämen Labels zugeschrieben, die nur im
+  Factory-Repo existieren (E49).
+
+**Konsequenzen:** neue Datei `scripts/lib/content-guard.sh` (Zeile in `OWNERSHIP.md`, Seite `factory`); Änderungen
+an `create-issue.sh`, `pre-commit.sh`, `git-workflow.md` (Abschnitt E43, Labels E49, Anlage-Weg), den Skills
+`/review`, `/security-review`, `/codify`, `/test`, `/refactor` und der Suite. Konsumenten brauchen für die echte
+Anlage aus CI/Stage 3 `issues:write` auf das Factory-Repo im Sync-Token (nothra/tch-gastro-services#441, AK441.2);
+ohne das Recht greift F8. Lokal genügt die `gh`-Anmeldung des Entwicklers.
