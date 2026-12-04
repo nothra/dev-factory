@@ -8578,6 +8578,68 @@ assert_contains_286 "$out_63" '✗ lose.md: keiner Seite zugeordnet' "#63 /test:
 assert_absent "$out_63" 'a|b.md: keiner Seite' "#63 /test: der zugeordnete |-Pfad wird nicht fälschlich gemeldet"
 rm -rf "$dir_63"
 
+# ── Factory-Issue #87 · ownership-check.sh räumt seine Temp-Dateien in jedem Ausgang auf (AK1–AK3) ─────────────────────
+# Die Pfadliste aus `git ls-files -z` liegt kurz in einer Temp-Datei. Sie darf weder nach einem normalen Ende noch nach einem
+# Abbruch per Signal liegen bleiben, und ein scheiterndes `mktemp` ist ein Eingabeproblem (Exit 2), kein Zuordnungsfund.
+# Geprüft wird über ein eigenes TMPDIR je Fall: was danach darin liegt, hat der Check hinterlassen.
+# tmp_left_87 <TMPDIR> – Anzahl der Einträge, die im TMPDIR übrig sind
+tmp_left_87() { find "$1" -mindepth 1 -maxdepth 1 | grep -c '' || true; }
+
+# AK1: normales Ende in beiden Modi mit Exit 0, 1 und 2 hinterlässt nichts
+dir_87="$(own_repo_63 'docs/c.md')"; tmp_87="$(mktemp -d)"
+own_table_63 "$dir_87" '| factory | `docs/**` | alles |\n'
+TMPDIR="$tmp_87" own_git_63 "$dir_87" >/dev/null 2>&1
+assert_exit 0 $? "#87 AK1: Tabellenmodus Exit 0 (Ausgangslage)"
+assert_true "$([ "$(tmp_left_87 "$tmp_87")" -eq 0 ]; echo $?)" "#87 AK1: Tabellenmodus Exit 0 → nichts im TMPDIR zurück"
+own_table_63 "$dir_87" '| factory | `lib/**` | nichts |\n'
+TMPDIR="$tmp_87" own_git_63 "$dir_87" >/dev/null 2>&1
+assert_exit 1 $? "#87 AK1: Tabellenmodus Exit 1 (Fund)"
+assert_true "$([ "$(tmp_left_87 "$tmp_87")" -eq 0 ]; echo $?)" "#87 AK1: Tabellenmodus Exit 1 → nichts im TMPDIR zurück"
+own_lock_63 "$dir_87" 'docs/c.md'
+TMPDIR="$tmp_87" own_git_63 "$dir_87" >/dev/null 2>&1
+assert_exit 0 $? "#87 AK1: Lock-Modus Exit 0"
+assert_true "$([ "$(tmp_left_87 "$tmp_87")" -eq 0 ]; echo $?)" "#87 AK1: Lock-Modus Exit 0 → nichts im TMPDIR zurück"
+rm -rf "$dir_87" "$tmp_87"
+dir_87="$(own_repo_63 "$NL_PATH_63")"; tmp_87="$(mktemp -d)"; own_table_63 "$dir_87" '| factory | `docs/**` | alles |\n'
+TMPDIR="$tmp_87" own_git_63 "$dir_87" >/dev/null 2>&1
+assert_exit 2 $? "#87 AK1: Pfad mit Zeilenumbruch Exit 2"
+assert_true "$([ "$(tmp_left_87 "$tmp_87")" -eq 0 ]; echo $?)" "#87 AK1: Exit 2 (Zeilenumbruch) → nichts im TMPDIR zurück"
+rm -rf "$dir_87" "$tmp_87"
+
+# AK2: SIGTERM, während `git ls-files` noch läuft. Ein vorgeschaltetes git meldet über eine Marke, dass es läuft, wartet kurz
+# und reicht dann an das echte git durch – so trifft das Signal den Check sicher zwischen `mktemp` und dem Aufräumen.
+dir_87="$(own_repo_63 'docs/c.md')"; tmp_87="$(mktemp -d)"; bin_87="$(mktemp -d)"
+own_table_63 "$dir_87" '| factory | `docs/**` | alles |\n'
+real_git_87="$(command -v git)"
+cat > "$bin_87/git" <<FAKE_GIT_87
+#!/usr/bin/env bash
+case " \$* " in *" ls-files "*) : > "$bin_87/running"; sleep 1 ;; esac
+exec "$real_git_87" "\$@"
+FAKE_GIT_87
+chmod +x "$bin_87/git"
+# Direkt gestartet, nicht über own_git_63: `$!` muss die PID des Skripts sein, nicht die einer Subshell um die Funktion –
+# sonst träfe das Signal nur die Subshell, und der Check liefe ungestört weiter.
+TMPDIR="$tmp_87" PATH="$bin_87:$PATH" FACTORY_DIR="$dir_87" OWNERSHIP_FILE="$dir_87/OWNERSHIP.md" \
+  FACTORY_LOCK_FILE="$dir_87/factory.lock" CUSTOMIZATION_POINTS_FILE="$dir_87/points.txt" \
+  bash "$OWN_CHECK_63" >/dev/null 2>&1 &
+pid_87=$!
+for _ in $(seq 1 100); do [ -e "$bin_87/running" ] && break; sleep 0.1; done
+assert_true "$([ -e "$bin_87/running" ]; echo $?)" "#87 AK2: der Check steht in git ls-files (Testaufbau)"
+kill -TERM "$pid_87" 2>/dev/null; wait "$pid_87"; rc_87=$?
+assert_true "$([ "$rc_87" -ne 0 ]; echo $?)" "#87 AK2: SIGTERM während git ls-files → Exit ≠ 0 (war $rc_87)"
+assert_true "$([ "$(tmp_left_87 "$tmp_87")" -eq 0 ]; echo $?)" "#87 AK2: SIGTERM → keine Temp-Datei mit der Pfadliste zurück"
+rm -rf "$dir_87" "$tmp_87" "$bin_87"
+
+# AK3: ein scheiterndes `mktemp` (TMPDIR existiert nicht) ist fail-closed mit Exit 2 – in beiden Modi
+dir_87="$(own_repo_63 'docs/c.md')"; own_table_63 "$dir_87" '| factory | `docs/**` | alles |\n'
+err_87="$(TMPDIR="$dir_87/gibt-es-nicht" own_git_63 "$dir_87" 2>&1 >/dev/null)"
+assert_exit 2 $? "#87 AK3: Tabellenmodus, mktemp scheitert → Exit 2 (kein „Fund“)"
+assert_contains_286 "$err_87" 'Temp-Datei' "#87 AK3: Tabellenmodus: stderr benennt die Temp-Datei"
+own_lock_63 "$dir_87" 'docs/c.md'
+TMPDIR="$dir_87/gibt-es-nicht" own_git_63 "$dir_87" >/dev/null 2>&1
+assert_exit 2 $? "#87 AK3: Lock-Modus, mktemp scheitert → Exit 2"
+rm -rf "$dir_87"
+
 # ── nothra/tch-gastro-services#426 T1a-1 · ADRs trennen (AK-B1…B6, F-2) ────────────────────────────────────────────────
 ADR_LINKS_426="$CHECKS_DIR/adr-links-check.sh"
 # Der Verzeichnisname steht nur hier und wird zur Laufzeit eingesetzt: ein Fixture-Literal wie

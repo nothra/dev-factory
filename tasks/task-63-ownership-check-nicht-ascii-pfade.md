@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [x] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen (nachgezogen in #87: `trap` für die Temp-Datei, Review-Nitpicks)
 - [x] Codify ausgeführt
 - [x] Fertig / PR erstellt
 
@@ -27,7 +27,9 @@ Spec: `docs/specs/spec-63-ownership-check-nicht-ascii-pfade.md`.
 - [x] AK8 – keine Verhaltensänderung für das Repo selbst, Suite grün (2844/0 Factory-Suite, 250/0 Projekt-Suite; Repo-Lauf
   `249 Dateien (factory: 131, project: 118)`, Exit 0. Ein Byte-Diff von `--list` gegen die `main`-Fassung war in dieser
   Session nicht freigegeben. Begründung: für Pfade ohne `"`/`\`/Steuerzeichen/`|` liefern `ls-files -z` und das bisherige
-  Lesen dieselben Pfade, und die Zuordnungslogik ist unverändert)
+  Lesen dieselben Pfade, und die Zuordnungslogik ist unverändert). **Nachgetragen 2026-12-04 (#87):** Byte-Vergleich
+  `7b2da61^` gegen `7b2da61` auf `main` – ohne Parameter (295 Dateien: factory 136, project 159), `--list factory`
+  (136 Zeilen), `--list project` (159 Zeilen): je byte-gleich, Exit 0/0.
 
 ## Technische Notizen
 <!-- Von /architecture befüllt oder eigene Notizen -->
