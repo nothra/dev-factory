@@ -36,7 +36,8 @@ WORK_DIR=""       # Temp-Verzeichnis des Lock-Modus, gesetzt in lock_open_worksp
 TRACKED_RAW=""    # Temp-Datei mit der NUL-getrennten Pfadliste, gesetzt in load_git_tracked_files
 
 # Eine einzige Aufräum-Stelle für alle Temp-Dateien, gesetzt vor dem ersten `mktemp`. bash führt die EXIT-Trap auch aus, wenn ein
-# fatales Signal (SIGTERM, SIGHUP, SIGINT) das Skript beendet – geprüft ab bash 3.2 –, eigene Signal-Traps braucht es dafür nicht.
+# fatales Signal (SIGTERM, SIGHUP, SIGINT) das Skript beendet, und stirbt danach am Signal (Exit 128+n, bash-gotchas §22) –
+# geprüft mit bash 3.2.57 und 5.2. Eigene Signal-Traps braucht es dafür nicht.
 cleanup_temp() {
   [ -z "$WORK_DIR" ] || rm -rf "$WORK_DIR"
   [ -z "$TRACKED_RAW" ] || rm -f "$TRACKED_RAW"
@@ -44,10 +45,10 @@ cleanup_temp() {
 trap cleanup_temp EXIT
 
 # make_temp [-d] – Temp-Datei bzw. -Verzeichnis unter ${TMPDIR:-/tmp}. Explizites Template, weil macOS-mktemp ohne Template TMPDIR
-# übergeht. Scheitert das Anlegen, ist das ein Umgebungsfehler, kein Zuordnungsfund → Exit 2 (die Substitution des Aufrufers
-# übernimmt den Code, `set -e` beendet damit das Skript).
+# übergeht. Scheitert das Anlegen, ist das ein Umgebungsfehler, kein Zuordnungsfund → Exit 2. Weil `make_temp` in einer
+# Command Substitution läuft, beendet sein `exit` nur die Subshell: die Aufrufer brechen deshalb selbst mit `|| exit 2` ab.
 make_temp() {
-  mktemp "$@" "${TMPDIR:-/tmp}/ownership-check.XXXXXX" 2>/dev/null || {
+  mktemp "$@" "${TMPDIR:-/tmp}/ownership-check.XXXXXX" || {
     echo "ownership-check: Temp-Datei unter ${TMPDIR:-/tmp} nicht anlegbar (fail-closed)" >&2; exit 2; }
 }
 
@@ -69,7 +70,7 @@ esac
 # Die rohe Ausgabe geht in eine Temp-Datei statt direkt in eine Variable: `$(git ls-files -z)` verlöre die NUL-Trenner, an
 # denen die Pfadgrenzen hängen. Die Temp-Datei räumt cleanup_temp ab.
 load_git_tracked_files() {
-  TRACKED_RAW="$(make_temp)"
+  TRACKED_RAW="$(make_temp)" || exit 2
   git -C "$FACTORY_DIR" ls-files -z > "$TRACKED_RAW" || {
     echo "ownership-check: git ls-files fehlgeschlagen in $FACTORY_DIR" >&2; exit 2; }
   if [ "$(LC_ALL=C tr -cd '\n' < "$TRACKED_RAW" | wc -c)" -gt 0 ]; then
@@ -176,7 +177,7 @@ lock_print_result() {
 # Legt das Temp-Verzeichnis für die Pfadmengen an; aufgeräumt wird es in cleanup_temp. WORK_DIR ist global, weil die EXIT-Trap
 # nach dem Ende von lock_mode läuft; angelegt wird es erst NACH den Voraussetzungen, damit fehlendes jq vor jedem anderen Werkzeug greift.
 lock_open_workspace() {
-  WORK_DIR="$(make_temp -d)"
+  WORK_DIR="$(make_temp -d)" || exit 2
 }
 
 lock_mode() {

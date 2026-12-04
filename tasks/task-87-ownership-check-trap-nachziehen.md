@@ -2,7 +2,7 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
+- [x] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
@@ -21,8 +21,9 @@ AK8-Beleg (Byte-Vergleich alt gegen neu) sowie die Checkbox „Refactoring abges
   keine Datei im `TMPDIR` zurück (Regression).
 - [x] AK2 – GIVEN ein `git ls-files`, das noch läuft, WHEN der Check `SIGTERM` bekommt, THEN endet er mit Exit ≠ 0 und im
   `TMPDIR` bleibt keine Datei zurück.
-- [x] AK3 – GIVEN ein `mktemp`, das scheitert (`TMPDIR` existiert nicht), WHEN der Check läuft, THEN Exit 2 mit Meldung auf
-  stderr (fail-closed, kein „Fund“).
+- [x] AK3 – GIVEN ein `mktemp`, das scheitert (`TMPDIR` existiert nicht bzw. nur das Arbeitsverzeichnis des Lock-Modus ist
+  nicht anlegbar), WHEN der Check läuft, THEN Exit 2 mit Meldung auf stderr (fail-closed, kein „Fund“), und eine schon
+  angelegte Temp-Datei ist wieder entfernt.
 - [x] AK4 – Mutationsbeleg: jede der zwei Änderungen ist durch einen roten Test belegt (Kommandos und Ergebnis unten). Gegen
   `main` selbst ist nur AK3 rot: macOS-`mktemp` ohne Template übergeht `TMPDIR`, die Temp-Datei landete dort also gar nicht im
   Test-`TMPDIR` – deshalb Mutationen der neuen Fassung statt `main`.
@@ -40,8 +41,9 @@ AK8-Beleg (Byte-Vergleich alt gegen neu) sowie die Checkbox „Refactoring abges
   legt mit explizitem Template unter `${TMPDIR:-/tmp}` an und endet bei Fehler mit Exit 2. Review-Nitpicks aus
   `tasks/review-63.md`: Kommentar zur Temp-Datei klargestellt, Zeilenumbruch-Prüfung als `tr -cd '\n' | wc -c`.
 - **Mutationsbeleg** (Runner führt die Blöcke #63 und #87 der Suite gegen ein Prüfverzeichnis aus, Grundlage wie
-  `run63.sh` aus #63): neue Fassung `PASS=52 FAIL=0`; ohne `trap cleanup_temp EXIT` → 5 rot (AK1 ×4, AK2);
-  ohne Template in `make_temp` → 3 rot (AK3 ×3).
+  `run63.sh` aus #63; Stand nach dem Review-Nachzug): neue Fassung `PASS=62 FAIL=0`; ohne `trap cleanup_temp EXIT` →
+  9 rot (AK1 ×7, AK2, AK3 Arbeitsverzeichnis); ohne Template in `make_temp` → 4 rot (AK3, Pfadliste beide Modi);
+  `WORK_DIR` per bloßem `mktemp -d` statt `make_temp` → 2 rot (AK3 Arbeitsverzeichnis: Exit 1 statt 2).
 - **Byte-Vergleich gegen `main`** (`aab73dc`) auf diesem Worktree: ohne Parameter, `--list factory` (136 Zeilen),
   `--list project` (166 Zeilen) – je byte-gleich, Exit 0/0.
 
@@ -50,6 +52,9 @@ AK8-Beleg (Byte-Vergleich alt gegen neu) sowie die Checkbox „Refactoring abges
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+- Review Iteration 1 (2026-12-04): **APPROVED** in allen drei Runden – 0 kritisch, 1 wichtig (AK3-Lock-Test traf den
+  `WORK_DIR`-Pfad nicht), 8 Nitpicks; wichtig + 7 Nitpicks im selben Branch nachgezogen, 1 bewusst offen, 2 Out-of-Scope-Funde
+  in `docs/factory/kleinfunde.md`. Details: `tasks/review-87.md`.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
