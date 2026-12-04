@@ -1969,3 +1969,16 @@ Kommentarzeilen ausgenommen). Der Regel-Punkt wird je Skill einzeln geprüft, mi
 Kopie. Der im Regel-Text genannte Interrupt-Typ muss zur Signatur von `raise-interrupt.sh` und zur Semantik des Typs passen.
 
 → `/implement`, `/review`, `/test` – bei einer Regel oder einem Guard, der alle von `run-pipeline.sh` aufgerufenen Skills betrifft
+
+## Review-Sub-Agenten bekommen eigene Arbeitsverzeichnisse (aus Factory-Task #87, `/review`)
+
+Für #87 liefen die drei Review-Runden als Sub-Agenten. Einer legte seinen Test-Runner im Scratchpad der aufrufenden Session
+unter **demselben Namen** ab wie deren eigener Runner – als statische Kopie mit fest verdrahtetem Prüfverzeichnis. Die
+Mutationsläufe danach liefen gegen die alte Kopie und meldeten „alles grün", obwohl die Mutationen den Code trafen; erst die
+unveränderten Testnamen in der Ausgabe verrieten es.
+
+**Regel:** Der Auftrag an einen Sub-Agenten, der etwas ausprobieren darf, nennt ein **eigenes** Verzeichnis (`mktemp -d`) und
+verbietet das Schreiben unter fremden Dateinamen im Scratchpad. Wer danach Belege erhebt, nutzt einen Runner unter
+eigenem Pfad und prüft in der Ausgabe, dass die erwarteten (neuen) Testnamen erscheinen.
+
+→ `/review`, `/security-review` – beim Spawnen von Sub-Agenten mit Ausführungsrechten; jeder Skill vor einem Mutationsbeleg

@@ -66,6 +66,8 @@
 - Terminal-/Hänger-Fixtures: FIFO mit Halter (`<>`), nur Builtins im Stub, Zeitgrenzen als benannte Konstanten mit Lastreserve (aus Factory-Task #55, Implementierung + Review-Runde 1)
 - Stub, der seine Argumente ignoriert, kann Filter und Wiederholung nicht testen: Filter des Aufrufers im Stub anwenden (`jq -r` auf Fixture mit mehreren Einträgen), Fixture je Aufruf, protokollierender `sleep`-Stub (aus Factory-Task #76, Review-Iteration 3)
 - Vorrang zweier Eingabequellen (Env vor `git`) nur mit gesetzten, widersprechenden Quellen testen, plus Rückfall-Test – ohne Git im Test-Verzeichnis blieb eine umgedrehte Reihenfolge grün (aus Factory-Task #76, `/test`)
+- Temp-Datei-Tests über `TMPDIR` brauchen ein explizites `mktemp`-Template – BSD-`mktemp` ohne Template übergeht `TMPDIR`, der Test bleibt leer; Mutation „ohne Template“ muss rot werden (aus Factory-Task #87)
+- Signal-Tests: Skript direkt starten (`$!` einer Funktion im Hintergrund ist die Subshell), vorgeschaltetes Kommando wartet auf Freigabe statt `sleep`, genauen Code `128+n` prüfen; EXIT-Trap läuft auch bei fatalen Signalen (aus Factory-Task #87)
 
 **[`lessons/build-tooling.md`](build-tooling.md)** – Wegwerf-/Debug-Artefakte und `.gitignore` · **Laden bei:** `/implement`, `/review` bei Wegwerf-Dateien und Ignore-Mustern
 
@@ -174,3 +176,4 @@
 - Guardrail ohne zuständigen Schritt und ohne fail-closed Gate hängt am Zufall: Status-Haken je Skill benennen (Test gegen die Vorlage) plus Gate vor dem Merge; Hook mit `exit 0` ist nur Hinweis (aus Factory-Task #76) → `/requirements`, `/architecture`, `/implement` – bei neuer Guardrail, neuem Status-Haken oder neuer Vorlage in `start-work.sh`
 - Erfolgsmeldung erst nach dem Nachweis (eine Definition des Endzustands, `final-state-check.sh`); ein übersprungener Required Check zählt als grün – nach `gh pr ready` auf bestandenen Lauf warten (aus Factory-Task #76) → `/pr-shepherd`, `/implement` – bei Skill-Schritten, die Erfolg melden, oder Required Checks mit Job-Bedingung
 - Regel für alle Pipeline-Skills (z. B. Stage-3-Interrupt): Skill-Liste per Extraktion aus den `run_skill`-Aufrufen ableiten statt hart kodieren, alle Aufrufformen erfassen (nicht nur Zeilenanfang), je Skill Mutationsbeleg auf frischer Kopie, Interrupt-Typ passend wählen (aus Factory-Task #81, `/review` Runde 1) → `/implement`, `/review`, `/test` – bei einer Regel oder einem Guard, der alle von `run-pipeline.sh` aufgerufenen Skills betrifft
+- Review-Sub-Agenten mit Ausführungsrechten bekommen ein eigenes Verzeichnis und schreiben nie unter fremden Dateinamen im Scratchpad – ein überschriebener Runner meldete Mutationen grün (aus Factory-Task #87) → `/review`, `/security-review` – beim Spawnen von Sub-Agenten; jeder Skill vor einem Mutationsbeleg

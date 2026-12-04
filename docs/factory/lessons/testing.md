@@ -947,3 +947,33 @@ und sich widersprechen** (Vorrang), und einen, in dem nur die nachrangige gesetz
 Werte so, dass die falsche Quelle zum gefährlichen Ergebnis führte (hier grün).
 
 → `/implement`, `/test` – bei Skripten mit Env-Variable plus Rückfall (git, Config, Default)
+
+## Temp-Datei-Tests über `TMPDIR` brauchen ein explizites `mktemp`-Template (aus Factory-Task #87, `/implement`)
+
+Die Tests zu #87 prüften „nichts bleibt im `TMPDIR` zurück" über ein eigenes `TMPDIR` je Fall. Unter macOS waren sie gegen die
+fehlerhafte Fassung trotzdem grün: BSD-`mktemp` **ohne Template** übergeht `TMPDIR` und legt im Benutzer-Temp
+(`getconf DARWIN_USER_TEMP_DIR`) an. Die Temp-Datei lag also nie im geprüften Verzeichnis, der Test war leer. Ein Test „Temp-Datei
+nicht anlegbar" über ein nicht existierendes `TMPDIR` lief aus demselben Grund ins Leere (Exit 0 statt 2). Nebenbei sammelten die
+Mutationsläufe 84 Reste im echten Benutzer-Temp an, die erst das Security-Review fand.
+
+**Regel:** Ein Skript, dessen Temp-Dateien ein Test über `TMPDIR` beobachtet, legt sie mit **explizitem Template** an
+(`mktemp "${TMPDIR:-/tmp}/<name>.XXXXXX"`, Verzeichnis mit `-d`) – unter BSD und GNU gleich. Der Mutationsbeleg gehört dann auf
+den Template-Teil: „ohne Template" muss den Test rot machen. Nach Mutationsläufen das echte Temp nach dem Namensmuster prüfen.
+
+→ `/implement`, `/test`, `/review` – bei Tests, die Temp-Dateien, Aufräumen oder `mktemp`-Fehler eines Skripts prüfen
+
+## Signal-Tests treffen das Skript nur bei direktem Start, und warten auf eine Freigabe statt auf `sleep` (aus Factory-Task #87, `/implement` + `/review`)
+
+Der erste SIGTERM-Test startete den Check über eine Hilfsfunktion im Hintergrund (`own_git_63 … &`). `$!` war damit die PID
+der Subshell um die Funktion: `kill -TERM` beendete nur sie, der Check lief ungestört weiter, und der Test prüfte das Temp
+zu früh. Danach hing das Zeitfenster an einem festen `sleep 1` im vorgeschalteten `git` – unter Last ist `ls-files` vor dem
+`kill` fertig, der Test wird falsch rot (alle drei Review-Runden).
+
+**Regel:** (1) Ein Signal-Test startet das Skript **direkt** (`VAR=… bash "$SKRIPT" &`), nie über eine Funktion oder `( … ) &`,
+damit `$!` dessen PID ist. (2) Das vorgeschaltete Kommando meldet über eine Marke „ich laufe" und **wartet auf eine
+Freigabe-Datei**, die der Test erst nach dem `kill` anlegt (Obergrenze als benannte Konstante). (3) Geprüft wird der genaue
+Code (`128 + Signal`, bash-gotchas §22), nicht nur „≠ 0". bash führt eine EXIT-Trap auch bei fatalen Signalen aus (geprüft mit
+bash 3.2.57 und 5.2) – eigene `trap 'exit 1xx' TERM`-Signal-Traps sind dafür nicht nötig und wandeln den Tod am Signal in einen
+gewöhnlichen Exit.
+
+→ `/implement`, `/test`, `/review` – bei Tests, die ein Skript per Signal abbrechen

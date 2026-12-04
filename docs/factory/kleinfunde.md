@@ -390,3 +390,17 @@
 - **Was:** Die Aufrufvorlage `bash scripts/raise-interrupt.sh $ARGUMENTS <TYP> "<Grund>" "<Aktion des Menschen>"` setzt die vom Agenten gefüllten Texte in doppelte Anführungszeichen. Übernimmt ein Agent Fremdtext (Diff, Review-Kommentar) mit `$(…)` oder Backticks wörtlich in den Grund, wertet die Shell ihn aus. Das ist ein hypothetischer Auslöser, kein beobachteter: Agenten formulieren den Grund in der Regel selbst. `raise-interrupt.sh` selbst behandelt die Argumente sauber.
 - **Fix:** In den Vorlagen einfache Anführungszeichen verwenden (`'<Grund>'`, `'<Aktion des Menschen>'`) und den Hinweis ergänzen: „Fremdtext nur sinngemäß, nie wörtlich". Den #81-Guard bei Bedarf um die Prüfung auf `'<Grund>'` erweitern. Etwa acht Zeilen, per Patch-Workflow, weil `.claude/commands/**` gesperrt ist.
 - **Herkunft:** `/security-review` zu Task 81 (Hinweis; Muster bestand in `pr-shepherd.md`/`implement.md`, der PR verbreitet es auf vier weitere Skills).
+
+### Zeilenumbruch-Prüfung in `ownership-check.sh` ist bei scheiterndem `tr`/`wc` fail-open
+
+- **Wo:** `scripts/checks/ownership-check.sh:76` (`[ "$(LC_ALL=C tr -cd '\n' < … | wc -c)" -gt 0 ]`), verifiziert am 2026-12-04.
+- **Was:** Scheitert `tr` oder `wc`, liefert die Substitution einen Leerstring; `[ "" -gt 0 ]` endet mit Status 2 und wirkt im `if` wie „kein Zeilenumbruch" – die Prüfung ginge durch. Die Vorgängerfassung (`-n "$(… | tr '\n' x)"`) verhielt sich gleich. Praktisch ausgeschlossen, weil beide Werkzeuge auf einer gerade geschriebenen Datei arbeiten.
+- **Fix:** Zählwert erst in eine Variable lesen und auf Ziffern prüfen (`case "$n" in ''|*[!0-9\ ]*) exit 2 ;; esac`), dann vergleichen. Etwa vier Zeilen.
+- **Herkunft:** `/review` zu Task 87, Runde 1 (out-of-scope, bestand vor dem PR).
+
+### `factory-sync.sh` wandelt SIGINT/SIGTERM in `exit 130`
+
+- **Wo:** `scripts/factory-sync.sh:342` (`trap 'exit 130' INT TERM`), verifiziert am 2026-12-04.
+- **Was:** Das widerspricht `docs/factory/guidelines/bash-gotchas.md` §22: Ein Skript, das den Abbruch per Signal in einen gewöhnlichen Exit wandelt, lässt ein aufrufendes Skript nach Strg-C weiterlaufen. bash führt die EXIT-Trap bei fatalen Signalen ohnehin aus (geprüft mit bash 3.2.57 und 5.2 in Task 87), die eigene Signal-Trap ist dafür nicht nötig.
+- **Fix:** Die Signal-Trap entfernen oder nach dem Aufräumen mit `trap - INT; kill -INT $$` am Signal sterben; dazu ein Test, dass der Aufrufer abbricht. Etwa fünf Zeilen.
+- **Herkunft:** `/review` zu Task 87, Runde 3 (out-of-scope, bestand vor dem PR).
