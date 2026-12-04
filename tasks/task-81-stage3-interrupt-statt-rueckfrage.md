@@ -2,8 +2,8 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
-- [ ] Tests vollständig
+- [x] Review bestanden
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -73,6 +73,9 @@ Spec: `docs/specs/spec-81-stage3-interrupt-statt-rueckfrage.md`
   (`OPERATING.md`: `MISSING_INFO` von allen Pipeline-Skills) und W5 (CHANGELOG „Geändert") direkt. W4 + N3 in
   `.claude/commands/**` liegen als `tasks/patch-81.diff` vor (gesperrt). N2/N5 bewusst offen (Nitpicks, nur Falsch-Rot).
   Beleg RED: Container-Suite 3040/11 – alle 11 #81-Fehlschläge allein durch `INCOMPLETE_OUTCOME` in den fünf Skill-Texten.
+- Runde 2 (2026-12-04, `tasks/review-81.md`): **APPROVED** – 0 kritisch, 0 wichtig, 3 Nitpicks (OPERATING-Formulierung
+  „jeder Pipeline-Skill", N2/N5 aus Runde 1, Kommentarfilter nur für ganze Zeilen). W1–W6 erledigt;
+  `factory-suite-gate.sh` 3051/0.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

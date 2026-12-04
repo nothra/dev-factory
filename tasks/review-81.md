@@ -1,8 +1,7 @@
 # Review: Task 81
 
-> Runde 1 (Logik), Runde 2 (Code-Qualität), Runde 3 (Architektur) – Stand `cba0b8a`, 2026-12-04.
-> Hinweis für den Rework: `.claude/commands/**` ist für den Agenten gesperrt – Änderungen an den Skill-Texten
-> (W3, W4, N3) laufen wie beim ersten Durchgang über ein Patch-Artefakt + Interrupt `PUSH_GATE_BLOCKED`.
+> Runde 2 (Logik, Code-Qualität, Architektur) – Stand `f1baa1f`, 2026-12-04. Prüft den Rework von Runde 1
+> (`cb06eed`). Beleg: `bash scripts/project/checks/factory-suite-gate.sh` → 3051 grün, 0 rot, alle 27 #81-Assertions grün.
 
 ## Kritische Findings (müssen behoben werden)
 
@@ -10,32 +9,31 @@ _(keine)_
 
 ## Wichtige Findings (sollten behoben werden)
 
-- [ ] W1 [scripts/checks/tests/run-tests.sh:10418] AK7-Test „Vorfall-Verweis fehlt" mutiert `test.md` in `$TMP_81/mut`, dort liegt aber noch die `implement.md`-Mutation des vorigen Tests (10408–10411). `[ $? -ne 0 ]` ist damit schon durch die alte Mutation erfüllt, nicht durch den geprüften Fall – Verstoß gegen Lesson `testing.md` („Mutation in einer geteilten Fixture nicht zurückgenommen"). Fix: vor dem `sed` `rm -rf "$TMP_81/mut" && mkdir -p … && cp …` wiederholen, wie in der AK5-Schleife.
-- [ ] W2 [scripts/checks/tests/run-tests.sh:10371, 10375] Mehrwort-`grep -qF` gegen Markdown-Prosa (`'Sonderfall Stage 3'`, `'endet sonst als stiller Exit 0 mit ungemergtem PR'`) mit anschließendem `assert_true "$?"`: Ein harmloser Zeilenumbruch macht den Test grundlos rot (Lesson `testing.md` „`grep -qF`-Fixed-String-Regressionstest gegen Markdown-Prosa"). Fix: `assert_contains_286` / `flat_286` aus `lib/assert-helpers.sh` verwenden.
-- [ ] W3 [docs/factory/OPERATING.md:457, 463] Interrupt-Typen-Tabelle nicht nachgezogen: „Ausgelöst von" nennt für `MISSING_INFO` nur `/bug-fix`, für `INCOMPLETE_OUTCOME` nur `run-pipeline.sh`/`/pr-shepherd`; jetzt lösen sechs weitere Skills sie aus. Lesson `factory-workflow.md` („Neuer Interrupt-Typ → kanonische OPERATING.md-Interrupt-Tabelle mitpflegen") verlangt das im selben PR.
-- [ ] W4 [.claude/commands/{review,test,refactor,security-review,codify}.md, je Abschnitt „Stage 3 – Interrupt statt Rückfrage"] `INCOMPLETE_OUTCOME` als Beispiel-Typ für „offenes AK / Entscheidung des Menschen" weicht von der engen Definition ab (ADR-040, ADR-045, OPERATING.md:463: realer Endzustand stimmt nicht – uncommittet/ungepusht/Draft) und mischt in der Autonomie-Rate zwei Ursachen. Fix: Beispiel auf `MISSING_INFO` beschränken (bzw. bewusst einen neuen Typ mit Tabelleneintrag einführen, dann W3 entsprechend).
-- [ ] W5 [CHANGELOG.md:6 `## Unreleased`] Kein Eintrag, obwohl sich das Verhalten ausgelieferter Skills und der ausgelieferten Suite ändert; vergleichbare Fix-PRs (#65, #68, #73, #84) tragen einen. Fix: Eintrag unter „### Geändert" (neue Stage-3-Regel in sechs Skills + Guard `#81`).
-- [ ] W6 [scripts/checks/tests/run-tests.sh:10330] `pipeline_skills_81` erkennt nur `run_skill "x"` am Zeilenanfang; `if run_skill "x"`, `… || run_skill "x"`, `! run_skill "x"` werden still übersehen – der Guard bliebe für einen so aufgerufenen neuen Skill grün (AK4 nur für eine Aufrufform erfüllt). Heute latent: alle neun Aufrufe in `run-pipeline.sh:745–827` stehen am Zeilenanfang. Fix: `grep -oE 'run_skill "[a-z][a-z-]*"'` statt zeilenverankertem `sed`, plus Extraktionstest für die Form `if run_skill "x"`.
+_(keine)_
 
 ## Nitpicks (optional)
 
-- [ ] N1 [scripts/checks/tests/run-tests.sh:10369] `-ge 7` ist eine Magic Number und fängt nur Wegfall, nicht Tausch eines Skills; besser die sieben erwarteten Namen einzeln prüfen.
-- [ ] N2 [scripts/checks/tests/run-tests.sh:10407] `grep -vxFf` entfernt jede Zeile, die einer Blockzeile gleicht, nicht gezielt den Block (heute eindeutig, drückt die Absicht aber nicht aus).
-- [ ] N3 [.claude/commands/*.md, neuer Abschnitt] Das 4. Argument („Aktion des Menschen") als Pflicht kennzeichnen: `raise-interrupt.sh:24` setzt sonst den Default „/architecture ausführen, dann Pipeline neu starten" – für `MISSING_INFO` irreführend. Zusätzlich `implement.md:121` („ADR-Trigger-Check … stoppen und fragen") um „(unter `FACTORY_STAGE=3`: Interrupt)" ergänzen wie Schritt 1; `review.md:106/113` hat zwei Stage-3-Überschriften direkt hintereinander.
-- [ ] N4 [scripts/checks/tests/run-tests.sh, `stage3_guard_81`] Vorfall-Regex akzeptiert unqualifiziertes `#81`, das im Konsumenten-Repo dessen eigenes Issue meint; auf `nothra/dev-factory#81` einschränken (die Skill-Texte sind bereits korrekt qualifiziert).
-- [ ] N5 [scripts/checks/tests/run-tests.sh, `stage3_rule_block_81`] Mehrere Ankerzeilen in einer Datei werden konkateniert, die drei Pflicht-Verweise dürften dann über zwei Fundstellen verteilt sein (nur theoretisch – heute genau ein Anker je Datei; alle Grenzfälle führen zu Falsch-Rot, nie zu Falsch-Grün).
+- [ ] N1 [docs/factory/OPERATING.md:457] „jeder Pipeline-Skill unter `FACTORY_STAGE=3`" zählt sechs Skills auf, `/pr-shepherd` (auch ein Pipeline-Skill, der die Regel trägt) fehlt. Sachlich vertretbar, weil `/pr-shepherd` eigene Typen hat (`REVIEW_CONFLICT`, `CI_FAILURE` …), die Formulierung „jeder" passt aber nicht ganz zur Liste. Vorschlag: „die Pipeline-Skills `/implement` … `/codify`".
+- [ ] N2 [scripts/checks/tests/run-tests.sh, `stage3_rule_block_81` / `grep -vxFf`] Aus Runde 1 bewusst offen gelassen (N2/N5): mehrere Anker je Datei werden zu einem Block zusammengefügt, `grep -vxFf` entfernt Zeilen, nicht gezielt den Block. Wie in Runde 1 festgestellt, führen alle Grenzfälle nur zu einem falschen Rot, nie zu einem falschen Grün.
+- [ ] N3 [scripts/checks/tests/run-tests.sh, `pipeline_skills_81`] Der Kommentarfilter greift nur bei ganzen Kommentarzeilen. Ein `run_skill "x"` in einem Kommentar am Zeilenende (`foo # run_skill "x"`) würde als Aufruf gezählt. Das ergibt höchstens ein falsches Rot („Command-Datei fehlt"). Heute gibt es keinen solchen Fall.
 
-**Out of Scope (bereits erfasst, kein neuer Eintrag):** Testnamen `#81: …` widersprechen der Konvention „`#<nr>` in Shell-Strings = Ursprungs-Repo" (`PROJECT-CONTEXT.md` → „Konventionen") – vorbestehend (z. B. `#76`), schon in `docs/factory/kleinfunde.md` → „Konvention „`#<nr>` in Testnamen = Ursprungs-Repo" in `run-tests.sh` gilt nicht mehr durchgängig".
+## Rework Runde 1 – Nachweis
+
+- W1 erledigt: vor jeder Mutation wird eine frische `mut/`-Kopie angelegt (Vorfall-, unqualifiziert-, INCOMPLETE_OUTCOME- und ADR-004-Test).
+- W2 erledigt: `flat_286` und `assert_contains_286` für die Prosa-Prüfungen in `implement.md` und `pr-shepherd.md`.
+- W3 erledigt: in der Interrupt-Tabelle von `OPERATING.md` nennt die Zeile `MISSING_INFO` jetzt die Pipeline-Skills als Auslöser.
+- W4 erledigt: in den Skill-Texten steht `INCOMPLETE_OUTCOME` nicht mehr, nur noch `MISSING_INFO`. Der Guard verbietet den Typ zusätzlich im Regel-Punkt, ein Mutationstest belegt das.
+- W5 erledigt: CHANGELOG-Eintrag unter „Geändert".
+- W6 erledigt: `grep -o` über alle Aufrufformen. Der Extraktionstest deckt `if`, `||`, Einrückung, Duplikate, die Definition `run_skill() {` und Kommentarzeilen ab.
+- N1, N3 und N4 aus Runde 1 erledigt: sieben Skills einzeln geprüft; die Aktion des Menschen ist als Pflicht gekennzeichnet (Default `/architecture` erklärt); `implement.md` hat beim ADR-Trigger-Check den Hinweis „(unter `FACTORY_STAGE=3`: Interrupt)"; `review.md` hat keine doppelte Stage-3-Überschrift mehr; der Vorfall-Verweis ist nur qualifiziert gültig, ein Test belegt das.
 
 ## Positives
 
-- Skill-Liste wird aus `run-pipeline.sh` gelesen statt hart kodiert; leere Liste und fehlende Datei → fail-closed (AK6 doppelt belegt).
-- Mutationsbeleg läuft für **jeden** Pipeline-Skill einzeln und verlangt exakt eine Ausgabezeile mit genau diesem Skill (AK5 stark).
-- Prüfung auf den Regel-Block begrenzt, mit Gegenprobe „ADR-004 nur außerhalb des Blocks → rot" – kein Falsch-Grün durch Verweise anderswo in der Datei.
-- Guard prüft die Live-Dateien unter `.claude/commands/`, nicht das Patch-Artefakt (Lesson aus nothra/tch-gastro-services#212 umgesetzt); `grep_in` statt `printf | grep` (SIGPIPE, #61).
-- ADR-064 D6 eingehalten: Guard setzt nichts Projektspezifisches voraus und gehört in die ausgelieferte Suite; OWNERSHIP über Globs abgedeckt, keine Herkunftsbegriffe außerhalb qualifizierter Verweise.
-- `pr-shepherd.md` unverändert (AK3), ADR-Sonderfall in `implement.md` erhalten und getestet (AK2); Skill-Texte verweisen qualifiziert auf `nothra/dev-factory#81`.
-- Kommentar zum bewussten Verzicht auf „PIPELINE" im Variablennamen erklärt die Kopplung an den #264-Drift-Guard am Ort.
+- Alle sieben AK sind am Live-Stand belegt: Guard grün auf `.claude/commands/`, Skill-Liste aus `run-pipeline.sh:745–827` (neun Aufrufe, sieben Skills); Funktionsdefinition und Kommentarzeilen werden korrekt ignoriert.
+- AK5 ist für jeden Skill einzeln belegt. Die Mutation entfernt nur die Ankerzeile, die eingerückten Folgezeilen bleiben stehen. Der Guard erkennt die Regel also nur über den Anker und wird nicht von verbleibenden Verweisen grün gehalten.
+- Der Regel-Text passt zur Signatur von `raise-interrupt.sh` (`<task-id> <typ> <nachricht> [aktion]`). Der Hinweis auf den irreführenden Default `/architecture` steht am Ort.
+- Die Aufteilung der Suiten nach ADR-064 D6 ist eingehalten (ausgelieferte Suite, nichts Projektspezifisches). Verweise sind qualifiziert, keine Herkunftsbegriffe außerhalb der erlaubten Stellen, `pr-shepherd.md` ist unverändert (AK3).
+- Die Folgefehler nach dem Apply (#264-Drift-Guard, C1-Begriffe) sind am Ort kommentiert und in der Task-Datei festgehalten.
 
 ## Empfehlung
-NEEDS_REWORK
+APPROVED
