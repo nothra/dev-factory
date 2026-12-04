@@ -10365,6 +10365,12 @@ stage3_guard_81() {
   return "$rc"
 }
 
+# fresh_mutation_copy_81 – frische Kopie der Live-Commands nach $TMP_81/mut; jede Mutation startet davon,
+# damit keine vorherige Mutation mitwirkt.
+fresh_mutation_copy_81() {
+  rm -rf "$TMP_81/mut" && mkdir -p "$TMP_81/mut" && cp "$COMMANDS_81"/*.md "$TMP_81/mut/"
+}
+
 # Bewusst kein „PIPELINE" im Variablennamen: der #264-Drift-Guard liest `x="$(f "$…PIPELINE…"` als Aufruf von
 # run-pipeline.sh ohne env -u (Fehlalarm) – hier wird die Datei nur gelesen, nie ausgeführt.
 ORCHESTRATOR_81="$FACTORY_ROOT/scripts/run-pipeline.sh"
@@ -10409,14 +10415,14 @@ assert_true "$([ $? -ne 0 ] && grep_in "$guard_out_81" -qxF 'neu-ohne-regel: Com
 
 # AK5: Mutationsbeleg – Regel aus genau einem Skill entfernt → rot mit genau diesem Skill, für jeden Pipeline-Skill
 for skill_81 in $skills_81; do
-  rm -rf "$TMP_81/mut" && mkdir -p "$TMP_81/mut" && cp "$COMMANDS_81"/*.md "$TMP_81/mut/"
+  fresh_mutation_copy_81
   grep -vF "$STAGE3_ANCHOR_81" "$COMMANDS_81/$skill_81.md" > "$TMP_81/mut/$skill_81.md"
   guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
   assert_true "$([ $? -ne 0 ] && [ "$guard_out_81" = "$skill_81: Stage-3-Regel fehlt" ]; echo $?)" \
     "#81: Mutation – Regel aus /$skill_81 entfernt → Guard rot und nennt nur $skill_81"
 done
 # AK7 + Blockgrenze: ADR-004 nur außerhalb des Regel-Punkts (implement.md nennt ADR-004 auch anderswo) → rot
-rm -rf "$TMP_81/mut" && mkdir -p "$TMP_81/mut" && cp "$COMMANDS_81"/*.md "$TMP_81/mut/"
+fresh_mutation_copy_81
 stage3_rule_block_81 "$COMMANDS_81/implement.md" > "$TMP_81/block-implement"
 grep -vxFf "$TMP_81/block-implement" "$COMMANDS_81/implement.md" > "$TMP_81/mut/implement.md"
 sed 's/ADR-004/ADR-000/g' "$TMP_81/block-implement" >> "$TMP_81/mut/implement.md"
@@ -10425,19 +10431,19 @@ assert_true "$([ $? -ne 0 ] && grep_in "$guard_out_81" -qxF 'implement: Stage-3-
     && grep -qF 'ADR-004' "$TMP_81/mut/implement.md"; echo $?)" \
   "#81: ADR-004 nur außerhalb des Regel-Punkts → Guard rot (Verweis muss in der Regel stehen)"
 # AK7: Vorfall-Verweis fehlt im Regel-Punkt → rot (frische Kopie: die implement-Mutation darf nicht mitwirken)
-rm -rf "$TMP_81/mut" && mkdir -p "$TMP_81/mut" && cp "$COMMANDS_81"/*.md "$TMP_81/mut/"
+fresh_mutation_copy_81
 sed -E 's,nothra/dev-factory#81|nothra/tch-gastro-services#212,#0,g' "$COMMANDS_81/test.md" > "$TMP_81/mut/test.md"
 guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
 assert_true "$([ $? -ne 0 ] && [ "$guard_out_81" = 'test: Stage-3-Regel ohne Vorfall-Verweis (nothra/dev-factory#81 oder #212)' ]; echo $?)" \
   "#81: Regel ohne Vorfall-Verweis → Guard rot und nennt nur test"
 # AK7: nur unqualifiziertes #81 (meint im adoptierenden Projekt dessen Issue) → rot
-rm -rf "$TMP_81/mut" && mkdir -p "$TMP_81/mut" && cp "$COMMANDS_81"/*.md "$TMP_81/mut/"
+fresh_mutation_copy_81
 sed -E 's,nothra/dev-factory#81,#81,g; s,nothra/tch-gastro-services#212,#0,g' "$COMMANDS_81/test.md" > "$TMP_81/mut/test.md"
 guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
 assert_true "$([ $? -ne 0 ] && [ "$guard_out_81" = 'test: Stage-3-Regel ohne Vorfall-Verweis (nothra/dev-factory#81 oder #212)' ]; echo $?)" \
   "#81: Regel nur mit unqualifiziertem #81 → Guard rot"
 # INCOMPLETE_OUTCOME als Rückfrage-Typ im Regel-Punkt → rot (Typ bedeutet „Endzustand stimmt nicht", ADR-040)
-rm -rf "$TMP_81/mut" && mkdir -p "$TMP_81/mut" && cp "$COMMANDS_81"/*.md "$TMP_81/mut/"
+fresh_mutation_copy_81
 sed 's/(ADR-004)/(ADR-004, Typ INCOMPLETE_OUTCOME)/' "$COMMANDS_81/refactor.md" > "$TMP_81/mut/refactor.md"
 guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
 assert_true "$([ $? -ne 0 ] && [ "$guard_out_81" = 'refactor: Stage-3-Regel nennt INCOMPLETE_OUTCOME als Rückfrage-Typ (ADR-040)' ]; echo $?)" \
