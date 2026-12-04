@@ -50,7 +50,8 @@ Spec: `docs/specs/spec-81-stage3-interrupt-statt-rueckfrage.md`
   Blocker als erledigt markieren, (4) `bash scripts/factory-commit.sh "fix: stage3-regel in allen pipeline-skills (#81)"`,
   (5) Pipeline ab `/review` fortsetzen.
 
-- Blocker 2026-12-04: Rework Runde 1 wartet auf das Anwenden von `tasks/patch-81.diff` (`.claude/commands/**` für den
+- ~~Blocker 2026-12-04~~ – **erledigt 2026-12-04:** Patch angewendet und mit `cb06eed` committet, `tasks/patch-81.diff`
+  entfernt; `factory-suite-gate.sh` 3051/0, Projekt-Suite 442/0. Ursprünglicher Befund: Rework Runde 1 wartet auf das Anwenden von `tasks/patch-81.diff` (`.claude/commands/**` für den
   Agenten gesperrt; `git apply --check` konnte der Agent nicht ausführen). Bis dahin ist der #81-Guard rot. – Mensch:
   (1) `git apply tasks/patch-81.diff && rm tasks/patch-81.diff`, (2) `bash scripts/project/checks/factory-suite-gate.sh`
   (erwartet: 0 rot), (3) Blocker als erledigt markieren, (4) `bash scripts/factory-commit.sh "fix: review-findings
