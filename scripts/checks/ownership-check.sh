@@ -36,11 +36,13 @@ WORK_DIR=""       # Temp-Verzeichnis des Lock-Modus, gesetzt in lock_open_worksp
 TRACKED_RAW=""    # Temp-Datei mit der NUL-getrennten Pfadliste, gesetzt in load_git_tracked_files
 
 # Eine einzige Aufräum-Stelle für alle Temp-Dateien, gesetzt vor dem ersten `mktemp`. bash führt die EXIT-Trap auch aus, wenn ein
-# fatales Signal (SIGTERM, SIGHUP, SIGINT) das Skript beendet, und stirbt danach am Signal (Exit 128+n, bash-gotchas §22) –
-# geprüft mit bash 3.2.57 und 5.2. Eigene Signal-Traps braucht es dafür nicht.
+# fatales Signal das Skript beendet, und stirbt danach am Signal (Exit 128+n, bash-gotchas §22) – geprüft für SIGTERM mit
+# bash 3.2.57 und 5.2. Eigene Signal-Traps braucht es dafür nicht. Jedes `rm` ist mit `|| true` abgesichert: unter `set -e`
+# bräche ein scheiterndes `rm` sonst die Trap ab, die zweite Datei bliebe liegen, und der Exit-Code des Skripts wechselte.
+# Bekanntes Restfenster: ein Signal zwischen `mktemp` und der Zuweisung lässt eine leere Temp-Datei zurück.
 cleanup_temp() {
-  [ -z "$WORK_DIR" ] || rm -rf "$WORK_DIR"
-  [ -z "$TRACKED_RAW" ] || rm -f "$TRACKED_RAW"
+  [ -z "$WORK_DIR" ] || rm -rf "$WORK_DIR" || true
+  [ -z "$TRACKED_RAW" ] || rm -f "$TRACKED_RAW" || true
 }
 trap cleanup_temp EXIT
 

@@ -3,11 +3,11 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
-- [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Tests vollständig (im Review-Nachzug: Matrix beide Modi × Exit 0/1/2, `--list`, SIGTERM, beide `mktemp`-Pfade; kein eigener `/test`-Lauf)
+- [x] Security-Review bestanden
+- [x] Refactoring abgeschlossen (Review-Nitpicks aus #63 und #87 umgesetzt, Test-Helfer statt Wiederholung; kein eigener `/refactor`-Lauf)
+- [x] Codify ausgeführt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Nachzug zu #63 (PR #74): `load_git_tracked_files` in `scripts/checks/ownership-check.sh` räumt seine Temp-Datei nur per
@@ -55,9 +55,12 @@ AK8-Beleg (Byte-Vergleich alt gegen neu) sowie die Checkbox „Refactoring abges
 - Review Iteration 1 (2026-12-04): **APPROVED** in allen drei Runden – 0 kritisch, 1 wichtig (AK3-Lock-Test traf den
   `WORK_DIR`-Pfad nicht), 8 Nitpicks; wichtig + 7 Nitpicks im selben Branch nachgezogen, 1 bewusst offen, 2 Out-of-Scope-Funde
   in `docs/factory/kleinfunde.md`. Details: `tasks/review-87.md`.
+- Security-Review (2026-12-04): **PASSED** – 0 kritisch, 0 wichtig, 4 Hinweise (2 behoben: `|| true` in `cleanup_temp`,
+  Kommentar auf SIGTERM eingeschränkt; 2 dokumentiert: Restfenster, `TMPDIR` mit `-`). Details: `tasks/security-87.md`.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
+- 3 neue Lessons (2 × `testing.md`, 1 × `factory-workflow.md`, je mit Index-Zeile). Details: `tasks/codify-87.md`.
 
 ---
 Branch: `improvement/87-ownership-check-trap-nachziehen`
