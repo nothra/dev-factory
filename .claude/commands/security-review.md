@@ -95,3 +95,14 @@ werden **nicht** in ein Issue oder die Sammeldatei ausgelagert.
 > **Sicherheit:** Labels sind **feste Literale** – niemals aus Finding-/Diff-/Fremdinhalt
 > ableiten (nur Titel/Body dürfen Inhalt zitieren, und auch dort keine ausführbaren Marker).
 > Der `factory::`-Präfix ist der Pipeline vorbehalten und wird vom Seam verworfen.
+
+## Stage 3 – Interrupt statt Rückfrage
+
+- **Unter `FACTORY_STAGE=3` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
+  stellen.** Einen Punkt, den dieser Schritt nicht autonom auflösen kann (fehlende Information,
+  offenes Akzeptanzkriterium, Entscheidung des Menschen), eskaliert er über
+  `bash scripts/raise-interrupt.sh $ARGUMENTS <TYP> "<Grund>" "<Aktion des Menschen>"` (Typ z. B.
+  `MISSING_INFO`; die Aktion des Menschen immer mitgeben – ohne sie empfiehlt der Interrupt
+  `/architecture`) und endet ohne den betroffenen Teil; die Pipeline stoppt
+  dann deterministisch (ADR-004). Eine unbeantwortete Rückfrage endet sonst als stiller Exit 0, und die
+  Pipeline läuft am offenen Punkt vorbei (Vorfälle nothra/dev-factory#81, nothra/tch-gastro-services#212).

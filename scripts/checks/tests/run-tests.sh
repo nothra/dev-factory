@@ -10315,6 +10315,149 @@ PATH="$WSTUB_76:$PATH" bash "$WAIT_76" >/dev/null 2>&1; assert_exit 2 "$?" "#76:
 FACTORY_CHECK_WAIT_TRIES=x bash "$WAIT_76" task-checkboxes >/dev/null 2>&1; assert_exit 2 "$?" "#76: pr-check-wait.sh mit nicht-numerischem FACTORY_CHECK_WAIT_TRIES → Aufruffehler"
 rm -rf "$TMP_76"
 
+# ─── #81: Stage-3-Regel „Interrupt statt Rückfrage" in jedem Pipeline-Skill ──────────────────────
+# Unter FACTORY_STAGE=3 beantwortet niemand eine Rückfrage: der Schritt endet still mit Exit 0, die Pipeline läuft am
+# offenen Punkt vorbei (Lauf zu #55, ADR-004). Jeder Skill, den run-pipeline.sh per run_skill aufruft, muss die Regel
+# tragen. Die Skill-Liste kommt aus run-pipeline.sh selbst – ein neu aufgerufener Skill ohne Regel macht den Guard rot.
+echo ""
+echo "Stage-3-Regel in den Pipeline-Skills (#81):"
+
+STAGE3_ANCHOR_81='Unter `FACTORY_STAGE=3` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage'
+
+# pipeline_skills_81 <run-pipeline.sh> – die per run_skill aufgerufenen Skills, je Zeile einer, ohne Duplikate.
+# Jede Aufrufform zählt (`if run_skill "x"`, `… || run_skill "x"`), nicht nur der Zeilenanfang; Kommentarzeilen nicht.
+pipeline_skills_81() {
+  grep -vE '^[[:space:]]*#' "$1" 2>/dev/null | grep -oE 'run_skill "[a-z][a-z-]*"' | sed -E 's/^run_skill "(.*)"$/\1/' | sort -u
+}
+
+# stage3_rule_block_81 <command-datei> – der Regel-Punkt: Ankerzeile plus eingerückte Folgezeilen (bis Leerzeile,
+# neuem Listenpunkt oder Überschrift). Nur in diesem Block zählen Interrupt-Skript, ADR- und Vorfall-Verweis.
+stage3_rule_block_81() {
+  awk -v anchor="$STAGE3_ANCHOR_81" '
+    index($0, anchor) { in_block = 1; print; next }
+    in_block && /^[[:space:]]+[^[:space:]]/ && !/^[[:space:]]*- / { print; next }
+    { in_block = 0 }' "$1"
+}
+
+# stage3_guard_81 <run-pipeline.sh> <commands-verzeichnis> – meldet je Skill ohne vollständige Regel eine Zeile
+# `<skill>: <grund>`; Exit 1 bei Fund oder leerer Skill-Liste (fail-closed), sonst 0.
+stage3_guard_81() {
+  local skills skill file block rc=0
+  skills="$(pipeline_skills_81 "$1")"
+  if [ -z "$skills" ]; then
+    echo "keine run_skill-Aufrufe in $1 gefunden (fail-closed)"
+    return 1
+  fi
+  for skill in $skills; do
+    file="$2/$skill.md"
+    if [ ! -f "$file" ]; then echo "$skill: Command-Datei fehlt"; rc=1; continue; fi
+    block="$(stage3_rule_block_81 "$file")"
+    if [ -z "$block" ]; then echo "$skill: Stage-3-Regel fehlt"; rc=1; continue; fi
+    grep_in "$block" -qF 'scripts/raise-interrupt.sh' || { echo "$skill: Stage-3-Regel ohne scripts/raise-interrupt.sh"; rc=1; }
+    grep_in "$block" -qF 'ADR-004' || { echo "$skill: Stage-3-Regel ohne Verweis auf ADR-004"; rc=1; }
+    # qualifiziert: ein unqualifiziertes #81 meint im adoptierenden Projekt dessen eigenes Issue
+    grep_in "$block" -qE 'nothra/dev-factory#81([^0-9]|$)|nothra/tch-gastro-services#212([^0-9]|$)' \
+      || { echo "$skill: Stage-3-Regel ohne Vorfall-Verweis (nothra/dev-factory#81 oder #212)"; rc=1; }
+    # INCOMPLETE_OUTCOME heißt „realer Endzustand stimmt nicht" (ADR-040) – kein Typ für offene Punkte
+    ! grep_in "$block" -qF 'INCOMPLETE_OUTCOME' \
+      || { echo "$skill: Stage-3-Regel nennt INCOMPLETE_OUTCOME als Rückfrage-Typ (ADR-040)"; rc=1; }
+  done
+  return "$rc"
+}
+
+# fresh_mutation_copy_81 – frische Kopie der Live-Commands nach $TMP_81/mut; jede Mutation startet davon,
+# damit keine vorherige Mutation mitwirkt.
+fresh_mutation_copy_81() {
+  rm -rf "$TMP_81/mut" && mkdir -p "$TMP_81/mut" && cp "$COMMANDS_81"/*.md "$TMP_81/mut/"
+}
+
+# Bewusst kein „PIPELINE" im Variablennamen: der #264-Drift-Guard liest `x="$(f "$…PIPELINE…"` als Aufruf von
+# run-pipeline.sh ohne env -u (Fehlalarm) – hier wird die Datei nur gelesen, nie ausgeführt.
+ORCHESTRATOR_81="$FACTORY_ROOT/scripts/run-pipeline.sh"
+COMMANDS_81="$FACTORY_ROOT/.claude/commands"
+TMP_81="$(mktemp -d)"
+
+# AK1–AK4: der Guard auf dem echten Stand
+guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$COMMANDS_81")"
+assert_true "$?" "#81: jeder per run_skill aufgerufene Skill trägt die Stage-3-Regel${guard_out_81:+ – $guard_out_81}"
+skills_81="$(pipeline_skills_81 "$ORCHESTRATOR_81")"
+for skill_81 in implement review test refactor security-review codify pr-shepherd; do
+  assert_true "$(grep_in "$skills_81" -qxF "$skill_81"; echo $?)" "#81: Skill-Liste aus run-pipeline.sh enthält /$skill_81"
+done
+
+# AK2: implement.md behält den ADR-Sonderfall neben der allgemeinen Regel (geflacht: Zeilenumbrüche egal)
+implement_flat_81="$(flat_286 "$COMMANDS_81/implement.md")"
+assert_contains_286 "$implement_flat_81" 'Sonderfall Stage 3' "#81: implement.md behält den Abschnitt „Sonderfall Stage 3\""
+assert_contains_286 "$implement_flat_81" 'raise-interrupt.sh $ARGUMENTS ADR' \
+  "#81: implement.md behält den ADR-Interrupt (raise-interrupt.sh \$ARGUMENTS ADR)"
+# AK3: pr-shepherd.md behält Grund und Vorfall der bestehenden Regel
+assert_contains_286 "$(flat_286 "$COMMANDS_81/pr-shepherd.md")" 'endet sonst als stiller Exit 0 mit ungemergtem PR' \
+  "#81: pr-shepherd.md behält die bestehende Regel unverändert (stiller Exit 0, #212)"
+
+# AK4: Extraktion – jede Aufrufform und Einrückung, keine Funktionsdefinition, keine Kommentarzeile, ohne Duplikate
+printf '%s\n' '# in run_skill() erwähnt' '# run_skill "kommentar" "$TASK_ID"' 'run_skill() {' 'run_skill "alpha" "$TASK_ID"' \
+  '  run_skill "beta" "$TASK_ID"' 'if run_skill "gamma" "$TASK_ID"; then' '  true || run_skill "delta" "$TASK_ID"' \
+  'run_skill "alpha" "$TASK_ID"' > "$TMP_81/pipeline.sh"
+assert_true "$([ "$(pipeline_skills_81 "$TMP_81/pipeline.sh" | tr '\n' ' ')" = 'alpha beta delta gamma ' ]; echo $?)" \
+  "#81: Skill-Liste = genau die run_skill-Aufrufe (auch if/||, eingerückt, dedupliziert, ohne Definition/Kommentar)"
+# AK4: neu aufgerufener Skill ohne Regel → rot mit Skill-Namen
+mkdir -p "$TMP_81/new"
+cp "$COMMANDS_81"/*.md "$TMP_81/new/"
+{ cat "$ORCHESTRATOR_81"; echo 'run_skill "neu-ohne-regel" "$TASK_ID"'; } > "$TMP_81/pipeline-neu.sh"
+printf '%s\n' '# /neu-ohne-regel' '' 'Bei Unklarheit frage den Menschen nach.' > "$TMP_81/new/neu-ohne-regel.md"
+guard_out_81="$(stage3_guard_81 "$TMP_81/pipeline-neu.sh" "$TMP_81/new")"
+assert_true "$([ $? -ne 0 ] && grep_in "$guard_out_81" -qxF 'neu-ohne-regel: Stage-3-Regel fehlt'; echo $?)" \
+  "#81: neu aufgerufener Skill ohne Regel (nur „frage nach\") → Guard rot mit Skill-Namen"
+rm -f "$TMP_81/new/neu-ohne-regel.md"
+guard_out_81="$(stage3_guard_81 "$TMP_81/pipeline-neu.sh" "$TMP_81/new")"
+assert_true "$([ $? -ne 0 ] && grep_in "$guard_out_81" -qxF 'neu-ohne-regel: Command-Datei fehlt'; echo $?)" \
+  "#81: aufgerufener Skill ohne Command-Datei → Guard rot mit Skill-Namen"
+
+# AK5: Mutationsbeleg – Regel aus genau einem Skill entfernt → rot mit genau diesem Skill, für jeden Pipeline-Skill
+for skill_81 in $skills_81; do
+  fresh_mutation_copy_81
+  grep -vF "$STAGE3_ANCHOR_81" "$COMMANDS_81/$skill_81.md" > "$TMP_81/mut/$skill_81.md"
+  guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
+  assert_true "$([ $? -ne 0 ] && [ "$guard_out_81" = "$skill_81: Stage-3-Regel fehlt" ]; echo $?)" \
+    "#81: Mutation – Regel aus /$skill_81 entfernt → Guard rot und nennt nur $skill_81"
+done
+# AK7 + Blockgrenze: ADR-004 nur außerhalb des Regel-Punkts (implement.md nennt ADR-004 auch anderswo) → rot
+fresh_mutation_copy_81
+stage3_rule_block_81 "$COMMANDS_81/implement.md" > "$TMP_81/block-implement"
+grep -vxFf "$TMP_81/block-implement" "$COMMANDS_81/implement.md" > "$TMP_81/mut/implement.md"
+sed 's/ADR-004/ADR-000/g' "$TMP_81/block-implement" >> "$TMP_81/mut/implement.md"
+guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
+assert_true "$([ $? -ne 0 ] && grep_in "$guard_out_81" -qxF 'implement: Stage-3-Regel ohne Verweis auf ADR-004' \
+    && grep -qF 'ADR-004' "$TMP_81/mut/implement.md"; echo $?)" \
+  "#81: ADR-004 nur außerhalb des Regel-Punkts → Guard rot (Verweis muss in der Regel stehen)"
+# AK7: Vorfall-Verweis fehlt im Regel-Punkt → rot (frische Kopie: die implement-Mutation darf nicht mitwirken)
+fresh_mutation_copy_81
+sed -E 's,nothra/dev-factory#81|nothra/tch-gastro-services#212,#0,g' "$COMMANDS_81/test.md" > "$TMP_81/mut/test.md"
+guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
+assert_true "$([ $? -ne 0 ] && [ "$guard_out_81" = 'test: Stage-3-Regel ohne Vorfall-Verweis (nothra/dev-factory#81 oder #212)' ]; echo $?)" \
+  "#81: Regel ohne Vorfall-Verweis → Guard rot und nennt nur test"
+# AK7: nur unqualifiziertes #81 (meint im adoptierenden Projekt dessen Issue) → rot
+fresh_mutation_copy_81
+sed -E 's,nothra/dev-factory#81,#81,g; s,nothra/tch-gastro-services#212,#0,g' "$COMMANDS_81/test.md" > "$TMP_81/mut/test.md"
+guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
+assert_true "$([ $? -ne 0 ] && [ "$guard_out_81" = 'test: Stage-3-Regel ohne Vorfall-Verweis (nothra/dev-factory#81 oder #212)' ]; echo $?)" \
+  "#81: Regel nur mit unqualifiziertem #81 → Guard rot"
+# INCOMPLETE_OUTCOME als Rückfrage-Typ im Regel-Punkt → rot (Typ bedeutet „Endzustand stimmt nicht", ADR-040)
+fresh_mutation_copy_81
+sed 's/(ADR-004)/(ADR-004, Typ INCOMPLETE_OUTCOME)/' "$COMMANDS_81/refactor.md" > "$TMP_81/mut/refactor.md"
+guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
+assert_true "$([ $? -ne 0 ] && [ "$guard_out_81" = 'refactor: Stage-3-Regel nennt INCOMPLETE_OUTCOME als Rückfrage-Typ (ADR-040)' ]; echo $?)" \
+  "#81: Regel nennt INCOMPLETE_OUTCOME als Rückfrage-Typ → Guard rot"
+
+# AK6: leere Skill-Liste (Aufrufmuster geändert) bzw. fehlende Pipeline-Datei → rot, nicht grün
+sed 's/run_skill "/run_step "/' "$ORCHESTRATOR_81" > "$TMP_81/pipeline-leer.sh"
+guard_out_81="$(stage3_guard_81 "$TMP_81/pipeline-leer.sh" "$COMMANDS_81")"
+assert_true "$([ $? -ne 0 ] && grep_in "$guard_out_81" -qF 'fail-closed'; echo $?)" \
+  "#81: keine run_skill-Aufrufe ermittelbar → Guard rot (fail-closed)"
+stage3_guard_81 "$TMP_81/gibt-es-nicht.sh" "$COMMANDS_81" >/dev/null
+assert_true "$([ $? -ne 0 ]; echo $?)" "#81: fehlende run-pipeline.sh → Guard rot (fail-closed)"
+rm -rf "$TMP_81"
+
 # ─── Factory-Issue #23: Abholen, factory.lock, Integritäts-Gate ───────────────────────────────────
 # Die Testgruppen (TEST_GROUP_FILES_52, factory-lock-*-tests.sh) laufen seit dem Start als Teilprozesse; hier ihre Ausgabe und Zähler
 test_groups_collect

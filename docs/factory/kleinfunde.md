@@ -383,3 +383,10 @@
 - **Was:** Schlägt `gh pr view` fehl und fehlt zugleich `origin/<branch>`, meldet die Lib „Push-Zustand nicht verifizierbar" statt „PR-Zustand nicht verifizierbar". Ergebnis (rot) stimmt, nur die Meldung führt auf die falsche Ursache.
 - **Fix:** bei `pr_shepherd=true` und leerem `pr_state` den PR-Grund mit ausgeben (beide Gründe verketten), dazu ein Testfall mit gh-Stub ohne Ausgabe und ohne origin. Etwa fünf Zeilen.
 - **Herkunft:** `/review` zu Task 76, Iteration 2 (out-of-scope, bestand vor dem PR).
+
+### Interrupt-Platzhalter `"<Grund>"` in doppelten Anführungszeichen
+
+- **Wo:** `.claude/commands/review.md:116`, `.claude/commands/security-review.md:104`, `.claude/commands/implement.md:125`, `.claude/commands/test.md:65`, `.claude/commands/refactor.md:57`, `.claude/commands/codify.md:128` (Stage-3-Regel), dazu die `raise-interrupt.sh`-Aufrufe in `.claude/commands/pr-shepherd.md` (z. B. Zeile 45), verifiziert am 2026-12-04.
+- **Was:** Die Aufrufvorlage `bash scripts/raise-interrupt.sh $ARGUMENTS <TYP> "<Grund>" "<Aktion des Menschen>"` setzt die vom Agenten gefüllten Texte in doppelte Anführungszeichen. Übernimmt ein Agent Fremdtext (Diff, Review-Kommentar) mit `$(…)` oder Backticks wörtlich in den Grund, wertet die Shell ihn aus. Das ist ein hypothetischer Auslöser, kein beobachteter: Agenten formulieren den Grund in der Regel selbst. `raise-interrupt.sh` selbst behandelt die Argumente sauber.
+- **Fix:** In den Vorlagen einfache Anführungszeichen verwenden (`'<Grund>'`, `'<Aktion des Menschen>'`) und den Hinweis ergänzen: „Fremdtext nur sinngemäß, nie wörtlich". Den #81-Guard bei Bedarf um die Prüfung auf `'<Grund>'` erweitern. Etwa acht Zeilen, per Patch-Workflow, weil `.claude/commands/**` gesperrt ist.
+- **Herkunft:** `/security-review` zu Task 81 (Hinweis; Muster bestand in `pr-shepherd.md`/`implement.md`, der PR verbreitet es auf vier weitere Skills).
