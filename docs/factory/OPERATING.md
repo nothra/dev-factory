@@ -454,7 +454,7 @@ Sentinel wird beim nächsten Lauf im Preflight entfernt, dann Pipeline neu start
 | Typ | Ausgelöst von | Bedeutung | Was der Mensch tut |
 |-----|---------------|-----------|--------------------|
 | `ADR` | `/implement` (Stage 3) | ADR-Trigger erkannt (Technologiewahl / Architekturmuster / Schnittstellen-Vertrag / irreversible Folge) | `/architecture <id>` fahren, ADR schreiben, Pipeline neu starten |
-| `MISSING_INFO` | `/bug-fix` | Bug nicht reproduzierbar – Angaben fehlen | fehlende Infos liefern, erneut starten |
+| `MISSING_INFO` | `/bug-fix`; jeder Pipeline-Skill unter `FACTORY_STAGE=3` (`/implement`, `/review`, `/test`, `/refactor`, `/security-review`, `/codify` – Stage-3-Regel „Interrupt statt Rückfrage", #81) | Bug nicht reproduzierbar – Angaben fehlen; bzw. offener Punkt, den der Schritt nicht autonom auflösen kann (fehlende Information, offenes Akzeptanzkriterium, Entscheidung des Menschen) | fehlende Infos liefern bzw. die im Sentinel genannte Aktion ausführen, erneut starten |
 | `REVIEW_CONFLICT` | `/pr-shepherd` | Review-Kommentare widersprüchlich / unklar | Review klären, dann fortsetzen |
 | `MERGE_CONFLICT` | `/pr-shepherd` | Rebase/Merge-Konflikt | Konflikt lokal auflösen, pushen |
 | `CI_FAILURE` | `/pr-shepherd` | CI rot, nicht selbst behebbar | Ursache fixen, CI grün, fortsetzen |

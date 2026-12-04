@@ -36,6 +36,12 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ### Geändert
 
+- **Stage-3-Regel „Interrupt statt Rückfrage" in jedem Pipeline-Skill (#81):** `/implement` (allgemein, ADR-Sonderfall
+  bleibt), `/review`, `/test`, `/refactor`, `/security-review` und `/codify` stellen unter `FACTORY_STAGE=3` keine
+  Rückfrage mehr, sondern eskalieren über `scripts/raise-interrupt.sh` (Typ z. B. `MISSING_INFO`, ADR-004) – eine
+  unbeantwortete Rückfrage endete sonst als stiller Exit 0. Neuer Guard in der ausgelieferten Suite: jeder Skill, den
+  `run-pipeline.sh` per `run_skill` aufruft, muss die Regel samt Interrupt-Skript, ADR-004 und Vorfall-Verweis tragen;
+  ein neu aufgerufener Skill ohne Regel macht die Suite rot.
 - **Release-Code im Job `fetch` nur noch im Container (Factory-ADR-063, Nachtrag 2026-11-20 E28–E34, #41):** `factory-update.yml`
   ruft `factory-update.sh fetch-isolated` auf. Der Code des noch ungeprüften Release läuft in einem unprivilegierten Container
   (ohne Capabilities, ohne Runner-Dateien, ohne Token-Variablen) und erreicht das Runtime-Token des Laufs nicht mehr, das

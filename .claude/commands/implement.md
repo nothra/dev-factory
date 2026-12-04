@@ -118,12 +118,13 @@ protokollieren (Nachweis später über `/post-merge-verify`) – nicht still üb
 - Kein `TODO` ohne Ticket-Referenz
 - Keine auskommentierten Code-Blöcke
 - Projekteigene Zusatzregeln (z. B. Doku, die bei bestimmten Änderungen im selben PR mitzupflegen ist) stehen in `CLAUDE.md` und `PROJECT-CONTEXT.md` des Projekts – dort nachlesen und einhalten.
-- ADR-Trigger-Check: siehe Schritt 0 – vier Kategorien, bei Treffer stoppen und fragen.
+- ADR-Trigger-Check: siehe Schritt 0 – vier Kategorien, bei Treffer stoppen und fragen (unter `FACTORY_STAGE=3`: Interrupt).
 - **Unter `FACTORY_STAGE=3` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
   stellen** – das gilt für jeden Punkt, den dieser Schritt nicht autonom auflösen kann (unklarer Scope,
   fehlende Information, offenes Akzeptanzkriterium), nicht nur für den ADR-Trigger. Eskaliert wird über
   `bash scripts/raise-interrupt.sh $ARGUMENTS <TYP> "<Grund>" "<Aktion des Menschen>"` (Typ z. B.
-  `MISSING_INFO`; beim ADR-Trigger Typ `ADR`, siehe Sonderfall in Schritt 0); der Schritt endet ohne den
+  `MISSING_INFO`; beim ADR-Trigger Typ `ADR`, siehe Sonderfall in Schritt 0; außer beim ADR-Trigger die
+  Aktion des Menschen immer mitgeben – ohne sie empfiehlt der Interrupt `/architecture`); der Schritt endet ohne den
   betroffenen Teil, die Pipeline stoppt deterministisch (ADR-004). Eine unbeantwortete Rückfrage endet
   sonst als stiller Exit 0, und die Pipeline läuft am offenen Punkt vorbei (Vorfälle nothra/dev-factory#81,
   nothra/tch-gastro-services#212).

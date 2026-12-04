@@ -50,11 +50,28 @@ Spec: `docs/specs/spec-81-stage3-interrupt-statt-rueckfrage.md`
   Blocker als erledigt markieren, (4) `bash scripts/factory-commit.sh "fix: stage3-regel in allen pipeline-skills (#81)"`,
   (5) Pipeline ab `/review` fortsetzen.
 
+- Blocker 2026-12-04: Rework Runde 1 wartet auf das Anwenden von `tasks/patch-81.diff` (`.claude/commands/**` für den
+  Agenten gesperrt; `git apply --check` konnte der Agent nicht ausführen). Bis dahin ist der #81-Guard rot. – Mensch:
+  (1) `git apply tasks/patch-81.diff && rm tasks/patch-81.diff`, (2) `bash scripts/project/checks/factory-suite-gate.sh`
+  (erwartet: 0 rot), (3) Blocker als erledigt markieren, (4) `bash scripts/factory-commit.sh "fix: review-findings
+  runde 1 umsetzen (#81)"`, (5) `/review` erneut.
+
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+- Runde 1 (2026-12-04, `tasks/review-81.md`): **NEEDS_REWORK** – 0 kritisch, 6 wichtig (W1 Mutation in `mut/` nicht
+  zurückgesetzt, W2 `grep -qF` über Prosa statt `assert_contains_286`, W3 OPERATING-Interrupt-Tabelle, W4
+  `INCOMPLETE_OUTCOME` zweckentfremdet, W5 CHANGELOG, W6 `run_skill`-Extraktion nur am Zeilenanfang), 5 Nitpicks.
+  W4/N3 betreffen `.claude/commands/**` → Patch-Workflow.
+- Rework Runde 1 (2026-12-04, `/implement`): W1 (frische `mut/`-Kopie vor jeder Mutation), W2 (`flat_286` +
+  `assert_contains_286`), W6 (`grep -o` über alle Aufrufformen außer Kommentarzeilen, Extraktionstest mit `if`/`||`),
+  N1 (sieben Skills einzeln), N4 (Vorfall nur qualifiziert `nothra/dev-factory#81`, Test für unqualifiziertes `#81`) in
+  `run-tests.sh`; Guard verbietet zusätzlich `INCOMPLETE_OUTCOME` im Regel-Punkt (W4, mit Mutationstest). W3
+  (`OPERATING.md`: `MISSING_INFO` von allen Pipeline-Skills) und W5 (CHANGELOG „Geändert") direkt. W4 + N3 in
+  `.claude/commands/**` liegen als `tasks/patch-81.diff` vor (gesperrt). N2/N5 bewusst offen (Nitpicks, nur Falsch-Rot).
+  Beleg RED: Container-Suite 3040/11 – alle 11 #81-Fehlschläge allein durch `INCOMPLETE_OUTCOME` in den fünf Skill-Texten.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
