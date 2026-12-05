@@ -417,3 +417,24 @@
 - **Was:** Der Titel wird vor dem F8-Eintrag auf eine Zeile normalisiert, `art_label` und `aspect_csv` nicht. Ein Label mit Zeilenumbruch (etwa `kleinfund` + `\n- [ ] x`) schriebe eine echte Checkbox-Zeile in die Task-Datei, die E48 gerade verhindern soll. Praktisch nicht auslösbar: Labels sind laut FS91.3 feste Literale der Skills, nie Fund-Inhalt. Reine Defense-in-depth.
 - **Fix:** In `create_factory_issue` vor `_cri_labels_text` dieselbe Normalisierung wie beim Titel auf beide Label-Argumente anwenden (`${x//$'\n'/ }`, `${x//$'\r'/ }`), dazu ein Testfall in `factory-lock-91-tests.sh`. Etwa fünf Zeilen.
 - **Herkunft:** `/security-review` zu Task 91, Hinweis H4 (im PR eingeführt, Defense-in-depth ohne Ausnutzungspfad).
+
+### Manifest-Pfade unter `.git/` werden nicht abgelehnt
+
+- **Wo:** `scripts/lib/factory-lock.sh:64` (`FL_BAD_PATH_JQ`), verifiziert am 2026-12-05.
+- **Was:** Die Pfadprüfung lehnt absolute Pfade, `.`/`..`-Segmente, Backslash und Steuerzeichen ab, aber kein `.git`-Segment. Ein manipuliertes Release könnte bei `--init` oder beim Abholen etwa `.git/config` oder `.git/hooks/*` schreiben. Kein neuer Angriffsweg, weil das Release ohnehin ausführbare Skripte liefert; reine Defense-in-depth.
+- **Fix:** In `FL_BAD_PATH_JQ` zusätzlich `test("(^|/)\\.git(/|$)")`, dazu ein Testfall „Manifest mit `.git/hooks/pre-commit` → abgelehnt". Etwa fünf Zeilen.
+- **Herkunft:** `/security-review` zu Task 92 (out-of-scope, bestand vor dem PR).
+
+### Manifest-Pfade werden nach dem Klon nicht erneut auf Symlinks geprüft
+
+- **Wo:** `scripts/factory-sync.sh:368-379` (`fetch_verify_apply`: `check_target_path` bzw. `collect_diverging` vor `clone_and_verify`, `write_all_targets` danach ohne erneute Prüfung der Manifest-Pfade), verifiziert am 2026-12-05.
+- **Was:** Zwischen Pfadprüfung und Schreiben liegt der Netz-Klon (TOCTOU). Wer während dieser Sekunden Schreibrecht auf das Ziel-Repo hat, könnte einen Zielpfad durch einen Symlink ersetzen. Sehr geringes Risiko, weil der Angreifer das Ziel-Repo dafür schon beschreiben können muss.
+- **Fix:** In `backup_all_targets` vor `backup_target` auch für `manifest-paths.txt` `check_target_path` aufrufen (wie schon für die Vorlagen-Pfade in derselben Funktion). Eine Zeile plus Test.
+- **Herkunft:** `/security-review` zu Task 92 (out-of-scope, vorbestehend aus dem Abhol-Modus).
+
+### `/codify` scheitert bei umfangreichen Review- und Security-Reports am Turn-Limit
+
+- **Wo:** `factory.defaults.yml:92` (`codify: { tier: light, max_turns: 8 }`), gepinnt in `scripts/checks/tests/run-tests.sh:1399`, verifiziert am 2026-12-05.
+- **Was:** Zu Task 92 (drei Review-Runden, Security-Report mit sieben Punkten) erreichte `/codify` dreimal hintereinander das Limit von 8 Turns; die Pipeline brach vor `/pr-shepherd` ab, Codify wurde interaktiv nachgeholt.
+- **Fix:** `max_turns` für `codify` auf 15 anheben und den Pin im Test nachziehen. Zwei Zeilen.
+- **Herkunft:** `/codify` zu Task 92 (Pipeline-Abbruch `/codify failed after 3 attempts`).
