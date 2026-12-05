@@ -28,7 +28,89 @@ FAILED=0
 # Staged-Diff einmal lesen und per Here-String prüfen, nie `git diff --cached | grep -q …`: grep -q endet beim ersten
 # Treffer, git stirbt bei großem Diff an SIGPIPE, pipefail macht die if-Bedingung falsch → Check grün trotz Treffer
 # (Factory-Issue #70, bash-gotchas §3). Fail-closed: ist der Diff nicht lesbar, prüft kein Check auf leerer Eingabe.
-if ! STAGED_DIFF="$(git diff --cached)"; then
+#
+# Unveränderte übernommene Dateien bleiben aus dem Inhalts-Scan, sonst blockiert schon der erste Commit eines neuen
+# Projekts an Mustern in der Factory-Doku (Factory-Issue #92, Factory-ADR-063 E59). „Unverändert" heißt: Index-Blob =
+# Blob des Arbeitsbaums und SHA-256 des Arbeitsbaums = Hash aus dem gestagten factory.lock. Maßgeblich ist das Lock im
+# Index, weil committet wird, was gestaged ist; ein nur im Arbeitsbaum nachgezogener Hash nimmt nichts aus dem Scan.
+# Check 5a (Integrität) prüft davon unabhängig den Arbeitsbaum gegen dessen Lock. Verglichen wird über Blob-IDs statt
+# `git diff --name-only`: kein Pfad-Quoting (core.quotePath), kein assume-unchanged. Ohne gestagtes Lock gibt es keine
+# Ausnahme; scheitert ein Schritt, wird alles gescannt (strenger, nie lockerer).
+# Das gestagte Lock ist ungeprüft (erst die CI-Stufe von factory-integrity vergleicht es mit dem Release-Manifest). Nennt es
+# einen Pfad in einem Projektbereich oder an einer Anpassungsstelle, gibt es keine Ausnahme (Rückgabe 3, voller Scan):
+# sonst führte ein von Hand eingetragener Hash eine Projektdatei am Credential-Check vorbei (Security-Review #92, AK92.15).
+# Rückgabe: 0 Pfade auf stdout (evtl. keine), 1 Lock nicht auswertbar, 3 Lock nennt geschützte Pfade.
+locked_unchanged_paths() {
+  local lock="$LOCK_SCAN_DIR/factory.lock" findings
+  git -C "$FACTORY_DIR" cat-file -e :factory.lock 2>/dev/null || return 0
+  git -C "$FACTORY_DIR" show :factory.lock > "$lock" || return 1
+  # shellcheck source=../lib/factory-lock.sh
+  source "$FACTORY_DIR/scripts/lib/factory-lock.sh" 2>/dev/null || return 1
+  fl_validate_manifest "$lock" 2>/dev/null || return 1   # schließt Steuerzeichen in Lock-Pfaden aus: zeilenweise sicher
+  findings="$(fl_protected_findings "$lock" 2>/dev/null)" || return 1
+  [ -z "$findings" ] || return 3
+  fl_manifest_tsv "$lock" > "$LOCK_SCAN_DIR/lock.tsv" || return 1
+  index_blobs > "$LOCK_SCAN_DIR/index.tsv" || return 1
+  cut -f2 "$LOCK_SCAN_DIR/lock.tsv" | regular_files > "$LOCK_SCAN_DIR/paths" || return 1
+  [ -s "$LOCK_SCAN_DIR/paths" ] || return 0
+  worktree_blobs > "$LOCK_SCAN_DIR/worktree.tsv" || return 1
+  fl_hash_paths "$FACTORY_DIR" < "$LOCK_SCAN_DIR/paths" > "$LOCK_SCAN_DIR/actual.tsv" || return 1
+  # Ein Pfad bleibt aus dem Scan, wenn Index-Blob = Arbeitsbaum-Blob (index.tsv, worktree.tsv) und Arbeitsbaum-Hash
+  # (actual.tsv) = Lock-Hash (lock.tsv); die Dateien stehen in dieser Reihenfolge als ARGV[1..4].
+  awk -F'\t' 'FILENAME == ARGV[1] { lock[$2] = $1; next }
+              FILENAME == ARGV[2] { index_blob[$2] = $1; next }
+              FILENAME == ARGV[3] { if (index_blob[$2] != "" && index_blob[$2] == $1) same_blob[$2] = 1; next }
+              ($2 in same_blob) && lock[$2] == $1 { print $2 }' \
+    "$LOCK_SCAN_DIR/lock.tsv" "$LOCK_SCAN_DIR/index.tsv" "$LOCK_SCAN_DIR/worktree.tsv" "$LOCK_SCAN_DIR/actual.tsv"
+}
+# worktree_blobs – „<blob>\t<pfad>" je Pfad aus $LOCK_SCAN_DIR/paths, aus den Rohbytes des Arbeitsbaums.
+# --no-filters: der Lock-Hash gilt den Rohbytes; ein Clean-Filter dürfte den Vergleich nicht passend machen.
+worktree_blobs() {
+  (cd "$FACTORY_DIR" && git hash-object --no-filters --stdin-paths < "$LOCK_SCAN_DIR/paths") | paste - "$LOCK_SCAN_DIR/paths"
+}
+# index_blobs – „<blob>\t<pfad>" je Index-Eintrag der Stufe 0, NUL-getrennt gelesen; Pfade mit Zeilenumbruch oder Tab
+# fallen weg (sie können kein gültiger Lock-Pfad sein; ein Tab würde im awk den Eintrag eines Lock-Pfads überschreiben).
+index_blobs() {
+  local entry meta path
+  git -C "$FACTORY_DIR" ls-files -s -z > "$LOCK_SCAN_DIR/index.z" || return 1
+  while IFS= read -r -d '' entry; do
+    meta="${entry%%$'\t'*}"; path="${entry#*$'\t'}"
+    case "$path" in *$'\n'* | *$'\t'*) continue ;; esac
+    [ "${meta##* }" = 0 ] || continue
+    meta="${meta#* }"
+    printf '%s\t%s\n' "${meta%% *}" "$path"
+  done < "$LOCK_SCAN_DIR/index.z"
+}
+# regular_files – liest Pfade (stdin) und gibt die aus, die im Arbeitsbaum als Datei existieren. Ein Symlink auf eine
+# Datei kommt mit durch; sein Index-Blob (Link-Text) passt nie zum Arbeitsbaum-Blob (Zielinhalt) → er wird gescannt.
+regular_files() {
+  local p
+  while IFS= read -r p; do
+    if [ -f "$FACTORY_DIR/$p" ]; then printf '%s\n' "$p"; fi
+  done
+}
+LOCK_SCAN_DIR="$(mktemp -d)"
+trap 'rm -rf "$LOCK_SCAN_DIR"' EXIT
+LOCKED_UNCHANGED_EXCLUDES=()
+LOCK_RC=0
+LOCKED_UNCHANGED="$(locked_unchanged_paths)" || LOCK_RC=$?   # `|| …`: set -e bricht sonst bei Rückgabe ≠ 0 ab
+case $LOCK_RC in
+  0)
+    while IFS= read -r locked_path; do
+      [ -z "$locked_path" ] || LOCKED_UNCHANGED_EXCLUDES+=(":(top,exclude,literal)$locked_path")
+    done <<< "$LOCKED_UNCHANGED" ;;
+  3) echo -e "  ${YELLOW}⚠${NC} factory.lock im Index nennt geschützte Pfade (Projektbereich/Anpassungsstelle) – keine Ausnahme, voller Scan" ;;
+  *) echo -e "  ${YELLOW}⚠${NC} Ausnahme für übernommene Dateien nicht anwendbar (factory.lock im Index nicht auswertbar) – voller Scan" ;;
+esac
+# Die Ausnahme ist nie still (AK92.15): Anzahl nennen und warnen, wenn sie sich auf ein gegenüber HEAD neues oder
+# geändertes Lock stützt – dieses Lock prüft erst die CI-Stufe von factory-integrity gegen das Release-Manifest.
+if [ "${#LOCKED_UNCHANGED_EXCLUDES[@]}" -gt 0 ]; then
+  echo -e "  ${YELLOW}→${NC} ${#LOCKED_UNCHANGED_EXCLUDES[@]} unveränderte übernommene Dateien vom Inhalts-Scan ausgenommen (factory.lock)"
+  if ! git -C "$FACTORY_DIR" diff --cached --quiet HEAD -- factory.lock 2>/dev/null; then
+    echo -e "  ${YELLOW}⚠${NC} factory.lock gegenüber HEAD neu oder geändert – die Ausnahme stützt sich auf ein lokal ungeprüftes Lock; CI-Stufe factory-integrity prüft es gegen das Release-Manifest"
+  fi
+fi
+if ! STAGED_DIFF="$(git diff --cached -- ':(top)' ${LOCKED_UNCHANGED_EXCLUDES[@]+"${LOCKED_UNCHANGED_EXCLUDES[@]}"})"; then
   echo -e "  ${RED}✗${NC} Staged-Diff nicht lesbar (git diff --cached) – commit blockiert"
   exit 1
 fi

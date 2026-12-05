@@ -175,3 +175,11 @@ lässt (idempotentes Skript statt vollständiger Bootstrap-Lauf).
 - Ein `init-factory.sh`-Bootstrap, bei dem der Installer fail-closed abbricht, endet jetzt mit
   eigenem Banner und Exit ≠ 0 statt mit der Erfolgsmeldung – sonst hätte die Aufrufstelle den
   Fail-closed-Anspruch des Installers wieder aufgehoben.
+
+## Nachtrag 2026-12-05 · Aufrufer `factory-sync.sh --init` (Spec #92)
+
+`scripts/init-factory.sh` entfällt (Factory-ADR-063, Nachtrag „Neuprojekt per `--init`", E57). Neuer Aufrufer von
+`install-hooks.sh` beim Neuprojekt ist `factory-sync.sh --init <version>` (E56): es ruft den Installer des Ziel-Repos
+nach der Übernahme auf und übernimmt die Regel von oben unverändert – scheitert der Installer fail-closed, endet der
+Bootstrap mit Banner und Exit ≠ 0, nie mit der Erfolgsmeldung. `install-hooks.sh` bleibt die einzige Stelle der
+Hook-Logik.

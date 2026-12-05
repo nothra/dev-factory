@@ -4,8 +4,8 @@
 # Verwendung: bash scripts/install-hooks.sh
 #
 # Einzige Quelle für den Inhalt der Hooks (pre-commit, pre-push, commit-msg). Für neue
-# Projekte ruft `init-factory.sh` dieses Skript auf; für bereits initialisierte Repos ist
-# es der Retrofit-Weg – `init-factory.sh` läuft dort nie ein zweites Mal (ADR-042).
+# Projekte ruft `factory-sync.sh --init` dieses Skript als letzten Schritt auf (Factory-ADR-063
+# E56); für bereits eingebundene Repos ist es der Retrofit-Weg (ADR-042).
 #
 # Idempotent: jeder Lauf schreibt denselben kanonischen Inhalt und setzt das
 # Ausführbar-Bit. Beliebig oft aufrufbar, auch über einen veralteten Hook-Stand hinweg.

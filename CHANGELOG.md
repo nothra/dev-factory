@@ -17,6 +17,24 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
   Skills `/review`, `/security-review`, `/test`, `/refactor` und `/codify` verweisen darauf. Im Factory-Repo selbst
   (kein `factory.lock`) bleibt alles wie bisher. `pre-commit.sh` Check 4 bezieht sein Credential-Muster jetzt aus
   `content-guard.sh` und verhält sich unverändert. **Für Konsumenten:** nichts zu tun.
+- **Neues Projekt per `factory-sync.sh --init <version>` (#92, Factory-ADR-063 Nachtrag E51–E59):** Ein leeres Repo
+  (nur `.git`) bekommt die Dateien einer Version, `factory.lock`, die Vorlagen der Anpassungsstellen aus `templates/`
+  der aufrufenden Kopie und die Git-Hooks; nichts wird committet. Anleitung: `docs/factory/NEW-PROJECT.md`.
+  `/setup-project` befüllt danach die `{{…}}`-Platzhalter und `factory.config.yml` → `commands.*` statt die Gate-Skripte
+  zu ändern.
+
+### Geändert
+
+- **`pre-commit.sh` scannt unveränderte übernommene Dateien nicht mehr (#92, E59):** Die Inhalts-Checks (Konflikte,
+  Debug, TODO, Credentials) lassen übernommene Dateien aus, deren Index- und Arbeitsbaum-Stand dem Hash im gestagten
+  `factory.lock` entspricht – sonst blockierte schon der erste Commit eines neuen Projekts an Mustern in der
+  Factory-Doku. Geänderte übernommene Dateien und alle Projektdateien werden weiter gescannt; scheitert die Prüfung,
+  wird alles gescannt. Im Factory-Repo (kein `factory.lock`) unverändert.
+
+### Entfernt
+
+- **`scripts/init-factory.sh` (#92, E57):** aufgegangen in `factory-sync.sh --init`. Der nächste Sync löscht die Datei
+  bei Konsumenten als „entfallen". **Für Konsumenten:** nichts zu tun.
 
 ## v0.9.0 – 2026-12-04
 

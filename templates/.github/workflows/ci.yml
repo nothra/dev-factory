@@ -1,0 +1,30 @@
+# CI von {{PROJECT_NAME}} (Anpassungsstelle): die Jobs `lint` und `test` ergänzen die Factory-Jobs aus factory-ci.yml
+# (`factory-self-test`, `config-validation`, `factory-integrity`, `pr-closes-issue`, …).
+# ANPASSEN: Die Kommandos stehen gleichlautend in factory.config.yml → commands.lint bzw. commands.test und sind dort wie
+# hier Platzhalter für ein Repo ohne Anwendungscode; /setup-project ersetzt sie durch die Kommandos des Stacks (samt
+# Setup-Schritten wie Laufzeit oder Abhängigkeiten).
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Lint
+        run: "git ls-files -z '*.sh' | xargs -0 -n1 bash -n"
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tests
+        run: "echo 'commands.test: noch keine Tests – ANPASSEN (factory.config.yml)'"

@@ -1981,3 +1981,17 @@ verbietet das Schreiben unter fremden Dateinamen im Scratchpad. Wer danach Beleg
 eigenem Pfad und prüft in der Ausgabe, dass die erwarteten (neuen) Testnamen erscheinen.
 
 → `/review`, `/security-review` – beim Spawnen von Sub-Agenten mit Ausführungsrechten; jeder Skill vor einem Mutationsbeleg
+
+## Headless-Pipeline: Vorlagen unter `.claude/`-Pfaden und Löschungen gehören in den Patch (aus Factory-Task #92, Pipeline-Lauf)
+
+Der erste `/implement`-Lauf zu #92 brach nach der Hälfte ab: `templates/.claude/settings.project.json` fiel unter dieselbe
+Sperre wie `.claude/**`, weitere neue Dateien unter `templates/` und das Löschen des abgelösten Bootstrap-Skripts per `git rm` brauchten eine Freigabe,
+die die nicht-interaktive Session nicht bekommt. Die Tests blieben rot, das Test-Gate stoppte die Pipeline. Der Neustart
+scheiterte danach am Pre-flight, weil der Arbeitsbaum den uncommitteten Zwischenstand trug.
+
+**Regel:** Erzeugt eine Task Dateien, deren Pfad ein `.claude/`-Segment enthält (auch unter `templates/`), oder löscht sie eine
+getrackte Datei, plant `/implement` beides von Anfang an als Teil von `tasks/patch-<id>.diff` ein – erzeugt per
+`git diff --no-index` (neue Datei: `/dev/null <datei>`, Löschung: `<datei> /dev/null`), nicht von Hand. Nach dem Anwenden durch
+den Menschen wird der Zwischenstand lokal committet, bevor `run-pipeline.sh` neu startet.
+
+→ `/implement`, `/pipeline` – bei Vorlagen unter `.claude/`-Pfaden, beim Entfernen getrackter Dateien oder beim Neustart nach Abbruch

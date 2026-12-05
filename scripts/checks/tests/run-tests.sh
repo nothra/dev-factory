@@ -9,8 +9,8 @@
 #     sowie Prüfung gegen die erlaubten Präfixe
 #   - check.sh (pre-tool): End-to-End über stdin-JSON (Hook-Kontrakt)
 #   - factory-commit.sh: Commit/Push-Seam inkl. Guards (ADR-019)
-#   - commit-msg-check.sh / install-hooks.sh / init-factory.sh: Flag-Guard für
-#     Commit-Messages und Hook-Installation (ADR-042)
+#   - commit-msg-check.sh / install-hooks.sh: Flag-Guard für Commit-Messages und Hook-Installation (ADR-042);
+#     der Aufruf aus `factory-sync.sh --init` steht in factory-lock-92-tests.sh
 #   - weitere Pipeline-/Doku-Invarianten je Issue-Block (Abschnittstitel nennen die Nummer)
 #
 # Konvention: Ein `#<nr>` in Testnamen und Meldungen bezeichnet das Issue des Ursprungs-Repos
@@ -4755,69 +4755,8 @@ assert_true "$([ $? -ne 0 ]; echo $?)" "#262: mit wieder vorhandenem Prüfskript
 
 rm -rf "$TMP_CM"
 
-echo ""
-echo "#262 init-factory.sh delegiert die Hook-Installation (ADR-042):"
-
-# AK8 strukturell: init-factory.sh ist interaktiv (read-Prompts) und nutzt `sed -i ''`
-# (BSD-Syntax) – ein vollständiger, echter Bootstrap-Lauf wäre in CI (GNU sed) nicht portabel.
-# Geprüft wird deshalb (a) die Delegation an die kanonische Quelle – auf den KONKRETEN Aufruf
-# gepinnt, nicht auf den Pfad als Fließtext (der steht auch im Kommentar darüber) – und (b)
-# unten mit gestubbtem Installer das reale Aufruf-/Fehlerverhalten.
-INIT_FACTORY="$SCRIPTS_DIR/init-factory.sh"
-grep -qF 'bash "$FACTORY_DIR/scripts/install-hooks.sh"' "$INIT_FACTORY"
-assert_true "$?" "#262 AK8: init-factory.sh ruft scripts/install-hooks.sh auf (konkreter Aufruf, nicht nur Erwähnung)"
-# Fail-closed vor dem Negativ-Grep: wäre die Datei unlesbar oder verschoben, lieferte `grep`
-# ebenfalls ≠ 0 und die Abwesenheits-Assertion wäre grün aus dem falschen Grund (Lesson nothra/tch-gastro-services#214).
-[ -r "$INIT_FACTORY" ]
-assert_true "$?" "#262 AK8: init-factory.sh ist lesbar (Vorbedingung des Abwesenheits-Checks)"
-grep -qF '.git/hooks' "$INIT_FACTORY"
-assert_true "$([ $? -ne 0 ]; echo $?)" "#262 AK8: init-factory.sh schreibt keine Hooks mehr selbst (keine .git/hooks-Referenz)"
-
-# AK8 verhaltensbasiert: echter Lauf mit gestubbtem Installer. Der Stub belegt, dass der
-# Aufruf wirklich stattfindet (nicht nur im Quelltext steht), und deckt zugleich ab, dass ein
-# fail-closed Abbruch des Installers den Bootstrap nicht als Erfolg beenden lässt.
-IF_TMP="$(mktemp -d)"
-
-# if_fixture <name> <exit-code-des-stubs> → Mini-Projektbaum mit kopiertem init-factory.sh.
-if_fixture() {
-  local root="$IF_TMP/$1"
-  mkdir -p "$root/scripts/checks" "$root/docs/factory" "$root/bin"
-  cp "$INIT_FACTORY" "$root/scripts/"
-  printf '#!/usr/bin/env bash\necho "STUB-INSTALLER LIEF"\nexit %s\n' "$2" > "$root/scripts/install-hooks.sh"
-  printf '%s\n' 'Name: {{PROJECT_NAME}}' > "$root/docs/factory/PROJECT-CONTEXT.md"
-  printf '#!/usr/bin/env bash\nexit 0\n' > "$root/scripts/checks/dummy.sh"
-  # `sed -i ''` in init-factory.sh ist BSD-Syntax und scheitert unter GNU-sed (CI). Das
-  # PROJECT-CONTEXT-Templating ist für diesen Test irrelevant → No-op-`sed` im PATH, damit
-  # der Lauf überall bis zum Hook-Schritt kommt.
-  printf '#!/usr/bin/env bash\nexit 0\n' > "$root/bin/sed"
-  chmod +x "$root/bin/sed" "$root/scripts/install-hooks.sh"
-  printf '%s\n' "$root"
-}
-
-# run_init_factory <root> → beantwortet die acht read-Prompts und gibt stdout+stderr aus.
-run_init_factory() {
-  printf '%s\n' proj "eine beschreibung" webapp team "" typescript next postgres |
-    PATH="$1/bin:$PATH" bash "$1/scripts/init-factory.sh" 2>&1
-}
-
-IF_ROOT=$(if_fixture initfail 2)
-if_out=$(run_init_factory "$IF_ROOT"); if_rc=$?
-grep_in "$if_out" -qF 'STUB-INSTALLER LIEF'
-assert_true "$?" "#262 AK8: init-factory.sh führt scripts/install-hooks.sh wirklich aus (Stub lief)"
-assert_true "$([ $if_rc -ne 0 ]; echo $?)" "#262: fail-closed Abbruch des Installers → init-factory.sh endet mit exit ≠ 0"
-grep_in "$if_out" -qF 'Bootstrap unvollständig'
-assert_true "$?" "#262: Abschluss nennt den fehlgeschlagenen Hook-Schritt (pfadspezifisches Signal)"
-grep_in "$if_out" -qF 'erfolgreich initialisiert'
-assert_true "$([ $? -ne 0 ]; echo $?)" "#262: kein Erfolgs-Banner, wenn keine Hooks installiert wurden"
-
-# Gegenprobe: mit erfolgreichem Installer läuft derselbe Bootstrap wie bisher durch.
-IF_ROOT=$(if_fixture initok 0)
-if_out=$(run_init_factory "$IF_ROOT"); if_rc=$?
-assert_exit 0 "$if_rc" "#262: erfolgreicher Installer → init-factory.sh endet mit exit 0 (Gegenprobe)"
-grep_in "$if_out" -qF 'erfolgreich initialisiert'
-assert_true "$?" "#262: Erfolgs-Banner erscheint bei erfolgreicher Hook-Installation"
-
-rm -rf "$IF_TMP"
+# nothra/tch-gastro-services#262 (Hook-Installation delegiert an install-hooks.sh, fail-closed → Exit ≠ 0): seit Factory-Issue #92 am Neuprojekt-Modus
+# `factory-sync.sh --init` geprüft – Testgruppe scripts/checks/tests/factory-lock-92-tests.sh (Factory-ADR-063 E57).
 
 echo ""
 echo "#265 hooks-installed-check.sh (fail-closed Präsenz+Ausführbarkeit, ADR-042):"
