@@ -4,7 +4,7 @@
 > Kriterien-Quelle: spec-428 im Ursprungs-Repo, Abschnitt „Neues Projekt aufsetzen" (AK2.7a–d); Schnitt:
 > spec-441 (T2b-1 = #91, **T2b-2 = dieses Issue #92**, T2b-3 = nothra/tch-gastro-services#441).
 > Technische Grundlage: [ADR-063](../factory/adr/063-factory-eigenes-repo-vendored-manifest.md) D10, verfeinert im
-> Nachtrag 2026-12-05 „Neuprojekt per `--init`" (E51–E58). Die AK-Nummern aus spec-428 bleiben erhalten und
+> Nachtrag 2026-12-05 „Neuprojekt per `--init`" (E51–E59). Die AK-Nummern aus spec-428 bleiben erhalten und
 > stehen hier **verfeinert und testbar** auf dem Ist-Stand `v0.9.0` + #91. Neu sind AK92.x.
 
 ## Kontext
@@ -42,7 +42,9 @@ zweifach nachgewiesen (offline Self-Test, einmal echt gegen ein Wegwerf-Repo).
   `pre-commit.sh`/`pre-push.sh`; Vorlagen-Config aus `--init` ist der erwartete Ausgangszustand) – `.claude/**`,
   also **Patch-Workflow** (`tasks/patch-92.diff`, Anwendung durch den Menschen).
 - Offline-Self-Test (AK2.7b) und der **einmalige echte Nachweis** (AK2.7c) mit Ergebnis im PR.
-- ADR-063 Nachtrag (E51–E58), ADR-042 Nachtrag (Aufrufer von `install-hooks.sh`).
+- `pre-commit.sh` lässt unveränderte übernommene Dateien aus den Inhalts-Checks aus (E59, AK92.14) – gefunden vom
+  Offline-Nachweis: sonst blockiert schon der erste Commit eines neuen Projekts an Mustern in der Factory-Doku.
+- ADR-063 Nachtrag (E51–E59), ADR-042 Nachtrag (Aufrufer von `install-hooks.sh`).
 
 **Nicht inbegriffen:**
 - Einbinden der Factory in ein **bestehendes, nicht leeres** Projekt. Dafür bleibt der vorhandene Weg
@@ -132,7 +134,13 @@ zweifach nachgewiesen (offline Self-Test, einmal echt gegen ein Wegwerf-Repo).
   abzulehnen) und befüllt die `{{…}}`-Platzhalter in `PROJECT-CONTEXT.md`, `CLAUDE.md`, `README.md`. Lieferung als
   `tasks/patch-92.diff`, vom Menschen angewendet; ein Self-Test prüft den Skill-Text nach dem Anwenden.
 - [ ] **AK92.13** GIVEN ADR-063 WHEN `/architecture` gelaufen ist THEN steht der Nachtrag „Neuprojekt per `--init`"
-  (E51–E58) mit Datum und Bezug zu D10, ADR-042 hat einen Nachtrag zum neuen Aufrufer.
+  (E51–E59) mit Datum und Bezug zu D10, ADR-042 hat einen Nachtrag zum neuen Aufrufer.
+- [x] **AK92.14** (E59) GIVEN ein per `--init` aufgesetztes Repo, dessen übernommene Dateien Debug-/Credential-Muster
+  enthalten, WHEN der erste Commit die ganze Factory staged THEN besteht `pre-commit.sh`; eine übernommene Datei wird
+  wieder gescannt, sobald Index-Blob, Arbeitsbaum-Blob und der Hash aus dem **gestagten** `factory.lock` nicht
+  übereinstimmen (auch bei Nicht-ASCII-Pfad, `assume-unchanged` oder nur im Arbeitsbaum nachgezogenem Lock); ohne
+  gestagtes `factory.lock` und bei jedem Fehler wird alles gescannt; Projektdateien werden immer gescannt
+  (ausgelieferte Suite, `factory-lock-92-tests.sh`).
 
 ## Fehlerszenarien
 
@@ -163,3 +171,4 @@ zweifach nachgewiesen (offline Self-Test, einmal echt gegen ein Wegwerf-Repo).
 | spec-428 AK2.7d | AK2.7d, AK92.6–92.8 |
 | ADR-063 D10 | AK92.9–92.11, AK92.13 |
 | Q4 | AK92.12 |
+| ADR-063 E59 (aus dem Offline-Nachweis) | AK92.14 |

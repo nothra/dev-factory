@@ -34,7 +34,8 @@ Spec: `docs/specs/spec-92-neuprojekt-factory-sync-init.md`.
 - [x] AK92.10 `init-factory.sh` entfernt, Verweise und #262-Tests umgestellt
 - [x] AK92.11 OWNERSHIP: `templates/**` project, `NEW-PROJECT.md` factory, `init-factory.sh` entfernt
 - [x] AK92.12 `/setup-project` auf Konsumenten-Stand (`tasks/patch-92.diff`, Mensch wendet an)
-- [x] AK92.13 ADR-063 Nachtrag E51–E58, ADR-042 Nachtrag
+- [x] AK92.13 ADR-063 Nachtrag E51–E59, ADR-042 Nachtrag
+- [x] AK92.14 (E59) erster Commit besteht `pre-commit.sh`; übernommene Datei wird gescannt, sobald Index, Arbeitsbaum und gestagtes Lock auseinanderlaufen
 - [x] FS92.1 kein Netz / kein Release / Manifest ungültig → Ziel-Repo leer
 - [x] FS92.2 Manifest liefert geschützten Pfad → abgelehnt, Ziel-Repo leer
 - [x] FS92.3 `templates/` fehlt oder Vorlage mit unzulässigem Zielpfad → Exit 1 vor dem Schreiben
@@ -80,6 +81,18 @@ Die meisten Nitpicks mit erledigt; offen und begründet: siehe „Rework-Stand" 
 den neuen pre-commit-Vergleich (alte Fassung → Umlaut-/assume-unchanged-Fälle rot) lief mangels Freigabe nicht als
 Skript; die Fälle sind gegen die alte Logik konstruiert (`git diff --name-only` quotet Umlaut-Pfade, verdeckt
 assume-unchanged). Suiten: ausgeliefert 3305 grün / 0 rot (Container-Gate), Projekt 490 grün / 0 rot.
+
+Runde 2 (`tasks/review-92.md`, NEEDS_REWORK): 0 kritisch, 4 wichtig, 13 Nitpicks. Runde-1-Fixes verifiziert. Offen
+(alle klein): E59 in der Spec nachziehen; Test „gestagtes statt Arbeitsbaum-Lock"; zwei Negativtests auf die
+Credential-Meldung isolieren; pre-commit-Kommentar zu Check 5a korrigieren. Nächster Review wäre Runde 3 (Circuit
+Breaker).
+Rework Runde 2 (2026-12-05, `/implement`): alle 4 wichtigen behoben – Spec nennt E59 (Scope, neues AK92.14,
+Rückverfolgung, Bereiche E51–E59); Tests „Lock nur im Arbeitsbaum nachgezogen" (+ Gegenprobe gestaged), „Lock nicht
+gestaged → voller Scan", „ungültiges Lock → Warnung + voller Scan"; beide Negativtests auf die Credential-Meldung
+isoliert; Kommentar nennt den Grund für das Index-Lock statt Gleichsetzung mit 5a. Mitgenommene Nitpicks: Tab-Pfade
+verworfen (+ Mutationstest), `hash-object --no-filters`, Rückfall-Warnung, Pfadliste aus `lock.tsv`, Symlink-Kommentar,
+`head -2` → `$BEISPIEL_92`, pre-commit-Tests als AK92.14 (E59) statt AK2.7b. Mutationsbeleg: Lock aus dem Arbeitsbaum
+bzw. ohne Tab-Filter → genau die 4 neuen Asserts rot, zurückgedreht → 141 grün / 0 rot.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

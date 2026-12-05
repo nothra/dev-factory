@@ -1,73 +1,65 @@
 # Review: Task 92
 
-Drei Runden (Logik, Code-Qualität, Architektur) gegen `git diff origin/main...HEAD` (23 Dateien, +1331/−236),
-Spec `docs/specs/spec-92-neuprojekt-factory-sync-init.md`, ADR-063 Nachtrag E51–E58. Rein lesend; die Nachstellung im
-Scratch-Repo lief mangels Freigabe nicht, die Findings beruhen auf Code-Lesen.
+**Runde 2** – drei Runden (Logik, Code-Qualität, Architektur) gegen `git diff origin/main...HEAD` (28 Dateien,
++1535/−249), Schwerpunkt Rework-Commit 703a97f. Spec `docs/specs/spec-92-neuprojekt-factory-sync-init.md`,
+ADR-063 Nachtrag E51–E59. Rein lesend; Findings aus Code-Lesen, `ownership-check.sh` (326 Dateien eindeutig) und
+`import-context-limit-check.sh` (580/750 Zeilen, 30587/38000 Bytes) liefen grün.
+
+Runde 1 (0 kritisch, 6 wichtig, 23 Nitpicks) steht in der Git-Historie dieser Datei (Commit 703a97f). Alle 6 wichtigen
+Findings und die als behoben gemeldeten Nitpicks sind in Runde 2 am Code verifiziert. Weiter bewusst offen (Begründung
+im Rework-Stand von Runde 1): `stage_templates` teilen und `PROJECT_FRAGMENTS` als Parameter (→ `/refactor`),
+SIGINT-Test, `git92`/jq-Manifestbau in der Projekt-Suite, Drift-Guard für die Vorlagen-`PROJECT-CONTEXT.md`,
+Platzhalterliste in `/setup-project`, Versions-Warnung (E53).
 
 ## Kritische Findings (müssen behoben werden)
 
 _(keine)_
 
 ## Wichtige Findings (sollten behoben werden)
-- [x] [scripts/checks/pre-commit.sh:41-43] Die Prüfung „Index = Arbeitsbaum" vergleicht `git diff --name-only` per `grep -qxF` mit dem rohen Lock-Pfad. Bei `core.quotePath=true` (Default) erscheinen Pfade mit Nicht-ASCII-Zeichen oder `"` gequotet (`"docs/\303\244.md"`), der Vergleich trifft nie. Szenario: Credential in übernommene Datei mit Umlaut-Pfad, `git add`, Arbeitsbaum zurücksetzen → Arbeitsbaum = Lock, Datei fällt aus dem Inhalts-Scan, Check 5a vergleicht nur Arbeitsbaum-Hashes → Commit mit Credential geht durch. Heute latent (keine Nicht-ASCII-Pfade im Manifest), `fl_validate_manifest` erlaubt sie aber. Fix: `-z`/NUL-getrennt vergleichen, robuster den Index-Blob (`git ls-files -s -z`) gegen den Lock-Hash prüfen (schließt auch `assume-unchanged`). Testfall mit Nicht-ASCII-Pfad in `factory-lock-92-tests.sh` ergänzen.
-- [x] [scripts/checks/pre-commit.sh:31-58] Gate-Verhalten geändert (Inhalts-Checks 1–4 lassen unveränderte übernommene Dateien aus, gilt für **jeden** Konsumenten mit `factory.lock`), begründet aber nur in der Task-Notiz. Weder ADR-063-Nachtrag (Konsequenzen-Liste nennt `pre-commit.sh` nicht), Spec noch OPERATING §5.5a. Vorschlag: E59 im Nachtrag (Ausnahme nur bei identischem Hash, fail-safe zum vollen Scan) + ein Satz in OPERATING.
-- [x] [CHANGELOG.md:6] Kein Eintrag unter `## Unreleased` für #92, obwohl ausgelieferte Dateien sich für Konsumenten spürbar ändern: neuer Modus `--init`, `init-factory.sh` entfällt (nächster Sync löscht sie), `pre-commit.sh`-Verhalten, neuer `/setup-project`-Ablauf. Lesson `lessons/factory-workflow.md` (INDEX.md:171) verlangt den Eintrag im selben PR; #91 hat es vorgemacht.
-- [x] [docs/factory/adr/063-factory-eigenes-repo-vendored-manifest.md:1246, docs/specs/spec-92-neuprojekt-factory-sync-init.md (AK92.10), scripts/checks/tests/factory-lock-92-tests.sh:5,279,326] Unqualifiziertes `#262` – in diesem Repo gibt es kein #262, gemeint ist `nothra/tch-gastro-services#262` (Projektregel „Referenzen qualifizieren"; die Shell-String-Ausnahme gilt nur für `run-tests.sh`).
-- [x] [scripts/checks/tests/factory-lock-92-tests.sh:35-37,66-73,93] Gruppe sourct `lib/factory-lock-fixtures.sh`, umgeht aber `factory_lock_setup` und ruft den Wächter `factory_lock_template_unchanged` nicht auf (alle anderen Gruppen der Lib tun es, Spec #52 AK8). Dazu Duplikate: `world_92` ≈ `world_23`, `mut_manifest_92` ≈ `mut_manifest_23`, `T23="$T92"` koppelt an ein Implementierungsdetail von `stubs_23`. Setup über die Lib führen (ggf. Parameter für Vorlagen-Builder) und Wächter aufrufen.
-- [x] [scripts/checks/tests/factory-lock-92-tests.sh:112] Testlücke AK92.5: Das Fixture-Upstream hat kein `templates/`, der Test kann „Vorlagen aus der aufrufenden Kopie" nicht von „aus dem Tag-Klon" unterscheiden. Im Upstream ein abweichendes `templates/README.md` committen und prüfen, dass das Ziel die Fassung der Kopie trägt.
+- [ ] [docs/specs/spec-92-neuprojekt-factory-sync-init.md:7,36-45,135] E59 (pre-commit-Lockerung) fehlt in der Spec: weder im Scope noch an einem AK; Kopf, Scope-Zeile 45 und AK92.13 nennen weiter „E51–E58". ADR-063, OPERATING §5.5a, CHANGELOG und Task nennen E59 – Spec und ADR laufen auseinander (Runde 1 hatte die Spec ausdrücklich mitgenannt). Fix: Scope-Punkt „`pre-commit.sh` lässt unveränderte übernommene Dateien aus (E59)", AK2.7b (oder eigenes AK) um „erster Commit grün trotz Mustern in übernommenen Dateien" ergänzen, Bereichsangaben auf E51–E59.
+- [ ] [scripts/checks/pre-commit.sh:38-39 / scripts/checks/tests/factory-lock-92-tests.sh:296-345] Der Rework liest das **gestagte** `factory.lock` statt des Arbeitsbaum-Locks – kein Test hält das fest. Szenario alt grün / neu rot: Credential in `scripts/beispiel.txt` stagen, Arbeitsbaum = Index, Hash im Arbeitsbaum-`factory.lock` nachziehen, Lock **nicht** stagen. Alte Logik ließ die Datei aus (und Check 5a prüft gegen den Arbeitsbaum-Lock, wäre ebenfalls grün); neue scannt. Ohne Test kann ein `/refactor` die Zeile unbemerkt zurückdrehen. Fix: diesen Mutationsfall (Exit 1 + „Mögliche hardkodierte Credentials") und den Zweig „Lock nicht gestaged → voller Scan" ergänzen.
+- [ ] [scripts/checks/tests/factory-lock-92-tests.sh:334,345] Die Negativtests „Index ≠ Arbeitsbaum" und „assume-unchanged" prüfen nur Exit 1; jeder andere Check (Lint, 5a, 6, TODO, Debug) liefert denselben Exit. Lesson `lessons/testing.md` verlangt Isolation auf den Zielpfad (die Fälle Z. 326/331/342 tun es schon). Fix: je `assert_contains_286 … 'Mögliche hardkodierte Credentials'`.
+- [ ] [scripts/checks/pre-commit.sh:31-35] Kommentar widerspricht seit dem Rework dem Code: „Hash aus dem gestagten factory.lock – genau der Stand, den Check 5a sichert". Check 5a (`factory-integrity-check.sh:25`) prüft gegen den Arbeitsbaum-Lock; beide decken sich gerade nicht (siehe Finding 2). Fix: Warum statt Gleichsetzung – „Index-Lock, weil maßgeblich ist, was committet wird; Check 5a prüft unabhängig davon den Arbeitsbaum".
 
 ## Nitpicks (optional)
-- [ ] [scripts/checks/pre-commit.sh:42-44] Exit-Status der `while`-Schleife ist der des letzten `[ -f ] && ! grep && printf`; ist der letzte Lock-Pfad kein Kandidat, greift `|| return 1` → voller Scan. Fail-safe, aber die Lockerung wirkt zufällig je nach Sortierung. `if …; then printf; fi` statt `&&`-Kette.
-- [ ] [scripts/checks/pre-commit.sh:36] Lock wird aus dem Arbeitsbaum gelesen, nicht aus dem Index (`git show :factory.lock`). Datei + Lock-Hash gemeinsam geändert → Datei fällt aus dem Scan, lokal grün; erst CI-Integrität fängt es. Entweder Index-Lock lesen oder bewusst festhalten.
-- [ ] [scripts/factory-sync.sh:402] Leer-Prüfung nicht fail-closed: `ls -A` ohne Statusprüfung; scheitert `ls`, gilt das Ziel als leer. `listing="$(ls -A "$ROOT")" || die …`.
-- [ ] [scripts/factory-sync.sh:138-155] Rückbau nicht gegen zweites SIGINT geschützt (`trap '' INT TERM` am Anfang von `cleanup_pull`), Fehler von `rm`/`cp` im Rückbau werden still ignoriert und das Ergebnis nicht gemeldet.
-- [ ] [scripts/factory-sync.sh:453] `✓ Factory … eingebunden` erscheint vor `install_hooks_after_init`; scheitert der Installer, folgt auf den Haken das Banner „Bootstrap unvollständig". Der entfallene Test „kein Erfolgs-Banner ohne Hooks" (`nothra/tch-gastro-services#262`) hat keine Entsprechung. Haken nach der Hook-Installation ausgeben, `assert_absent "$out_92" '✓ Factory'` im Hooks-Fall.
-- [ ] [scripts/factory-sync.sh:455] Abschlussmeldung „erster Commit + Push, dann /setup-project" weicht von `NEW-PROJECT.md` §5 ab (dort zuerst `start-work.sh`, dann `/setup-project` im Worktree).
-- [ ] [scripts/factory-sync.sh:476,486] Versionsprüfung gegen `FL_VERSION_RE` doppelt; Helfer `require_version_format`.
-- [ ] [scripts/factory-sync.sh:411-433] `stage_templates` prüft und kopiert – in `validate_templates` / `copy_templates_to_stage` teilen.
-- [ ] [scripts/factory-sync.sh:132,273,386,451] `compose_in_stage` hängt an globalem `PROJECT_FRAGMENTS`; als Parameter übergeben.
-- [ ] [scripts/checks/tests/factory-lock-92-tests.sh] SIGINT (Spec AK92.6) ungetestet (nur Schreibfehler und SIGTERM); FS92.4 prüft `-ne 0` statt Exit 1; versteckte Datei (`.env`) als Nicht-leer-Fall nicht eigens getestet.
-- [ ] [scripts/checks/tests/factory-lock-92-tests.sh:295-300] pre-commit-Setup: `cp … 2>/dev/null` ins falsche Verzeichnis, dann `mkdir`/`mv`, ohne fail-closed-Abbruch → bei Setup-Fehler irreführend „pre-commit rot". Erst `mkdir -p`, dann kopieren, `|| exit 2`.
-- [ ] [scripts/checks/tests/factory-lock-92-tests.sh:327-332] Strukturprüfung pinnt den Text `bash "$ROOT/scripts/install-hooks.sh"`, obwohl Z. 117-118/286 das Verhalten schon belegen – bricht bei reinem Umbenennen. Entfernen.
-- [ ] [scripts/project/tests/run-tests.sh:1588,1599-1601] `git92` ≈ `git_23`, jq-Manifestbau ≈ `mk_manifest_23` – zweite Quelle des Manifest-Formats.
-- [ ] [scripts/project/tests/run-tests.sh:1473ff] `templates_drift_92` liest `customization-points.txt` mit eigenem `grep -vE`; Produktion nutzt `fl_customization_points` (trimmt Whitespace/CR). Guard und Code können auseinanderlaufen – Lib sourcen.
-- [ ] [scripts/project/tests/run-tests.sh:1557 / factory-lock-92-tests.sh:333-334] Prüfung „`init-factory.sh` existiert nicht" in beiden Suiten; das zerlegte Literal `"init-""factory.sh"` ohne Warum-Kommentar.
-- [ ] [scripts/project/tests/run-tests.sh:1617] `case` im `gh`-Stub ist tot (jeder Zweig `exit 0`).
-- [ ] [scripts/project/tests/run-tests.sh:1506] `grep -v 'nothra/dev-factory'` nimmt ganze Zeilen aus dem Scan; nur das Literal entfernen (`strip_literal_37`).
-- [ ] [templates/docs/factory/PROJECT-CONTEXT.md:51] Liste „Eigene Anpassungsstellen" ist eine Kopie von `customization-points.txt` ohne Drift-Guard (für die Datei dieses Repos gibt es einen).
-- [ ] [.claude/commands/setup-project.md:43] „danach kein `{{` mehr" deckt nur `PROJECT-CONTEXT.md`, `CLAUDE.md`, `README.md`; `templates/factory.config.yml:2` und `templates/.github/workflows/ci.yml:1` enthalten ebenfalls `{{PROJECT_NAME}}`. Liste ergänzen oder Platzhalter dort entfernen.
-- [ ] [docs/factory/NEW-PROJECT.md] Schritt 4 `git push -u origin main` setzt lokalen Branch `main` voraus (älteres git / `init.defaultBranch=master` → „src refspec main does not match"); `HEAD:main` oder vorher `git branch -M main`. §7 „Erste Task" obwohl §5 schon eine anlegt. Z. 98-102 Befehl ohne `FACTORY_DIR=<projekt> bash <kopie>/…`, obwohl der Text das verlangt. macOS-Hinweis: `.DS_Store` macht das Ziel „nicht leer".
-- [ ] [docs/factory/adr/063-factory-eigenes-repo-vendored-manifest.md:1211] Status des Nachtrags noch „Proposed"; die anderen Nachträge tragen nach Umsetzung „Accepted (Datum, umgesetzt in #N)".
-- [ ] [docs/factory/OPERATING.md §5.5a] Kanonische Modus-Beschreibung von `factory-sync.sh` nennt `--init` und `NEW-PROJECT.md` nicht; `README.md` verlinkt die neue Anleitung nicht.
-- [ ] [ADR-063 E53] Vertrauen „aufrufende Kopie = Klon desselben Tags" ungeprüft; eine Warnung bei abweichender Versionszeile in `FACTORY.md` der Kopie wäre günstig (für AK2.7c bewusst abweichend, daher nur Warnung).
-
-## Rework-Stand (/implement, 2026-12-05)
-
-Alle sechs wichtigen Findings behoben. Nitpicks behoben: pre-commit `while`-Status und Index-Lock (neu geschrieben,
-Gemeinsam-Änderung von Datei + Lock in E59 bewusst festgehalten), Leer-Prüfung fail-closed, Rückbau gegen zweites
-Signal geschützt und Fehler gemeldet, Erfolgsmeldung nach den Hooks (+ `assert_absent` im Hooks-Fall), Abschlussmeldung =
-NEW-PROJECT.md §4–5, `require_version_format`, Tests (`.env`, FS92.4 Exit 1, pre-commit-Setup fail-closed,
-Strukturpin entfernt), Projekt-Suite (`fl_customization_points`, Literal statt Zeile, toter `case`, Doppelprüfung),
-NEW-PROJECT.md (`HEAD:main`, „Weitere Tasks", `FACTORY_DIR=<projekt> bash <kopie>/…`, `.DS_Store`), ADR-Status
-Accepted, OPERATING §5.5a + README-Link, Lib-Kopfkommentar.
-
-Offen gelassen: Z. 27/28 (`stage_templates` teilen, `PROJECT_FRAGMENTS` als Parameter) → `/refactor`; Z. 29 SIGINT
-nicht testbar (Gruppe als Hintergrundjob erbt SIGINT ignoriert; Begründung im Test); Z. 32 (`git92`/jq-Manifestbau in
-der Projekt-Suite); Z. 37 (Drift-Guard Vorlagen-PROJECT-CONTEXT); Z. 38 (`/setup-project`-Platzhalterliste, nur per
-Patch-Workflow); Z. 42 (Versions-Warnung, Spec-Erweiterung).
+- [ ] [scripts/checks/pre-commit.sh:59-68] `index_blobs` verwirft nur Pfade mit Zeilenumbruch, nicht mit Tab; `awk -F'\t'` liest dann nur den Teil vor dem Tab. Ein zusätzlich gestagter Pfad `a<TAB>b` mit Lock-Inhalt überschreibt `index_blob["a"]` (sortiert danach) → gestagtes Credential in `a` fällt aus dem Scan. Braucht Absicht (der Hook ist ohnehin per `--no-verify` umgehbar), verletzt aber die Zusage aus E59. Fix: `*$'\t'*` ebenfalls per `continue` verwerfen (Lock-Pfade können wegen `[[:cntrl:]]` keinen Tab tragen) + Mutationstest. Für `/security-review` vorgemerkt.
+- [ ] [scripts/checks/pre-commit.sh:48] `git hash-object --stdin-paths` wendet Clean-Filter/EOL-Konvertierung an, der Lock-Hash gilt den Rohbytes. Mit lokalem `filter.<x>.clean` kann Index-Inhalt ≠ Lock-Inhalt ausgenommen werden. Fix: `--no-filters` (strenger bei CRLF-Arbeitsbäumen).
+- [ ] [scripts/checks/pre-commit.sh:80-84] Rückfall auf den vollen Scan ist still (alle Fehler nach `2>/dev/null`). Beim ersten Commit nach NEW-PROJECT §4 sieht der Nutzer dann Credential-/Debug-Funde in Factory-Doku ohne Grund. Fix: im `else`-Zweig `⚠ Ausnahme für übernommene Dateien nicht anwendbar – voller Scan`.
+- [ ] [scripts/checks/pre-commit.sh:37-56] `locked_unchanged_paths` baut vier Tabellen und verknüpft sie; das Arbeitsbaum-Gegenstück zu `index_blobs` (Z. 46-49: `regular_files`, `hash-object`, `paste`) steht inline. Fix: `worktree_blobs` herauslösen; dem awk einen Einzeiler zu den vier Tabellen geben (`FILENAME == ARGV[n]` bewusst statt `NR==FNR`), `index_blob[$2] != ""` ist redundant.
+- [ ] [scripts/checks/pre-commit.sh:46] Pfadliste ein zweites Mal per `jq` aus dem Lock, obwohl sie in `lock.tsv` steht. Fix: `cut -f2 "$LOCK_SCAN_DIR/lock.tsv" | regular_files`.
+- [ ] [scripts/checks/pre-commit.sh:71-76] `regular_files`: `-f` lässt Symlinks auf Dateien durch – sicher (Blob passt nicht → Scan), der Name verspricht aber mehr. Kommentar oder `-f && ! -L`.
+- [ ] [scripts/checks/tests/factory-lock-92-tests.sh:332,314] `head -2` hängt still an der Zeilenzahl der Fixture (Z. 310); lieber `git -C "$U92" show v1.0.0:scripts/beispiel.txt`. Der jq-Filter `startswith("templates/") | not` steht doppelt (Z. 51, 314) → Helfer.
+- [ ] [scripts/factory-sync.sh:466-468] `require_version_format` prüft per `grep -qE` zeilenweise; `$'v1.0.0\nfoo'` passiert und erreicht `curl`/`git clone --branch` (scheitert dort, Ziel bleibt leer – nicht fail-open). Muster vorbestehend, gilt jetzt auch für `--init`. Fix: `[[ "$1" =~ $FL_VERSION_RE ]]`.
+- [ ] [scripts/checks/tests/run-tests.sh:4758, scripts/project/tests/run-tests.sh:1575] Neue Kommentare mit unqualifiziertem `#262` bzw. `#212` (gemeint `nothra/tch-gastro-services#…`); die Shell-String-Ausnahme gilt nicht für Kommentare.
+- [ ] [scripts/checks/tests/factory-lock-92-tests.sh:296ff / ADR-063 E58] Die pre-commit-Tests der ausgelieferten Gruppe tragen das Label „AK2.7b", E58 ordnet AK2.7b ausschließlich der Projekt-Suite zu. Tests als „E59" benennen oder E58 um einen Satz ergänzen.
+- [ ] [scripts/project/tests/run-tests.sh:1568,1575-1582] AK92.10/AK92.12-Prüfungen lesen nur ausgelieferte Dateien (konsumenten-neutral), die übrigen `/setup-project`-Tests stehen in der ausgelieferten Suite (`run-tests.sh:1741ff`). Kein Verstoß gegen ADR-064 D6, aber Tests derselben Datei in zwei Suiten – verschieben oder Grund im Kommentar.
+- [ ] [templates/factory.config.yml / factory.config.yml.example] Zwei Vorlagen derselben Config (project vs. factory), `setup-project.md:105-106` nennt beide, kein Guard hält sie deckungsgleich. Im Vorlagen-Kopf auf das Example als kanonische Knopf-Quelle verweisen oder im Nachtrag festhalten.
+- [ ] [docs/factory/NEW-PROJECT.md §2] Eine `.DS_Store` in `templates/` der aufrufenden Kopie lässt `--init` fail-closed mit „Vorlage ohne Anpassungsstelle" scheitern; ein Satz Hinweis neben dem bestehenden `.DS_Store`-Hinweis zum Ziel-Repo.
 
 ## Positives
-- `--init` ist wirklich eine Variante des Abhol-Modus: `open_workspace`/`fetch_verify_apply` werden geteilt, Rückbau und Lock-Reihenfolge gelten für beide Modi; der Test belegt, dass der Rückbau mitten in Phase 2 greift (Zähler n ≥ 3).
-- Alle Vorprüfungen laufen vor jedem Netzzugriff (belegt per protokollierendem `curl`-Stub); die Leer-Definition erfasst ignorierte Dateien, leere Verzeichnisse und Symlinks.
-- `fl_customization_points` aus `fl_protected_findings` herausgelöst: eine Quelle für Manifest- und Vorlagenprüfung, gleiches fail-closed-Verhalten.
-- `pre-commit.sh`-Lockerung strikt fail-safe (jeder Fehler → voller Scan), drei Mutationstests unterscheiden Projektdatei, geänderte übernommene Datei, Index ≠ Arbeitsbaum.
-- Saubere Suiten-Trennung (ADR-064 D6): ausgelieferte Gruppe nur mit Fixture-`templates/`, Happy Path mit echten Vorlagen, Drift-Guard (Negativtest je Richtung) und OWNERSHIP-Prüfung in der Projekt-Suite; AK2.7b läuft End-to-End (Bare-Remote, `start-work.sh`, alle Gates).
-- Ownership vollständig (`ownership-check.sh`: 325 Dateien eindeutig), keine Herkunftsbegriffe in Vorlagen, `@import`-Grenze eingehalten (580/750 Zeilen).
+- Rework sauber: Vergleich über Blob-IDs (NUL-getrennt, Stufe 0, kein `core.quotePath`, kein `assume-unchanged`), Lock aus dem Index, jeder Fehler → voller Scan; Hash-Formate passen (Blob-ID gegen Blob-ID, SHA-256 gegen SHA-256, auch in SHA-256-Repos).
+- Die neuen Mutationstests (Umlaut-Pfad, assume-unchanged) wären gegen die alte Logik aus d84132a rot gewesen; die Gegenprobe bringt den Zustand wieder auf grün – Verhalten, nicht Struktur.
+- `factory_lock_setup [<builder>]` mit Default lässt die übrigen Gruppen unverändert; Wächter `factory_lock_template_unchanged` läuft; AK92.5 unterscheidet jetzt Kopie und Tag-Klon.
+- `rollback` meldet nicht zurückgebaute Pfade, `cleanup_pull` ist gegen ein zweites Signal geschützt, Erfolgsmeldung erst nach den Hooks (mit `assert_absent` im Fehlerfall), `require_version_format` statt doppelter Prüfung.
+- Architektur: `pre-commit.sh → scripts/lib/` folgt der bestehenden Gate-Richtung, das `source` bleibt in der Subshell; `--init` teilt `open_workspace`/`fetch_verify_apply` (E55); `COPY_ROOT` vs. `ROOT` sauber getrennt. Ausgelieferte Gruppe setzt nichts dieses Repos voraus.
+- Ownership vollständig, keine Herkunftsbegriffe in neuen Dateien, Verweise auf das alte Init-Skript nur noch in Historie/CHANGELOG/Guard; CHANGELOG nach Neu/Geändert/Entfernt mit Konsumenten-Hinweis.
 
 ## Außerhalb des Scopes (vorbestehend, nicht in diesem PR)
-- `scripts/checks/pre-commit.sh:58`: `git diff --cached` ohne `--no-color --no-ext-diff` – bei `color.diff=always` oder `diff.external` laufen alle `^\+`-Prüfungen still grün (fail-open). Nicht verifiziert; Kandidat für ein Issue (Sicherheitsrelevanz, Schwelle ADR-043 → Issue).
-- `scripts/factory-sync.sh:360`: `trap 'exit 130' INT TERM` beendet auch bei SIGTERM mit 130 statt 143 (kosmetisch).
-- `scripts/checks/tests/lib/factory-lock-fixtures.sh:5`: Kopfkommentar listet nur Gruppen 23–66.
+- `scripts/checks/pre-commit.sh`: `git diff --cached` ohne `--no-color --no-ext-diff` (aus Runde 1, weiter offen; Kandidat für ein Issue, Sicherheitsrelevanz).
+- `scripts/factory-sync.sh`: SIGTERM endet mit 130 statt 143 (kosmetisch, aus Runde 1).
+- `templates/README.md:13` zeigt `start-work.sh <issue-id> <kurzbeschreibung>`, NEW-PROJECT §5/§7 die Issue-first-Form – beide funktionieren; beim nächsten Anfassen der Vorlagen angleichen.
+- `scripts/project/tests/run-tests.sh:196,207,618`: unqualifizierte `#262`/`#212` in Kommentaren (vor diesem PR).
 
 ## Empfehlung
 NEEDS_REWORK
+
+## Rework-Stand Runde 2 (`/implement`, 2026-12-05)
+- Wichtig 1–4: behoben (Spec E59/AK92.14; Tests Arbeitsbaum-Lock, Lock nicht gestaged, ungültiges Lock; beide
+  Negativtests auf die Credential-Meldung isoliert; Kommentar zu Index-Lock vs. Check 5a).
+- Nitpicks erledigt: Tab-Pfade (+ Mutationstest), `--no-filters`, Rückfall-Warnung, `cut -f2` statt `jq`,
+  Symlink-Kommentar in `regular_files`, `head -2` → `$BEISPIEL_92`, Testlabels AK92.14 (E59) statt AK2.7b.
+- Nitpicks offen (→ `/refactor` bzw. bewusst): `worktree_blobs` herauslösen/awk-Kommentar, doppelter jq-Filter in
+  den Tests, `require_version_format` (vorbestehend), unqualifizierte `#262`/`#212`-Kommentare, AK92.10/12-Tests in
+  der Projekt-Suite, zwei Config-Vorlagen ohne Guard, `.DS_Store`-Hinweis in NEW-PROJECT §2.
+- Mutationsbeleg: Lock aus dem Arbeitsbaum bzw. ohne Tab-Filter → genau die 4 neuen Asserts rot; zurückgedreht →
+  `factory-lock-92-tests.sh` 141 grün / 0 rot.

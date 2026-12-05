@@ -293,7 +293,7 @@ assert_true "$([ -f "$TG92/factory.lock" ] && [ -f "$TG92/scripts/tool.sh" ] && 
   "#92 AK92.8/E56: die übernommenen Dateien bleiben (kein Rückbau)"
 assert_true "$([ ! -e "$TG92/.git/hooks/pre-commit" ]; echo $?)" "#92 AK92.8: keine Hooks installiert"
 
-# ── AK2.7b: erster Commit eines neuen Projekts – pre-commit.sh scannt unveränderte übernommene Dateien nicht ──────────
+# ── AK92.14 (E59): erster Commit eines neuen Projekts – pre-commit.sh scannt unveränderte übernommene Dateien nicht ───
 # Der erste Commit staged die ganze Factory; deren Texte nennen Debug-/Credential-Muster. Die Inhalts-Checks gelten dem
 # Projekt-Diff; unveränderte übernommene Dateien deckt das Integritäts-Gate (Check 5a) über die Hashes aus factory.lock ab.
 world_92 pc
@@ -307,42 +307,82 @@ world_92 pc
 # Literale geteilt ('console''.log', 'api''_key'): die Muster entstehen erst in der Datei, nicht im Diff dieses Tests.
 # Die Umlaut-Datei prüft Pfade, die git sonst gequotet ausgibt (core.quotePath).
 UML_92="docs/factory/$(printf 'r\303\244tsel.md')"
-printf '%s\n' 'console''.log("factory-doku")' 'api''_key = "abcdefghijkl"' > "$U92/scripts/beispiel.txt"
+BEISPIEL_92="$(printf '%s\n' 'console''.log("factory-doku")' 'api''_key = "abcdefghijkl"')"
+printf '%s\n' "$BEISPIEL_92" > "$U92/scripts/beispiel.txt"
 printf 'harmlos\n' > "$U92/$UML_92"
 git -C "$U92" add -A && git_23 -C "$U92" commit -q -m v1-pc && git -C "$U92" tag -f v1.0.0 >/dev/null
 mk_manifest_23 "$U92" v1.0.0 "$R92/v1.0.0/factory-release.json"
 mut_manifest_92 '.files |= map(select(.path | startswith("templates/") | not))'
 init_92 "$TG92" --init v1.0.0 >/dev/null; rc_92=$?
-assert_exit 0 "$rc_92" "#92 AK2.7b (Vorbedingung): --init mit pre-commit.sh und Beispieltext im Release → Exit 0"
+assert_exit 0 "$rc_92" "#92 AK92.14 (Vorbedingung): --init mit pre-commit.sh und Beispieltext im Release → Exit 0"
 precommit_92() { (cd "$TG92" && env -u FACTORY_DIR FACTORY_LINT_COMMAND=true bash scripts/checks/pre-commit.sh 2>&1); }
 git -C "$TG92" add -A
 out_92="$(precommit_92)"; rc_92=$?
-assert_exit 0 "$rc_92" "#92 AK2.7b: erster Commit (ganze Factory gestaged) besteht pre-commit.sh trotz Mustern in übernommenen Dateien"
+assert_exit 0 "$rc_92" "#92 AK92.14: erster Commit (ganze Factory gestaged) besteht pre-commit.sh trotz Mustern in übernommenen Dateien"
 [ "$rc_92" -eq 0 ] || printf '%s\n' "$out_92" | sed 's/^/      /'
-assert_contains_286 "$out_92" 'Keine Debug-Statements' "#92 AK2.7b: Debug-Check lief (grün) statt übersprungen"
+assert_contains_286 "$out_92" 'Keine Debug-Statements' "#92 AK92.14: Debug-Check lief (grün) statt übersprungen"
 printf '%s\n' 'console''.log("projekt")' > "$TG92/app.js"; git -C "$TG92" add app.js
 out_92="$(precommit_92)"; rc_92=$?
-assert_exit 1 "$rc_92" "#92 AK2.7b (Mutation): Debug-Statement in einer Projektdatei blockiert weiterhin"
-assert_contains_286 "$out_92" 'Debug-Statements gefunden' "#92 AK2.7b (Mutation): Meldung nennt das Debug-Statement"
+assert_exit 1 "$rc_92" "#92 AK92.14 (Mutation): Debug-Statement in einer Projektdatei blockiert weiterhin"
+assert_contains_286 "$out_92" 'Debug-Statements gefunden' "#92 AK92.14 (Mutation): Meldung nennt das Debug-Statement"
 git -C "$TG92" rm -q --cached app.js && rm -f "$TG92/app.js"
 printf '%s\n' 'pass''word = "geheim-geheim"' >>"$TG92/scripts/beispiel.txt"; git -C "$TG92" add scripts/beispiel.txt
 out_92="$(precommit_92)"; rc_92=$?
-assert_exit 1 "$rc_92" "#92 AK2.7b (Mutation): geänderte übernommene Datei wird wieder auf Credentials gescannt"
-assert_contains_286 "$out_92" 'Mögliche hardkodierte Credentials' "#92 AK2.7b (Mutation): Credential-Check greift bei geänderter übernommener Datei"
-git -C "$TG92" show :scripts/beispiel.txt | head -2 > "$TG92/scripts/beispiel.txt"   # Arbeitsbaum = Lock, Index geändert
+assert_exit 1 "$rc_92" "#92 AK92.14 (Mutation): geänderte übernommene Datei wird wieder auf Credentials gescannt"
+assert_contains_286 "$out_92" 'Mögliche hardkodierte Credentials' "#92 AK92.14 (Mutation): Credential-Check greift bei geänderter übernommener Datei"
+printf '%s\n' "$BEISPIEL_92" > "$TG92/scripts/beispiel.txt"   # Arbeitsbaum = Lock, Index geändert
 out_92="$(precommit_92)"; rc_92=$?
-assert_exit 1 "$rc_92" "#92 AK2.7b (Mutation): gestagte Änderung bei unverändertem Arbeitsbaum wird gescannt (Index ≠ Arbeitsbaum)"
+assert_exit 1 "$rc_92" "#92 AK92.14 (Mutation): gestagte Änderung bei unverändertem Arbeitsbaum wird gescannt (Index ≠ Arbeitsbaum)"
+assert_contains_286 "$out_92" 'Mögliche hardkodierte Credentials' "#92 AK92.14 (Mutation): Credential im Index trotz unverändertem Arbeitsbaum erkannt"
 git -C "$TG92" add scripts/beispiel.txt
 precommit_92 >/dev/null
-assert_exit 0 "$?" "#92 AK2.7b: Index wieder = Arbeitsbaum = Lock → wieder grün (Gegenprobe der Mutationen)"
+assert_exit 0 "$?" "#92 AK92.14: Index wieder = Arbeitsbaum = Lock → wieder grün (Gegenprobe der Mutationen)"
+
+# Maßgeblich ist das gestagte factory.lock: ein nur im Arbeitsbaum nachgezogener Lock-Hash nimmt nichts aus dem Scan.
+cp "$TG92/factory.lock" "$T23/lock-92.bak"
+printf '%s\n' 'pass''word = "geheim-geheim"' >>"$TG92/scripts/beispiel.txt"; git -C "$TG92" add scripts/beispiel.txt
+hash_92="$(shasum -a 256 < "$TG92/scripts/beispiel.txt" | cut -c1-64)"
+jq --arg h "$hash_92" '(.files[] | select(.path == "scripts/beispiel.txt") | .sha256) = $h' "$T23/lock-92.bak" > "$TG92/factory.lock"
+out_92="$(precommit_92)"; rc_92=$?
+assert_exit 1 "$rc_92" "#92 AK92.14 (Mutation): Hash nur im Arbeitsbaum-factory.lock nachgezogen → geänderte Datei wird gescannt"
+assert_contains_286 "$out_92" 'Mögliche hardkodierte Credentials' "#92 AK92.14 (Mutation): Credential trotz nachgezogenem, nicht gestagtem Lock erkannt"
+git -C "$TG92" add factory.lock
+precommit_92 >/dev/null
+assert_exit 0 "$?" "#92 AK92.14: dasselbe Lock gestaged → Ausnahme greift (Gegenprobe: entscheidend ist der Index-Stand des Locks)"
+cp "$T23/lock-92.bak" "$TG92/factory.lock"; printf '%s\n' "$BEISPIEL_92" > "$TG92/scripts/beispiel.txt"
+git -C "$TG92" add factory.lock scripts/beispiel.txt
+git -C "$TG92" rm -q --cached factory.lock
+out_92="$(precommit_92)"; rc_92=$?
+assert_exit 1 "$rc_92" "#92 AK92.14: factory.lock nicht gestaged → keine Ausnahme, voller Scan"
+assert_contains_286 "$out_92" 'Mögliche hardkodierte Credentials' "#92 AK92.14: ohne gestagtes Lock werden übernommene Dateien gescannt"
+assert_absent "$out_92" 'nicht anwendbar' "#92 AK92.14: fehlendes Lock ist kein Fehlerfall (keine Rückfall-Warnung, wie im Factory-Repo)"
+printf '{}\n' > "$TG92/factory.lock"; git -C "$TG92" add factory.lock
+out_92="$(precommit_92)"; rc_92=$?
+assert_exit 1 "$rc_92" "#92 AK92.14: ungültiges gestagtes factory.lock → voller Scan"
+assert_contains_286 "$out_92" 'nicht anwendbar' "#92 AK92.14: Rückfall auf den vollen Scan wird gemeldet"
+assert_contains_286 "$out_92" 'Mögliche hardkodierte Credentials' "#92 AK92.14: ungültiges Lock → übernommene Dateien werden gescannt"
+cp "$T23/lock-92.bak" "$TG92/factory.lock"; git -C "$TG92" add factory.lock
+precommit_92 >/dev/null
+assert_exit 0 "$?" "#92 AK92.14: Lock wiederhergestellt → wieder grün"
+
+# Ein gestagter Pfad „<lock-pfad><TAB>x" mit Lock-Inhalt darf den Index-Blob des Lock-Pfads nicht überdecken.
+TAB_92="$UML_92"$'\t'x
+printf '%s\n' 'pass''word = "geheim-geheim"' >> "$TG92/$UML_92"; git -C "$TG92" add -- "$UML_92"
+printf 'harmlos\n' > "$TG92/$UML_92"; printf 'harmlos\n' > "$TG92/$TAB_92"; git -C "$TG92" add -- "$TAB_92"
+out_92="$(precommit_92)"; rc_92=$?
+assert_exit 1 "$rc_92" "#92 AK92.14 (Mutation): Tab-Pfad mit Lock-Inhalt verdeckt die gestagte Änderung des Lock-Pfads nicht"
+assert_contains_286 "$out_92" 'Mögliche hardkodierte Credentials' "#92 AK92.14 (Mutation): Credential trotz Tab-Pfad erkannt"
+git -C "$TG92" rm -q --cached -- "$TAB_92" && rm -f "$TG92/$TAB_92" && git -C "$TG92" add -- "$UML_92"
+
 printf '%s\n' 'pass''word = "geheim-geheim"' >> "$TG92/$UML_92"; git -C "$TG92" add -- "$UML_92"
 printf 'harmlos\n' > "$TG92/$UML_92"   # Arbeitsbaum = Lock, Index geändert
 out_92="$(precommit_92)"; rc_92=$?
-assert_exit 1 "$rc_92" "#92 AK2.7b (Mutation): Index ≠ Arbeitsbaum bei Nicht-ASCII-Pfad (core.quotePath) wird gescannt"
-assert_contains_286 "$out_92" 'Mögliche hardkodierte Credentials' "#92 AK2.7b (Mutation): Credential im gestagten Umlaut-Pfad erkannt"
+assert_exit 1 "$rc_92" "#92 AK92.14 (Mutation): Index ≠ Arbeitsbaum bei Nicht-ASCII-Pfad (core.quotePath) wird gescannt"
+assert_contains_286 "$out_92" 'Mögliche hardkodierte Credentials' "#92 AK92.14 (Mutation): Credential im gestagten Umlaut-Pfad erkannt"
 git -C "$TG92" update-index --assume-unchanged -- "$UML_92"
-precommit_92 >/dev/null
-assert_exit 1 "$?" "#92 AK2.7b (Mutation): assume-unchanged verdeckt die gestagte Änderung nicht"
+out_92="$(precommit_92)"; rc_92=$?
+assert_exit 1 "$rc_92" "#92 AK92.14 (Mutation): assume-unchanged verdeckt die gestagte Änderung nicht"
+assert_contains_286 "$out_92" 'Mögliche hardkodierte Credentials' "#92 AK92.14 (Mutation): Credential trotz assume-unchanged erkannt"
 
 # ── nothra/tch-gastro-services#262 AK8 / AK92.10 strukturell: keine eigenen Hooks, früheres Init-Skript entfällt ─────────
 [ -r "$SYNC_23" ]

@@ -31,9 +31,11 @@ FAILED=0
 #
 # Unveränderte übernommene Dateien bleiben aus dem Inhalts-Scan, sonst blockiert schon der erste Commit eines neuen
 # Projekts an Mustern in der Factory-Doku (Factory-Issue #92, Factory-ADR-063 E59). „Unverändert" heißt: Index-Blob =
-# Blob des Arbeitsbaums und SHA-256 des Arbeitsbaums = Hash aus dem gestagten factory.lock – genau der Stand, den Check 5a
-# sichert. Verglichen wird über Blob-IDs statt `git diff --name-only`: kein Pfad-Quoting (core.quotePath), kein
-# assume-unchanged. Scheitert ein Schritt, wird alles gescannt (strenger, nie lockerer).
+# Blob des Arbeitsbaums und SHA-256 des Arbeitsbaums = Hash aus dem gestagten factory.lock. Maßgeblich ist das Lock im
+# Index, weil committet wird, was gestaged ist; ein nur im Arbeitsbaum nachgezogener Hash nimmt nichts aus dem Scan.
+# Check 5a (Integrität) prüft davon unabhängig den Arbeitsbaum gegen dessen Lock. Verglichen wird über Blob-IDs statt
+# `git diff --name-only`: kein Pfad-Quoting (core.quotePath), kein assume-unchanged. Ohne gestagtes Lock gibt es keine
+# Ausnahme; scheitert ein Schritt, wird alles gescannt (strenger, nie lockerer).
 locked_unchanged_paths() {
   local lock="$LOCK_SCAN_DIR/factory.lock"
   git -C "$FACTORY_DIR" cat-file -e :factory.lock 2>/dev/null || return 0
@@ -43,9 +45,10 @@ locked_unchanged_paths() {
   fl_validate_manifest "$lock" 2>/dev/null || return 1   # schließt Steuerzeichen in Lock-Pfaden aus: zeilenweise sicher
   fl_manifest_tsv "$lock" > "$LOCK_SCAN_DIR/lock.tsv" || return 1
   index_blobs > "$LOCK_SCAN_DIR/index.tsv" || return 1
-  jq -r '.files[].path' "$lock" | regular_files > "$LOCK_SCAN_DIR/paths" || return 1
+  cut -f2 "$LOCK_SCAN_DIR/lock.tsv" | regular_files > "$LOCK_SCAN_DIR/paths" || return 1
   [ -s "$LOCK_SCAN_DIR/paths" ] || return 0
-  (cd "$FACTORY_DIR" && git hash-object --stdin-paths < "$LOCK_SCAN_DIR/paths") > "$LOCK_SCAN_DIR/blobs" || return 1
+  # --no-filters: der Lock-Hash gilt den Rohbytes; ein Clean-Filter dürfte den Vergleich nicht passend machen.
+  (cd "$FACTORY_DIR" && git hash-object --no-filters --stdin-paths < "$LOCK_SCAN_DIR/paths") > "$LOCK_SCAN_DIR/blobs" || return 1
   paste "$LOCK_SCAN_DIR/blobs" "$LOCK_SCAN_DIR/paths" > "$LOCK_SCAN_DIR/worktree.tsv" || return 1
   fl_hash_paths "$FACTORY_DIR" < "$LOCK_SCAN_DIR/paths" > "$LOCK_SCAN_DIR/actual.tsv" || return 1
   awk -F'\t' 'FILENAME == ARGV[1] { lock[$2] = $1; next }
@@ -54,20 +57,21 @@ locked_unchanged_paths() {
               ($2 in same_blob) && lock[$2] == $1 { print $2 }' \
     "$LOCK_SCAN_DIR/lock.tsv" "$LOCK_SCAN_DIR/index.tsv" "$LOCK_SCAN_DIR/worktree.tsv" "$LOCK_SCAN_DIR/actual.tsv"
 }
-# index_blobs – „<blob>\t<pfad>" je Index-Eintrag der Stufe 0, NUL-getrennt gelesen; Pfade mit Zeilenumbruch fallen weg
-# (sie können kein gültiger Lock-Pfad sein und würden die zeilenweise Verarbeitung verfälschen).
+# index_blobs – „<blob>\t<pfad>" je Index-Eintrag der Stufe 0, NUL-getrennt gelesen; Pfade mit Zeilenumbruch oder Tab
+# fallen weg (sie können kein gültiger Lock-Pfad sein; ein Tab würde im awk den Eintrag eines Lock-Pfads überschreiben).
 index_blobs() {
   local entry meta path
   git -C "$FACTORY_DIR" ls-files -s -z > "$LOCK_SCAN_DIR/index.z" || return 1
   while IFS= read -r -d '' entry; do
     meta="${entry%%$'\t'*}"; path="${entry#*$'\t'}"
-    case "$path" in *$'\n'*) continue ;; esac
+    case "$path" in *$'\n'* | *$'\t'*) continue ;; esac
     [ "${meta##* }" = 0 ] || continue
     meta="${meta#* }"
     printf '%s\t%s\n' "${meta%% *}" "$path"
   done < "$LOCK_SCAN_DIR/index.z"
 }
-# regular_files – liest Pfade (stdin) und gibt die aus, die im Arbeitsbaum als Datei existieren
+# regular_files – liest Pfade (stdin) und gibt die aus, die im Arbeitsbaum als Datei existieren. Ein Symlink auf eine
+# Datei kommt mit durch; sein Index-Blob (Link-Text) passt nie zum Arbeitsbaum-Blob (Zielinhalt) → er wird gescannt.
 regular_files() {
   local p
   while IFS= read -r p; do
@@ -81,6 +85,8 @@ if LOCKED_UNCHANGED="$(locked_unchanged_paths)"; then
   while IFS= read -r locked_path; do
     [ -z "$locked_path" ] || LOCKED_UNCHANGED_EXCLUDES+=(":(top,exclude,literal)$locked_path")
   done <<< "$LOCKED_UNCHANGED"
+else
+  echo -e "  ${YELLOW}⚠${NC} Ausnahme für übernommene Dateien nicht anwendbar (factory.lock im Index nicht auswertbar) – voller Scan"
 fi
 if ! STAGED_DIFF="$(git diff --cached -- ':(top)' ${LOCKED_UNCHANGED_EXCLUDES[@]+"${LOCKED_UNCHANGED_EXCLUDES[@]}"})"; then
   echo -e "  ${RED}✗${NC} Staged-Diff nicht lesbar (git diff --cached) – commit blockiert"
