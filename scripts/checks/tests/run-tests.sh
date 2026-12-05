@@ -8945,26 +8945,25 @@ for f_27 in "${SCOPE_27[@]}"; do cp "$FACTORY_ROOT/$f_27" "$TMP_27/fx/$f_27"; pr
 assert_true "$([ "$(grep -c . "$TMP_27/list.txt")" -eq 11 ]; echo $?)" "#27 AK1: die Fixture umfasst die elf Scope-Dateien"
 own_ref_scan_27 "$TMP_27/fx" "$TMP_27/list.txt" > /dev/null
 assert_exit 0 $? "#27 AK1: keine der elf Scope-Dateien verweist auf die Tabelle (Kontrolle der Fixture)"
-for f_27 in docs/factory/FACTORY.md docs/factory/guidelines/git-workflow.md docs/factory/kleinfunde.md; do
+for f_27 in docs/factory/FACTORY.md docs/factory/guidelines/git-workflow.md; do
   assert_contains_286 "$(flat_286 "$TMP_27/fx/$f_27")" "$OWN_LIST_CMD_27" "#27 AK1/AK2: $f_27 nennt das Kommando als Bezugsquelle"
 done
-# Seit #91 (AK2.12, E43) tragen Skills, Lessons-Köpfe und OPERATING §5.1 die Regel nicht mehr selbst, sondern verweisen auf
-# git-workflow.md → Fund-Ablage (dort steht das Kommando).
+# Seit #91 (AK2.12, E43) tragen Skills, Lessons-Köpfe, OPERATING §5.1 und der Kopf von kleinfunde.md die Regel nicht mehr
+# selbst, sondern verweisen auf git-workflow.md → Fund-Ablage (dort steht das Kommando).
 for f_27 in .claude/commands/codify.md .claude/commands/review.md .claude/commands/security-review.md docs/factory/OPERATING.md \
-    docs/factory/lessons/testing.md docs/factory/lessons/build-tooling.md docs/factory/lessons/code-style.md \
-    docs/factory/lessons/factory-workflow.md; do
-  assert_contains_286 "$(flat_286 "$TMP_27/fx/$f_27")" "${FUND_RULE_HDR_91#'### '}" "#27 AK1/AK2 / #91 AK2.12: $f_27 verweist auf die Zuordnungsregel mit dem Kommando"
+    docs/factory/kleinfunde.md docs/factory/lessons/testing.md docs/factory/lessons/build-tooling.md \
+    docs/factory/lessons/code-style.md docs/factory/lessons/factory-workflow.md; do
+  assert_contains_286 "$(flat_286 "$TMP_27/fx/$f_27")" "${FUND_RULE_HDR_91#'### '}" "#27 AK1/AK2 / #91 AK2.12: $f_27 verweist auf die Zuordnungsregel"
 done
 for f_27 in "${SCOPE_27[@]}" .claude/commands/codify.md .claude/commands/review.md .claude/commands/security-review.md; do
   own_ref_excepted_27 "$f_27" ''
   assert_exit 1 $? "#27 AK6: $f_27 ist nicht als ganze Datei ausgenommen"
 done
-# AK3: die Regel selbst bleibt – beide Orte und die Vorrangregel „zuerst genannt"
-assert_contains_286 "$(flat_286 "$TMP_27/fx/docs/factory/kleinfunde.md")" 'die in **Wo** zuerst genannte' "#27 AK3: kleinfunde.md behält die Vorrangregel bei mehreren Dateien"
+# AK3: die Regel selbst bleibt – beide Orte und die Vorrangregel „zuerst genannt" (seit #91 E43 allein in git-workflow.md)
 assert_contains_286 "$(fund_rule_flat_91 "$TMP_27/fx/docs/factory/guidelines/git-workflow.md")" 'zuerst genannte' "#27 AK3 / #91: die Zuordnungsregel behält die Vorrangregel bei mehreren Dateien"
 assert_contains_286 "$(fund_rule_flat_91 "$TMP_27/fx/docs/factory/guidelines/git-workflow.md")" 'docs/project/lessons/<thema>.md' "#27 AK3 / #91: die Zuordnungsregel behält beide Lesson-Orte"
-# #91 (E43): die Lesson-Orte stehen nur noch in git-workflow.md – Lessons-Köpfe und OPERATING §5.1 tragen keine Kopie
-for f_27 in docs/factory/OPERATING.md docs/factory/lessons/testing.md docs/factory/lessons/build-tooling.md \
+# #91 (E43): die Regel steht nur noch in git-workflow.md – Lessons-Köpfe, OPERATING §5.1 und kleinfunde.md tragen keine Kopie
+for f_27 in docs/factory/OPERATING.md docs/factory/kleinfunde.md docs/factory/lessons/testing.md docs/factory/lessons/build-tooling.md \
     docs/factory/lessons/code-style.md docs/factory/lessons/factory-workflow.md; do
   assert_true "$(! grep -qF -- 'sonst → `docs/project/lessons/`' "$TMP_27/fx/$f_27" && ! grep -qF -- "$OWN_LIST_CMD_27" "$TMP_27/fx/$f_27"; echo $?)" \
     "#27 AK3 / #91 E43: $f_27 wiederholt die Zuordnungsregel nicht (nur Verweis)"

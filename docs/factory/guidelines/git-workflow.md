@@ -171,20 +171,20 @@ Inhalt ab, nicht vom Branch-Typ.
 
 **Zentraler Anlage-Weg (ADR-018): `scripts/lib/create-issue.sh`.** Jede automatisierte
 Issue-Anlage läuft durch den Seam `create_issue <title> <body> <art-label> [aspekt-csv]` –
-`start-work.sh` und `sync-issues.sh --create` nutzen ihn; die Skills
-`codify`/`review`/`security-review` legen Out-of-Scope-Funde **oberhalb der Schwelle**
+`start-work.sh` und `sync-issues.sh --create` nutzen ihn; die fünf Skills aus „Fund-Ablage: Factory
+oder Projekt" legen Out-of-Scope-Funde **oberhalb der Schwelle**
 (siehe unten) autonom darüber an. Der Seam vergibt Art- + Aspekt-Labels einheitlich
 (fail-open aufs Label, gestufte Degradation) und gibt die Issue-Nummer auf stdout zurück. Für
 **Factory-Funde** gibt es im selben Seam `create_factory_issue` (gleiche Signatur, Factory-ADR-063
 Nachtrag 2026-12-05): im Konsumenten legt er im Factory-Repo an (`upstream.repo`, mit Herkunftsblock und
-Inhaltsprüfung), im Factory-Repo selbst wie `create_issue_idempotent` – wann welcher Weg gilt, steht unter
+Inhaltsprüfung), im Factory-Repo selbst nach der Inhaltsprüfung wie `create_issue_idempotent` – wann welcher Weg gilt, steht unter
 „Fund-Ablage: Factory oder Projekt".
 Kein eigenes `gh issue create` an neuen Stellen – immer den Seam sourcen. Die kanonische
 Label-Menge steht allein in der Konfiguration (`labels.*`), ihre Beschreibung in diesem Abschnitt
 (generisch) bzw. in `PROJECT-CONTEXT.md` (projekteigen).
 
 **Schwelle: Issue oder Sammeldatei (ADR-043, nothra/tch-gastro-services#286).** Nicht jeder Out-of-Scope-Fund
-rechtfertigt einen eigenen Pipeline-Lauf über sieben Skills. Die drei Skills klassifizieren
+rechtfertigt einen eigenen Pipeline-Lauf über sieben Skills. Die fünf Skills klassifizieren
 jeden Fund gegen diese Tabelle:
 
 | Fund-Art | Ablage |
@@ -234,15 +234,18 @@ create_factory_issue "<Titel im Imperativ>" "<Kontext>" enhancement "kleinfund"
 
 - `0` mit Nummer auf stdout → im Report bzw. in der Task-Datei qualifiziert vermerken (`<upstream.repo>#<nr>`,
   z. B. `nothra/dev-factory#123`; im Eigenbetrieb `#<nr>`).
-- `0` mit leerem stdout → **F8**: das Factory-Repo war nicht erreichbar (kein `gh`, kein Recht, kein Netz); der Fund
+- `0` mit leerem stdout → **F8**: das Ziel-Repo war nicht ermittelbar (`upstream.repo` fehlt oder ungültig, kein `yq`)
+  oder nicht erreichbar (kein `gh`, kein Recht, kein Netz); der Fund
   steht samt Herkunftsblock im Abschnitt „Factory-Funde (nicht übertragen)" der Task-Datei. Nichts weiter tun.
 - `1` → nichts angelegt. Im Konsumenten **F8b**: weder übertragen noch gesichert, der Fund steht vollständig auf
   stderr – in den Report übernehmen. Im Eigenbetrieb ist die Anlage gescheitert (wie bei `create_issue_idempotent`) –
   den Fund in den Report übernehmen.
 - `3` → **Inhaltsprüfung lehnt ab** (Credential, E-Mail-Adresse oder Wert aus einer `.env`-Datei in Titel oder Body):
   nichts wurde gesendet oder gespeichert. Titel/Body ohne den sensiblen Inhalt neu formulieren und erneut ablegen; den
-  Treffer selbst nie in Report oder Task-Datei kopieren. Ein abgelehntes Feld des **Herkunftsblocks** führt nicht zu
-  `3`: es steht als `unbekannt` im Issue (stderr nennt das Feld).
+  Treffer selbst nie in Report oder Task-Datei kopieren. Nennt stderr die Kategorie `pruefung-fehlgeschlagen` oder
+  „nicht ladbar", lief die Prüfung gar nicht – Umformulieren hilft dann nicht, den Fund (ohne sensible Inhalte) in den
+  Report übernehmen. Ein abgelehntes Feld des **Herkunftsblocks** führt nicht zu `3`: es steht als `unbekannt` im
+  Issue (stderr nennt das Feld).
 
 ### `factory::`-Labels – maschinennah, nicht frei vergeben
 

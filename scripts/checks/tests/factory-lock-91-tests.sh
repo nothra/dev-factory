@@ -93,17 +93,23 @@ mk_repo_91() {
   git -C "$R91" checkout -q -b feature/77-probe
 }
 
-# cfi_91 <repo> [NAME=wert … --] <args…> – create_factory_issue im Repo mit gh-Stub; die Zuweisungen vor `--` gelten nur für
-# diesen Aufruf (z. B. FAKE_FAIL_ALL=1, REPO=…). Setzt out_91, rc_91, ERR_91 (Datei), LOG_91, BODY_91 – frisch je Aufruf.
+# env_91 <NAME=wert…> <kommando…> – Aufruf mit gh-Stub, ohne Herkunfts-/Ziel-Variablen der umgebenden Shell (eine Präambel
+# für alle Aufrufe; LOG_91/BODY_91 zum Aufrufzeitpunkt)
+env_91() {
+  env -u REPO -u FACTORY_REPO -u FACTORY_DIR -u FACTORY_TASK_ID -u GITHUB_REPOSITORY \
+    PATH="$BIN_91:$PATH" GH_LOG="$LOG_91" GH_BODY="$BODY_91" "$@"
+}
+
+# cfi_91 <repo> [NAME=wert … --] <args…> – create_factory_issue im Repo mit gh-Stub; Zuweisungen gelten nur, wenn ein `--`
+# folgt, und nur für diesen Aufruf (z. B. FAKE_FAIL_ALL=1, REPO=…). Setzt out_91, rc_91, ERR_91 (Datei), LOG_91, BODY_91.
 cfi_91() {
-  local repo="$1"; shift
+  local repo="$1" n=0; shift
   local -a extra=()
-  while [ $# -gt 0 ] && [[ "$1" =~ ^[A-Z_][A-Z0-9_]*= ]]; do extra+=("$1"); shift; done
-  [ "${1:-}" = -- ] && shift
+  while [ "$n" -lt $# ] && [[ "${@:n+1:1}" =~ ^[A-Z_][A-Z0-9_]*= ]]; do n=$((n + 1)); done
+  if [ "$n" -lt $# ] && [ "${@:n+1:1}" = -- ]; then extra=("${@:1:n}"); shift $((n + 1)); fi
   LOG_91="$repo.gh.log"; BODY_91="$repo.gh.body"; ERR_91="$repo.err"
   : > "$LOG_91"; rm -f "$BODY_91"
-  out_91="$(cd "$repo" && env -u REPO -u FACTORY_REPO -u FACTORY_DIR -u FACTORY_TASK_ID -u GITHUB_REPOSITORY \
-    PATH="$BIN_91:$PATH" GH_LOG="$LOG_91" GH_BODY="$BODY_91" ${extra[@]+"${extra[@]}"} \
+  out_91="$(cd "$repo" && env_91 ${extra[@]+"${extra[@]}"} \
     bash -c 'source "$0"; create_factory_issue "$@"' "$LIB_91" "$@" 2>"$ERR_91")"; rc_91=$?
 }
 log_has_91() { grep -qF -- "$1" "$LOG_91"; }
@@ -156,6 +162,10 @@ assert_true "$([ "$(head -n1 "$BODY_91")" = 'Herkunft: acme/app · Task 77 · un
   "#91 E45: abgelehntes Herkunftsfeld steht als 'unbekannt', die übrigen Felder bleiben"
 assert_true "$(! grep -qF -- "$herk_val_91" "$BODY_91" && ! grep -qF -- "$herk_val_91" "$ERR_91" && grep -qF 'env-wert' "$ERR_91"; echo $?)" \
   "#91 E45: der Treffer gelangt weder in den Body noch auf stderr, stderr nennt die Kategorie"
+# Keine versteckte Lade-Reihenfolge: der Herkunftsblock prüft auch ohne vorherige Inhaltsprüfung (Review Runde 2)
+herk_alone_91="$(cd "$R91" && env_91 bash -c 'source "$0"; _cri_herkunft "$PWD" 77' "$LIB_91" 2>/dev/null)"
+assert_true "$([ "$herk_alone_91" = 'Herkunft: acme/app · Task 77 · https://github.com/acme/app/pull/5' ]; echo $?)" \
+  "#91 E45: _cri_herkunft allein aufgerufen prüft die Felder (Inhaltsprüfung mit der Lib geladen)"
 
 # ── AK2.10 / AK2.11 · Kleinfund und Lesson-Vorschlag als Issue, keine Datei im Konsumenten geändert ─────────────────
 for label_91 in kleinfund lesson-vorschlag; do
@@ -227,15 +237,30 @@ env_c_91='kommentar-'; env_c_91+='wert-01'
 env_s_91='leerzeichen-'; env_s_91+='wert-02'
 env_t_91='zeilenende-'; env_t_91+='wert-03'
 env_q_91='zitat-'; env_q_91+='wert-04'
-printf 'API_TOKEN=%s # prod\nDB_PASSWORD = %s\nAUTH_SECRET=%s   \nSERVICE_KEY="%s" # c\n' \
+env_x_91='export-'; env_x_91+='wert-05'
+env_xt_91='export-tab-'; env_xt_91+='wert-06'
+printf 'API_TOKEN=%s # production-only\nDB_PASSWORD = %s\nAUTH_SECRET=%s   \nSERVICE_KEY="%s" # quoted-comment\n' \
   "$env_c_91" "$env_s_91" "$env_t_91" "$env_q_91" > "$R91/.env"
+printf 'export  ADMIN_TOKEN=%s\nexport\tREAD_TOKEN=%s\nOPTIONAL_KEY= # leave-it-empty\n' "$env_x_91" "$env_xt_91" >> "$R91/.env"
 for form_91 in "Kommentar am Zeilenende:$env_c_91" "Leerzeichen um '=':$env_s_91" "Leerraum am Zeilenende:$env_t_91" \
-    "Anführungszeichen + Kommentar:$env_q_91"; do
+    "Anführungszeichen + Kommentar:$env_q_91" "export mit zwei Leerzeichen:$env_x_91" "export mit Tab:$env_xt_91"; do
   assert_true "$([ "$(guard_cat_91 "$R91" "Fund nennt ${form_91#*:}.")" = env-wert ]; echo $?)" \
     "#91 AK2.13b: Env-Wert erkannt – ${form_91%%:*}"
 done
-assert_true "$([ -z "$(guard_cat_91 "$R91" "Fund nennt nur # prod und # c")" ]; echo $?)" \
-  "#91 AK2.13b: der Kommentar einer Env-Zeile ist kein Wert"
+# Kommentare ab 8 Zeichen: wären sie als Wert gelesen, träfe die Prüfung (Review Runde 2: `# prod` war zu kurz, um rot zu werden)
+for cmt_91 in '# production-only' '# quoted-comment' '# leave-it-empty'; do
+  assert_true "$([ -z "$(guard_cat_91 "$R91" "Fund nennt nur $cmt_91")" ]; echo $?)" \
+    "#91 AK2.13b: der Kommentar einer Env-Zeile ist kein Wert ($cmt_91)"
+done
+
+# Nicht lesbare Env-Datei: fail-closed (AK2.13b nimmt nur eine fehlende Datei aus)
+if [ "$(id -u)" != 0 ]; then
+  mk_repo_91 env-unlesbar 1
+  printf 'DB_PASSWORD=%s\n' "$env_c_91" > "$R91/.env"; chmod 000 "$R91/.env"
+  assert_true "$([ "$(guard_cat_91 "$R91" "harmloser Text")" = pruefung-fehlgeschlagen ]; echo $?)" \
+    "#91 AK2.13b: nicht lesbare .env → pruefung-fehlgeschlagen (fail-closed)"
+  chmod 644 "$R91/.env"
+fi
 
 # ── AK2.13a · eine Heuristik-Quelle: pre-commit.sh bezieht das Muster aus content-guard.sh ───────────────────────────────
 PRE_COMMIT_91="$FACTORY_ROOT_91/scripts/checks/pre-commit.sh"
@@ -302,12 +327,15 @@ assert_true "$([ "$rc_91" -eq 0 ] && [ "$(grep -cxF '### Fund nicht übertragbar
 f8_91 "Zweiter Fund" "B" bug
 assert_true "$([ "$(grep -cxF '## Factory-Funde (nicht übertragen)' "$TF_91")" = 1 ] && grep -qxF '### Zweiter Fund' "$TF_91"; echo $?)" \
   "#91 F8: weiterer Fund landet im vorhandenen Abschnitt"
-# Gesourcte Lib: F8 stellt den nullglob-Zustand der Aufrufer-Shell wieder her (an wie aus)
+# Gesourcte Lib unter `set -e` (Lib-Kopf: verträglich mit `set -euo pipefail`): F8 läuft durch, sichert den Fund und stellt
+# den nullglob-Zustand der Aufrufer-Shell wieder her (an wie aus)
 for ng_91 in -s -u; do
-  ng_out_91="$(cd "$R91" && env -u REPO -u FACTORY_REPO -u FACTORY_DIR -u FACTORY_TASK_ID PATH="$BIN_91:$PATH" GH_LOG="$LOG_91" \
-    GH_BODY="$BODY_91" FAKE_FAIL_ALL=1 bash -c 'source "$0"; shopt "$1" nullglob; create_factory_issue "Fund nullglob" B bug >/dev/null 2>&1
-      shopt -p nullglob' "$LIB_91" "$ng_91")"
-  assert_true "$([ "$ng_out_91" = "shopt $ng_91 nullglob" ]; echo $?)" "#91 F8: nullglob der Aufrufer-Shell bleibt erhalten (shopt $ng_91)"
+  ng_title_91="Fund nullglob $ng_91"
+  ng_out_91="$(cd "$R91" && env_91 FAKE_FAIL_ALL=1 bash -euo pipefail -c 'source "$0"; shopt "$1" nullglob
+      create_factory_issue "$2" B bug >/dev/null 2>&1; echo weiter; shopt -p nullglob || true' "$LIB_91" "$ng_91" "$ng_title_91")"
+  assert_true "$([ "$ng_out_91" = "weiter"$'\n'"shopt $ng_91 nullglob" ]; echo $?)" \
+    "#91 F8: unter set -euo pipefail läuft F8 durch, nullglob der Aufrufer-Shell bleibt erhalten (shopt $ng_91)"
+  assert_true "$(grep -qxF "### $ng_title_91" "$TF_91"; echo $?)" "#91 F8: unter set -e ist der Fund gesichert (shopt $ng_91)"
 done
 
 # ── F8b · keine bzw. nicht schreibbare Task-Datei → Fund vollständig auf stderr, Exit ≠ 0 ──────────────────────────────

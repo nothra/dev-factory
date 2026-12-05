@@ -313,12 +313,16 @@ _cri_append_f8() {
 # _cri_fallback_f8 <wurzel> <task-id> <titel> <labels> <ziel> <body> – F8: Fund in die Task-Datei (Exit 0); F8b: Task-Datei
 # fehlt, ist mehrdeutig oder nicht schreibbar → Fund vollständig auf stderr, Exit 1.
 _cri_fallback_f8() {
-  local root="$1" task_id="$2" title="$3" labels="$4" target="$5" body="$6" rel restore_nullglob
+  local root="$1" task_id="$2" title="$3" labels="$4" target="$5" body="$6" rel
   local -a files=()
   if [[ "$task_id" =~ ^[0-9]+$ ]]; then
-    # nullglob nur für diesen Glob; den Zustand der Aufrufer-Shell wiederherstellen (gesourcte Lib)
-    restore_nullglob="$(shopt -p nullglob)"
-    shopt -s nullglob; files=("$root"/tasks/task-"$task_id"-*.md); eval "$restore_nullglob"
+    # nullglob nur für diesen Glob; Zustand der Aufrufer-Shell erhalten (gesourcte Lib). `shopt -q` statt `shopt -p`:
+    # dessen Status 1 bei ausgeschalteter Option beendete eine Aufrufer-Shell mit `set -e`.
+    if shopt -q nullglob; then
+      files=("$root"/tasks/task-"$task_id"-*.md)
+    else
+      shopt -s nullglob; files=("$root"/tasks/task-"$task_id"-*.md); shopt -u nullglob
+    fi
   fi
   if [ "${#files[@]}" -eq 1 ] && [ -w "${files[0]}" ]; then
     rel="tasks/${files[0]##*/}"
@@ -338,11 +342,17 @@ _cri_fallback_f8() {
   return 1
 }
 
+# _cri_load_guard – Inhaltsprüfung (scripts/lib/content-guard.sh) laden; jede prüfende Funktion lädt selbst (keine
+# versteckte Aufruf-Reihenfolge). Rückgabe 1, wenn die Lib nicht ladbar ist.
+_cri_load_guard() {
+  # shellcheck source=content-guard.sh
+  source "$_CRI_LIB_DIR/content-guard.sh" 2>/dev/null
+}
+
 # _cri_content_ok <text> <wurzel> – Inhaltsprüfung (E46/E47); Ablehnung oder nicht ladbare Prüfung → Meldung, Rückgabe 1
 _cri_content_ok() {
   local category
-  # shellcheck source=content-guard.sh
-  if ! source "$_CRI_LIB_DIR/content-guard.sh" 2>/dev/null; then
+  if ! _cri_load_guard; then
     echo "create_factory_issue: Inhaltsprüfung nicht ladbar (scripts/lib/content-guard.sh) – nichts gesendet, nichts gespeichert." >&2
     return 1
   fi
@@ -355,8 +365,8 @@ _cri_content_ok() {
 # _cri_guarded_field <name> <wert> <wurzel> – Herkunftsfeld, das die Inhaltsprüfung besteht; sonst `unbekannt` mit Warnung
 # (E45 fail-open: der Skill kann ein Herkunftsfeld nicht umformulieren, der Fund soll trotzdem übertragen werden)
 _cri_guarded_field() {
-  local category
-  if category="$(content_guard_check "$2" "$3")"; then printf '%s' "$2"; return 0; fi
+  local category=pruefung-fehlgeschlagen
+  if _cri_load_guard && category="$(content_guard_check "$2" "$3")"; then printf '%s' "$2"; return 0; fi
   echo "create_factory_issue: Herkunftsfeld '$1' von der Inhaltsprüfung abgelehnt (Kategorie: $category) – steht als '$_CRI_UNKNOWN' im Herkunftsblock." >&2
   printf '%s' "$_CRI_UNKNOWN"
 }

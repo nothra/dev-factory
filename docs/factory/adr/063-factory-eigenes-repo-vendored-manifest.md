@@ -1167,8 +1167,8 @@ Ursprungs-Projekt (nothra/tch-gastro-services#441: Update-PR, Token-Recht, Ende-
   ausgegeben. Meldungen nennen nur die Kategorie.
 - **E47 · Exit-Codes.** `0` angelegt oder vorhandenes Issue (Nummer auf stdout) **oder** F8 gesichert (stdout leer);
   `1` nichts angelegt und nichts gesichert (Konsument: F8b, Fund vollständig auf stderr; Eigenbetrieb: Anlage
-  gescheitert wie bei `create_issue_idempotent`); `3` Inhaltsprüfung lehnt Titel oder Body ab (Q3, nichts gesendet,
-  nichts geschrieben; Herkunftsfelder siehe E45). Ablehnung schlägt F8 (FS91.4): Prüfung läuft vor jedem Netz- und Dateizugriff.
+  gescheitert wie bei `create_issue_idempotent`); `3` Inhaltsprüfung lehnt Titel oder Body ab oder ist nicht
+  ausführbar (Q3, nichts gesendet, nichts geschrieben; Herkunftsfelder siehe E45). Ablehnung schlägt F8 (FS91.4): Prüfung läuft vor jedem Netz- und Dateizugriff.
 - **E48 · Fallback F8 in die Task-Datei.** Task-Datei = `tasks/task-<id>-*.md` im Repo-Wurzelverzeichnis zur Task-ID
   aus E45 (genau eine Datei, sonst F8b). Abschnitt `## Factory-Funde (nicht übertragen)` am Dateiende anlegen, falls
   er fehlt; Eintrag `### <titel>` mit Datum, Labels, Ziel-Repo und Body (inkl. Herkunftsblock) als eingerückter

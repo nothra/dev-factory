@@ -75,6 +75,13 @@ OPERATING §5.1 (E43). Out-of-Scope: Kleinfund „Mutationsbeleg `#27 AK4` ist e
 /implement Rework (2026-12-05): W2–W6 und 12 Nitpicks behoben (Details `tasks/review-91.md` → „Umsetzung"); W1
 (Env-Wert False Positives, AK2.13b) wartet auf die Entscheidung des Menschen. Gates: ausgelieferte Suite 3173 grün /
 0 rot, Projekt-Suite 442 grün / 0 rot.
+/review Runde 2 (2026-12-05): NEEDS_REWORK – 0 kritisch, 3 wichtig, 14 Nitpicks; W2/W3/W5/W6 bestätigt. Neu: Restore von
+nullglob über `shopt -p` bricht `set -e` (`create-issue.sh:319-320`, Regression aus dem Rework). W4 ist nur teilweise
+erledigt (Regel-Kopie im Kopf von `kleinfunde.md`, durch `#27`-Guards festgeschrieben). W1 wartet weiter auf die
+Entscheidung des Menschen. Out-of-Scope: keine neuen Funde.
+/implement Rework 2 (2026-12-05): nullglob-Restore (`shopt -q`, Test unter `set -euo pipefail`), Kopf von `kleinfunde.md`
+nur noch Verweis (samt `#27`-Guards) und 13 von 14 Nitpicks behoben; FACTORY.md-Nitpick bewusst nicht (Details
+`tasks/review-91.md` → „Umsetzung"). Seam-Tests 103 grün / 0 rot. W1 wartet weiter auf die Entscheidung des Menschen.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

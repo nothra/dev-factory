@@ -525,7 +525,7 @@ Nie an reine Backlog-/Doku-Issues.
 ausgelagertes Stolperstein-Learning mit Index-Zeile in `docs/factory/lessons/INDEX.md` (generisch) bzw.
 `docs/factory/PROJECT-CONTEXT.md` (projektspezifisch; ADR-037, Nachtrag #44). Wohin ein Learning gehört – Factory- oder
 Projekt-Lesson, im Konsumenten Issue `lesson-vorschlag` im Factory-Repo –, regelt allein
-[`git-workflow.md` → „Fund-Ablage: Factory oder Projekt"](guidelines/git-workflow.md) (Factory-ADR-063 E43). **Achtung:** die beiden erstgenannten Ziele liegen im
+[`git-workflow.md` → „Fund-Ablage: Factory oder Projekt"](guidelines/git-workflow.md) (Factory-ADR-063 E43). **Achtung:** `CLAUDE.md` und die Guidelines liegen im
 `@import`-Dauerkontext und stehen seit
 [ADR-047](adr/047-import-kontext-guidelines-nach-erzwungenheit.md) §4 unter einem harten
 Deckel – wächst die Summe über die Grenze, wird der Push rot. Faustregeln aus der Praxis:

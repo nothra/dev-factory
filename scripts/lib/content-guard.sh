@@ -27,34 +27,52 @@ _cg_grep() {
   return "$rc"
 }
 
-# _cg_env_line_value <zeile> – nackter Wert einer `KEY=VALUE`-Zeile (auch `export KEY = VALUE`), sonst nichts. Wert in
-# Anführungszeichen: bis zum schließenden Zeichen; sonst ohne ` #…`-Kommentar und ohne Leerraum am Ende. Nur Builtins.
+# _cg_env_line_value <zeile> – nackter Wert einer `KEY=VALUE`-Zeile (auch `export KEY = VALUE`, beliebiger Leerraum nach
+# `export`), sonst nichts. Wert in Anführungszeichen: bis zum nächsten gleichen Zeichen (ein escaptes Anführungszeichen
+# kürzt den Wert – bewusst nicht ausgewertet); sonst ohne `#…`-Kommentar und ohne Leerraum am Ende. Nur Builtins.
 _cg_env_line_value() {
   local line="${1%$'\r'}" value
   line="${line#"${line%%[![:space:]]*}"}"
-  line="${line#export }"
+  [[ "$line" =~ ^export[[:space:]]+(.*)$ ]] && line="${BASH_REMATCH[1]}"
   [[ "$line" =~ $_CG_ENV_ASSIGN_RE ]] || return 0
   value="${BASH_REMATCH[1]}"
   case "$value" in
     \"*) value="${value#\"}"; value="${value%%\"*}" ;;
     \'*) value="${value#\'}"; value="${value%%\'*}" ;;
+    \#*) value="" ;;
     *)   value="${value%%[[:space:]]#*}"; value="${value%"${value##*[![:space:]]}"}" ;;
   esac
   printf '%s' "$value"
 }
 
-# _cg_env_values <wurzel> – Werte (≥ CONTENT_GUARD_MIN_ENV_VALUE Zeichen) aus `KEY=VALUE`-Zeilen von .env und .env.*
-# (ohne .env.example) im Wurzelverzeichnis, je Zeile ein Wert. Nur Builtins.
-_cg_env_values() {
-  local file line value
+# _cg_env_files <wurzel> – .env und .env.* (ohne .env.example) im Wurzelverzeichnis, je Zeile ein Pfad
+_cg_env_files() {
+  local file
   for file in "$1"/.env "$1"/.env.*; do
     [ -f "$file" ] || continue
     [ "${file##*/}" = .env.example ] && continue
+    printf '%s\n' "$file"
+  done
+}
+
+# _cg_env_readable <wurzel> – 0, wenn jede vorhandene Env-Datei lesbar ist (eine unlesbare ist keine fehlende: fail-closed)
+_cg_env_readable() {
+  local file
+  while IFS= read -r file; do
+    [ -r "$file" ] || return 1
+  done < <(_cg_env_files "$1")
+}
+
+# _cg_env_values <wurzel> – Werte (≥ CONTENT_GUARD_MIN_ENV_VALUE Zeichen) aus `KEY=VALUE`-Zeilen der Env-Dateien
+# (_cg_env_files), je Zeile ein Wert. Nur Builtins.
+_cg_env_values() {
+  local file line value
+  while IFS= read -r file; do
     while IFS= read -r line || [ -n "$line" ]; do
       value="$(_cg_env_line_value "$line")"
       [ "${#value}" -ge "$CONTENT_GUARD_MIN_ENV_VALUE" ] && printf '%s\n' "$value"
     done < "$file"
-  done
+  done < <(_cg_env_files "$1")
 }
 
 content_guard_check() {
@@ -63,6 +81,7 @@ content_guard_check() {
   [ "$rc" -eq 1 ] || { _cg_verdict "$rc" credential; return 1; }
   rc=0; _cg_grep "$text" -E -- "$CONTENT_GUARD_EMAIL_RE" || rc=$?
   [ "$rc" -eq 1 ] || { _cg_verdict "$rc" email; return 1; }
+  _cg_env_readable "$root" || { _cg_verdict 2 env-wert; return 1; }
   # Leere Musterdatei trifft nichts (keine Env-Datei → Teilprüfung entfällt); leere Zeilen schließt _cg_env_values aus.
   rc=0; _cg_grep "$text" -F -f <(_cg_env_values "$root") || rc=$?
   [ "$rc" -eq 1 ] || { _cg_verdict "$rc" env-wert; return 1; }

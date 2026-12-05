@@ -32,13 +32,10 @@
 > Decision 3); die einzige Durchsetzungsebene ist der lesende Agent selbst.
 >
 > **Geteilt nach Besitzer (Spec nothra/tch-gastro-services#426, ADR-063 Nachtrag Q6):** Diese Datei sammelt Funde an
-> **Factory-Dateien**; Funde an **Projekt-Dateien** (App-Code, Projekt-Skripte, App-Doku) stehen in
-> `docs/project/kleinfunde.md`. Maßgeblich ist die **betroffene Datei**: Seite `factory`, wenn
-> `bash scripts/checks/ownership-check.sh --list factory` sie listet, sonst Seite `project` (bei mehreren:
-> die in **Wo** zuerst genannte). Schema und Regeln gelten
-> für beide Dateien gleich. In einem **Konsumenten** (Repo mit `factory.lock`) wird diese Datei nicht beschrieben:
-> Factory-Kleinfunde gehen dort als Issue `kleinfund` ins Factory-Repo (`git-workflow.md` → „Fund-Ablage: Factory
-> oder Projekt").
+> **Factory-Dateien**; Funde an **Projekt-Dateien** stehen in `docs/project/kleinfunde.md`. Welche Seite ein Fund hat,
+> entscheidet allein die Zuordnungsregel in `guidelines/git-workflow.md` → „Fund-Ablage: Factory oder Projekt".
+> Schema und Regeln gelten für beide Dateien gleich. In einem **Konsumenten** (Repo mit `factory.lock`) wird diese
+> Datei nicht beschrieben: Factory-Kleinfunde gehen dort als Issue `kleinfund` ins Factory-Repo (ebenda).
 
 ---
 

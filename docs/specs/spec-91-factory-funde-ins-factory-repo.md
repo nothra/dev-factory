@@ -9,7 +9,7 @@
 
 ## Kontext
 
-Seit T2a sind Konsumenten (zuerst nothra/tch-gastro-services) an eine Factory-Version gebunden: jede Datei
+Seit T2a sind Konsumenten (zuerst das Ursprungs-Projekt) an eine Factory-Version gebunden: jede Datei
 der Seite `factory` kommt aus `nothra/dev-factory` und darf im Konsumenten nicht geändert werden
 (`factory-integrity`, nächster Sync überschreibt). Die Skills `/review`, `/security-review` und `/codify`
 legen Funde heute aber **im eigenen Repo** ab – als Issue über `create_issue_idempotent`, als Eintrag in
