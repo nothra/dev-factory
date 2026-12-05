@@ -2,8 +2,8 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
-- [ ] Tests vollständig
+- [x] Review bestanden
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -92,6 +92,15 @@ ausgenommen; zusammen mit dem Nitpick `KEY=#…` in einem letzten Rework umgeset
 Nachtrag Accepted). Seam-Tests 108 grün / 0 rot. Das Review-Urteil vergibt ein neuer `/review`-Lauf über diesen Stand.
 /implement Gate-Lauf (2026-12-05, Stand `7a54f99`): ausgelieferte Suite 3186 grün / 0 rot (`factory-suite-gate.sh`),
 Projekt-Suite 442 grün / 0 rot, Seam-Tests 108 grün / 0 rot. Kein offener Implementierungspunkt; nächster Schritt `/review`.
+/review Runde 4 nach Eskalation (2026-12-05, Stand `d11ec54`): **APPROVED** – 0 kritisch, 1 wichtig, 4 Nitpicks; Seam-Tests
+108 grün / 0 rot. Das wichtige Finding ist eine Testlücke aus dem Rework: Die Fixture `KURZ=abc`/`BEISPIEL=…` hat keinen
+Secret-Namen, deshalb ist die Mindestlänge ungetestet. Es geht mit dem Nitpick zur Großschreibung an **`/test`**. Details
+in [`tasks/review-91.md`](review-91.md).
+
+/test (2026-12-05): Testlücken aus Review Runde 4 geschlossen – Fixture nutzt `KURZ_TOKEN`/`BEISPIEL_TOKEN` (Mindestlänge
+wieder durch Secret-Schlüssel getragen), neuer Fall `api_token` (Kleinschreibung). Mutationsbelege: `MIN_ENV_VALUE=1` und
+`upper="$1"` je genau ein Test rot. Kein Produktionscode geändert. Gates: ausgelieferte Suite 3187 grün / 0 rot, Seam-Tests
+109 grün / 0 rot, Projekt-Suite 442 grün / 0 rot. F8-Testlücken aus früheren Runden bewusst nicht Teil dieses Laufs.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

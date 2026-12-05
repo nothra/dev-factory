@@ -201,8 +201,8 @@ cred_91='api_'; cred_91+="key = \"$cred_val_91\""
 mail_91='max.muster'; mail_91+='@example.org'
 env_val_91='env-'; env_val_91+='wert-4711'
 mk_repo_91 guard 1
-printf 'DB_PASS="%s"\nKURZ=abc\n# kommentar\n' "$env_val_91" > "$R91/.env.local"
-printf 'BEISPIEL=beispielwert99\n' > "$R91/.env.example"
+printf 'DB_PASS="%s"\nKURZ_TOKEN=abc\n# kommentar\n' "$env_val_91" > "$R91/.env.local"
+printf 'BEISPIEL_TOKEN=beispielwert99\n' > "$R91/.env.example"
 task_before_91="$(cat "$R91/tasks/task-77-probe.md")"
 # reject_91 <kategorie> <beschreibung> <titel> <body> <treffer> – erwartet Ablehnung (Exit 3) der Kategorie, auch wenn gh
 # scheitert (FS91.4); <treffer> darf nie auf stderr stehen
@@ -266,6 +266,11 @@ for form_91 in "*_URL:$env_u_91" "*DSN*:$env_d_91" "Wert beginnt mit #:$env_h_91
   assert_true "$([ "$(guard_cat_91 "$R91" "Fund nennt ${form_91#*:} im Text")" = env-wert ]; echo $?)" \
     "#91 AK2.13b: Secret-Schlüssel erkannt – ${form_91%%:*}"
 done
+# Großschreibung des Schlüssels ist egal (AK2.13b): `api_token` zählt wie `API_TOKEN`
+env_l_91='klein-'; env_l_91+='schluessel-08'
+printf 'api_token=%s\n' "$env_l_91" > "$R91/.env"
+assert_true "$([ "$(guard_cat_91 "$R91" "Fund nennt $env_l_91 im Text")" = env-wert ]; echo $?)" \
+  "#91 AK2.13b: kleingeschriebener Secret-Schlüssel (api_token) wird erkannt"
 # Platzhalter-Dateien zählen nicht: .env.example, .env.sample, .env.template, .env.dist
 mk_repo_91 env-platzhalter 1
 env_p_91='platzhalter-'; env_p_91+='wert-99'
