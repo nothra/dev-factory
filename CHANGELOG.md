@@ -5,6 +5,19 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ## Unreleased
 
+### Neu
+
+- **Factory-Funde aus Konsumenten ins Factory-Repo (#91, Factory-ADR-063 Nachtrag 2026-12-05):** Neue Seam-Funktion
+  `create_factory_issue` in `scripts/lib/create-issue.sh`. In einem Konsumenten (Repo mit `factory.lock`) legt sie
+  Funde an Factory-Dateien als Issue im Factory-Repo (`upstream.repo`) an, mit Herkunftsblock (Projekt, Task, PR);
+  Kleinfunde tragen das Label `kleinfund`, Lesson-Vorschläge `lesson-vorschlag`. Vorher prüft `scripts/lib/content-guard.sh`
+  Titel und Body auf Credentials, E-Mail-Adressen und Werte aus `.env`-Dateien (Exit 3, nichts gesendet). Ist das
+  Factory-Repo nicht erreichbar, landet der Fund im Abschnitt „Factory-Funde (nicht übertragen)" der Task-Datei (F8).
+  Die Zuordnungsregel Factory/Projekt steht nur noch in `git-workflow.md` → „Fund-Ablage: Factory oder Projekt"; die
+  Skills `/review`, `/security-review`, `/test`, `/refactor` und `/codify` verweisen darauf. Im Factory-Repo selbst
+  (kein `factory.lock`) bleibt alles wie bisher. `pre-commit.sh` Check 4 bezieht sein Credential-Muster jetzt aus
+  `content-guard.sh` und verhält sich unverändert. **Für Konsumenten:** nichts zu tun.
+
 ## v0.9.0 – 2026-12-04
 
 Bündelt alles seit v0.8.0 (#41, #43, #55, #60, #61, #62, #63, #64, #66, #67, #70, #72, #76, #81, #87). **Für Konsumenten

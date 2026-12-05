@@ -17,6 +17,8 @@ NC='\033[0m'
 
 # shellcheck source=../lib/gate-config.sh
 source "$FACTORY_DIR/scripts/lib/gate-config.sh"
+# shellcheck source=../lib/content-guard.sh
+source "$FACTORY_DIR/scripts/lib/content-guard.sh"
 
 echo ""
 echo -e "${YELLOW}Pre-Commit Checks...${NC}"
@@ -81,7 +83,8 @@ if awk '/^\+.*TODO/ && !/#[0-9]/ {f=1} END{exit !f}' <<< "$STAGED_DIFF"; then
 fi
 
 # ─── Check 4: Keine Secrets/Keys hardkodiert ─────────────────────────────────
-check_rc=0; diff_check -iE "^\+.*(password|secret|api_key|apikey|private_key)[[:space:]]*=[[:space:]]*['\"][^'\"]{8,}['\"]" || check_rc=$?
+# Muster aus scripts/lib/content-guard.sh – dieselbe Quelle wie die Inhaltsprüfung des Fund-Seams (Factory-ADR-063 E46).
+check_rc=0; diff_check -iE "^\+.*${CONTENT_GUARD_CREDENTIAL_RE}" || check_rc=$?
 if [ "$check_rc" -eq 0 ]; then
   echo -e "  ${RED}✗${NC} Mögliche hardkodierte Credentials gefunden"
   echo -e "     Bitte prüfen und ggf. durch Environment-Variablen ersetzen"

@@ -411,7 +411,7 @@ done
 world_23 h1
 mkdir -p "$C1_23/scripts/checks" "$C1_23/scripts/lib"
 cp "$FACTORY_ROOT/scripts/checks/pre-commit.sh" "$FACTORY_ROOT/scripts/checks/factory-integrity-check.sh" "$FACTORY_ROOT/scripts/checks/customization-points.txt" "$C1_23/scripts/checks/"
-cp "$FACTORY_ROOT/scripts/lib/gate-config.sh" "$FACTORY_ROOT/scripts/lib/factory-lock.sh" "$C1_23/scripts/lib/"
+cp "$FACTORY_ROOT/scripts/lib/gate-config.sh" "$FACTORY_ROOT/scripts/lib/factory-lock.sh" "$FACTORY_ROOT/scripts/lib/content-guard.sh" "$C1_23/scripts/lib/"
 cp "$FACTORY_ROOT/scripts/factory-sync.sh" "$C1_23/scripts/"
 out_23="$(cd "$C1_23" && FACTORY_LINT_COMMAND=true bash scripts/checks/pre-commit.sh 2>&1)"; rc_23=$?
 assert_exit 0 "$rc_23" "#23 AK2.5a: pre-commit.sh ist mit unverändertem Lock grün"
@@ -425,7 +425,7 @@ assert_contains_286 "$out_23" 'Änderung gehört nach' "#23 AK2.5a: pre-commit.s
 world_23 h2
 mkdir -p "$C1_23/scripts/checks" "$C1_23/scripts/lib"
 cp "$FACTORY_ROOT/scripts/checks/pre-push.sh" "$FACTORY_ROOT/scripts/checks/factory-integrity-check.sh" "$FACTORY_ROOT/scripts/checks/customization-points.txt" "$C1_23/scripts/checks/"
-cp "$FACTORY_ROOT/scripts/lib/gate-config.sh" "$FACTORY_ROOT/scripts/lib/factory-lock.sh" "$C1_23/scripts/lib/"
+cp "$FACTORY_ROOT/scripts/lib/gate-config.sh" "$FACTORY_ROOT/scripts/lib/factory-lock.sh" "$FACTORY_ROOT/scripts/lib/content-guard.sh" "$C1_23/scripts/lib/"
 cp "$FACTORY_ROOT/scripts/factory-sync.sh" "$C1_23/scripts/"
 git -C "$C1_23" checkout -q -b feature/23-gate-test
 push_23() { (cd "$C1_23" && env FACTORY_LINT_COMMAND=true FACTORY_TEST_COMMAND=true FACTORY_TYPECHECK_COMMAND=true FACTORY_FORMAT_COMMAND=true bash scripts/checks/pre-push.sh 2>&1); }

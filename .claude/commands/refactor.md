@@ -40,6 +40,11 @@ Spawne einen spezialisierten Refactoring-Agenten mit der Persona aus
 ```
 Wenn Tests rot werden: Refactoring rückgängig machen, kleiner aufteilen.
 
+### Funde außerhalb des Diffs
+Ein Refactoring-Bedarf in Code, den diese Task nicht ändert, gehört nicht in diesen PR: Schwelle und Ziel
+(Factory oder Projekt, Konsument oder Eigenbetrieb) nach `docs/factory/guidelines/git-workflow.md` →
+„Fund-Ablage: Factory oder Projekt"; die Issue-Nummer bzw. den Eintrag in der Task-Datei vermerken.
+
 ## Output
 
 - Refactored Code (kein neues Verhalten)

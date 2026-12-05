@@ -3,10 +3,8 @@
 > Ausgelagerte `/codify`-Learnings (Volltext) – generische Factory-Learnings zu **Testing & Coverage**.
 > **Nicht** `@import`-geladen (ADR-037) – bei Bedarf gezielt lesen. Kanonische Quelle je
 > Regel ist der jeweilige Eintrag hier; im @import-Pfad (`PROJECT-CONTEXT.md`) steht nur eine Index-Zeile.
-> Neue Learnings kommen in die Lesson-Datei **ihrer Seite** (Zuordnungsregel: betrifft das Learning eine
-> Datei der Factory, d. h. eine von `bash scripts/checks/ownership-check.sh --list factory` gelistete,
-> → `docs/factory/lessons/`, sonst → `docs/project/lessons/`;
-> siehe `/codify` + ADR-037).
+> Wohin ein neues Learning gehört (Factory- oder Projekt-Lesson; im Konsumenten Issue `lesson-vorschlag`), regelt
+> allein [`git-workflow.md` → „Fund-Ablage: Factory oder Projekt"](../guidelines/git-workflow.md) (Factory-ADR-063 E43).
 > Projekt-Anteil dieses Themas: `docs/project/lessons/testing.md`.
 
 ### AC mit Direktive + Begründung: je separierbaren Teil eine eigene Assertion (aus nothra/tch-gastro-services#117, /test-Selbstfund)
@@ -977,3 +975,18 @@ bash 3.2.57 und 5.2) – eigene `trap 'exit 1xx' TERM`-Signal-Traps sind dafür 
 gewöhnlichen Exit.
 
 → `/implement`, `/test`, `/review` – bei Tests, die ein Skript per Signal abbrechen
+
+## Ein Rework, der einen Filter vor eine Prüfung setzt, entleert deren bestehende Negativ-Tests (aus Factory-Task #91, Review-Runde 4)
+
+Der Rework begrenzte die Env-Wert-Prüfung auf Secret-Schlüssel (`_TOKEN`, `_KEY` …). Der Test „Werte < 8 Zeichen lösen keine
+Ablehnung aus" nutzte `KURZ=abc` – kein Secret-Name, also griff jetzt schon der neue Schlüssel-Filter. Die Mindestlänge, die
+der Testname behauptet, prüfte kein Test mehr: `MIN_ENV_VALUE=1` blieb grün. Der Test blieb grün, weil die Fixture vor dem
+Rework an der Länge scheiterte und danach am Filter.
+
+**Regel:** Setzt ein Rework eine **vorgelagerte** Bedingung (Filter, Allowlist, Früh-Return) vor eine bestehende Prüfung, gehen
+alle Negativ-Tests dieser Prüfung durch: Die Fixture muss die neue Bedingung **erfüllen** (`KURZ_TOKEN=abc`), sonst trägt sie
+nur noch den Filter. Beleg ist der Mutationsbeleg auf die ursprüngliche Prüfung (Konstante ändern → genau dieser Test rot),
+nicht der grüne Lauf. Gegenstück: Eine Eigenschaft, die Spec oder Kommentar zusagen (Großschreibung egal), braucht einen Fall,
+der sie ausnutzt (`api_token` klein) – sonst überlebt die Mutation „ohne `tr`".
+
+→ `/implement`, `/test`, `/review` – bei Rework, der eine neue Vorbedingung vor eine bereits getestete Prüfung setzt

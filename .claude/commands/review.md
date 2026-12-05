@@ -72,7 +72,11 @@ Anlage-Weg (ADR-018)": ein echtes Sicherheitsrisiko, ein funktionaler Defekt mit
 reproduzierbarem Auslöser oder ein Zweifelsfall (**im Zweifel Issue**) folgen Schritt A;
 alles andere (Nitpick, Doku-Drift, „unter zehn Zeilen") folgt Schritt B.
 
-**A – oberhalb der Schwelle:** autonom über den zentralen Seam anlegen:
+**Wohin** (Factory oder Projekt, Konsument oder Eigenbetrieb) entscheidet allein die Regel in
+`docs/factory/guidelines/git-workflow.md` → „Fund-Ablage: Factory oder Projekt" – dort stehen auch
+`create_factory_issue` für Factory-Funde im Konsumenten und die Auswertung seines Exit-Codes.
+
+**A – oberhalb der Schwelle:** autonom über den zentralen Seam anlegen (Projekt-Fund bzw. Eigenbetrieb):
 
 ```bash
 . scripts/lib/create-issue.sh
@@ -82,14 +86,12 @@ create_issue_idempotent "<Titel im Imperativ>" "<Kontext: Datei:Zeile, warum eig
 **Genau ein Art-Label** (`bug`/`enhancement`/`documentation`) + passende **Aspekt-Labels**
 (`security`/`tech-debt`/`test`/`factory-pipeline`) – Konvention kanonisch in
 `docs/factory/guidelines/git-workflow.md` → „GitHub-Labels". Die Issue-Nummer erscheint auf
-stdout; im Review-Report referenzieren.
+stdout; im Review-Report referenzieren (ein Factory-Issue qualifiziert: `<upstream.repo>#<nr>`).
 
-**B – unterhalb der Schwelle:** Eintrag in
-[`docs/factory/kleinfunde.md`](../../docs/factory/kleinfunde.md) (Fund an einer Factory-Datei) **oder**
-`docs/project/kleinfunde.md` (Fund an einer Projekt-Datei) ergänzen –
-welche Datei, entscheidet die betroffene Datei (Seite `factory`, wenn
-`bash scripts/checks/ownership-check.sh --list factory` sie listet, sonst Seite `project`). Schema,
-Duplikat-Prüfung und Verhalten bei fehlgeschlagenem Edit stehen im Dateikopf.
+**B – unterhalb der Schwelle:** als Kleinfund ablegen – Ziel (Sammeldatei wie
+[`docs/factory/kleinfunde.md`](../../docs/factory/kleinfunde.md) oder Issue `kleinfund`) nach „Fund-Ablage:
+Factory oder Projekt". Schema, Duplikat-Prüfung und Verhalten bei fehlgeschlagenem Edit stehen im Kopf der
+Sammeldatei.
 
 Findings **im** Scope bleiben in `tasks/review-<id>.md`.
 

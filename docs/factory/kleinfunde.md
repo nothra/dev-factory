@@ -32,11 +32,10 @@
 > Decision 3); die einzige Durchsetzungsebene ist der lesende Agent selbst.
 >
 > **Geteilt nach Besitzer (Spec nothra/tch-gastro-services#426, ADR-063 Nachtrag Q6):** Diese Datei sammelt Funde an
-> **Factory-Dateien**; Funde an **Projekt-Dateien** (App-Code, Projekt-Skripte, App-Doku) stehen in
-> `docs/project/kleinfunde.md`. Maßgeblich ist die **betroffene Datei**: Seite `factory`, wenn
-> `bash scripts/checks/ownership-check.sh --list factory` sie listet, sonst Seite `project` (bei mehreren:
-> die in **Wo** zuerst genannte). Schema und Regeln gelten
-> für beide Dateien gleich.
+> **Factory-Dateien**; Funde an **Projekt-Dateien** stehen in `docs/project/kleinfunde.md`. Welche Seite ein Fund hat,
+> entscheidet allein die Zuordnungsregel in `guidelines/git-workflow.md` → „Fund-Ablage: Factory oder Projekt".
+> Schema und Regeln gelten für beide Dateien gleich. In einem **Konsumenten** (Repo mit `factory.lock`) wird diese
+> Datei nicht beschrieben: Factory-Kleinfunde gehen dort als Issue `kleinfund` ins Factory-Repo (ebenda).
 
 ---
 
@@ -404,3 +403,17 @@
 - **Was:** Das widerspricht `docs/factory/guidelines/bash-gotchas.md` §22: Ein Skript, das den Abbruch per Signal in einen gewöhnlichen Exit wandelt, lässt ein aufrufendes Skript nach Strg-C weiterlaufen. bash führt die EXIT-Trap bei fatalen Signalen ohnehin aus (geprüft mit bash 3.2.57 und 5.2 in Task 87), die eigene Signal-Trap ist dafür nicht nötig.
 - **Fix:** Die Signal-Trap entfernen oder nach dem Aufräumen mit `trap - INT; kill -INT $$` am Signal sterben; dazu ein Test, dass der Aufrufer abbricht. Etwa fünf Zeilen.
 - **Herkunft:** `/review` zu Task 87, Runde 3 (out-of-scope, bestand vor dem PR).
+
+### Mutationsbeleg `#27 AK4` ist eine Tautologie
+
+- **Wo:** `scripts/checks/tests/run-tests.sh:8874-8875` (`mut_27=… | sed "s#$OWN_LIST_CMD_27#entfernt#g"` + `assert_absent`), verifiziert am 2026-12-05.
+- **Was:** Der „Mutationsbeleg" entfernt das Kommando per `sed` und prüft danach nur, dass es fehlt – das ist immer wahr und übt die Präsenz-Assertion (`assert_contains_286`) nicht aus. Bestand schon vor Task 91 (dort auf `review.md`), der Umzug auf `git-workflow.md` hat das Muster übernommen.
+- **Fix:** Die Präsenz-Prüfung auf den mutierten Text anwenden und ein Rot erwarten (Muster wie `TMP_FR_91` in derselben Datei). Etwa fünf Zeilen.
+- **Herkunft:** `/review` zu Task 91, Runde 2 (out-of-scope, bestand vor dem PR).
+
+### F8-Eintrag übernimmt Labels ungekürzt, Zeilenumbruch wäre eine echte Zeile
+
+- **Wo:** `scripts/lib/create-issue.sh:284` (`_cri_labels_text`), Aufruf `:389`, Ausgabe in der Datumszeile von `_cri_append_f8`; verifiziert am 2026-12-05.
+- **Was:** Der Titel wird vor dem F8-Eintrag auf eine Zeile normalisiert, `art_label` und `aspect_csv` nicht. Ein Label mit Zeilenumbruch (etwa `kleinfund` + `\n- [ ] x`) schriebe eine echte Checkbox-Zeile in die Task-Datei, die E48 gerade verhindern soll. Praktisch nicht auslösbar: Labels sind laut FS91.3 feste Literale der Skills, nie Fund-Inhalt. Reine Defense-in-depth.
+- **Fix:** In `create_factory_issue` vor `_cri_labels_text` dieselbe Normalisierung wie beim Titel auf beide Label-Argumente anwenden (`${x//$'\n'/ }`, `${x//$'\r'/ }`), dazu ein Testfall in `factory-lock-91-tests.sh`. Etwa fünf Zeilen.
+- **Herkunft:** `/security-review` zu Task 91, Hinweis H4 (im PR eingeführt, Defense-in-depth ohne Ausnutzungspfad).

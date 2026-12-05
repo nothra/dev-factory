@@ -3,10 +3,8 @@
 > Ausgelagerte `/codify`-Learnings (Volltext) – generische Factory-Learnings zu **Code-Stil**.
 > **Nicht** `@import`-geladen (ADR-037) – bei Bedarf gezielt lesen. Kanonische Quelle je
 > Regel ist der jeweilige Eintrag hier; im @import-Pfad (`PROJECT-CONTEXT.md`) steht nur eine Index-Zeile.
-> Neue Learnings kommen in die Lesson-Datei **ihrer Seite** (Zuordnungsregel: betrifft das Learning eine
-> Datei der Factory, d. h. eine von `bash scripts/checks/ownership-check.sh --list factory` gelistete,
-> → `docs/factory/lessons/`, sonst → `docs/project/lessons/`;
-> siehe `/codify` + ADR-037).
+> Wohin ein neues Learning gehört (Factory- oder Projekt-Lesson; im Konsumenten Issue `lesson-vorschlag`), regelt
+> allein [`git-workflow.md` → „Fund-Ablage: Factory oder Projekt"](../guidelines/git-workflow.md) (Factory-ADR-063 E43).
 > Projekt-Anteil dieses Themas: `docs/project/lessons/code-style.md`.
 
 ### WHAT-Kommentar am Modul-Level (aus nothra/tch-gastro-services#67, Refactoring-Finding)

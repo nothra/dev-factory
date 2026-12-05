@@ -152,6 +152,12 @@ dieses Dokument beschreibt das Schema und die generischen Labels.
 **3 · Triage-/Prozess-Labels** (nach Bedarf): `question`, `help wanted`, `good first issue`,
 `duplicate`, `invalid`, `wontfix`.
 
+**4 · Eingangs-Labels des Factory-Repos** (nur im Factory-Repo, d. h. in `upstream.repo` – Default `nothra/dev-factory`; nicht in `labels.aspects`): `kleinfund`
+markiert einen Factory-Fund unterhalb der Schwelle, `lesson-vorschlag` ein Learning für die Factory-Lessons – beide
+legen Konsumenten über `create_factory_issue` an (siehe „Fund-Ablage: Factory oder Projekt"). Sie werden dort als
+Aspekt-CSV übergeben, das Art-Label wählt der Skill wie sonst. Fehlt eines im Factory-Repo, greift die
+Label-Degradation des Seams.
+
 Faustregel: **immer genau ein Art-Label**, dazu die zutreffenden Aspekt-Labels
 (z. B. `enhancement` + `security` + `tech-debt` für eine Secret-Härtung, `enhancement` + `test`
 für einen E2E-Task, oder `bug` + `tech-debt` + ein projekteigenes Aspekt-Label für einen Defekt im Projekt-Werkzeug).
@@ -165,16 +171,20 @@ Inhalt ab, nicht vom Branch-Typ.
 
 **Zentraler Anlage-Weg (ADR-018): `scripts/lib/create-issue.sh`.** Jede automatisierte
 Issue-Anlage läuft durch den Seam `create_issue <title> <body> <art-label> [aspekt-csv]` –
-`start-work.sh` und `sync-issues.sh --create` nutzen ihn; die Skills
-`codify`/`review`/`security-review` legen Out-of-Scope-Funde **oberhalb der Schwelle**
+`start-work.sh` und `sync-issues.sh --create` nutzen ihn; die fünf Skills aus „Fund-Ablage: Factory
+oder Projekt" legen Out-of-Scope-Funde **oberhalb der Schwelle**
 (siehe unten) autonom darüber an. Der Seam vergibt Art- + Aspekt-Labels einheitlich
-(fail-open aufs Label, gestufte Degradation) und gibt die Issue-Nummer auf stdout zurück.
+(fail-open aufs Label, gestufte Degradation) und gibt die Issue-Nummer auf stdout zurück. Für
+**Factory-Funde** gibt es im selben Seam `create_factory_issue` (gleiche Signatur, Factory-ADR-063
+Nachtrag 2026-12-05): im Konsumenten legt er im Factory-Repo an (`upstream.repo`, mit Herkunftsblock und
+Inhaltsprüfung), im Factory-Repo selbst nach der Inhaltsprüfung wie `create_issue_idempotent` – wann welcher Weg gilt, steht unter
+„Fund-Ablage: Factory oder Projekt".
 Kein eigenes `gh issue create` an neuen Stellen – immer den Seam sourcen. Die kanonische
 Label-Menge steht allein in der Konfiguration (`labels.*`), ihre Beschreibung in diesem Abschnitt
 (generisch) bzw. in `PROJECT-CONTEXT.md` (projekteigen).
 
 **Schwelle: Issue oder Sammeldatei (ADR-043, nothra/tch-gastro-services#286).** Nicht jeder Out-of-Scope-Fund
-rechtfertigt einen eigenen Pipeline-Lauf über sieben Skills. Die drei Skills klassifizieren
+rechtfertigt einen eigenen Pipeline-Lauf über sieben Skills. Die fünf Skills klassifizieren
 jeden Fund gegen diese Tabelle:
 
 | Fund-Art | Ablage |
@@ -182,19 +192,62 @@ jeden Fund gegen diese Tabelle:
 | Merge-Blocker im aktuellen PR | sofort beheben – weder Issue noch Sammeldatei |
 | Echtes Sicherheitsrisiko (ausnutzbar, Secret-/Auth-/Zahlungs-Pfad) | Issue über den Seam (Aspekt-Label `security`) |
 | Funktionaler Defekt mit reproduzierbarem Auslöser | Issue über den Seam |
-| Alles andere (Nitpick, Doku-Drift, hypothetischer Zustand, „unter zehn Zeilen") | Eintrag in [`docs/factory/kleinfunde.md`](../kleinfunde.md) (Fund an einer Factory-Datei) bzw. `docs/project/kleinfunde.md` (Projekt-Datei) |
+| Alles andere (Nitpick, Doku-Drift, hypothetischer Zustand, „unter zehn Zeilen") | Kleinfund – Ziel nach „Fund-Ablage: Factory oder Projekt" (Sammeldatei oder Issue `kleinfund`) |
 
 **Zweifelsregel:** Ist ein Fund nicht eindeutig zuzuordnen, gilt **„im Zweifel Issue"** – die
 Schwelle ist einseitig fail-safe zugunsten des Trackers, damit kein echter Sicherheitsfund in
 einer Textdatei verschwindet. Abgrenzungskriterium für die letzte Zeile: **„Ist der Auslöser
 in diesem Repo herstellbar?"** – eine Prämisse, die hier nicht existiert (z. B. eine Config,
-die in keinem Scope gesetzt ist), ist Sammeldatei-Eintrag, kein Issue. Das Eintrags-Schema für
-`kleinfunde.md` steht im Kopf dieser Datei, nicht hier. **Welche der beiden Dateien:** die
-betroffene Datei entscheidet (Seite `factory`, wenn
-`bash scripts/checks/ownership-check.sh --list factory` sie listet → `docs/factory/kleinfunde.md`,
-sonst Seite `project` → `docs/project/kleinfunde.md`).
+die in keinem Scope gesetzt ist), ist Kleinfund, kein eigenes Issue. Das Eintrags-Schema für
+die Sammeldateien steht im Kopf von [`docs/factory/kleinfunde.md`](../kleinfunde.md), nicht hier.
 
-**`factory::`-Labels – maschinennah, nicht frei vergeben:**
+### Fund-Ablage: Factory oder Projekt
+
+Die **eine** Zuordnungsregel für alle Skills, die Funde oder Learnings ablegen (`/review`, `/security-review`,
+`/test`, `/refactor`, `/codify`; Factory-ADR-063 Nachtrag 2026-12-05 E43). Die Skills verweisen hierher und
+wiederholen keine Ziele.
+
+1. **Seite bestimmen:** Ist die betroffene Datei Seite `factory`
+   (`bash scripts/checks/ownership-check.sh --list factory` listet sie; im Konsumenten ist das die Pfadmenge aus
+   `factory.lock`) → **Factory-Fund**. Pipeline- oder Skill-Verhalten ohne Dateibezug → im Zweifel Factory.
+   Sonst → **Projekt-Fund**. Bei mehreren Dateien entscheidet die zuerst genannte. Ein Learning (`/codify`) ist
+   Factory-Lesson, wenn es die Factory betrifft (Pipeline, Skills, Gates, generische Guidelines) und generisch ist.
+2. **Betrieb bestimmen:** Liegt `factory.lock` im Repo-Wurzelverzeichnis, ist das Repo **Konsument**; sonst
+   **Eigenbetrieb** (das Factory-Repo selbst oder ein Projekt vor der Einbindung).
+3. **Ablage** (Schwelle wie oben):
+
+| Fund | Konsument, Seite `factory` | Eigenbetrieb, Seite `factory` | Seite `project` |
+|---|---|---|---|
+| oberhalb der Schwelle | `create_factory_issue` | `create_issue_idempotent` | `create_issue_idempotent` |
+| Kleinfund | `create_factory_issue` mit Aspekt-Label `kleinfund` | Eintrag in [`docs/factory/kleinfunde.md`](../kleinfunde.md) | Eintrag in `docs/project/kleinfunde.md` |
+| Lesson (`/codify`) | `create_factory_issue` mit Aspekt-Label `lesson-vorschlag` | `docs/factory/lessons/<thema>.md` + Index-Zeile | `docs/project/lessons/<thema>.md` + Index-Zeile |
+
+Im Konsumenten ist jede Datei der Seite `factory` gesperrt (`factory-integrity`): ein Factory-Fund ändert dort
+**keine** Datei, er wird Issue im Factory-Repo. Aufruf (Labels sind **feste Literale**, nie aus Fund-Inhalt):
+
+```bash
+. scripts/lib/create-issue.sh
+create_factory_issue "<Titel im Imperativ>" "<Kontext>" enhancement "kleinfund"
+```
+
+**Ergebnis von `create_factory_issue` auswerten (Exit-Code):**
+
+- `0` mit Nummer auf stdout → im Report bzw. in der Task-Datei qualifiziert vermerken (`<upstream.repo>#<nr>`,
+  z. B. `nothra/dev-factory#123`; im Eigenbetrieb `#<nr>`).
+- `0` mit leerem stdout → **F8**: das Ziel-Repo war nicht ermittelbar (`upstream.repo` fehlt oder ungültig, kein `yq`)
+  oder nicht erreichbar (kein `gh`, kein Recht, kein Netz); der Fund
+  steht samt Herkunftsblock im Abschnitt „Factory-Funde (nicht übertragen)" der Task-Datei. Nichts weiter tun.
+- `1` → nichts angelegt. Im Konsumenten **F8b**: weder übertragen noch gesichert, der Fund steht vollständig auf
+  stderr – in den Report übernehmen. Im Eigenbetrieb ist die Anlage gescheitert (wie bei `create_issue_idempotent`) –
+  den Fund in den Report übernehmen.
+- `3` → **Inhaltsprüfung lehnt ab** (Credential, E-Mail-Adresse oder Wert aus einer `.env`-Datei in Titel oder Body):
+  nichts wurde gesendet oder gespeichert. Titel/Body ohne den sensiblen Inhalt neu formulieren und erneut ablegen; den
+  Treffer selbst nie in Report oder Task-Datei kopieren. Nennt stderr die Kategorie `pruefung-fehlgeschlagen` oder
+  „nicht ladbar", lief die Prüfung gar nicht – Umformulieren hilft dann nicht, den Fund (ohne sensible Inhalte) in den
+  Report übernehmen. Ein abgelehntes Feld des **Herkunftsblocks** führt nicht zu `3`: es steht als `unbekannt` im
+  Issue (stderr nennt das Feld).
+
+### `factory::`-Labels – maschinennah, nicht frei vergeben
 
 | Label | Bedeutung | Wer setzt es |
 |-------|-----------|--------------|

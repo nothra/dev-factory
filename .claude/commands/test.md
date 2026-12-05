@@ -56,6 +56,10 @@ Alle Tests müssen grün sein. Coverage-Schwelle muss erreicht sein.
 - Keine Test-Helfer, die Produktions-Logik duplizieren
 - Fertige Tests committen und pushen über `bash scripts/factory-commit.sh "<message>"`
   (nicht rohes `git commit`/`git push`; fail-closed gegen main/master & `--force`, ADR-019).
+- Ein Fund **außerhalb** des Task-Scopes (fehlende Tests an anderer Stelle, ein Defekt in fremdem Code) wird hier
+  nicht behoben: Schwelle und Ziel (Factory oder Projekt, Konsument oder Eigenbetrieb) nach
+  `docs/factory/guidelines/git-workflow.md` → „Fund-Ablage: Factory oder Projekt"; die Issue-Nummer bzw. den
+  Eintrag in der Task-Datei vermerken.
 
 ## Stage 3 – Interrupt statt Rückfrage
 
