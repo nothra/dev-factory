@@ -42,7 +42,9 @@ es entsteht kein Mechanismus gegen „Datei, die niemand liest".
 alle Funde **oberhalb** der Schwelle. Die drei Skills klassifizieren jeden Out-of-Scope-Fund
 gegen die Tabelle in `git-workflow.md` §„Zentraler Anlage-Weg (ADR-018)": Merge-Blocker im
 aktuellen PR → sofort beheben; echtes Sicherheitsrisiko → Issue über den Seam; funktionaler
-Defekt mit reproduzierbarem Auslöser → Issue; alles andere → Sammeldatei.
+Defekt mit reproduzierbarem Auslöser → Issue; alles andere → Sammeldatei (in einem Konsumenten ist ein
+Kleinfund an einer Factory-Datei stattdessen ein Issue `kleinfund` im Factory-Repo – Factory-ADR-063 Nachtrag
+2026-12-05 E43).
 
 **2 · Die Schwelle ist einseitig fail-safe.** Bei nicht eindeutiger Zuordnung gilt „im Zweifel
 Issue". Ein zu großzügig gezogener Sammeldatei-Pfad ließe echte Sicherheitsfunde in einer

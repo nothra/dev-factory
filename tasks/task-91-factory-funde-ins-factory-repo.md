@@ -68,6 +68,13 @@ Keine – Q1–Q3 entschieden (2026-12-05), Q4 durch E42–E50 beantwortet.
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+/review Runde 1 (2026-12-05): NEEDS_REWORK – 0 kritisch, 6 wichtig, 16 Nitpicks; Details in
+[`tasks/review-91.md`](review-91.md). Schwerpunkte: Env-Wert-Prüfung (False Positives/Negatives, Entscheidung Mensch
+wegen AK2.13b), Herkunftsblock-Ablehnung verliert Fund (E45), Kopien der Zuordnungsregel in Lessons-Köpfen und
+OPERATING §5.1 (E43). Out-of-Scope: Kleinfund „Mutationsbeleg `#27 AK4` ist eine Tautologie".
+/implement Rework (2026-12-05): W2–W6 und 12 Nitpicks behoben (Details `tasks/review-91.md` → „Umsetzung"); W1
+(Env-Wert False Positives, AK2.13b) wartet auf die Entscheidung des Menschen. Gates: ausgelieferte Suite 3173 grün /
+0 rot, Projekt-Suite 442 grün / 0 rot.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

@@ -522,18 +522,16 @@ Nie an reine Backlog-/Doku-Issues.
 > „Jeder Bug, den die KI einführt, wird zur Regel, die den nächsten verhindert."
 
 `/codify <id>` extrahiert Learnings → neue Regeln in `CLAUDE.md`, den Guidelines oder als
-ausgelagertes Stolperstein-Learning unter `docs/factory/lessons/` (generisch) bzw.
-`docs/project/lessons/` (projektspezifisch) + Index-Zeile in
-`docs/factory/lessons/INDEX.md` (generisch) bzw. `docs/factory/PROJECT-CONTEXT.md` (projektspezifisch; ADR-037, Nachtrag #44). **Achtung:** die beiden erstgenannten Ziele liegen im
+ausgelagertes Stolperstein-Learning mit Index-Zeile in `docs/factory/lessons/INDEX.md` (generisch) bzw.
+`docs/factory/PROJECT-CONTEXT.md` (projektspezifisch; ADR-037, Nachtrag #44). Wohin ein Learning gehört – Factory- oder
+Projekt-Lesson, im Konsumenten Issue `lesson-vorschlag` im Factory-Repo –, regelt allein
+[`git-workflow.md` → „Fund-Ablage: Factory oder Projekt"](guidelines/git-workflow.md) (Factory-ADR-063 E43). **Achtung:** die beiden erstgenannten Ziele liegen im
 `@import`-Dauerkontext und stehen seit
 [ADR-047](adr/047-import-kontext-guidelines-nach-erzwungenheit.md) §4 unter einem harten
 Deckel – wächst die Summe über die Grenze, wird der Push rot. Faustregeln aus der Praxis:
 
-- **Stack-spezifisch** (Framework-, Datenbank-, Test-Stack des Projekts …) → Volltext nach
-  `docs/project/lessons/<thema>.md` (generische Pipeline-/Skript-Learnings: `docs/factory/lessons/`;
-  Zuordnung nach der betroffenen Datei: Seite `factory`, wenn
-  `bash scripts/checks/ownership-check.sh --list factory` sie listet) + Index-Zeile in `docs/factory/lessons/INDEX.md` (generisch) bzw. `PROJECT-CONTEXT.md` (projektspezifisch; ADR-037), **nicht**
-  die stack-agnostischen Guidelines.
+- **Stack-spezifisch** (Framework-, Datenbank-, Test-Stack des Projekts …) → Volltext als Lesson am Ort nach
+  „Fund-Ablage" (s. o.) + Index-Zeile, **nicht** die stack-agnostischen Guidelines.
 - **Kanonische Quelle referenzieren:** taucht eine Regel mehrfach auf (Skill + Persona + Spec),
   jede Kopie auf die Quelle verweisen und beim Update **alle** synchronisieren.
 - **Kein Check-Skript aus Reflex:** ein Gate nur, wenn der Fehler verlässlich grep-bar **und**

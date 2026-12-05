@@ -152,7 +152,7 @@ dieses Dokument beschreibt das Schema und die generischen Labels.
 **3 · Triage-/Prozess-Labels** (nach Bedarf): `question`, `help wanted`, `good first issue`,
 `duplicate`, `invalid`, `wontfix`.
 
-**4 · Eingangs-Labels des Factory-Repos** (nur in `nothra/dev-factory`, nicht in `labels.aspects`): `kleinfund`
+**4 · Eingangs-Labels des Factory-Repos** (nur im Factory-Repo, d. h. in `upstream.repo` – Default `nothra/dev-factory`; nicht in `labels.aspects`): `kleinfund`
 markiert einen Factory-Fund unterhalb der Schwelle, `lesson-vorschlag` ein Learning für die Factory-Lessons – beide
 legen Konsumenten über `create_factory_issue` an (siehe „Fund-Ablage: Factory oder Projekt"). Sie werden dort als
 Aspekt-CSV übergeben, das Art-Label wählt der Skill wie sonst. Fehlt eines im Factory-Repo, greift die
@@ -236,10 +236,13 @@ create_factory_issue "<Titel im Imperativ>" "<Kontext>" enhancement "kleinfund"
   z. B. `nothra/dev-factory#123`; im Eigenbetrieb `#<nr>`).
 - `0` mit leerem stdout → **F8**: das Factory-Repo war nicht erreichbar (kein `gh`, kein Recht, kein Netz); der Fund
   steht samt Herkunftsblock im Abschnitt „Factory-Funde (nicht übertragen)" der Task-Datei. Nichts weiter tun.
-- `1` → **F8b**: weder übertragen noch gesichert; der Fund steht vollständig auf stderr – in den Report übernehmen.
-- `3` → **Inhaltsprüfung lehnt ab** (Credential, E-Mail-Adresse oder Wert aus einer `.env`-Datei): nichts wurde
-  gesendet oder gespeichert. Titel/Body ohne den sensiblen Inhalt neu formulieren und erneut ablegen; den Treffer
-  selbst nie in Report oder Task-Datei kopieren.
+- `1` → nichts angelegt. Im Konsumenten **F8b**: weder übertragen noch gesichert, der Fund steht vollständig auf
+  stderr – in den Report übernehmen. Im Eigenbetrieb ist die Anlage gescheitert (wie bei `create_issue_idempotent`) –
+  den Fund in den Report übernehmen.
+- `3` → **Inhaltsprüfung lehnt ab** (Credential, E-Mail-Adresse oder Wert aus einer `.env`-Datei in Titel oder Body):
+  nichts wurde gesendet oder gespeichert. Titel/Body ohne den sensiblen Inhalt neu formulieren und erneut ablegen; den
+  Treffer selbst nie in Report oder Task-Datei kopieren. Ein abgelehntes Feld des **Herkunftsblocks** führt nicht zu
+  `3`: es steht als `unbekannt` im Issue (stderr nennt das Feld).
 
 ### `factory::`-Labels – maschinennah, nicht frei vergeben
 

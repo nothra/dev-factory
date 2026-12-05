@@ -1144,7 +1144,7 @@ Ursprungs-Projekt (nothra/tch-gastro-services#441: Update-PR, Token-Recht, Ende-
 
   Der Eigenbetrieb behält seine Datei-Wege (Q1); der Bestand von `kleinfunde.md` wird nicht migriert.
 - **E44 · `create_factory_issue` delegiert.** Signatur und Kontrakt wie `create_issue`. Ablauf: (1) Inhaltsprüfung
-  (E46) auf Titel und fertigen Body, (2) Eigenbetrieb → unverändert `create_issue_idempotent` im eigenen Repo,
+  (E46) auf Titel und Body (Herkunftsfelder je Feld, E45), (2) Eigenbetrieb → unverändert `create_issue_idempotent` im eigenen Repo,
   (3) Konsument → Ziel aus `upstream.repo` (`fl_upstream_repo`, Default `nothra/dev-factory` aus
   `factory.defaults.yml`; ungültiger Slug → F8), Herkunftsblock voranstellen, dann `create_issue_idempotent` mit
   `FACTORY_REPO=<upstream>` nur für diesen Aufruf. Idempotenz (ADR-040), Label-Degradation und `factory::`-Guard
@@ -1153,18 +1153,22 @@ Ursprungs-Projekt (nothra/tch-gastro-services#441: Update-PR, Token-Recht, Ende-
   `Herkunft: <projekt-slug> · Task <id> · <pr-url>`. Quellen in dieser Reihenfolge, jede fail-open auf `unbekannt`:
   Projekt-Slug aus `REPO`, sonst aus `git remote get-url origin` (GitHub-HTTPS/SSH geparst); Task-ID aus
   `FACTORY_TASK_ID`, sonst aus dem Branch-Namen `<typ>/<id>-…`; PR-Link aus `gh pr view --json url` für den
-  aktuellen Branch. Kein Wert bricht die Anlage ab.
+  aktuellen Branch. Kein Wert bricht die Anlage ab – auch nicht die Inhaltsprüfung (E46): sie prüft jedes Feld einzeln,
+  ein abgelehntes Feld steht als `unbekannt` im Block, stderr nennt Feld und Kategorie (aus `/review` Runde 1: der
+  Skill kann ein Herkunftsfeld nicht umformulieren, ein Exit 3 ließe den Fund verloren gehen).
 - **E46 · Inhaltsprüfung, eine Heuristik-Quelle.** Neue sourcebare Bibliothek `scripts/lib/content-guard.sh`
   (Seite `factory`): Konstante mit dem Credential-Muster (heute in `pre-commit.sh` Check 4) und Funktion
   `content_guard_check <text>` mit drei Kategorien `credential`, `email`, `env-wert`. `pre-commit.sh` bezieht sein
   Muster aus dieser Konstante (präfixiert mit `^\+.*` für Diff-Zeilen), damit Seam und Gate nicht auseinanderlaufen.
   E-Mail: `[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`. Env-Wert: Werte ≥ 8 Zeichen aus `KEY=VALUE`-Zeilen von
-  `.env` und `.env.*` (ohne `.env.example`) im Repo-Wurzelverzeichnis, Anführungszeichen entfernt, Vergleich per
+  `.env` und `.env.*` (ohne `.env.example`) im Repo-Wurzelverzeichnis – auch `export KEY = VALUE`; Wert in
+  Anführungszeichen bis zum schließenden Zeichen, sonst ohne ` #`-Kommentar und Leerraum am Ende –, Vergleich per
   `grep -F` mit dem Wert aus einer Datei bzw. Prozess-Substitution, **nie** als Argument in der Prozessliste und nie
   ausgegeben. Meldungen nennen nur die Kategorie.
 - **E47 · Exit-Codes.** `0` angelegt oder vorhandenes Issue (Nummer auf stdout) **oder** F8 gesichert (stdout leer);
-  `1` nichts angelegt und nichts gesichert (F8b, Fund vollständig auf stderr); `3` Inhaltsprüfung lehnt ab (Q3,
-  nichts gesendet, nichts geschrieben). Ablehnung schlägt F8 (FS91.4): Prüfung läuft vor jedem Netz- und Dateizugriff.
+  `1` nichts angelegt und nichts gesichert (Konsument: F8b, Fund vollständig auf stderr; Eigenbetrieb: Anlage
+  gescheitert wie bei `create_issue_idempotent`); `3` Inhaltsprüfung lehnt Titel oder Body ab (Q3, nichts gesendet,
+  nichts geschrieben; Herkunftsfelder siehe E45). Ablehnung schlägt F8 (FS91.4): Prüfung läuft vor jedem Netz- und Dateizugriff.
 - **E48 · Fallback F8 in die Task-Datei.** Task-Datei = `tasks/task-<id>-*.md` im Repo-Wurzelverzeichnis zur Task-ID
   aus E45 (genau eine Datei, sonst F8b). Abschnitt `## Factory-Funde (nicht übertragen)` am Dateiende anlegen, falls
   er fehlt; Eintrag `### <titel>` mit Datum, Labels, Ziel-Repo und Body (inkl. Herkunftsblock) als eingerückter

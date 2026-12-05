@@ -3,10 +3,8 @@
 > Ausgelagerte `/codify`-Learnings (Volltext) – generische Factory-Learnings zu **Workflow (Git/CI, Pipeline, Patch)**.
 > **Nicht** `@import`-geladen (ADR-037) – bei Bedarf gezielt lesen. Kanonische Quelle je
 > Regel ist der jeweilige Eintrag hier; im @import-Pfad (`PROJECT-CONTEXT.md`) steht nur eine Index-Zeile.
-> Neue Learnings kommen in die Lesson-Datei **ihrer Seite** (Zuordnungsregel: betrifft das Learning eine
-> Datei der Factory, d. h. eine von `bash scripts/checks/ownership-check.sh --list factory` gelistete,
-> → `docs/factory/lessons/`, sonst → `docs/project/lessons/`;
-> siehe `/codify` + ADR-037).
+> Wohin ein neues Learning gehört (Factory- oder Projekt-Lesson; im Konsumenten Issue `lesson-vorschlag`), regelt
+> allein [`git-workflow.md` → „Fund-Ablage: Factory oder Projekt"](../guidelines/git-workflow.md) (Factory-ADR-063 E43).
 > Projekt-Anteil dieses Themas: `docs/project/lessons/factory-workflow.md`.
 
 ### Agenten-Blockerverhalten (aus Task 002 / K-01, K-02)
@@ -1903,7 +1901,8 @@ eintragen; dieselbe Sperre trifft `docs/factory/kleinfunde.md`, denn die Sammeld
 
 **Regel:** Verbietet der Scope einer Task Änderungen an Factory-Dateien, gilt das auch für `kleinfunde.md`. Kleinfunde an
 Factory-Dateien dann im eigenen Report vermerken und als Issue anlegen (Anlage-Weg nach `git-workflow.md` → „Zentraler Anlage-Weg"),
-statt in die Sammeldatei zu schreiben.
+statt in die Sammeldatei zu schreiben. Seit #91 ist das in einem Konsumenten der Regelfall: Ablage nach `git-workflow.md` →
+„Fund-Ablage: Factory oder Projekt" (`create_factory_issue` mit Label `kleinfund` im Factory-Repo).
 
 → `/review`, `/security-review`, `/codify` – bei Out-of-Scope-Funden an Factory-Dateien in einer Task mit Änderungsverbot für Factory-Dateien
 
