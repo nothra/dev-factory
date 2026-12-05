@@ -67,6 +67,7 @@
 - Stub, der seine Argumente ignoriert, kann Filter und Wiederholung nicht testen: Filter des Aufrufers im Stub anwenden (`jq -r` auf Fixture mit mehreren Einträgen), Fixture je Aufruf, protokollierender `sleep`-Stub (aus Factory-Task #76, Review-Iteration 3)
 - Vorrang zweier Eingabequellen (Env vor `git`) nur mit gesetzten, widersprechenden Quellen testen, plus Rückfall-Test – ohne Git im Test-Verzeichnis blieb eine umgedrehte Reihenfolge grün (aus Factory-Task #76, `/test`)
 - Temp-Datei-Tests über `TMPDIR` brauchen ein explizites `mktemp`-Template – BSD-`mktemp` ohne Template übergeht `TMPDIR`, der Test bleibt leer; Mutation „ohne Template“ muss rot werden (aus Factory-Task #87)
+- Rework setzt Filter/Vorbedingung vor eine bereits getestete Prüfung: deren Negativ-Fixtures prüfen nur noch den Filter (`KURZ=abc` ohne Secret-Namen) – Fixture muss die neue Bedingung erfüllen, Mutationsbeleg auf die ursprüngliche Prüfung; zugesagte Eigenschaften (Groß-/Kleinschreibung) brauchen einen eigenen Fall (aus Factory-Task #91, Review-Runde 4)
 - Signal-Tests: Skript direkt starten (`$!` einer Funktion im Hintergrund ist die Subshell), vorgeschaltetes Kommando wartet auf Freigabe statt `sleep`, genauen Code `128+n` prüfen; EXIT-Trap läuft auch bei fatalen Signalen (aus Factory-Task #87)
 
 **[`lessons/build-tooling.md`](build-tooling.md)** – Wegwerf-/Debug-Artefakte und `.gitignore` · **Laden bei:** `/implement`, `/review` bei Wegwerf-Dateien und Ignore-Mustern

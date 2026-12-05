@@ -588,6 +588,25 @@ trap '_abort TERM' TERM
 (`pre-push.sh` in einer Fixture), schickt INT an die ganze Prozessgruppe und belegt, dass der Folgeschritt nicht mehr startet
 (Stub-Log), statt nur den Exit-Code des Kindes zu prüfen.
 
+## 23. `shopt -p` liefert Exit 1, wenn die Option aus ist – `restore="$(shopt -p …)"` bricht unter `set -e`
+
+Ein Helfer setzte `nullglob` lokal und sicherte den Zustand mit `restore="$(shopt -p nullglob)"`. `shopt -p` meldet eine
+**ausgeschaltete** Option mit Exit 1; unter `set -euo pipefail` beendet schon die Zuweisung das Skript (Factory-Task #91,
+Review-Runde 2 – Regression aus dem Rework, der Test lief ohne `-e`).
+
+```bash
+# FALSCH – bricht unter set -e, sobald nullglob vorher aus war
+restore="$(shopt -p nullglob)"; shopt -s nullglob; …; eval "$restore"
+
+# RICHTIG – Zustand per Exit-Code lesen, explizit zurückstellen
+if shopt -q nullglob; then was_on=1; else was_on=0; fi
+shopt -s nullglob; …
+[ "$was_on" -eq 1 ] || shopt -u nullglob
+```
+
+**Regel:** Shell-Optionen des Aufrufers nie über `$(shopt -p …)` sichern, sondern mit `shopt -q`. Der Test für einen solchen
+Helfer läuft unter `set -euo pipefail` und deckt beide Ausgangszustände ab (Option an / aus).
+
 ---
 
 ## Querregel

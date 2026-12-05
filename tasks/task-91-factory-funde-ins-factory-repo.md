@@ -6,8 +6,8 @@
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Codify ausgeführt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Konsumenten legen Factory-Funde direkt im Factory-Repo ab: neue Seam-Funktion `create_factory_issue`
@@ -114,7 +114,11 @@ Factory-Repo, Entscheidung des Menschen) und H2+H3 (Heuristik erweitern, Env-Fal
 über den Seam scheiterte an der fehlenden Freigabe in der Session, die Entwürfe stehen im Report.
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+/codify (2026-12-05): zwei Learnings – `bash-gotchas.md` #23 (`shopt -p` unter `set -e`) und Testing-Lesson „Rework mit
+vorgelagertem Filter entleert Negativ-Tests" (samt `INDEX.md`-Zeile). Report: [`tasks/codify-91.md`](codify-91.md). Offen:
+Issues zu Security-Hinweisen H1 und H2+H3 (Anlage in der Session nicht freigegeben, Entwürfe in `tasks/security-91.md`).
+
+PR-Shepherd 2026-12-05: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `feature/91-factory-funde-ins-factory-repo`
