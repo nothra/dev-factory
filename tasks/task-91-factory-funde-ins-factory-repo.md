@@ -4,7 +4,7 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
@@ -106,6 +106,12 @@ wieder durch Secret-Schlüssel getragen), neuer Fall `api_token` (Kleinschreibun
 `scripts/lib/content-guard.sh`: Helfer `_cg_secret_key` und `_cg_verdict` stehen jetzt vor ihren Aufrufern (reine
 Umordnung, kein neues Verhalten). Seam-Tests 109 grün / 0 rot, ausgelieferte Suite unverändert grün. Keine Funde außerhalb
 des Diffs.
+
+/security-review (2026-12-05, Stand `fba5d8a`): **PASSED** – 0 kritisch, 0 wichtig, 4 Hinweise; Details in
+[`tasks/security-91.md`](security-91.md). H4 (Labels im F8-Eintrag nicht auf eine Zeile normalisiert, Defense-in-depth)
+steht als Kleinfund in `docs/factory/kleinfunde.md`. H1 (Sichtbarkeit von Herkunftsblock und Fund-Text im öffentlichen
+Factory-Repo, Entscheidung des Menschen) und H2+H3 (Heuristik erweitern, Env-Fallback) sollten Issues werden. Die Anlage
+über den Seam scheiterte an der fehlenden Freigabe in der Session, die Entwürfe stehen im Report.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

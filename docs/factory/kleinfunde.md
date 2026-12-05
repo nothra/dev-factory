@@ -410,3 +410,10 @@
 - **Was:** Der „Mutationsbeleg" entfernt das Kommando per `sed` und prüft danach nur, dass es fehlt – das ist immer wahr und übt die Präsenz-Assertion (`assert_contains_286`) nicht aus. Bestand schon vor Task 91 (dort auf `review.md`), der Umzug auf `git-workflow.md` hat das Muster übernommen.
 - **Fix:** Die Präsenz-Prüfung auf den mutierten Text anwenden und ein Rot erwarten (Muster wie `TMP_FR_91` in derselben Datei). Etwa fünf Zeilen.
 - **Herkunft:** `/review` zu Task 91, Runde 2 (out-of-scope, bestand vor dem PR).
+
+### F8-Eintrag übernimmt Labels ungekürzt, Zeilenumbruch wäre eine echte Zeile
+
+- **Wo:** `scripts/lib/create-issue.sh:284` (`_cri_labels_text`), Aufruf `:389`, Ausgabe in der Datumszeile von `_cri_append_f8`; verifiziert am 2026-12-05.
+- **Was:** Der Titel wird vor dem F8-Eintrag auf eine Zeile normalisiert, `art_label` und `aspect_csv` nicht. Ein Label mit Zeilenumbruch (etwa `kleinfund` + `\n- [ ] x`) schriebe eine echte Checkbox-Zeile in die Task-Datei, die E48 gerade verhindern soll. Praktisch nicht auslösbar: Labels sind laut FS91.3 feste Literale der Skills, nie Fund-Inhalt. Reine Defense-in-depth.
+- **Fix:** In `create_factory_issue` vor `_cri_labels_text` dieselbe Normalisierung wie beim Titel auf beide Label-Argumente anwenden (`${x//$'\n'/ }`, `${x//$'\r'/ }`), dazu ein Testfall in `factory-lock-91-tests.sh`. Etwa fünf Zeilen.
+- **Herkunft:** `/security-review` zu Task 91, Hinweis H4 (im PR eingeführt, Defense-in-depth ohne Ausnutzungspfad).
