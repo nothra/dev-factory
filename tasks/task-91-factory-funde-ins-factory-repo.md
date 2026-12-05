@@ -17,7 +17,7 @@ Spec: [`docs/specs/spec-91-factory-funde-ins-factory-repo.md`](../docs/specs/spe
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] AK2.12 Eine Zuordnungsregel, fünf Skill-Verweise
+- [x] AK2.12 Eine Zuordnungsregel, fünf Skill-Verweise
 - [x] AK2.9 Issue oberhalb der Schwelle im Factory-Repo mit Herkunftsblock
 - [x] AK2.10 Kleinfund als Issue `kleinfund`, keine Factory-Datei im Konsumenten geändert
 - [x] AK2.11 Lesson-Vorschlag als Issue `lesson-vorschlag`
@@ -28,9 +28,9 @@ Spec: [`docs/specs/spec-91-factory-funde-ins-factory-repo.md`](../docs/specs/spe
 - [x] AK2.13b E-Mail/Env-Wert → Ablehnung
 - [x] F8 Anlage scheitert → Task-Datei-Abschnitt, Exit 0
 - [x] F8b Keine Task-Datei → stderr, Exit ≠ 0
-- [ ] AK91.4 Labels `kleinfund`/`lesson-vorschlag` in nothra/dev-factory
+- [x] AK91.4 Labels `kleinfund`/`lesson-vorschlag` in nothra/dev-factory
 - [x] AK91.5 ADR-063-Nachtrag
-- [ ] AK91.6 Gates grün, Seam-Tests offline
+- [x] AK91.6 Gates grün, Seam-Tests offline
 - [x] FS91.1–FS91.4 Fehlerszenarien abgedeckt
 
 ## Technische Notizen
@@ -56,6 +56,12 @@ ADR-063 Nachtrag 2026-12-05, E42–E50:
   `git apply` angewendet und gelöscht.
 - ~~Blocker~~ erledigt 2026-12-05: Labels `kleinfund` und `lesson-vorschlag` in nothra/dev-factory angelegt (Freigabe Q2);
   Beleg `gh label list --repo nothra/dev-factory` im PR.
+- Nach dem Patch: zwölf ältere Guards (nothra/tch-gastro-services#426 AK-C5/AK-L1, #27 AK1–AK4) suchten den Regeltext
+  noch in den Skills. Sie prüfen jetzt den Abschnitt „Fund-Ablage" in `git-workflow.md` (Helfer `fund_rule_flat_91`,
+  Mutationsbeleg für den umbenannten Abschnitt), von den Skills verlangen sie nur noch den Verweis – eine Quelle, kein
+  Doppel-Guard auf Skill-Text.
+- Gates nach dem Patch: ausgelieferte Suite 3161 grün / 0 rot, Projekt-Suite 442 grün / 0 rot, Seam-Tests
+  `factory-lock-91-tests.sh` 85 grün / 0 rot (offline).
 
 ## Offene Fragen
 Keine – Q1–Q3 entschieden (2026-12-05), Q4 durch E42–E50 beantwortet.

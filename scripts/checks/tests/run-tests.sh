@@ -8825,15 +8825,23 @@ assert_true "$([ "$(grep -vc '^#' "$LESSONS_TSV_426")" -eq 175 ]; echo $?)" \
 
 # (AK-C4 – Kern-Kurzregeln mit Verweis auf die App-Lessons – entfällt: der Index des Factory-Repos hat keine.)
 
-# AK-C5: /codify nennt beide Orte und die Zuordnungsregel (Live-Datei; Patch-Lieferung, siehe Task)
+# AK-C5: /codify nennt beide Lesson-Orte; die Zuordnungsregel selbst steht seit Factory-Issue #91 (AK2.12) allein in
+# git-workflow.md → „Fund-Ablage: Factory oder Projekt", die Skills verweisen nur dorthin.
+FUND_RULE_HDR_91='### Fund-Ablage: Factory oder Projekt'
+# fund_rule_flat_91 <git-workflow.md> → Abschnitt „Fund-Ablage" bis zur nächsten ###-Überschrift, einzeilig (leer = fehlt)
+fund_rule_flat_91() {
+  awk -v h="$FUND_RULE_HDR_91" '$0 == h { on = 1; print; next } on && /^##?#? / { exit } on' "$1" | tr '\n' ' ' | tr -s ' '
+}
+fund_rule_426="$(fund_rule_flat_91 "$FACTORY_ROOT/docs/factory/guidelines/git-workflow.md")"
 codify_flat_426="$(flat_286 "$SKILLS_DIR_426/codify.md")"
 assert_contains_286 "$codify_flat_426" 'docs/factory/lessons/<thema>.md' "#426 AK-C5: /codify nennt den Factory-Ort der Lessons"
 assert_contains_286 "$codify_flat_426" 'docs/project/lessons/<thema>.md' "#426 AK-C5: /codify nennt den Projekt-Ort der Lessons"
-assert_contains_286 "$codify_flat_426" 'Zuordnungsregel' "#426 AK-C5: /codify beschreibt die Zuordnungsregel Factory vs. Projekt"
+assert_contains_286 "$codify_flat_426" "${FUND_RULE_HDR_91#'### '}" "#426 AK-C5 / #91 AK2.12: /codify verweist auf die Zuordnungsregel Factory vs. Projekt"
+assert_contains_286 "$fund_rule_426" 'Zuordnungsregel' "#426 AK-C5 / #91 AK2.12: git-workflow.md → Fund-Ablage beschreibt die Zuordnungsregel"
 # Factory-Issue #27: Bezugsquelle ist das Kommando (Tabellen- und Lock-Modus), nicht die projekteigene Tabelle.
 OWN_LIST_CMD_27='bash scripts/checks/ownership-check.sh --list factory'
 OWN_TABLE_NAME_27="OWNERSHIP"".md"   # zur Laufzeit zusammengesetzt: kein Literal, das der Guard unten in dieser Datei fände (F3)
-assert_contains_286 "$codify_flat_426" "$OWN_LIST_CMD_27" "#426 AK-C5 / #27 AK4: die Zuordnungsregel nennt das Kommando ownership-check.sh --list factory"
+assert_contains_286 "$fund_rule_426" "$OWN_LIST_CMD_27" "#426 AK-C5 / #27 AK4 / #91: die Zuordnungsregel nennt das Kommando ownership-check.sh --list factory"
 assert_absent "$codify_flat_426" "$OWN_TABLE_NAME_27" "#27 AK4: /codify nennt die Zuordnungstabelle nicht mehr (im Konsumenten nicht vorhanden)"
 # Factory-Issue #44 AK9: Factory-Index-Zeilen gehen nach lessons/INDEX.md, nie nach PROJECT-CONTEXT.md (rot bis Patch-Apply).
 assert_contains_286 "$codify_flat_426" 'docs/factory/lessons/INDEX.md' "#44 AK9: /codify nennt lessons/INDEX.md als Ort der Factory-Index-Zeilen"
@@ -8853,16 +8861,22 @@ kf_side_426() { # $1 = Kleinfunde-Datei, $2 = erwartete Seite → Anzahl Einträ
 out_426="$(kf_side_426 "$FACTORY_ROOT/docs/factory/kleinfunde.md" factory)"
 assert_exit 0 $? "#426 AK-L1: jeder Eintrag in docs/factory/kleinfunde.md betrifft eine Factory-Datei"
 [ -z "$out_426" ] || echo "$out_426" | head -5 | sed 's/^/      /'
+# Beide Kleinfund-Orte stehen in der einen Zuordnungsregel (#91 AK2.12); die Skills nennen den Factory-Ort und verweisen.
+assert_contains_286 "$fund_rule_426" 'docs/factory/kleinfunde.md' "#426 AK-L1 / #91: die Zuordnungsregel nennt den Factory-Ort der Kleinfunde"
+assert_contains_286 "$fund_rule_426" 'docs/project/kleinfunde.md' "#426 AK-L1 / #91: die Zuordnungsregel nennt den Projekt-Ort der Kleinfunde"
 for sk_426 in review security-review codify; do
   sk_flat_426="$(flat_286 "$SKILLS_DIR_426/$sk_426.md")"
   assert_contains_286 "$sk_flat_426" 'docs/factory/kleinfunde.md' "#426 AK-L1: /$sk_426 nennt den Factory-Ort der Kleinfunde"
-  assert_contains_286 "$sk_flat_426" 'docs/project/kleinfunde.md' "#426 AK-L1: /$sk_426 nennt den Projekt-Ort der Kleinfunde"
-  assert_contains_286 "$sk_flat_426" "$OWN_LIST_CMD_27" "#426 AK-L1 / #27 AK4: /$sk_426 nennt die Zuordnungsregel über das Kommando ownership-check.sh --list factory"
+  assert_contains_286 "$sk_flat_426" "${FUND_RULE_HDR_91#'### '}" "#426 AK-L1 / #91 AK2.12: /$sk_426 verweist auf die Zuordnungsregel"
   assert_absent "$sk_flat_426" "$OWN_TABLE_NAME_27" "#27 AK4: /$sk_426 nennt die Zuordnungstabelle nicht mehr"
 done
-# AK4-Beleg (Mutation): dieselbe Assertion gegen /review ohne das Kommando → rot
-mut_27="$(flat_286 "$SKILLS_DIR_426/review.md" | sed "s#$OWN_LIST_CMD_27#entfernt#g")"
-assert_absent "$mut_27" "$OWN_LIST_CMD_27" "#27 AK4 (Mutation): /review ohne das Kommando → die Präsenz-Assertion (assert_contains_286) wäre rot"
+# AK4-Beleg (Mutation): Zuordnungsregel ohne das Kommando bzw. ohne Abschnitt → die Präsenz-Assertionen wären rot
+mut_27="$(fund_rule_flat_91 "$FACTORY_ROOT/docs/factory/guidelines/git-workflow.md" | sed "s#$OWN_LIST_CMD_27#entfernt#g")"
+assert_absent "$mut_27" "$OWN_LIST_CMD_27" "#27 AK4 (Mutation): Zuordnungsregel ohne das Kommando → die Präsenz-Assertion (assert_contains_286) wäre rot"
+TMP_FR_91="$(mktemp)"
+sed "s/^$FUND_RULE_HDR_91\$/### Umbenannt/" "$FACTORY_ROOT/docs/factory/guidelines/git-workflow.md" > "$TMP_FR_91"
+assert_true "$([ -z "$(fund_rule_flat_91 "$TMP_FR_91")" ]; echo $?)" "#91 AK2.12 (Mutation): umbenannter Abschnitt → fund_rule_flat_91 leer (fail-closed)"
+rm -f "$TMP_FR_91"
 
 # ── Factory-Issue #27 · keine Zuordnungsregel über die Tabelle in ausgelieferten Dateien (AK5–AK7, F1–F3) ────────────
 # Die Tabelle gehört dem Repo (Factory-ADR-064 D5) und fehlt im Konsumenten. Die Dateimenge der Seite `factory` kommt aus
@@ -8931,14 +8945,20 @@ for f_27 in "${SCOPE_27[@]}"; do cp "$FACTORY_ROOT/$f_27" "$TMP_27/fx/$f_27"; pr
 assert_true "$([ "$(grep -c . "$TMP_27/list.txt")" -eq 11 ]; echo $?)" "#27 AK1: die Fixture umfasst die elf Scope-Dateien"
 own_ref_scan_27 "$TMP_27/fx" "$TMP_27/list.txt" > /dev/null
 assert_exit 0 $? "#27 AK1: keine der elf Scope-Dateien verweist auf die Tabelle (Kontrolle der Fixture)"
-for f_27 in "${SCOPE_27[@]}" .claude/commands/codify.md .claude/commands/review.md .claude/commands/security-review.md; do
+for f_27 in "${SCOPE_27[@]}"; do
   assert_contains_286 "$(flat_286 "$TMP_27/fx/$f_27")" "$OWN_LIST_CMD_27" "#27 AK1/AK2: $f_27 nennt das Kommando als Bezugsquelle"
+done
+# Seit #91 (AK2.12) tragen die Skills die Regel nicht mehr selbst, sondern verweisen auf git-workflow.md → Fund-Ablage.
+for f_27 in .claude/commands/codify.md .claude/commands/review.md .claude/commands/security-review.md; do
+  assert_contains_286 "$(flat_286 "$TMP_27/fx/$f_27")" "${FUND_RULE_HDR_91#'### '}" "#27 AK1/AK2 / #91 AK2.12: $f_27 verweist auf die Zuordnungsregel mit dem Kommando"
+done
+for f_27 in "${SCOPE_27[@]}" .claude/commands/codify.md .claude/commands/review.md .claude/commands/security-review.md; do
   own_ref_excepted_27 "$f_27" ''
   assert_exit 1 $? "#27 AK6: $f_27 ist nicht als ganze Datei ausgenommen"
 done
 # AK3: die Regel selbst bleibt – beide Orte und die Vorrangregel „zuerst genannt"
 assert_contains_286 "$(flat_286 "$TMP_27/fx/docs/factory/kleinfunde.md")" 'die in **Wo** zuerst genannte' "#27 AK3: kleinfunde.md behält die Vorrangregel bei mehreren Dateien"
-assert_contains_286 "$(flat_286 "$TMP_27/fx/.claude/commands/codify.md")" 'zuerst genannte' "#27 AK3: /codify behält die Vorrangregel bei mehreren Dateien"
+assert_contains_286 "$(fund_rule_flat_91 "$TMP_27/fx/docs/factory/guidelines/git-workflow.md")" 'zuerst genannte' "#27 AK3 / #91: die Zuordnungsregel behält die Vorrangregel bei mehreren Dateien"
 for f_27 in docs/factory/lessons/testing.md docs/factory/lessons/build-tooling.md docs/factory/lessons/code-style.md docs/factory/lessons/factory-workflow.md; do
   assert_contains_286 "$(flat_286 "$TMP_27/fx/$f_27")" '→ `docs/factory/lessons/`, sonst → `docs/project/lessons/`' "#27 AK3: $f_27 behält beide Lesson-Orte"
 done
