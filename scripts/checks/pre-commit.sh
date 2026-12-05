@@ -47,15 +47,20 @@ locked_unchanged_paths() {
   index_blobs > "$LOCK_SCAN_DIR/index.tsv" || return 1
   cut -f2 "$LOCK_SCAN_DIR/lock.tsv" | regular_files > "$LOCK_SCAN_DIR/paths" || return 1
   [ -s "$LOCK_SCAN_DIR/paths" ] || return 0
-  # --no-filters: der Lock-Hash gilt den Rohbytes; ein Clean-Filter dürfte den Vergleich nicht passend machen.
-  (cd "$FACTORY_DIR" && git hash-object --no-filters --stdin-paths < "$LOCK_SCAN_DIR/paths") > "$LOCK_SCAN_DIR/blobs" || return 1
-  paste "$LOCK_SCAN_DIR/blobs" "$LOCK_SCAN_DIR/paths" > "$LOCK_SCAN_DIR/worktree.tsv" || return 1
+  worktree_blobs > "$LOCK_SCAN_DIR/worktree.tsv" || return 1
   fl_hash_paths "$FACTORY_DIR" < "$LOCK_SCAN_DIR/paths" > "$LOCK_SCAN_DIR/actual.tsv" || return 1
+  # Ein Pfad bleibt aus dem Scan, wenn Index-Blob = Arbeitsbaum-Blob (index.tsv, worktree.tsv) und Arbeitsbaum-Hash
+  # (actual.tsv) = Lock-Hash (lock.tsv); die Dateien stehen in dieser Reihenfolge als ARGV[1..4].
   awk -F'\t' 'FILENAME == ARGV[1] { lock[$2] = $1; next }
               FILENAME == ARGV[2] { index_blob[$2] = $1; next }
               FILENAME == ARGV[3] { if (index_blob[$2] != "" && index_blob[$2] == $1) same_blob[$2] = 1; next }
               ($2 in same_blob) && lock[$2] == $1 { print $2 }' \
     "$LOCK_SCAN_DIR/lock.tsv" "$LOCK_SCAN_DIR/index.tsv" "$LOCK_SCAN_DIR/worktree.tsv" "$LOCK_SCAN_DIR/actual.tsv"
+}
+# worktree_blobs – „<blob>\t<pfad>" je Pfad aus $LOCK_SCAN_DIR/paths, aus den Rohbytes des Arbeitsbaums.
+# --no-filters: der Lock-Hash gilt den Rohbytes; ein Clean-Filter dürfte den Vergleich nicht passend machen.
+worktree_blobs() {
+  (cd "$FACTORY_DIR" && git hash-object --no-filters --stdin-paths < "$LOCK_SCAN_DIR/paths") | paste - "$LOCK_SCAN_DIR/paths"
 }
 # index_blobs – „<blob>\t<pfad>" je Index-Eintrag der Stufe 0, NUL-getrennt gelesen; Pfade mit Zeilenumbruch oder Tab
 # fallen weg (sie können kein gültiger Lock-Pfad sein; ein Tab würde im awk den Eintrag eines Lock-Pfads überschreiben).

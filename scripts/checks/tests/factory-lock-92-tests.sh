@@ -18,6 +18,9 @@ for lib_92 in assert-helpers test-groups factory-lock-fixtures; do
   source "$TESTS_DIR_92/lib/$lib_92.sh" || { echo "$(basename "$0"): Helfer-Lib nicht ladbar: lib/$lib_92.sh (fail-closed)" >&2; exit 2; }
 done
 
+# jq-Filter: Manifest ohne die Vorlagen (templates/ liefert nur die aufrufende Kopie, nie ein Release).
+WITHOUT_TEMPLATES_92='.files |= map(select(.path | startswith("templates/") | not))'
+
 echo ""
 echo "Factory-Issue #92: neues Projekt per factory-sync.sh --init:"
 
@@ -48,7 +51,7 @@ build_template_92() {
   git -C "$u" add -A && git_23 -C "$u" commit -q -m v1 && git -C "$u" tag v1.0.0
   m="$r/v1.0.0/factory-release.json"
   mk_manifest_23 "$u" v1.0.0 "$m"
-  jq '.files |= map(select(.path | startswith("templates/") | not))' "$m" > "$m.x" && mv "$m.x" "$m"
+  jq "$WITHOUT_TEMPLATES_92" "$m" > "$m.x" && mv "$m.x" "$m"
 
   mkdir -p "$k/scripts/checks" "$k/scripts/lib" "$k/templates/.claude"
   cp "$FACTORY_ROOT/scripts/factory-sync.sh" "$k/scripts/"
@@ -312,7 +315,7 @@ printf '%s\n' "$BEISPIEL_92" > "$U92/scripts/beispiel.txt"
 printf 'harmlos\n' > "$U92/$UML_92"
 git -C "$U92" add -A && git_23 -C "$U92" commit -q -m v1-pc && git -C "$U92" tag -f v1.0.0 >/dev/null
 mk_manifest_23 "$U92" v1.0.0 "$R92/v1.0.0/factory-release.json"
-mut_manifest_92 '.files |= map(select(.path | startswith("templates/") | not))'
+mut_manifest_92 "$WITHOUT_TEMPLATES_92"
 init_92 "$TG92" --init v1.0.0 >/dev/null; rc_92=$?
 assert_exit 0 "$rc_92" "#92 AK92.14 (Vorbedingung): --init mit pre-commit.sh und Beispieltext im Release → Exit 0"
 precommit_92() { (cd "$TG92" && env -u FACTORY_DIR FACTORY_LINT_COMMAND=true bash scripts/checks/pre-commit.sh 2>&1); }

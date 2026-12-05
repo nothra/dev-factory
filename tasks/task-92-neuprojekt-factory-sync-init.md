@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -98,6 +98,14 @@ Runde 3 (`tasks/review-92.md`, **APPROVED**, Circuit-Breaker-Runde ohne weiteres
 2 neue Nitpicks (Spec-Checkbox AK92.14 `[x]` statt `[ ]`, Kopf der Testgruppe „E51–E58" → „E51–E59") plus die aus
 Runde 2 bewusst offenen Nitpicks (→ `/refactor`). Alle 4 wichtigen Findings aus Runde 2 am Code verifiziert;
 `factory-lock-92-tests.sh` lokal 141 grün / 0 rot.
+
+## Refactoring-Notizen
+`/refactor` (2026-12-05), kein neues Verhalten: `worktree_blobs` aus `locked_unchanged_paths` in `pre-commit.sh`
+herausgelöst, awk-Eingaben kommentiert; doppelter jq-Filter in `factory-lock-92-tests.sh` als `WITHOUT_TEMPLATES_92`;
+unqualifizierte `#262`/`#212` in neuen Kommentaren qualifiziert. Tests identisch grün: `factory-lock-92-tests.sh`
+141/0, Projekt-Suite 490/0. Bewusst offen (kein Refactoring, eigene Fachentscheidung): AK92.10/12-Tests in der
+Projekt-Suite, Guard für die zwei Config-Vorlagen, `.DS_Store`-Hinweis in NEW-PROJECT §2, `require_version_format`
+(vorbestehend).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

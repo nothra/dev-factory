@@ -4755,7 +4755,7 @@ assert_true "$([ $? -ne 0 ]; echo $?)" "#262: mit wieder vorhandenem Prüfskript
 
 rm -rf "$TMP_CM"
 
-# #262 (Hook-Installation delegiert an install-hooks.sh, fail-closed → Exit ≠ 0): seit Factory-Issue #92 am Neuprojekt-Modus
+# nothra/tch-gastro-services#262 (Hook-Installation delegiert an install-hooks.sh, fail-closed → Exit ≠ 0): seit Factory-Issue #92 am Neuprojekt-Modus
 # `factory-sync.sh --init` geprüft – Testgruppe scripts/checks/tests/factory-lock-92-tests.sh (Factory-ADR-063 E57).
 
 echo ""

@@ -1572,7 +1572,7 @@ own_side_426 factory docs/factory/NEW-PROJECT.md
 assert_exit 0 $? "#92 AK92.11: docs/factory/NEW-PROJECT.md steht auf Seite factory"
 assert_absent "$(cat "$FACTORY_ROOT/docs/factory/OWNERSHIP.md")" "scripts/$old_92" "#92 AK92.11: die OWNERSHIP-Zeile scripts/$old_92 ist entfernt"
 
-# AK92.12: /setup-project auf Konsumenten-Stand (Endzustand der Live-Datei, Lesson factory-workflow.md #212)
+# AK92.12: /setup-project auf Konsumenten-Stand (Endzustand der Live-Datei, Lesson factory-workflow.md, nothra/tch-gastro-services#212)
 setup_flat_92="$(flat_286 "$SETUP_92" 2>/dev/null)"
 assert_contains_286 "$setup_flat_92" 'factory.config.yml` → `commands.*`' "#92 AK92.12: /setup-project leitet die Gate-Kommandos in factory.config.yml → commands.* an"
 assert_absent "$setup_flat_92" 'pre-commit.sh und pre-push.sh anpassen' "#92 AK92.12: keine Anweisung mehr, pre-commit.sh/pre-push.sh anzupassen"
