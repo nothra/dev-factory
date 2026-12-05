@@ -1203,3 +1203,70 @@ an `create-issue.sh`, `pre-commit.sh`, `git-workflow.md` (Abschnitt E43, Labels 
 `/review`, `/security-review`, `/codify`, `/test`, `/refactor` und der Suite. Konsumenten brauchen für die echte
 Anlage aus CI/Stage 3 `issues:write` auf das Factory-Repo im Sync-Token (nothra/tch-gastro-services#441, AK441.2);
 ohne das Recht greift F8. Lokal genügt die `gh`-Anmeldung des Entwicklers.
+
+---
+
+## Nachtrag 2026-12-05 · Neuprojekt per `--init` (Spec #92)
+
+Aus `/requirements` und `/architecture` zu #92; Status: Proposed (Q1–Q4 der Spec vom Menschen entschieden 2026-12-05,
+E51–E58 werden mit der Freigabe von Phase 2 angenommen). **Präzisiert** D10; D10 gilt sonst unverändert. Die
+Verhaltensentscheidungen stehen in `docs/specs/spec-92-neuprojekt-factory-sync-init.md`.
+
+- **E51 · Aufruf und Ziel.** `bash <kopie>/scripts/factory-sync.sh --init <version>` im Ziel-Repo-Wurzelverzeichnis.
+  Ziel = aktuelles Arbeitsverzeichnis (nicht `FACTORY_DIR`, nicht die Projektwurzel des Skripts); es muss ein
+  Git-Repo-Wurzelverzeichnis sein (`.git` direkt darin) und darf nicht die aufrufende Kopie selbst sein (Vergleich der
+  physischen Pfade, `pwd -P`). `--init` schließt `--adopt`, `--compose` und `--check` aus und verlangt genau eine
+  Version der Form `vX.Y.Z` – geprüft vor jedem Netzzugriff wie im Abhol-Modus.
+- **E52 · „Leer" heißt nur `.git`.** Das Ziel-Repo-Wurzelverzeichnis enthält außer `.git` keinen Eintrag (auch keine
+  Punkt-Datei, kein leeres Verzeichnis, keinen Symlink); geprüft per Verzeichnis-Listing, nicht per `git status` –
+  ignorierte Dateien zählen mit. Ein vorhandenes `factory.lock` wird gesondert benannt („trägt schon eine
+  Factory-Version"). Jede Verletzung → Exit 1 mit Liste der Einträge, nichts geschrieben (Mensch, Q2: kein
+  Überschreiben fremder Arbeit; ein GitHub-Repo mit README/LICENSE ist nicht leer).
+- **E53 · Vorlagen aus der aufrufenden Kopie.** `templates/` bleibt Seite `project` des Factory-Repos und steht nicht
+  im Manifest; `--init` liest die Vorlagen aus `templates/` **der aufrufenden Kopie**, nicht aus dem Tag-Klon (Mensch,
+  Q1). Begründung: Vorlagen sind ein einmaliger Startpunkt, den das Projekt danach selbst besitzt; die aufrufende Kopie
+  ist laut `NEW-PROJECT.md` ein Klon desselben Tags, das Vertrauen ist dasselbe wie in das ausgeführte Skript; und der
+  echte Nachweis (AK2.7c) ist so schon vor dem nächsten Release gegen eine vorhandene Version möglich. Vorlagen-Pfad
+  unter `templates/` = Zielpfad im Ziel-Repo. Prüfung vor dem Schreiben: jeder Zielpfad steht in
+  `customization-points.txt` und nicht im Manifest (sonst Exit 1, FS92.3).
+- **E54 · Quell-Repo aus der aufrufenden Kopie.** Das Ziel-Repo hat noch keine Config; `--init` ermittelt
+  `upstream.repo` deshalb mit `FACTORY_DIR` = aufrufende Kopie (dieselbe Funktion `fl_upstream_repo`, dieselbe
+  Slug-Prüfung). Forks setzen den Wert in ihrer Config und bootstrappen so von sich selbst. Spätere Abholungen im
+  Ziel-Repo lesen die dann vorhandene eigene Config.
+- **E55 · Ablauf = Abhol-Modus + Vorlagen.** `--init` nutzt dieselben Phasen wie `<version>` (Manifest holen und
+  prüfen, Tag klonen und Hashes prüfen, Zusammensetzen im Temp-Baum, Übernahme mit Sicherung und Rückbau per `trap`,
+  zuletzt `factory.lock`). Unterschiede: die Projekt-Fragmente (`.claude/settings.project.json`, `.gitignore.project`)
+  kommen für das Zusammensetzen aus den Vorlagen statt aus dem Ziel-Repo; die Vorlagen werden in Phase 2 vor dem Lock
+  mitgeschrieben. Keine zweite Implementierung der Phasen – `--init` ist eine Variante von `run_pull`, nicht ein
+  eigenes Skript.
+- **E56 · Hooks zuletzt, Fehlschlag sichtbar.** Nach dem Lock ruft `--init` `scripts/install-hooks.sh` **des
+  Ziel-Repos** (gerade übernommen, also die Version) auf. Scheitert er fail-closed, bleiben die Dateien (kein Rückbau –
+  das Repo ist vollständig, nur ohne Hooks), Exit ≠ 0 und das Banner „Bootstrap unvollständig – keine Git-Hooks" mit dem
+  Nachzieh-Befehl (übernommen aus `init-factory.sh`, ADR-042). Nichts wird committet.
+- **E57 · `init-factory.sh` entfällt.** Datei, OWNERSHIP-Zeile und Verweise gehen; die #262-Tests prüfen dasselbe
+  Verhalten an `--init`. Da die Datei in `v0.9.0` im Manifest steht, löscht der nächste Sync sie bei Konsumenten als
+  „entfallen" – gewollt. Interaktive Projektwerte fragt `--init` nicht ab (deterministisch, testbar); Platzhalter
+  `{{NAME}}` in den Vorlagen befüllt danach `/setup-project`.
+- **E58 · Nachweis.** Offline-Self-Test in der **Projekt-Suite** (`scripts/project/tests/run-tests.sh`), weil er
+  `templates/` dieses Repos liest (ADR-064 D6): Fixture-Release (`file://`-Seams), Bare-Remote als `origin`, `gh`-Stub;
+  `start-work.sh`, `pre-commit.sh`, `pre-push.sh`, `factory-integrity-check.sh` grün. Die Fehlerfälle von `--init`, die
+  keine echten Vorlagen brauchen, stehen in der ausgelieferten Suite mit einer Fixture-`templates/`. Der echte Nachweis
+  (AK2.7c) ist ein manueller Schritt in der Session nach Phase 2, gegen `v0.9.0`, mit privatem Wegwerf-Repo nach
+  Freigabe im Chat.
+
+**Alternativen (verworfen):**
+- *Vorlagen aus dem Tag-Klon* – strikt an den Manifest-Commit gebunden, aber `v0.9.0` hat keine `templates/`; der echte
+  Nachweis ginge erst nach dem Release, AK2.7c bliebe bis nach dem Merge offen (Q1).
+- *Vorlagen ins Manifest (Seite `factory`)* – das Integritäts-Gate sperrte sie beim Konsumenten; dieselben Pfade sind
+  aber Anpassungsstellen (`fl_protected_findings` lehnte das Manifest ab).
+- *Einzeldatei per `curl … | bash`* – `factory-sync.sh` sourct `lib/factory-lock.sh` und `lib/gate-config.sh`; ein
+  Klon des Tags ist einfacher und prüfbar.
+- *Ziel über `FACTORY_DIR`* – `FACTORY_DIR` bezeichnet im übrigen Skript die Projektwurzel mit Config; für `--init`
+  hieße das zwei Bedeutungen einer Variablen. Das Arbeitsverzeichnis ist eindeutig und entspricht der Anleitung.
+- *„Leer" großzügig (README/LICENSE erlaubt)* – Sonderfälle beim Überschreiben von `README.md` (Anpassungsstelle) und
+  `.gitignore` (zusammengesetzt); verworfen vom Menschen (Q2).
+
+**Konsequenzen:** neue Dateien `docs/factory/NEW-PROJECT.md` (Seite `factory`) und `templates/**` (Seite `project`,
+wie unter „Konsequenzen" Q4 vorgesehen); `scripts/init-factory.sh` entfällt; Änderungen an `factory-sync.sh`,
+`git-workflow.md`, ADR-042 (Nachtrag), beiden Suiten und `/setup-project` (Patch-Workflow). Bestehende, nicht leere
+Projekte bleiben auf `factory-sync.sh <version> [--adopt]`; ein Retrofit-Weg mit Vorlagen und Hooks wäre ein eigenes Issue.

@@ -10,17 +10,45 @@
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
-<!-- Was soll implementiert werden? -->
+`scripts/init-factory.sh` geht in `factory-sync.sh --init <version>` auf (ADR-063 D10, Nachtrag E51–E58): ein leeres
+Git-Repo (nur `.git`) bekommt die Dateien einer Version, `factory.lock`, die Vorlagen der Anpassungsstellen aus
+`templates/` der aufrufenden Kopie und die Hooks. Dazu `docs/factory/NEW-PROJECT.md`, Offline-Self-Test, `/setup-project`
+auf Konsumenten-Stand (Patch-Workflow) und einmal der echte Nachweis gegen `v0.9.0` mit privatem Wegwerf-Repo.
+Spec: `docs/specs/spec-92-neuprojekt-factory-sync-init.md`.
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] GIVEN ... WHEN ... THEN ...
+- [ ] AK2.7a `--init` in leerem Repo: Manifest-Dateien, `factory.lock`, Vorlagen, zusammengesetzte Dateien, Hooks – sonst nichts
+- [ ] AK92.1 Vorlagen ↔ Anpassungsstellen deckungsgleich (Drift-Guard beide Richtungen)
+- [ ] AK92.2 Vorlagen ohne Herkunftsbegriffe, Platzhalter `{{NAME}}`
+- [ ] AK92.3 Vorlagen-`factory.config.yml` gültig, `commands.*` grün ohne Anwendungscode
+- [ ] AK92.4 Quell-Repo aus der Config der aufrufenden Kopie
+- [ ] AK92.5 Vorlagen aus `templates/` der aufrufenden Kopie
+- [ ] AK2.7b Offline-Self-Test: `start-work.sh`, `pre-commit.sh`, `pre-push.sh`, `factory-integrity-check.sh` grün
+- [ ] AK2.7d Abbruch ohne Änderung (Lock vorhanden, nicht leer, kein Repo-Wurzelverzeichnis, aufrufende Kopie selbst)
+- [ ] AK92.6 Fehler/Abbruch während Abholen oder Übernahme → Ziel-Repo bleibt leer
+- [ ] AK92.7 ungültige Argument-Kombinationen → Exit 1, nichts geschrieben
+- [ ] AK92.8 `install-hooks.sh` scheitert → Exit ≠ 0 + Banner, Dateien bleiben
+- [ ] AK2.7c Echter Nachweis (manuell nach Phase 2, Freigabe im Chat, privates Wegwerf-Repo, danach gelöscht) – Ergebnis im PR-Body
+- [ ] AK92.9 `docs/factory/NEW-PROJECT.md` vollständig, genannte Befehle existieren
+- [ ] AK92.10 `init-factory.sh` entfernt, Verweise und #262-Tests umgestellt
+- [ ] AK92.11 OWNERSHIP: `templates/**` project, `NEW-PROJECT.md` factory, `init-factory.sh` entfernt
+- [ ] AK92.12 `/setup-project` auf Konsumenten-Stand (`tasks/patch-92.diff`, Mensch wendet an)
+- [ ] AK92.13 ADR-063 Nachtrag E51–E58, ADR-042 Nachtrag
+- [ ] FS92.1 kein Netz / kein Release / Manifest ungültig → Ziel-Repo leer
+- [ ] FS92.2 Manifest liefert geschützten Pfad → abgelehnt, Ziel-Repo leer
+- [ ] FS92.3 `templates/` fehlt oder Vorlage mit unzulässigem Zielpfad → Exit 1 vor dem Schreiben
+- [ ] FS92.4 Werkzeug fehlt → Exit 1, nichts geschrieben
+- [ ] FS92.5 Symlink/Verzeichnis im Ziel-Repo zählt als nicht leer
 
 ## Technische Notizen
-<!-- Von /architecture befüllt oder eigene Notizen -->
+ADR-063 Nachtrag 2026-12-05 „Neuprojekt per `--init`" (E51–E58), ADR-042 Nachtrag. Kernpunkte: Ziel = cwd;
+„leer" = nur `.git`; Vorlagen und `upstream.repo` aus der aufrufenden Kopie; `--init` ist eine Variante von `run_pull`
+(keine zweite Phasen-Implementierung); Happy-Path-Self-Test in der Projekt-Suite (liest `templates/`), Fehlerfälle mit
+Fixture-`templates/` in der ausgelieferten Suite. `.claude/commands/setup-project.md` nur per Patch-Datei.
 
 ## Offene Fragen
-<!-- Fragen, die noch geklärt werden müssen -->
+Keine – Q1–Q4 am 2026-12-05 entschieden (Vorlagen aus aufrufender Kopie, leer = nur `.git`, Wegwerf-Repo privat, `/setup-project` in #92).
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
