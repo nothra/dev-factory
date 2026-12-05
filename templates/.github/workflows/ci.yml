@@ -20,11 +20,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Lint
-        run: git ls-files -z '*.sh' | xargs -0 -n1 bash -n
+        run: "git ls-files -z '*.sh' | xargs -0 -n1 bash -n"
 
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - name: Tests
-        run: echo 'commands.test: noch keine Tests – ANPASSEN (factory.config.yml)'
+        run: "echo 'commands.test: noch keine Tests – ANPASSEN (factory.config.yml)'"

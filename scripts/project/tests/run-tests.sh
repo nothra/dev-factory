@@ -1538,6 +1538,36 @@ else
   skip_yq "#92 AK92.3: commands.* der Vorlage"
 fi
 
+# AK92.3 (aus dem echten Nachweis AK2.7c): jede YAML-/JSON-Vorlage ist parsebar – GitHub verwirft sonst die ganze
+# Workflow-Datei („workflow file issue"), was offline sonst niemand merkt – und die CI-Jobs lint/test führen
+# gleichlautend commands.lint/commands.test der Vorlagen-Config aus.
+# templates_unparsable_92 <templates-dir> → je nicht parsebarer *.yml/*.json-Vorlage eine Zeile; leer = alle gültig.
+templates_unparsable_92() {
+  local f
+  while IFS= read -r f; do
+    case "$f" in
+      *.json) jq -e . "$f" >/dev/null 2>&1 || echo "nicht parsebar: ${f#"$1"/}" ;;
+      *) yq eval '.' "$f" >/dev/null 2>&1 || echo "nicht parsebar: ${f#"$1"/}" ;;
+    esac
+  done < <(find "$1" -type f \( -name '*.yml' -o -name '*.yaml' -o -name '*.json' \) | LC_ALL=C sort)
+}
+if [ "$HAS_YQ" -eq 1 ]; then
+  unparsable_92="$(templates_unparsable_92 "$TPL_92")"
+  assert_true "$([ -z "$unparsable_92" ]; echo $?)" "#92 AK92.3: jede YAML-/JSON-Vorlage ist parsebar ${unparsable_92:+– $(printf '%s' "$unparsable_92" | tr '\n' ';')}"
+  MUT_PARSE_92="$(mktemp -d)"; cp -R "$TPL_92" "$MUT_PARSE_92/t" 2>/dev/null
+  printf 'jobs:\n  test:\n    steps:\n      - run: echo a: b\n' > "$MUT_PARSE_92/t/.github/workflows/ci.yml"
+  assert_contains_286 "$(templates_unparsable_92 "$MUT_PARSE_92/t")" 'nicht parsebar: .github/workflows/ci.yml' "#92 AK92.3 (Mutation): ungequotetes ': ' in run macht den Guard rot"
+  rm -rf "$MUT_PARSE_92"
+  CI_92="$TPL_92/.github/workflows/ci.yml"
+  for key_92 in lint test; do
+    ci_run_92="$(yq eval ".jobs.$key_92.steps[-1].run" "$CI_92" 2>/dev/null)"
+    cfg_cmd_92="$(yq eval ".commands.$key_92" "$CFG_92" 2>/dev/null)"
+    assert_true "$([ -n "$cfg_cmd_92" ] && [ "$ci_run_92" = "$cfg_cmd_92" ]; echo $?)" "#92 AK92.3: ci.yml-Job $key_92 führt gleichlautend commands.$key_92 aus"
+  done
+else
+  skip_yq "#92 AK92.3: Vorlagen parsebar, ci.yml gleichlautend"
+fi
+
 # AK92.9: NEW-PROJECT.md – Abschnitte in Reihenfolge, Verweis auf bestehende Projekte, jeder genannte Pfad existiert
 np_flat_92="$(flat_286 "$NEW_PROJECT_92" 2>/dev/null)"
 np_order_92="$(grep -nE '^## ' "$NEW_PROJECT_92" 2>/dev/null | sed -E 's/^[0-9]+:## //' | tr '\n' '|')"
