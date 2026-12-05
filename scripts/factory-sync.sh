@@ -135,21 +135,24 @@ PROJECT_FRAGMENTS="" # Herkunft der Projekt-Fragmente fürs Zusammensetzen: Repo
 source "$(dirname "$SELF")/lib/factory-lock.sh" || die "scripts/lib/factory-lock.sh nicht ladbar (fail-closed)"
 
 # Stellt den Stand vor Phase 2 wieder her: gesicherte Dateien zurück, neu angelegte entfernen.
+# Status 1, wenn eine Datei nicht zurückgespielt oder entfernt werden konnte (der Rückbau läuft trotzdem weiter).
 rollback() {
-  local p
+  local p failed=0
   while IFS= read -r p; do
-    mkdir -p "$ROOT/$(dirname -- "$p")" && cp -p "$WORK/backup/$p" "$ROOT/$p"
+    { mkdir -p "$ROOT/$(dirname -- "$p")" && cp -p "$WORK/backup/$p" "$ROOT/$p"; } || { echo "✗ nicht zurückgespielt: $p" >&2; failed=1; }
   done < "$WORK/backed.txt"
   while IFS= read -r p; do
-    rm -f "$ROOT/$p"
+    rm -f "$ROOT/$p" || { echo "✗ nicht entfernt: $p" >&2; failed=1; }
     (cd "$ROOT" && rmdir -p -- "$(dirname -- "$p")" 2>/dev/null)
   done < "$WORK/created.txt"
+  return "$failed"
 }
 
 cleanup_pull() {
+  trap '' INT TERM   # ein zweites Signal darf den Rückbau nicht unterbrechen
   if [ "$APPLYING" -eq 1 ] && [ "$APPLIED" -eq 0 ]; then
     echo "✗ factory-sync: Abbruch während der Übernahme – stelle den vorherigen Stand wieder her" >&2
-    rollback
+    rollback || echo "✗ factory-sync: Rückbau unvollständig – die genannten Pfade von Hand prüfen (git status)" >&2
   fi
   [ -z "$WORK" ] || rm -rf "$WORK"
 }
@@ -393,13 +396,14 @@ run_pull() {
 
 # E51/E52: Ziel ist ein Git-Repo-Wurzelverzeichnis, nicht die aufrufende Kopie, ohne Lock und außer .git leer.
 precheck_init_target() {
-  local cdup entries
+  local cdup listing entries
   { [ -e "$ROOT/.git" ] && cdup="$(git -C "$ROOT" rev-parse --show-cdup 2>/dev/null)" && [ -z "$cdup" ]; } \
     || die "$ROOT ist kein Git-Repo-Wurzelverzeichnis – --init im Wurzelverzeichnis des neuen Repos aufrufen (git init), nichts geändert"
   [ "$ROOT" != "$COPY_ROOT" ] \
     || die "Ziel-Repo ist die aufrufende Kopie selbst – --init im neuen, leeren Repo aufrufen (bash <kopie>/scripts/factory-sync.sh --init <version>), nichts geändert"
   ! has_lock || die "factory.lock vorhanden – das Repo trägt schon eine Factory-Version; Update über 'bash scripts/factory-sync.sh <version>', nichts geändert"
-  entries="$(ls -A "$ROOT" | grep -vxF .git)"
+  listing="$(ls -A "$ROOT")" || die "Inhalt von $ROOT nicht lesbar (fail-closed), nichts geändert"
+  entries="$(printf '%s\n' "$listing" | grep -vxF -e .git -e '')" || true
   if [ -n "$entries" ]; then
     printf '%s\n' "$entries" | sed 's/^/✗ vorhanden: /' >&2
     die "Ziel-Repo ist nicht leer (erlaubt ist nur .git) – --init nur in einem frisch angelegten Repo ohne README/LICENSE/.gitignore; bestehende Projekte: factory-sync.sh <version> [--adopt]. Nichts geändert"
@@ -450,14 +454,18 @@ run_init() {
   stage_templates
   PROJECT_FRAGMENTS="$WORK/templates"
   fetch_verify_apply "$repo" "$version"
-  echo "✓ Factory $version eingebunden: $(grep -c '' "$WORK/manifest-paths.txt") Dateien, $(grep -c '' "$WORK/template-paths.txt") Vorlagen, factory.lock geschrieben – nichts committet"
   install_hooks_after_init
-  echo "Nächste Schritte (docs/factory/NEW-PROJECT.md): erster Commit + Push, dann /setup-project in Claude Code."
+  echo "✓ Factory $version eingebunden: $(grep -c '' "$WORK/manifest-paths.txt") Dateien, $(grep -c '' "$WORK/template-paths.txt") Vorlagen, factory.lock und Git-Hooks – nichts committet"
+  echo "Nächste Schritte (docs/factory/NEW-PROJECT.md §4–5): erster Commit + Push, dann 'bash scripts/start-work.sh \"projekt einrichten\" chore' und im Worktree /setup-project."
 }
 
 # ─── Aufruf ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 USAGE="Verwendung: --compose [--check]  |  <version> [--adopt]  |  --init <version>"
+# Vor jedem Netzzugriff: nur eine Version der Form vX.Y.Z erreicht git/curl (kein Wert, der als Option gelesen wird).
+require_version_format() {
+  printf '%s' "$1" | grep -qE "$FL_VERSION_RE" || die "Version muss die Form vX.Y.Z haben: $1 ($USAGE)"
+}
 compose=0 check=0 ADOPT=0 INIT=0 version=""
 for arg in "$@"; do
   case "$arg" in
@@ -473,7 +481,7 @@ done
 if [ "$INIT" -eq 1 ]; then
   [ "$compose" -eq 0 ] && [ "$check" -eq 0 ] && [ "$ADOPT" -eq 0 ] || die "--init schließt --compose, --check und --adopt aus ($USAGE)"
   [ -n "$version" ] || die "--init verlangt genau eine Version ($USAGE)"
-  printf '%s' "$version" | grep -qE "$FL_VERSION_RE" || die "Version muss die Form vX.Y.Z haben: $version ($USAGE)"
+  require_version_format "$version"
   # E51/E54: Ziel = Arbeitsverzeichnis, Config (upstream.repo) = aufrufende Kopie – ein geerbtes FACTORY_DIR zählt nicht.
   ROOT="$(pwd -P)" || die "Arbeitsverzeichnis nicht ermittelbar"
   FACTORY_DIR="$COPY_ROOT"
@@ -483,7 +491,7 @@ fi
 
 if [ -n "$version" ]; then
   # Vor jedem Netzzugriff: nur eine Version der Form vX.Y.Z erreicht git/curl (kein Wert, der als Option gelesen wird).
-  printf '%s' "$version" | grep -qE "$FL_VERSION_RE" || die "Version muss die Form vX.Y.Z haben: $version"
+  require_version_format "$version"
   [ "$compose" -eq 0 ] && [ "$check" -eq 0 ] || die "--compose/--check und <version> schließen sich aus ($USAGE)"
   cd "$ROOT" 2>/dev/null || die "Projektwurzel nicht erreichbar: $ROOT"
   run_pull "$version"

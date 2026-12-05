@@ -1469,11 +1469,14 @@ SETUP_92="$FACTORY_ROOT/.claude/commands/setup-project.md"
 NO_TEMPLATE_92="CHANGELOG.md
 .github/workflows/release.yml"   # Anpassungsstellen ohne Vorlage: ein neues Projekt legt sie bei Bedarf selbst an (AK92.1)
 
-# templates_drift_92 <templates-dir> <points-file> → je Verstoß eine Zeile; leer = deckungsgleich (beide Richtungen)
+# templates_drift_92 <templates-dir> <points-file> → je Verstoß eine Zeile; leer = deckungsgleich (beide Richtungen). Die
+# Liste liest derselbe Helfer wie factory-sync.sh --init (fl_customization_points), damit Guard und Code nicht auseinanderlaufen.
 templates_drift_92() {
   local tdir="$1" points tpls p
   [ -d "$tdir" ] && [ -r "$2" ] || { echo "Quelle fehlt: $tdir bzw. $2"; return; }
-  points="$(grep -vE '^[[:space:]]*(#|$)' "$2")"
+  # shellcheck source=../../lib/factory-lock.sh
+  points="$(source "$FACTORY_ROOT/scripts/lib/factory-lock.sh" && FL_CUSTOMIZATION_POINTS_FILE="$2" && fl_customization_points)" \
+    || { echo "Anpassungsstellen nicht lesbar: $2"; return; }
   tpls="$(cd "$tdir" && find . \( -type f -o -type l \) -print | sed 's|^\./||' | LC_ALL=C sort)"
   while IFS= read -r p; do
     [ -n "$p" ] || continue
@@ -1503,7 +1506,7 @@ c1_tpl_92=""; df_tpl_92=""; ph_tpl_92=""
 while IFS= read -r f_92; do
   [ -n "$f_92" ] || continue
   hit_92="$(c1_hits_in "$TPL_92/$f_92")"; [ -z "$hit_92" ] || c1_tpl_92="$c1_tpl_92 $f_92"
-  rest_92="$(grep -v 'nothra/dev-factory' "$TPL_92/$f_92")"
+  rest_92="$(sed 's|nothra/dev-factory||g' "$TPL_92/$f_92")"   # nur das Literal entfernen, nicht die ganze Zeile
   ! grep -qi 'dev-factory' <<< "$rest_92" || df_tpl_92="$df_tpl_92 $f_92"
   bad_92="$(grep -oE '\{\{[^}]*\}\}' "$TPL_92/$f_92" | grep -vxE '\{\{[A-Z][A-Z0-9_]*\}\}')"
   [ "$(grep -o '{{' "$TPL_92/$f_92" | grep -c .)" = "$(grep -oE '\{\{[^}]*\}\}' "$TPL_92/$f_92" | grep -c .)" ] || bad_92="$bad_92 offen"
@@ -1538,8 +1541,8 @@ fi
 # AK92.9: NEW-PROJECT.md – Abschnitte in Reihenfolge, Verweis auf bestehende Projekte, jeder genannte Pfad existiert
 np_flat_92="$(flat_286 "$NEW_PROJECT_92" 2>/dev/null)"
 np_order_92="$(grep -nE '^## ' "$NEW_PROJECT_92" 2>/dev/null | sed -E 's/^[0-9]+:## //' | tr '\n' '|')"
-np_want_92='1. Voraussetzungen|2. Factory-Kopie: Tag der gewünschten Version klonen|3. Aufsetzen: `factory-sync.sh --init`|4. Erster Commit und Push|5. `/setup-project`|6. Menschliche Schritte: Secret und Ruleset|7. Erste Task|Bestehende Projekte|'
-assert_true "$([ "$np_order_92" = "$np_want_92" ]; echo $?)" "#92 AK92.9: NEW-PROJECT.md – Voraussetzungen, Tag-Klon, --init, erster Commit + Push, /setup-project, menschliche Schritte, erste Task, bestehende Projekte (in Reihenfolge)"
+np_want_92='1. Voraussetzungen|2. Factory-Kopie: Tag der gewünschten Version klonen|3. Aufsetzen: `factory-sync.sh --init`|4. Erster Commit und Push|5. `/setup-project`|6. Menschliche Schritte: Secret und Ruleset|7. Weitere Tasks|Bestehende Projekte|'
+assert_true "$([ "$np_order_92" = "$np_want_92" ]; echo $?)" "#92 AK92.9: NEW-PROJECT.md – Voraussetzungen, Tag-Klon, --init, erster Commit + Push, /setup-project, menschliche Schritte, weitere Tasks, bestehende Projekte (in Reihenfolge)"
 for frag_92 in 'ohne** README, LICENSE und `.gitignore`' 'FACTORY_SYNC_TOKEN' 'factory-update' 'protect-main' 'factory-sync.sh <version> [--adopt]' 'scripts/start-work.sh' 'factory-sync.sh --init <version>'; do
   assert_contains_286 "$np_flat_92" "$frag_92" "#92 AK92.9: NEW-PROJECT.md nennt '$frag_92'"
 done
@@ -1553,9 +1556,9 @@ done
 grep -qF '/setup-project' "$NEW_PROJECT_92" 2>/dev/null && { [ -e "$SETUP_92" ] || np_missing_92="$np_missing_92 /setup-project"; }
 assert_true "$([ -n "$np_flat_92" ] && [ -z "$np_missing_92" ]; echo $?)" "#92 AK92.9: jeder in NEW-PROJECT.md genannte Skriptpfad, Link und Skill existiert ${np_missing_92:+– fehlt:$np_missing_92}"
 
-# AK92.10/AK92.11: init-factory.sh entfernt, nur ADRs erwähnen es noch; Zuordnung in OWNERSHIP.md
-old_92="init-""factory.sh"
-assert_true "$([ ! -e "$FACTORY_ROOT/scripts/$old_92" ]; echo $?)" "#92 AK92.10: scripts/$old_92 existiert nicht mehr"
+# AK92.10/AK92.11: nur ADRs erwähnen das frühere Init-Skript noch; Zuordnung in OWNERSHIP.md. Dass die Datei fehlt, prüft
+# die ausgelieferte Gruppe factory-lock-92-tests.sh (dort mit geteiltem Literal, weil sie selbst ausgeliefert und gescannt wird).
+old_92="init-factory.sh"
 refs_92=""
 while IFS= read -r f_92; do
   case "$f_92" in docs/factory/adr/*) continue ;; esac
@@ -1611,10 +1614,11 @@ if [ "$HAS_YQ" -eq 1 ]; then
   out_92="$(cd "$NEU_92" && git add -A && e2e_env_92 git commit -q -m "chore: factory einbinden" 2>&1)"; rc_92=$?
   assert_exit 0 "$rc_92" "#92 AK2.7b: erster Commit mit installiertem pre-commit-Hook → Exit 0"
   [ "$rc_92" -eq 0 ] || printf '%s\n' "$out_92" | tail -15 | sed 's/^/      /'
-  (cd "$NEU_92" && git push -q --no-verify -u origin main) >/dev/null 2>&1
+  (cd "$NEU_92" && git push -q --no-verify -u origin HEAD:main) >/dev/null 2>&1
   assert_exit 0 "$?" "#92 AK2.7b: erster Push auf main (NEW-PROJECT.md Schritt 4)"
   mkdir -p "$E2E_92/bin"
-  printf '#!/usr/bin/env bash\ncase "$1 $2" in "issue view"|"pr create") exit 0 ;; esac\nexit 0\n' > "$E2E_92/bin/gh"; chmod +x "$E2E_92/bin/gh"
+  # gh-Stub: jeder gh-Aufruf von start-work.sh gelingt (offline)
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$E2E_92/bin/gh"; chmod +x "$E2E_92/bin/gh"
   out_92="$(cd "$NEU_92" && e2e_env_92 PATH="$E2E_92/bin:$PATH" FACTORY_REPO=acme/neu FACTORY_WORKTREE_BASE="$E2E_92/wt" \
     bash scripts/start-work.sh 1 erste-task 2>&1)"; rc_92=$?
   WT_92="$E2E_92/wt/feature-1-erste-task"

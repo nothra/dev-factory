@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # factory-lock-fixtures.sh – gemeinsame Fixtures der Testgruppen zu Abholen, factory.lock und Integritäts-Gate (Factory-Issue #23),
-# Update-Workflow (#24), Token-Trennung (#37) und Fetch-Container (#41, #66); Schnitt in Teilgruppen: Factory-ADR-066 D2
+# Update-Workflow (#24), Token-Trennung (#37), Fetch-Container (#41, #66) und Neuprojekt per --init (#92, eigene Vorlage); Schnitt in Teilgruppen: Factory-ADR-066 D2
 #
-# Wird gesourct, nie direkt ausgeführt – von scripts/checks/tests/factory-lock-{23,24a,24b,37a,37b,41,66}-tests.sh. Alles läuft offline
+# Wird gesourct, nie direkt ausgeführt – von scripts/checks/tests/factory-lock-{23,24a,24b,37a,37b,41,66,92}-tests.sh. Alles läuft offline
 # gegen ein Fixture-Factory-Repo (lokales Git-Repo mit Tags) und handgebaute Release-Manifeste; Netzzugriffe sind über
 # FACTORY_UPSTREAM_GIT_URL/FACTORY_RELEASE_BASE_URL (`file://`) umgelenkt. Konsumenten-neutral: liest nur Dateien der Seite
 # `factory` und baut alles Übrige selbst. Setzt die Helfer aus lib/assert-helpers.sh und lib/test-groups.sh voraus.
@@ -31,7 +31,7 @@ git_23() { git -c user.email=t@example.invalid -c user.name=t "$@"; }
 mk_manifest_23() {
   local up="$1" tag="$2" dest="$3" p tsv
   tsv="$(mktemp)"
-  git -C "$up" ls-tree -r --name-only "$tag" | while IFS= read -r p; do
+  git -c core.quotePath=false -C "$up" ls-tree -r --name-only "$tag" | while IFS= read -r p; do   # Nicht-ASCII-Pfade ungequotet
     printf '%s\t%s\n' "$p" "$(git -C "$up" show "$tag:$p" | shasum -a 256 | cut -d' ' -f1)"
   done > "$tsv"
   mkdir -p "$(dirname "$dest")"
@@ -113,12 +113,15 @@ strip_literal_37() {
   printf '%s' "${out%.}"
 }
 
-# factory_lock_setup – Temp-Verzeichnis (EXIT-Trap) und Vorlage dieser Testgruppe; setzt T23 und TMPL_SNAP_23 (Fingerprint
-# der Vorlage für factory_lock_template_unchanged). Scheitert der Aufbau, endet die Gruppe fail-closed (Spec #52 F1).
+# factory_lock_setup [<vorlagen-builder>] – Temp-Verzeichnis (EXIT-Trap) und Vorlage dieser Testgruppe (Default
+# build_template_23); setzt T23 und TMPL_SNAP_23 (Fingerprint der Vorlage für factory_lock_template_unchanged). T23 ist der
+# physische Pfad (macOS: /var → /private/var), damit Vergleiche mit `pwd -P` greifen. Scheitert der Aufbau, endet die Gruppe
+# fail-closed (Spec #52 F1).
 factory_lock_setup() {
-  T23="$(mktemp -d)" || { echo "factory_lock_setup: kein Temp-Verzeichnis (fail-closed)" >&2; exit 2; }
+  local builder="${1:-build_template_23}"
+  T23="$(cd "$(mktemp -d)" && pwd -P)" || { echo "factory_lock_setup: kein Temp-Verzeichnis (fail-closed)" >&2; exit 2; }
   test_group_trap "$T23"
-  build_template_23 "$T23/tmpl" || { echo "factory_lock_setup: Aufbau der Vorlage gescheitert (fail-closed)" >&2; exit 2; }
+  "$builder" "$T23/tmpl" || { echo "factory_lock_setup: Aufbau der Vorlage gescheitert (fail-closed)" >&2; exit 2; }
   TMPL_SNAP_23="$(snap_23 "$T23/tmpl")"
 }
 

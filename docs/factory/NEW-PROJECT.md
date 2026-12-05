@@ -13,7 +13,8 @@ der Anpassungsstellen und die Git-Hooks an – und committet nichts. Alles Proje
 - **Werkzeuge:** `git`, `gh` (authentifiziert, `gh auth status`), `jq`, `yq`, `curl`, `shasum` oder `sha256sum`, `bash`;
   für die Pipeline zusätzlich die `claude` CLI (Übersicht: [`OPERATING.md`](OPERATING.md) §0.1).
 - **Leeres Repo:** auf GitHub **ohne** README, LICENSE und `.gitignore` anlegen und klonen – `--init` verlangt ein
-  Wurzelverzeichnis, das außer `.git` nichts enthält (auch keine ignorierte Datei, kein leeres Verzeichnis):
+  Wurzelverzeichnis, das außer `.git` nichts enthält (auch keine ignorierte Datei, kein leeres Verzeichnis; unter macOS
+  zählt auch ein vom Finder angelegtes `.DS_Store` – dann löschen):
 
   ```bash
   gh repo create <owner>/<projekt> --private
@@ -52,8 +53,11 @@ bash /tmp/dev-factory-<version>/scripts/factory-sync.sh --init <version>
 ```bash
 git add -A
 git commit -m "chore: factory <version> einbinden"
-git push --no-verify -u origin main
+git push --no-verify -u origin HEAD:main
 ```
+
+`HEAD:main` statt `main`: so gelingt der Push auch, wenn der lokale Branch anders heißt (älteres `git`,
+`init.defaultBranch=master`).
 
 Der pre-commit-Hook läuft beim Commit regulär. `--no-verify` beim Push ist hier **einmalig und nur hier** richtig: der
 pre-push-Hook lehnt jeden Push auf `main` ab, das Repo braucht aber einen ersten `main`-Stand, von dem
@@ -83,9 +87,10 @@ Nicht automatisiert, je Repo einmal:
   ([Factory-ADR-029](adr/029-branch-protection-main-ruleset.md), Check-Liste dort); dazu `factory-integrity`
   ([`OPERATING.md`](OPERATING.md) §0.7) und `task-checkboxes` (§0.8).
 
-## 7. Erste Task
+## 7. Weitere Tasks
 
-Ab jetzt beginnt jede Arbeit mit einem Issue und `start-work.sh` (Pipeline-Übersicht: [`FACTORY.md`](FACTORY.md)):
+Nach dem Einrichten beginnt jede weitere Arbeit ebenso mit einem Issue und `start-work.sh` (Pipeline-Übersicht:
+[`FACTORY.md`](FACTORY.md)):
 
 ```bash
 bash scripts/start-work.sh "<beschreibung der ersten task>" feature
@@ -93,12 +98,12 @@ bash scripts/start-work.sh "<beschreibung der ersten task>" feature
 
 ## Bestehende Projekte
 
-`--init` ist nur für leere Repos. Ein bestehendes Projekt holt die Factory-Dateien mit
+`--init` ist nur für leere Repos. Ein bestehendes Projekt holt die Factory-Dateien aus einer Factory-Kopie heraus ab:
 
 ```bash
-bash scripts/factory-sync.sh <version> [--adopt]
+FACTORY_DIR=<projekt> bash <kopie>/scripts/factory-sync.sh <version> [--adopt]
 ```
 
-ab (aus einer Factory-Kopie heraus mit `FACTORY_DIR=<projekt>`; ohne Vorlagen und ohne Hooks –
-`bash scripts/install-hooks.sh` danach selbst, Anpassungsstellen selbst anlegen). Details: [`OPERATING.md`](OPERATING.md)
+Ohne Vorlagen und ohne Hooks – `bash scripts/install-hooks.sh` danach im Projekt selbst ausführen, Anpassungsstellen
+selbst anlegen. Details: [`OPERATING.md`](OPERATING.md)
 §5.5a.

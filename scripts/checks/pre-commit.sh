@@ -30,22 +30,49 @@ FAILED=0
 # (Factory-Issue #70, bash-gotchas §3). Fail-closed: ist der Diff nicht lesbar, prüft kein Check auf leerer Eingabe.
 #
 # Unveränderte übernommene Dateien bleiben aus dem Inhalts-Scan, sonst blockiert schon der erste Commit eines neuen
-# Projekts an Mustern in der Factory-Doku (Factory-Issue #92). „Unverändert" heißt: Index = Arbeitsbaum = Hash aus
-# factory.lock – genau der Stand, den Check 5a sichert. Scheitert ein Schritt, wird alles gescannt (strenger, nie lockerer).
+# Projekts an Mustern in der Factory-Doku (Factory-Issue #92, Factory-ADR-063 E59). „Unverändert" heißt: Index-Blob =
+# Blob des Arbeitsbaums und SHA-256 des Arbeitsbaums = Hash aus dem gestagten factory.lock – genau der Stand, den Check 5a
+# sichert. Verglichen wird über Blob-IDs statt `git diff --name-only`: kein Pfad-Quoting (core.quotePath), kein
+# assume-unchanged. Scheitert ein Schritt, wird alles gescannt (strenger, nie lockerer).
 locked_unchanged_paths() {
-  local lock="$FACTORY_DIR/factory.lock" unstaged candidates p
-  [ -f "$lock" ] || return 0
+  local lock="$LOCK_SCAN_DIR/factory.lock"
+  git -C "$FACTORY_DIR" cat-file -e :factory.lock 2>/dev/null || return 0
+  git -C "$FACTORY_DIR" show :factory.lock > "$lock" || return 1
   # shellcheck source=../lib/factory-lock.sh
   source "$FACTORY_DIR/scripts/lib/factory-lock.sh" 2>/dev/null || return 1
-  fl_validate_manifest "$lock" 2>/dev/null || return 1
-  unstaged="$(git -C "$FACTORY_DIR" diff --name-only)" || return 1
-  candidates="$(jq -r '.files[].path' "$lock" | while IFS= read -r p; do
-    [ -f "$FACTORY_DIR/$p" ] && ! grep -qxF -- "$p" <<< "$unstaged" && printf '%s\n' "$p"
-  done)" || return 1
-  fl_hash_paths "$FACTORY_DIR" <<< "$candidates" > "$LOCK_SCAN_DIR/actual.tsv" || return 1
+  fl_validate_manifest "$lock" 2>/dev/null || return 1   # schließt Steuerzeichen in Lock-Pfaden aus: zeilenweise sicher
   fl_manifest_tsv "$lock" > "$LOCK_SCAN_DIR/lock.tsv" || return 1
-  awk -F'\t' 'NR == FNR { want[$2] = $1; next } $2 in want && want[$2] == $1 { print $2 }' \
-    "$LOCK_SCAN_DIR/lock.tsv" "$LOCK_SCAN_DIR/actual.tsv"
+  index_blobs > "$LOCK_SCAN_DIR/index.tsv" || return 1
+  jq -r '.files[].path' "$lock" | regular_files > "$LOCK_SCAN_DIR/paths" || return 1
+  [ -s "$LOCK_SCAN_DIR/paths" ] || return 0
+  (cd "$FACTORY_DIR" && git hash-object --stdin-paths < "$LOCK_SCAN_DIR/paths") > "$LOCK_SCAN_DIR/blobs" || return 1
+  paste "$LOCK_SCAN_DIR/blobs" "$LOCK_SCAN_DIR/paths" > "$LOCK_SCAN_DIR/worktree.tsv" || return 1
+  fl_hash_paths "$FACTORY_DIR" < "$LOCK_SCAN_DIR/paths" > "$LOCK_SCAN_DIR/actual.tsv" || return 1
+  awk -F'\t' 'FILENAME == ARGV[1] { lock[$2] = $1; next }
+              FILENAME == ARGV[2] { index_blob[$2] = $1; next }
+              FILENAME == ARGV[3] { if (index_blob[$2] != "" && index_blob[$2] == $1) same_blob[$2] = 1; next }
+              ($2 in same_blob) && lock[$2] == $1 { print $2 }' \
+    "$LOCK_SCAN_DIR/lock.tsv" "$LOCK_SCAN_DIR/index.tsv" "$LOCK_SCAN_DIR/worktree.tsv" "$LOCK_SCAN_DIR/actual.tsv"
+}
+# index_blobs – „<blob>\t<pfad>" je Index-Eintrag der Stufe 0, NUL-getrennt gelesen; Pfade mit Zeilenumbruch fallen weg
+# (sie können kein gültiger Lock-Pfad sein und würden die zeilenweise Verarbeitung verfälschen).
+index_blobs() {
+  local entry meta path
+  git -C "$FACTORY_DIR" ls-files -s -z > "$LOCK_SCAN_DIR/index.z" || return 1
+  while IFS= read -r -d '' entry; do
+    meta="${entry%%$'\t'*}"; path="${entry#*$'\t'}"
+    case "$path" in *$'\n'*) continue ;; esac
+    [ "${meta##* }" = 0 ] || continue
+    meta="${meta#* }"
+    printf '%s\t%s\n' "${meta%% *}" "$path"
+  done < "$LOCK_SCAN_DIR/index.z"
+}
+# regular_files – liest Pfade (stdin) und gibt die aus, die im Arbeitsbaum als Datei existieren
+regular_files() {
+  local p
+  while IFS= read -r p; do
+    if [ -f "$FACTORY_DIR/$p" ]; then printf '%s\n' "$p"; fi
+  done
 }
 LOCK_SCAN_DIR="$(mktemp -d)"
 trap 'rm -rf "$LOCK_SCAN_DIR"' EXIT

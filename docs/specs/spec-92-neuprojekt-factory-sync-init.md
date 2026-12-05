@@ -122,7 +122,7 @@ zweifach nachgewiesen (offline Self-Test, einmal echt gegen ein Wegwerf-Repo).
   `factory-sync.sh <version> [--adopt]`. Ein Self-Test prüft, dass jeder darin genannte Befehl bzw. Skriptpfad existiert.
 - [ ] **AK92.10** GIVEN das Repo WHEN der Self-Test läuft THEN existiert `scripts/init-factory.sh` nicht mehr, keine
   ausgelieferte Datei verweist darauf außer als historische Erwähnung in ADRs, `git-workflow.md` nennt `--init` als
-  Aufrufer von `install-hooks.sh`, und die bisherigen #262-Fälle prüfen dasselbe Verhalten (Delegation an
+  Aufrufer von `install-hooks.sh`, und die bisherigen nothra/tch-gastro-services#262-Fälle prüfen dasselbe Verhalten (Delegation an
   `install-hooks.sh`, fail-closed → Exit ≠ 0) jetzt an `--init`.
 - [ ] **AK92.11** GIVEN `OWNERSHIP.md` WHEN `ownership-check.sh` läuft THEN stehen `templates/**` auf Seite `project`
   und `docs/factory/NEW-PROJECT.md` auf Seite `factory`; die Zeile `scripts/init-factory.sh` ist entfernt.

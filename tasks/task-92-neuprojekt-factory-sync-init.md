@@ -70,6 +70,16 @@ Keine – Q1–Q4 am 2026-12-05 entschieden (Vorlagen aus aufrufender Kopie, lee
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+Runde 1 (`tasks/review-92.md`, NEEDS_REWORK): 0 kritisch, 6 wichtig, 23 Nitpicks. Rework 2026-12-05 (`/implement`):
+alle 6 wichtigen behoben – `pre-commit.sh` vergleicht jetzt Index-Blob, Arbeitsbaum-Blob und Lock-Hash aus dem
+gestagten `factory.lock` (NUL-sicher, kein `core.quotePath`, kein `assume-unchanged`; Tests mit Umlaut-Pfad und
+`assume-unchanged`), E59 im ADR-063-Nachtrag + OPERATING §5.5a, CHANGELOG-Einträge, `#262` qualifiziert, Gruppe über
+`factory_lock_setup <builder>` + Wächter `factory_lock_template_unchanged`, AK92.5 mit abweichender Tag-Vorlage. Dabei
+gefunden: `mk_manifest_23` (Fixture-Lib) hatte denselben Quoting-Fehler (`ls-tree` ohne `core.quotePath=false`).
+Die meisten Nitpicks mit erledigt; offen und begründet: siehe „Rework-Stand" in `tasks/review-92.md`. Mutationsbeleg für
+den neuen pre-commit-Vergleich (alte Fassung → Umlaut-/assume-unchanged-Fälle rot) lief mangels Freigabe nicht als
+Skript; die Fälle sind gegen die alte Logik konstruiert (`git diff --name-only` quotet Umlaut-Pfade, verdeckt
+assume-unchanged). Suiten: ausgeliefert 3305 grün / 0 rot (Container-Gate), Projekt 490 grün / 0 rot.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
