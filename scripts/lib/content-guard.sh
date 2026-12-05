@@ -31,6 +31,14 @@ _cg_grep() {
   return "$rc"
 }
 
+# _cg_secret_key <schluessel> – 0, wenn der Schlüssel (Großschreibung egal) CONTENT_GUARD_SECRET_KEY_RE trifft. Ohne
+# `${var^^}` (bash 3.2) und ohne `nocasematch`, damit die Shell-Optionen des Aufrufers unberührt bleiben.
+_cg_secret_key() {
+  local upper
+  upper="$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')"
+  [[ "$upper" =~ $CONTENT_GUARD_SECRET_KEY_RE ]]
+}
+
 # _cg_env_line_value <zeile> – nackter Wert einer `KEY=VALUE`-Zeile (auch `export KEY = VALUE`, beliebiger Leerraum nach
 # `export`), sofern der Schlüssel (Großschreibung egal) CONTENT_GUARD_SECRET_KEY_RE trifft; sonst nichts. Wert in
 # Anführungszeichen: bis zum nächsten gleichen Zeichen (ein escaptes Anführungszeichen kürzt den Wert – bewusst nicht
@@ -53,14 +61,6 @@ _cg_env_line_value() {
     *)   value="${value%%[[:space:]]#*}"; value="${value%"${value##*[![:space:]]}"}" ;;
   esac
   printf '%s' "$value"
-}
-
-# _cg_secret_key <schluessel> – 0, wenn der Schlüssel (Großschreibung egal) CONTENT_GUARD_SECRET_KEY_RE trifft. Ohne
-# `${var^^}` (bash 3.2) und ohne `nocasematch`, damit die Shell-Optionen des Aufrufers unberührt bleiben.
-_cg_secret_key() {
-  local upper
-  upper="$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')"
-  [[ "$upper" =~ $CONTENT_GUARD_SECRET_KEY_RE ]]
 }
 
 # _cg_env_files <wurzel> – .env und .env.* (ohne Platzhalter .env.example/.sample/.template/.dist) im
@@ -94,6 +94,11 @@ _cg_env_values() {
   done < <(_cg_env_files "$1")
 }
 
+# _cg_verdict <grep-status> <kategorie> – Treffer → Kategorie, Fehler der Prüfung → pruefung-fehlgeschlagen
+_cg_verdict() {
+  if [ "$1" -eq 0 ]; then printf '%s\n' "$2"; else printf '%s\n' pruefung-fehlgeschlagen; fi
+}
+
 content_guard_check() {
   local text="$1" root="${2:-.}" rc
   rc=0; _cg_grep "$text" -iE -- "$CONTENT_GUARD_CREDENTIAL_RE" || rc=$?
@@ -105,9 +110,4 @@ content_guard_check() {
   rc=0; _cg_grep "$text" -F -f <(_cg_env_values "$root") || rc=$?
   [ "$rc" -eq 1 ] || { _cg_verdict "$rc" env-wert; return 1; }
   return 0
-}
-
-# _cg_verdict <grep-status> <kategorie> – Treffer → Kategorie, Fehler der Prüfung → pruefung-fehlgeschlagen
-_cg_verdict() {
-  if [ "$1" -eq 0 ]; then printf '%s\n' "$2"; else printf '%s\n' pruefung-fehlgeschlagen; fi
 }

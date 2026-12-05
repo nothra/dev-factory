@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -101,6 +101,11 @@ in [`tasks/review-91.md`](review-91.md).
 wieder durch Secret-Schlüssel getragen), neuer Fall `api_token` (Kleinschreibung). Mutationsbelege: `MIN_ENV_VALUE=1` und
 `upper="$1"` je genau ein Test rot. Kein Produktionscode geändert. Gates: ausgelieferte Suite 3187 grün / 0 rot, Seam-Tests
 109 grün / 0 rot, Projekt-Suite 442 grün / 0 rot. F8-Testlücken aus früheren Runden bewusst nicht Teil dieses Laufs.
+
+/refactor (2026-12-05): Clean-Code-Pass über den Diff. Der Code war nach vier Review-Runden sauber; einzige Änderung in
+`scripts/lib/content-guard.sh`: Helfer `_cg_secret_key` und `_cg_verdict` stehen jetzt vor ihren Aufrufern (reine
+Umordnung, kein neues Verhalten). Seam-Tests 109 grün / 0 rot, ausgelieferte Suite unverändert grün. Keine Funde außerhalb
+des Diffs.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
