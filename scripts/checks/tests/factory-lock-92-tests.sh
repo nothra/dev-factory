@@ -2,7 +2,7 @@
 # factory-lock-92-tests.sh – Testgruppe Factory-Issue #92: neues Projekt per `factory-sync.sh --init <version>` (Factory-ADR-063,
 # Nachtrag 2026-12-05 „Neuprojekt per --init", E51–E58) – Aufruf-Kombinationen, Vorbedingungen (leer = nur `.git`), Abbruch
 # und Rückbau, Vorlagen aus der aufrufenden Kopie, Quell-Repo aus deren Config, Hook-Installation zuletzt (vormals die
-# #262-Fälle an init-factory.sh, ADR-042).
+# #262-Fälle am früheren Init-Skript, ADR-042).
 #
 # Läuft als eigener Teilprozess der Suite scripts/checks/tests/run-tests.sh (Factory-ADR-066) und ist allein startbar:
 #   bash scripts/checks/tests/factory-lock-92-tests.sh
@@ -288,7 +288,42 @@ assert_true "$([ -f "$TG92/factory.lock" ] && [ -f "$TG92/scripts/tool.sh" ] && 
   "#92 AK92.8/E56: die übernommenen Dateien bleiben (kein Rückbau)"
 assert_true "$([ ! -e "$TG92/.git/hooks/pre-commit" ]; echo $?)" "#92 AK92.8: keine Hooks installiert"
 
-# ── #262 AK8 / AK92.10 strukturell: Delegation an install-hooks.sh, init-factory.sh entfällt ──────────────────────────
+# ── AK2.7b: erster Commit eines neuen Projekts – pre-commit.sh scannt unveränderte übernommene Dateien nicht ──────────
+# Der erste Commit staged die ganze Factory; deren Texte nennen Debug-/Credential-Muster. Die Inhalts-Checks gelten dem
+# Projekt-Diff; unveränderte übernommene Dateien deckt das Integritäts-Gate (Check 5a) über die Hashes aus factory.lock ab.
+world_92 pc
+cp "$FACTORY_ROOT/scripts/checks/pre-commit.sh" "$FACTORY_ROOT/scripts/checks/factory-integrity-check.sh" \
+  "$FACTORY_ROOT/scripts/checks/customization-points.txt" "$U92/scripts/" 2>/dev/null
+mkdir -p "$U92/scripts/checks" "$U92/scripts/lib"
+mv "$U92/scripts/pre-commit.sh" "$U92/scripts/factory-integrity-check.sh" "$U92/scripts/customization-points.txt" "$U92/scripts/checks/"
+cp "$FACTORY_ROOT/scripts/lib/gate-config.sh" "$FACTORY_ROOT/scripts/lib/factory-lock.sh" "$FACTORY_ROOT/scripts/lib/content-guard.sh" "$U92/scripts/lib/"
+cp "$FACTORY_ROOT/scripts/factory-sync.sh" "$U92/scripts/"
+# Literale geteilt ('console''.log', 'api''_key'): die Muster entstehen erst in der Datei, nicht im Diff dieses Tests
+printf '%s\n' 'console''.log("factory-doku")' 'api''_key = "abcdefghijkl"' > "$U92/scripts/beispiel.txt"
+git -C "$U92" add -A && git_23 -C "$U92" commit -q -m v1-pc && git -C "$U92" tag -f v1.0.0 >/dev/null
+mk_manifest_23 "$U92" v1.0.0 "$R92/v1.0.0/factory-release.json"
+init_92 "$TG92" --init v1.0.0 >/dev/null; rc_92=$?
+assert_exit 0 "$rc_92" "#92 AK2.7b (Vorbedingung): --init mit pre-commit.sh und Beispieltext im Release → Exit 0"
+precommit_92() { (cd "$TG92" && env -u FACTORY_DIR FACTORY_LINT_COMMAND=true bash scripts/checks/pre-commit.sh 2>&1); }
+git -C "$TG92" add -A
+out_92="$(precommit_92)"; rc_92=$?
+assert_exit 0 "$rc_92" "#92 AK2.7b: erster Commit (ganze Factory gestaged) besteht pre-commit.sh trotz Mustern in übernommenen Dateien"
+[ "$rc_92" -eq 0 ] || printf '%s\n' "$out_92" | sed 's/^/      /'
+assert_contains_286 "$out_92" 'Keine Debug-Statements' "#92 AK2.7b: Debug-Check lief (grün) statt übersprungen"
+printf '%s\n' 'console''.log("projekt")' > "$TG92/app.js"; git -C "$TG92" add app.js
+out_92="$(precommit_92)"; rc_92=$?
+assert_exit 1 "$rc_92" "#92 AK2.7b (Mutation): Debug-Statement in einer Projektdatei blockiert weiterhin"
+assert_contains_286 "$out_92" 'Debug-Statements gefunden' "#92 AK2.7b (Mutation): Meldung nennt das Debug-Statement"
+git -C "$TG92" rm -q --cached app.js && rm -f "$TG92/app.js"
+printf '%s\n' 'pass''word = "geheim-geheim"' >>"$TG92/scripts/beispiel.txt"; git -C "$TG92" add scripts/beispiel.txt
+out_92="$(precommit_92)"; rc_92=$?
+assert_exit 1 "$rc_92" "#92 AK2.7b (Mutation): geänderte übernommene Datei wird wieder auf Credentials gescannt"
+assert_contains_286 "$out_92" 'Mögliche hardkodierte Credentials' "#92 AK2.7b (Mutation): Credential-Check greift bei geänderter übernommener Datei"
+git -C "$TG92" show :scripts/beispiel.txt | head -2 > "$TG92/scripts/beispiel.txt"   # Arbeitsbaum = Lock, Index geändert
+out_92="$(precommit_92)"; rc_92=$?
+assert_exit 1 "$rc_92" "#92 AK2.7b (Mutation): gestagte Änderung bei unverändertem Arbeitsbaum wird gescannt (Index ≠ Arbeitsbaum)"
+
+# ── #262 AK8 / AK92.10 strukturell: Delegation an install-hooks.sh, früheres Init-Skript entfällt ──────────────────────────
 grep -qF 'bash "$ROOT/scripts/install-hooks.sh"' "$SYNC_23"
 assert_true "$?" "#262 AK8: factory-sync.sh ruft scripts/install-hooks.sh des Ziel-Repos auf (konkreter Aufruf)"
 [ -r "$SYNC_23" ]

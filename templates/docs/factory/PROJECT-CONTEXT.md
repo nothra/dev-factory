@@ -2,7 +2,7 @@
 
 > Projekt-Gedächtnis von **{{PROJECT_NAME}}**. Agenten haben kein Langzeitgedächtnis – diese Datei ist ihr
 > Onboarding-Dokument. Sie ist eine Anpassungsstelle (gehört dem Projekt) und wird bei einem Factory-Update nie
-> überschrieben. Befüllt von `/setup-project`; alle `{{…}}`-Platzhalter durch echte Werte ersetzen.
+> überschrieben. Befüllt von `/setup-project`; alle Platzhalter in doppelten geschweiften Klammern durch echte Werte ersetzen.
 
 ---
 

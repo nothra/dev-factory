@@ -50,7 +50,7 @@ zweifach nachgewiesen (offline Self-Test, einmal echt gegen ein Wegwerf-Repo).
 - Interaktive Abfrage von Projektwerten in `--init` – das macht danach `/setup-project`.
 - Anlegen des GitHub-Repos, Secrets (`FACTORY_SYNC_TOKEN`), Ruleset `protect-main` – menschliche Schritte, in
   `NEW-PROJECT.md` beschrieben, nicht automatisiert.
-- Release v0.10.0 und die TCH-Einbindung (nothra/tch-gastro-services#441).
+- Release v0.10.0 und die Einbindung im Ursprungs-Projekt (nothra/tch-gastro-services#441).
 
 ## Akzeptanzkriterien
 

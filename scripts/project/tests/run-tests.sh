@@ -1503,7 +1503,8 @@ c1_tpl_92=""; df_tpl_92=""; ph_tpl_92=""
 while IFS= read -r f_92; do
   [ -n "$f_92" ] || continue
   hit_92="$(c1_hits_in "$TPL_92/$f_92")"; [ -z "$hit_92" ] || c1_tpl_92="$c1_tpl_92 $f_92"
-  ! grep -v 'nothra/dev-factory' "$TPL_92/$f_92" | grep -qi 'dev-factory' || df_tpl_92="$df_tpl_92 $f_92"
+  rest_92="$(grep -v 'nothra/dev-factory' "$TPL_92/$f_92")"
+  ! grep -qi 'dev-factory' <<< "$rest_92" || df_tpl_92="$df_tpl_92 $f_92"
   bad_92="$(grep -oE '\{\{[^}]*\}\}' "$TPL_92/$f_92" | grep -vxE '\{\{[A-Z][A-Z0-9_]*\}\}')"
   [ "$(grep -o '{{' "$TPL_92/$f_92" | grep -c .)" = "$(grep -oE '\{\{[^}]*\}\}' "$TPL_92/$f_92" | grep -c .)" ] || bad_92="$bad_92 offen"
   [ -z "$bad_92" ] || ph_tpl_92="$ph_tpl_92 $f_92"

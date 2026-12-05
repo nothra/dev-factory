@@ -18,22 +18,22 @@ Spec: `docs/specs/spec-92-neuprojekt-factory-sync-init.md`.
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] AK2.7a `--init` in leerem Repo: Manifest-Dateien, `factory.lock`, Vorlagen, zusammengesetzte Dateien, Hooks – sonst nichts
-- [ ] AK92.1 Vorlagen ↔ Anpassungsstellen deckungsgleich (Drift-Guard beide Richtungen)
-- [ ] AK92.2 Vorlagen ohne Herkunftsbegriffe, Platzhalter `{{NAME}}`
-- [ ] AK92.3 Vorlagen-`factory.config.yml` gültig, `commands.*` grün ohne Anwendungscode
+- [x] AK2.7a `--init` in leerem Repo: Manifest-Dateien, `factory.lock`, Vorlagen, zusammengesetzte Dateien, Hooks – sonst nichts
+- [x] AK92.1 Vorlagen ↔ Anpassungsstellen deckungsgleich (Drift-Guard beide Richtungen)
+- [x] AK92.2 Vorlagen ohne Herkunftsbegriffe, Platzhalter `{{NAME}}`
+- [x] AK92.3 Vorlagen-`factory.config.yml` gültig, `commands.*` grün ohne Anwendungscode
 - [x] AK92.4 Quell-Repo aus der Config der aufrufenden Kopie
 - [x] AK92.5 Vorlagen aus `templates/` der aufrufenden Kopie
-- [ ] AK2.7b Offline-Self-Test: `start-work.sh`, `pre-commit.sh`, `pre-push.sh`, `factory-integrity-check.sh` grün
+- [x] AK2.7b Offline-Self-Test: `start-work.sh`, `pre-commit.sh`, `pre-push.sh`, `factory-integrity-check.sh` grün
 - [x] AK2.7d Abbruch ohne Änderung (Lock vorhanden, nicht leer, kein Repo-Wurzelverzeichnis, aufrufende Kopie selbst)
 - [x] AK92.6 Fehler/Abbruch während Abholen oder Übernahme → Ziel-Repo bleibt leer
 - [x] AK92.7 ungültige Argument-Kombinationen → Exit 1, nichts geschrieben
 - [x] AK92.8 `install-hooks.sh` scheitert → Exit ≠ 0 + Banner, Dateien bleiben
 - [ ] AK2.7c Echter Nachweis (manuell nach Phase 2, Freigabe im Chat, privates Wegwerf-Repo, danach gelöscht) – Ergebnis im PR-Body
-- [ ] AK92.9 `docs/factory/NEW-PROJECT.md` vollständig, genannte Befehle existieren
-- [ ] AK92.10 `init-factory.sh` entfernt, Verweise und #262-Tests umgestellt
-- [ ] AK92.11 OWNERSHIP: `templates/**` project, `NEW-PROJECT.md` factory, `init-factory.sh` entfernt
-- [ ] AK92.12 `/setup-project` auf Konsumenten-Stand (`tasks/patch-92.diff`, Mensch wendet an)
+- [x] AK92.9 `docs/factory/NEW-PROJECT.md` vollständig, genannte Befehle existieren
+- [x] AK92.10 `init-factory.sh` entfernt, Verweise und #262-Tests umgestellt
+- [x] AK92.11 OWNERSHIP: `templates/**` project, `NEW-PROJECT.md` factory, `init-factory.sh` entfernt
+- [x] AK92.12 `/setup-project` auf Konsumenten-Stand (`tasks/patch-92.diff`, Mensch wendet an)
 - [x] AK92.13 ADR-063 Nachtrag E51–E58, ADR-042 Nachtrag
 - [x] FS92.1 kein Netz / kein Release / Manifest ungültig → Ziel-Repo leer
 - [x] FS92.2 Manifest liefert geschützten Pfad → abgelehnt, Ziel-Repo leer
@@ -47,7 +47,18 @@ ADR-063 Nachtrag 2026-12-05 „Neuprojekt per `--init`" (E51–E58), ADR-042 Nac
 (keine zweite Phasen-Implementierung); Happy-Path-Self-Test in der Projekt-Suite (liest `templates/`), Fehlerfälle mit
 Fixture-`templates/` in der ausgelieferten Suite. `.claude/commands/setup-project.md` nur per Patch-Datei.
 
-Blocker 2026-12-05: `/implement` ohne Freigaben (nicht-interaktive Session) – Schreiben unter `templates/.claude/**`
+Entscheidung 2026-12-05 (AK2.7b, gefunden vom Offline-Nachweis): `pre-commit.sh` blockierte den ersten Commit eines
+neuen Projekts, weil der Staged-Diff die ganze Factory enthält und deren Doku/Tests Debug- und Credential-Muster nennen.
+Die Inhalts-Checks (Konflikte, Debug, TODO, Credentials) lassen jetzt übernommene Dateien aus, deren Index-, Arbeitsbaum-
+und Lock-Hash übereinstimmen – genau der Stand, den Check 5a (Integrität) sichert. Jeder Fehlschlag dabei (Lock ungültig,
+Lib fehlt, Hash scheitert) heißt: alles scannen. Im Factory-Repo (kein Lock) unverändert. Tests: `factory-lock-92-tests.sh`
+(grün + drei Mutationen: Projektdatei, geänderte übernommene Datei, Index ≠ Arbeitsbaum). Für `/review` und
+`/security-review` vorgemerkt: lockert einen Inhalts-Check, Begründung oben.
+
+Erledigt 2026-12-05 (früherer Blocker): Patch angewendet (Commit ccba465); Projekt-Suite 491 grün / 0 rot,
+`factory-lock-92-tests.sh` 117 grün / 0 rot. Offen nur AK2.7c (echter Nachweis, manuell nach Phase 2).
+
+Früherer Blocker 2026-12-05: `/implement` ohne Freigaben (nicht-interaktive Session) – Schreiben unter `templates/.claude/**`
 (Deny), `templates/factory.config.yml`, `templates/.gitignore.project`, `templates/.github/workflows/ci.yml`,
 `.claude/commands/setup-project.md` sowie `git rm scripts/init-factory.sh` brauchen eine Freigabe. Inhalte liegen im
 Scratchpad der Session (`patch/`, Generator `make-patch.sh`) – Mensch: Patch erzeugen bzw. Dateien übernehmen, dann

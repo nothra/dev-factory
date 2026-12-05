@@ -28,7 +28,34 @@ FAILED=0
 # Staged-Diff einmal lesen und per Here-String prüfen, nie `git diff --cached | grep -q …`: grep -q endet beim ersten
 # Treffer, git stirbt bei großem Diff an SIGPIPE, pipefail macht die if-Bedingung falsch → Check grün trotz Treffer
 # (Factory-Issue #70, bash-gotchas §3). Fail-closed: ist der Diff nicht lesbar, prüft kein Check auf leerer Eingabe.
-if ! STAGED_DIFF="$(git diff --cached)"; then
+#
+# Unveränderte übernommene Dateien bleiben aus dem Inhalts-Scan, sonst blockiert schon der erste Commit eines neuen
+# Projekts an Mustern in der Factory-Doku (Factory-Issue #92). „Unverändert" heißt: Index = Arbeitsbaum = Hash aus
+# factory.lock – genau der Stand, den Check 5a sichert. Scheitert ein Schritt, wird alles gescannt (strenger, nie lockerer).
+locked_unchanged_paths() {
+  local lock="$FACTORY_DIR/factory.lock" unstaged candidates p
+  [ -f "$lock" ] || return 0
+  # shellcheck source=../lib/factory-lock.sh
+  source "$FACTORY_DIR/scripts/lib/factory-lock.sh" 2>/dev/null || return 1
+  fl_validate_manifest "$lock" 2>/dev/null || return 1
+  unstaged="$(git -C "$FACTORY_DIR" diff --name-only)" || return 1
+  candidates="$(jq -r '.files[].path' "$lock" | while IFS= read -r p; do
+    [ -f "$FACTORY_DIR/$p" ] && ! grep -qxF -- "$p" <<< "$unstaged" && printf '%s\n' "$p"
+  done)" || return 1
+  fl_hash_paths "$FACTORY_DIR" <<< "$candidates" > "$LOCK_SCAN_DIR/actual.tsv" || return 1
+  fl_manifest_tsv "$lock" > "$LOCK_SCAN_DIR/lock.tsv" || return 1
+  awk -F'\t' 'NR == FNR { want[$2] = $1; next } $2 in want && want[$2] == $1 { print $2 }' \
+    "$LOCK_SCAN_DIR/lock.tsv" "$LOCK_SCAN_DIR/actual.tsv"
+}
+LOCK_SCAN_DIR="$(mktemp -d)"
+trap 'rm -rf "$LOCK_SCAN_DIR"' EXIT
+LOCKED_UNCHANGED_EXCLUDES=()
+if LOCKED_UNCHANGED="$(locked_unchanged_paths)"; then
+  while IFS= read -r locked_path; do
+    [ -z "$locked_path" ] || LOCKED_UNCHANGED_EXCLUDES+=(":(top,exclude,literal)$locked_path")
+  done <<< "$LOCKED_UNCHANGED"
+fi
+if ! STAGED_DIFF="$(git diff --cached -- ':(top)' ${LOCKED_UNCHANGED_EXCLUDES[@]+"${LOCKED_UNCHANGED_EXCLUDES[@]}"})"; then
   echo -e "  ${RED}✗${NC} Staged-Diff nicht lesbar (git diff --cached) – commit blockiert"
   exit 1
 fi
