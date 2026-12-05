@@ -90,6 +90,8 @@ APPROVED werten.
 Eskalation (Mensch, 2026-12-05): W1 entschieden – Option B, nur Env-Schlüssel mit Secret-Namen, Platzhalter-Dateien
 ausgenommen; zusammen mit dem Nitpick `KEY=#…` in einem letzten Rework umgesetzt (AK2.13b und E46 angepasst, ADR-063-
 Nachtrag Accepted). Seam-Tests 108 grün / 0 rot. Das Review-Urteil vergibt ein neuer `/review`-Lauf über diesen Stand.
+/implement Gate-Lauf (2026-12-05, Stand `7a54f99`): ausgelieferte Suite 3186 grün / 0 rot (`factory-suite-gate.sh`),
+Projekt-Suite 442 grün / 0 rot, Seam-Tests 108 grün / 0 rot. Kein offener Implementierungspunkt; nächster Schritt `/review`.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
