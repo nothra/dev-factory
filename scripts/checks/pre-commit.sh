@@ -36,13 +36,19 @@ FAILED=0
 # Check 5a (Integrität) prüft davon unabhängig den Arbeitsbaum gegen dessen Lock. Verglichen wird über Blob-IDs statt
 # `git diff --name-only`: kein Pfad-Quoting (core.quotePath), kein assume-unchanged. Ohne gestagtes Lock gibt es keine
 # Ausnahme; scheitert ein Schritt, wird alles gescannt (strenger, nie lockerer).
+# Das gestagte Lock ist ungeprüft (erst die CI-Stufe von factory-integrity vergleicht es mit dem Release-Manifest). Nennt es
+# einen Pfad in einem Projektbereich oder an einer Anpassungsstelle, gibt es keine Ausnahme (Rückgabe 3, voller Scan):
+# sonst führte ein von Hand eingetragener Hash eine Projektdatei am Credential-Check vorbei (Security-Review #92, AK92.15).
+# Rückgabe: 0 Pfade auf stdout (evtl. keine), 1 Lock nicht auswertbar, 3 Lock nennt geschützte Pfade.
 locked_unchanged_paths() {
-  local lock="$LOCK_SCAN_DIR/factory.lock"
+  local lock="$LOCK_SCAN_DIR/factory.lock" findings
   git -C "$FACTORY_DIR" cat-file -e :factory.lock 2>/dev/null || return 0
   git -C "$FACTORY_DIR" show :factory.lock > "$lock" || return 1
   # shellcheck source=../lib/factory-lock.sh
   source "$FACTORY_DIR/scripts/lib/factory-lock.sh" 2>/dev/null || return 1
   fl_validate_manifest "$lock" 2>/dev/null || return 1   # schließt Steuerzeichen in Lock-Pfaden aus: zeilenweise sicher
+  findings="$(fl_protected_findings "$lock" 2>/dev/null)" || return 1
+  [ -z "$findings" ] || return 3
   fl_manifest_tsv "$lock" > "$LOCK_SCAN_DIR/lock.tsv" || return 1
   index_blobs > "$LOCK_SCAN_DIR/index.tsv" || return 1
   cut -f2 "$LOCK_SCAN_DIR/lock.tsv" | regular_files > "$LOCK_SCAN_DIR/paths" || return 1
@@ -86,12 +92,23 @@ regular_files() {
 LOCK_SCAN_DIR="$(mktemp -d)"
 trap 'rm -rf "$LOCK_SCAN_DIR"' EXIT
 LOCKED_UNCHANGED_EXCLUDES=()
-if LOCKED_UNCHANGED="$(locked_unchanged_paths)"; then
-  while IFS= read -r locked_path; do
-    [ -z "$locked_path" ] || LOCKED_UNCHANGED_EXCLUDES+=(":(top,exclude,literal)$locked_path")
-  done <<< "$LOCKED_UNCHANGED"
-else
-  echo -e "  ${YELLOW}⚠${NC} Ausnahme für übernommene Dateien nicht anwendbar (factory.lock im Index nicht auswertbar) – voller Scan"
+LOCK_RC=0
+LOCKED_UNCHANGED="$(locked_unchanged_paths)" || LOCK_RC=$?   # `|| …`: set -e bricht sonst bei Rückgabe ≠ 0 ab
+case $LOCK_RC in
+  0)
+    while IFS= read -r locked_path; do
+      [ -z "$locked_path" ] || LOCKED_UNCHANGED_EXCLUDES+=(":(top,exclude,literal)$locked_path")
+    done <<< "$LOCKED_UNCHANGED" ;;
+  3) echo -e "  ${YELLOW}⚠${NC} factory.lock im Index nennt geschützte Pfade (Projektbereich/Anpassungsstelle) – keine Ausnahme, voller Scan" ;;
+  *) echo -e "  ${YELLOW}⚠${NC} Ausnahme für übernommene Dateien nicht anwendbar (factory.lock im Index nicht auswertbar) – voller Scan" ;;
+esac
+# Die Ausnahme ist nie still (AK92.15): Anzahl nennen und warnen, wenn sie sich auf ein gegenüber HEAD neues oder
+# geändertes Lock stützt – dieses Lock prüft erst die CI-Stufe von factory-integrity gegen das Release-Manifest.
+if [ "${#LOCKED_UNCHANGED_EXCLUDES[@]}" -gt 0 ]; then
+  echo -e "  ${YELLOW}→${NC} ${#LOCKED_UNCHANGED_EXCLUDES[@]} unveränderte übernommene Dateien vom Inhalts-Scan ausgenommen (factory.lock)"
+  if ! git -C "$FACTORY_DIR" diff --cached --quiet HEAD -- factory.lock 2>/dev/null; then
+    echo -e "  ${YELLOW}⚠${NC} factory.lock gegenüber HEAD neu oder geändert – die Ausnahme stützt sich auf ein lokal ungeprüftes Lock; CI-Stufe factory-integrity prüft es gegen das Release-Manifest"
+  fi
 fi
 if ! STAGED_DIFF="$(git diff --cached -- ':(top)' ${LOCKED_UNCHANGED_EXCLUDES[@]+"${LOCKED_UNCHANGED_EXCLUDES[@]}"})"; then
   echo -e "  ${RED}✗${NC} Staged-Diff nicht lesbar (git diff --cached) – commit blockiert"

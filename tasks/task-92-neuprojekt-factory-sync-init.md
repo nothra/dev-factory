@@ -36,6 +36,7 @@ Spec: `docs/specs/spec-92-neuprojekt-factory-sync-init.md`.
 - [x] AK92.12 `/setup-project` auf Konsumenten-Stand (`tasks/patch-92.diff`, Mensch wendet an)
 - [x] AK92.13 ADR-063 Nachtrag E51–E59, ADR-042 Nachtrag
 - [x] AK92.14 (E59) erster Commit besteht `pre-commit.sh`; übernommene Datei wird gescannt, sobald Index, Arbeitsbaum und gestagtes Lock auseinanderlaufen
+- [x] AK92.15 (Security-Review) gestagtes Lock mit geschütztem Pfad → keine Ausnahme, voller Scan; Ausnahme sichtbar (Anzahl, Warnung bei Lock ≠ HEAD)
 - [x] FS92.1 kein Netz / kein Release / Manifest ungültig → Ziel-Repo leer
 - [x] FS92.2 Manifest liefert geschützten Pfad → abgelehnt, Ziel-Repo leer
 - [x] FS92.3 `templates/` fehlt oder Vorlage mit unzulässigem Zielpfad → Exit 1 vor dem Schreiben

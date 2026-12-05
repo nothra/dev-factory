@@ -365,8 +365,33 @@ assert_exit 1 "$rc_92" "#92 AK92.14: ungültiges gestagtes factory.lock → voll
 assert_contains_286 "$out_92" 'nicht anwendbar' "#92 AK92.14: Rückfall auf den vollen Scan wird gemeldet"
 assert_contains_286 "$out_92" 'Mögliche hardkodierte Credentials' "#92 AK92.14: ungültiges Lock → übernommene Dateien werden gescannt"
 cp "$T23/lock-92.bak" "$TG92/factory.lock"; git -C "$TG92" add factory.lock
+out_92="$(precommit_92)"; rc_92=$?
+assert_exit 0 "$rc_92" "#92 AK92.14: Lock wiederhergestellt → wieder grün"
+# AK92.15 (Security-Review #92): die Ausnahme ist sichtbar, und ein gegenüber HEAD neues/geändertes Lock wird benannt.
+assert_contains_286 "$out_92" 'vom Inhalts-Scan ausgenommen' "#92 AK92.15: Ausnahme wird mit Anzahl gemeldet (nicht still)"
+assert_contains_286 "$out_92" 'gegenüber HEAD neu oder geändert' "#92 AK92.15: erster Commit (kein HEAD-Lock) → Warnung, dass die Ausnahme auf einem ungeprüften Lock beruht"
+
+# AK92.15: ein im gestagten Lock ergänzter Pfad in einem Projektbereich oder an einer Anpassungsstelle nimmt nichts aus
+# dem Scan – sonst reichte ein von Hand eingetragener Hash, um eine Projektdatei am Credential-Check vorbeizuführen.
+lock_add_92() { # <pfad> – trägt Pfad + SHA-256 der Arbeitsbaum-Datei ins factory.lock ein und staged beides
+  local h; h="$(shasum -a 256 < "$TG92/$1" | cut -c1-64)"
+  jq --arg p "$1" --arg h "$h" '.files += [{path: $p, sha256: $h}]' "$T23/lock-92.bak" > "$TG92/factory.lock"
+  git -C "$TG92" add -- "$1" factory.lock
+}
+for prot_92 in tasks/geheim.md CLAUDE.md; do
+  mkdir -p "$TG92/$(dirname "$prot_92")"
+  printf '%s\n' 'pass''word = "geheim-geheim"' > "$TG92/$prot_92"
+  lock_add_92 "$prot_92"
+  out_92="$(precommit_92)"; rc_92=$?
+  assert_exit 1 "$rc_92" "#92 AK92.15 (Mutation): $prot_92 im gestagten Lock ergänzt → wird trotzdem gescannt (blockiert)"
+  assert_contains_286 "$out_92" 'Mögliche hardkodierte Credentials' "#92 AK92.15 (Mutation): Credential in $prot_92 erkannt"
+  assert_contains_286 "$out_92" 'geschützte Pfade' "#92 AK92.15 (Mutation): Warnung nennt den Grund für den vollen Scan ($prot_92)"
+  git -C "$TG92" rm -q --cached -- "$prot_92" && rm -f "$TG92/$prot_92"
+done
+rmdir "$TG92/tasks" 2>/dev/null
+cp "$T23/lock-92.bak" "$TG92/factory.lock"; git -C "$TG92" add factory.lock
 precommit_92 >/dev/null
-assert_exit 0 "$?" "#92 AK92.14: Lock wiederhergestellt → wieder grün"
+assert_exit 0 "$?" "#92 AK92.15: Lock ohne geschützte Pfade → wieder grün (Gegenprobe)"
 
 # Ein gestagter Pfad „<lock-pfad><TAB>x" mit Lock-Inhalt darf den Index-Blob des Lock-Pfads nicht überdecken.
 TAB_92="$UML_92"$'\t'x
@@ -386,6 +411,15 @@ git -C "$TG92" update-index --assume-unchanged -- "$UML_92"
 out_92="$(precommit_92)"; rc_92=$?
 assert_exit 1 "$rc_92" "#92 AK92.14 (Mutation): assume-unchanged verdeckt die gestagte Änderung nicht"
 assert_contains_286 "$out_92" 'Mögliche hardkodierte Credentials' "#92 AK92.14 (Mutation): Credential trotz assume-unchanged erkannt"
+
+# AK92.15 Gegenprobe: nach dem ersten Commit ist das Lock im Index = HEAD → keine Warnung mehr, die Ausnahme bleibt gemeldet.
+git -C "$TG92" update-index --no-assume-unchanged -- "$UML_92" && git -C "$TG92" add -- "$UML_92"
+git_23 -C "$TG92" commit -q --no-verify -m erster-commit
+printf 'neu\n' > "$TG92/notiz.md"; git -C "$TG92" add notiz.md
+out_92="$(precommit_92)"; rc_92=$?
+assert_exit 0 "$rc_92" "#92 AK92.15: Folge-Commit mit unverändertem Lock → grün"
+assert_absent "$out_92" 'gegenüber HEAD' "#92 AK92.15: Lock im Index = HEAD → keine Warnung"
+assert_contains_286 "$out_92" 'vom Inhalts-Scan ausgenommen' "#92 AK92.15: Ausnahme bleibt sichtbar"
 
 # ── nothra/tch-gastro-services#262 AK8 / AK92.10 strukturell: keine eigenen Hooks, früheres Init-Skript entfällt ─────────
 [ -r "$SYNC_23" ]

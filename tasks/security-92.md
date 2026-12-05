@@ -13,7 +13,7 @@ Keine.
 
 ## Wichtige Findings
 
-- [ ] [Gate-Umgehung / Credential-Scan] **Ein im selben Commit gestagtes, von Hand ergänztes `factory.lock` nimmt
+- [x] [Gate-Umgehung / Credential-Scan] **Ein im selben Commit gestagtes, von Hand ergänztes `factory.lock` nimmt
   beliebige Pfade still aus Check 1–4 aus – auch Projektdateien, nicht nur übernommene.**
   `scripts/checks/pre-commit.sh:39-59` vertraut dem Index-Stand von `factory.lock` ohne jeden Abgleich mit einer
   vertrauenswürdigen Quelle: `fl_validate_manifest` (`scripts/lib/factory-lock.sh:66-89`) prüft nur Form/Pfadsyntax, nicht
@@ -38,6 +38,13 @@ Keine.
   (3) nur Pfade ausnehmen, die im gestagten Lock **und** in `HEAD:factory.lock` stehen oder deren Lock-Eintrag ≠ HEAD nur
   bei gleichzeitig geändertem `version`-Feld akzeptieren. Dazu E59 im ADR präzisieren (Restrisiko umfasst neue Pfade)
   und einen Negativtest „neuer Projektpfad im gestagten Lock → wird trotzdem gescannt" ergänzen.
+
+  **Behoben 2026-12-05 (Entscheidung des Entwicklers: vor dem Merge beheben), AK92.15:** `pre-commit.sh` wendet
+  `fl_protected_findings` auf das gestagte Lock an (Fund → keine Ausnahme, Warnung, voller Scan), meldet die Anzahl der
+  ausgenommenen Dateien und warnt bei gegenüber `HEAD` neuem/geändertem Lock. Negativtests `tasks/geheim.md` und `CLAUDE.md`
+  (vorher grün = Bypass nachgestellt, jetzt blockiert) + Gegenprobe nach dem ersten Commit in `factory-lock-92-tests.sh`
+  (153 grün / 0 rot). Restrisiko (neuer Pfad außerhalb geschützter Bereiche) präzisiert in ADR-063 E59; Kommentar
+  `pre-commit.sh` zu Check 5a angeglichen. Empfehlung (3) verworfen, Begründung in E59.
 
 ## Hinweise
 

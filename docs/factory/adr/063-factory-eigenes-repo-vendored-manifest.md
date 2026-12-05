@@ -1256,13 +1256,20 @@ Verhaltensentscheidungen stehen in `docs/specs/spec-92-neuprojekt-factory-sync-i
 - **E59 · `pre-commit.sh` scannt unveränderte übernommene Dateien nicht.** Der erste Commit eines neuen Projekts staged
   die ganze Factory, deren Doku und Tests Debug- und Credential-Muster nennen; die Inhalts-Checks 1–4 blockierten ihn.
   Sie lassen jetzt – in **jedem** Repo mit `factory.lock` – eine übernommene Datei aus, wenn ihr Index-Blob gleich dem
-  Blob des Arbeitsbaums ist und dessen SHA-256 gleich dem Hash im **gestagten** `factory.lock`: genau der Stand, den
-  Check 5a (Integrität) sichert. Vergleich über Blob-IDs, nicht über `git diff --name-only` (kein Pfad-Quoting durch
+  Blob des Arbeitsbaums ist und dessen SHA-256 gleich dem Hash im **gestagten** `factory.lock`. (Check 5a prüft davon
+  unabhängig den Arbeitsbaum gegen dessen Lock; laufen Index- und Arbeitsbaum-Lock auseinander, sichert 5a den Stand der
+  Ausnahme nicht.) Nennt das gestagte Lock einen Pfad in einem Projektbereich oder an einer Anpassungsstelle
+  (`fl_protected_findings`), gibt es keine Ausnahme, sondern Warnung und vollen Scan; die Ausnahme ist nie still (Anzahl
+  der ausgenommenen Dateien, Warnung bei gegenüber `HEAD` neuem oder geändertem Lock) – Security-Review #92, AK92.15. Vergleich über Blob-IDs, nicht über `git diff --name-only` (kein Pfad-Quoting durch
   `core.quotePath`, kein Verdecken durch `assume-unchanged`). Jeder Fehlschlag (Lock nicht gestagt oder ungültig, Lib
   fehlt, Hash scheitert) heißt: alles scannen – die Ausnahme lockert nie bei einem Fehler. Im Factory-Repo (kein Lock)
-  unverändert. Bewusst offen: wer eine übernommene Datei **und** ihren Hash im Lock gemeinsam ändert, fällt lokal aus
-  dem Scan und besteht auch Check 5a; das fängt die CI-Stufe des Integritäts-Gates, die das Lock gegen das
-  Release-Manifest prüft (E8). Verworfen: Ausnahme nur beim ersten Commit (kein HEAD) – jeder Update-PR staged ebenfalls
+  unverändert. Bewusst offen (Restrisiko): wer im gestagten Lock eine übernommene Datei **und** ihren Hash gemeinsam
+  ändert **oder einen neuen Pfad außerhalb der Projektbereiche und Anpassungsstellen** (z. B. `src/…`) samt Hash einträgt,
+  nimmt ihn lokal aus dem Scan; die Warnung „gegenüber HEAD neu oder geändert" macht das sichtbar, das Lock-Diff steht im PR,
+  und die CI-Stufe des Integritäts-Gates (Lock == Release-Manifest, E8) wird rot – allerdings erst nach dem Push. Lokal
+  ist das kein neuer Fähigkeits-Bypass (`git commit --no-verify` umgeht das Gate ohnehin). Verworfen: nur Pfade aus
+  `HEAD:factory.lock` ausnehmen – beim ersten Commit gibt es kein HEAD-Lock, und bei jedem lokalen Update änderten sich
+  die Einträge; beides liefe wieder in die Sperre, die E59 löst. Verworfen: Ausnahme nur beim ersten Commit (kein HEAD) – jeder Update-PR staged ebenfalls
   geänderte Factory-Dateien und liefe in dieselbe Sperre.
 
 **Alternativen (verworfen):**

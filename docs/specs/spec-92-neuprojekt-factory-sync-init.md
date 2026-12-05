@@ -141,6 +141,11 @@ zweifach nachgewiesen (offline Self-Test, einmal echt gegen ein Wegwerf-Repo).
   übereinstimmen (auch bei Nicht-ASCII-Pfad, `assume-unchanged` oder nur im Arbeitsbaum nachgezogenem Lock); ohne
   gestagtes `factory.lock` und bei jedem Fehler wird alles gescannt; Projektdateien werden immer gescannt
   (ausgelieferte Suite, `factory-lock-92-tests.sh`).
+- [x] **AK92.15** (E59, Security-Review #92) GIVEN ein gestagtes `factory.lock`, das einen Pfad in einem Projektbereich oder
+  an einer Anpassungsstelle nennt (von Hand samt Hash ergänzt) WHEN `pre-commit.sh` läuft THEN gibt es keine Ausnahme: Warnung
+  „geschützte Pfade" und voller Scan (ein Credential in `tasks/…` oder `CLAUDE.md` blockiert); greift die Ausnahme, nennt das
+  Gate die Anzahl der ausgenommenen Dateien und warnt, wenn das gestagte Lock gegenüber `HEAD` neu oder geändert ist
+  (ausgelieferte Suite, `factory-lock-92-tests.sh`, Negativtests + Gegenprobe nach dem ersten Commit).
 
 ## Fehlerszenarien
 
@@ -172,3 +177,4 @@ zweifach nachgewiesen (offline Self-Test, einmal echt gegen ein Wegwerf-Repo).
 | ADR-063 D10 | AK92.9–92.11, AK92.13 |
 | Q4 | AK92.12 |
 | ADR-063 E59 (aus dem Offline-Nachweis) | AK92.14 |
+| Security-Review #92 (E59-Ausnahme) | AK92.15 |
