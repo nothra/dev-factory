@@ -253,6 +253,26 @@ for cmt_91 in '# production-only' '# quoted-comment' '# leave-it-empty'; do
     "#91 AK2.13b: der Kommentar einer Env-Zeile ist kein Wert ($cmt_91)"
 done
 
+# Nur Schlüssel mit Secret-Namen zählen (W1, Entscheidung Mensch 2026-12-05): harmlose Werte blockieren keinen Fund
+mk_repo_91 env-schluessel 1
+printf 'NODE_ENV=development\nDB_HOST=localhost\nDB_USER=postgres\n' > "$R91/.env"
+assert_true "$([ -z "$(guard_cat_91 "$R91" "Fund betrifft development auf localhost mit postgres")" ]; echo $?)" \
+  "#91 AK2.13b: Werte von Schlüsseln ohne Secret-Namen (NODE_ENV, DB_HOST, DB_USER) lösen keine Ablehnung aus"
+env_u_91='postgres://db-intern.lan:5432/'; env_u_91+='geheim-db'
+env_d_91='dsn-'; env_d_91+='wert-0815'
+env_h_91='#hash-'; env_h_91+='geheim-07'
+printf 'DATABASE_URL=%s\nSENTRY_DSN=%s\nAPI_TOKEN=%s\n' "$env_u_91" "$env_d_91" "$env_h_91" >> "$R91/.env"
+for form_91 in "*_URL:$env_u_91" "*DSN*:$env_d_91" "Wert beginnt mit #:$env_h_91"; do
+  assert_true "$([ "$(guard_cat_91 "$R91" "Fund nennt ${form_91#*:} im Text")" = env-wert ]; echo $?)" \
+    "#91 AK2.13b: Secret-Schlüssel erkannt – ${form_91%%:*}"
+done
+# Platzhalter-Dateien zählen nicht: .env.example, .env.sample, .env.template, .env.dist
+mk_repo_91 env-platzhalter 1
+env_p_91='platzhalter-'; env_p_91+='wert-99'
+for ph_91 in example sample template dist; do printf 'API_TOKEN=%s\n' "$env_p_91" > "$R91/.env.$ph_91"; done
+assert_true "$([ -z "$(guard_cat_91 "$R91" "Fund nennt $env_p_91")" ]; echo $?)" \
+  "#91 AK2.13b: Werte aus .env.example/.sample/.template/.dist lösen keine Ablehnung aus"
+
 # Nicht lesbare Env-Datei: fail-closed (AK2.13b nimmt nur eine fehlende Datei aus)
 if [ "$(id -u)" != 0 ]; then
   mk_repo_91 env-unlesbar 1

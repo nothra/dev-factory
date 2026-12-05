@@ -103,8 +103,12 @@ Factory-Repos den Lauf abbricht.
   mit einem Muster, das beide treffen).
 - [ ] **AK2.13b · Personen- und Env-Daten** GIVEN Titel oder Body enthalten eine E-Mail-Adresse oder einen
   Wert (≥ 8 Zeichen) aus einer `KEY=VALUE`-Zeile einer Env-Datei im Projekt-Wurzelverzeichnis (`.env`,
-  `.env.*`; ausgenommen `.env.example`) WHEN der Seam übertragen soll THEN gilt dasselbe wie in AK2.13a.
-  Fehlt jede Env-Datei, entfällt nur diese Teilprüfung.
+  `.env.*`; ausgenommen die Platzhalter `.env.example`, `.env.sample`, `.env.template`, `.env.dist`), dessen
+  Schlüssel einen Secret-Namen trägt (enthält `TOKEN`, `SECRET`, `PASS`, `KEY`, `AUTH`, `CREDENTIAL`, `PRIVATE`,
+  `DSN` oder endet auf `_URL`; Großschreibung egal) WHEN der Seam übertragen soll THEN gilt dasselbe wie in
+  AK2.13a. Werte anderer Schlüssel (z. B. `NODE_ENV=development`, `DB_HOST=localhost`) lösen keine Ablehnung aus.
+  Fehlt jede Env-Datei, entfällt nur diese Teilprüfung. *(Präzisiert 2026-12-05 nach `/review` W1, Entscheidung
+  des Entwicklers: Ohne Schlüssel-Filter blockierten harmlose Werte jeden Fund.)*
 
 ### Fallback
 
@@ -146,6 +150,8 @@ Factory-Repos den Lauf abbricht.
   `docs/factory/kleinfunde.md` und `docs/factory/lessons/`; nur Konsumenten legen Issues an. Keine Migration.
 - [x] **Q2 · Labels anlegen** → entschieden 2026-12-05: die Phase-2-Pipeline legt `kleinfund` und
   `lesson-vorschlag` in `nothra/dev-factory` an.
+- [x] **Q5 · Env-Wert-Fehlalarme (`/review` W1)** → entschieden 2026-12-05: nur Schlüssel mit Secret-Namen,
+  Platzhalter-Dateien ausgenommen (AK2.13b präzisiert).
 - [x] **Q3 · Ablehnung** → entschieden 2026-12-05: eigener Exit-Code ≠ 0, leeres stdout, nichts gespeichert.
 - [x] **Q4 · Erkennung Eigenbetrieb, Quelle von Task-ID/PR-Link, Ort der Regel, Exit-Codes** → ADR-063 Nachtrag 2026-12-05, E42–E50.
 

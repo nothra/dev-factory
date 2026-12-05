@@ -82,6 +82,14 @@ Entscheidung des Menschen. Out-of-Scope: keine neuen Funde.
 /implement Rework 2 (2026-12-05): nullglob-Restore (`shopt -q`, Test unter `set -euo pipefail`), Kopf von `kleinfunde.md`
 nur noch Verweis (samt `#27`-Guards) und 13 von 14 Nitpicks behoben; FACTORY.md-Nitpick bewusst nicht (Details
 `tasks/review-91.md` → „Umsetzung"). Seam-Tests 103 grün / 0 rot. W1 wartet weiter auf die Entscheidung des Menschen.
+/review Runde 3 (2026-12-05): NEEDS_REWORK, **Circuit Breaker → Eskalation an den Menschen**. 0 kritisch, 1 wichtig (W1,
+Entscheidung zu AK2.13b offen), 2 Nitpicks. Neu ist nur ein False Negative: `KEY=#…` gilt als leerer Wert
+(`content-guard.sh:44`). Beide Punkte aus Runde 2 sind bestätigt behoben. Vorschlag: W1 entscheiden und dann mit dem
+Nitpick in einem letzten Rework ohne weitere Review-Runde umsetzen, oder W1 als Issue auslagern und diesen Stand als
+APPROVED werten.
+Eskalation (Mensch, 2026-12-05): W1 entschieden – Option B, nur Env-Schlüssel mit Secret-Namen, Platzhalter-Dateien
+ausgenommen; zusammen mit dem Nitpick `KEY=#…` in einem letzten Rework umgesetzt (AK2.13b und E46 angepasst, ADR-063-
+Nachtrag Accepted). Seam-Tests 108 grün / 0 rot. Das Review-Urteil vergibt ein neuer `/review`-Lauf über diesen Stand.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

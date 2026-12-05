@@ -9,14 +9,18 @@
 #                                    0 = unbedenklich (keine Ausgabe); 1 = abgelehnt, die Kategorie steht auf stdout:
 #                                    `credential`, `email`, `env-wert` oder `pruefung-fehlgeschlagen` (fail-closed).
 #
+# Env-Werte (AK2.13b, präzisiert 2026-12-05): nur Werte ≥ CONTENT_GUARD_MIN_ENV_VALUE Zeichen von Schlüsseln mit
+# Secret-Namen (CONTENT_GUARD_SECRET_KEY_RE); Platzhalter-Dateien (.env.example/.sample/.template/.dist) zählen nicht.
+#
 # Meldungen nennen nur die Kategorie, nie den Treffer. Werte aus Env-Dateien gelangen nie in die Prozessliste und nie in
 # eine Ausgabe: sie werden mit Builtins gelesen und grep per Prozess-Substitution als Musterdatei übergeben.
 
 CONTENT_GUARD_CREDENTIAL_RE="(password|secret|api_key|apikey|private_key)[[:space:]]*=[[:space:]]*['\"][^'\"]{8,}['\"]"
 CONTENT_GUARD_EMAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
 CONTENT_GUARD_MIN_ENV_VALUE=8
+CONTENT_GUARD_SECRET_KEY_RE='(TOKEN|SECRET|PASS|KEY|AUTH|CREDENTIAL|PRIVATE|DSN|_URL$)'
 
-_CG_ENV_ASSIGN_RE='^[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*(.*)$'
+_CG_ENV_ASSIGN_RE='^([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*=(.*)$'
 
 # _cg_grep <text> <grep-optionen…> – grep auf den Text (Here-String, nie Pipe); 0 Treffer, 1 kein Treffer, 2 Fehler
 _cg_grep() {
@@ -28,29 +32,44 @@ _cg_grep() {
 }
 
 # _cg_env_line_value <zeile> – nackter Wert einer `KEY=VALUE`-Zeile (auch `export KEY = VALUE`, beliebiger Leerraum nach
-# `export`), sonst nichts. Wert in Anführungszeichen: bis zum nächsten gleichen Zeichen (ein escaptes Anführungszeichen
-# kürzt den Wert – bewusst nicht ausgewertet); sonst ohne `#…`-Kommentar und ohne Leerraum am Ende. Nur Builtins.
+# `export`), sofern der Schlüssel (Großschreibung egal) CONTENT_GUARD_SECRET_KEY_RE trifft; sonst nichts. Wert in
+# Anführungszeichen: bis zum nächsten gleichen Zeichen (ein escaptes Anführungszeichen kürzt den Wert – bewusst nicht
+# ausgewertet); sonst ohne `#…`-Kommentar und ohne Leerraum am Ende. `#` direkt nach `=` gehört zum Wert, erst Leerraum
+# davor macht es zum Kommentar (`KEY= # x` ist leer, `KEY=#x` nicht). Der Wert selbst wird nur mit
+# Builtins verarbeitet.
 _cg_env_line_value() {
-  local line="${1%$'\r'}" value
+  local line="${1%$'\r'}" key value
   line="${line#"${line%%[![:space:]]*}"}"
   [[ "$line" =~ ^export[[:space:]]+(.*)$ ]] && line="${BASH_REMATCH[1]}"
   [[ "$line" =~ $_CG_ENV_ASSIGN_RE ]] || return 0
-  value="${BASH_REMATCH[1]}"
+  key="${BASH_REMATCH[1]}"; value="${BASH_REMATCH[2]}"
+  _cg_secret_key "$key" || return 0
+  case "$value" in
+    [[:space:]]*) value="${value#"${value%%[![:space:]]*}"}"; case "$value" in \#*) value="" ;; esac ;;
+  esac
   case "$value" in
     \"*) value="${value#\"}"; value="${value%%\"*}" ;;
     \'*) value="${value#\'}"; value="${value%%\'*}" ;;
-    \#*) value="" ;;
     *)   value="${value%%[[:space:]]#*}"; value="${value%"${value##*[![:space:]]}"}" ;;
   esac
   printf '%s' "$value"
 }
 
-# _cg_env_files <wurzel> – .env und .env.* (ohne .env.example) im Wurzelverzeichnis, je Zeile ein Pfad
+# _cg_secret_key <schluessel> – 0, wenn der Schlüssel (Großschreibung egal) CONTENT_GUARD_SECRET_KEY_RE trifft. Ohne
+# `${var^^}` (bash 3.2) und ohne `nocasematch`, damit die Shell-Optionen des Aufrufers unberührt bleiben.
+_cg_secret_key() {
+  local upper
+  upper="$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')"
+  [[ "$upper" =~ $CONTENT_GUARD_SECRET_KEY_RE ]]
+}
+
+# _cg_env_files <wurzel> – .env und .env.* (ohne Platzhalter .env.example/.sample/.template/.dist) im
+# Wurzelverzeichnis, je Zeile ein Pfad
 _cg_env_files() {
   local file
   for file in "$1"/.env "$1"/.env.*; do
     [ -f "$file" ] || continue
-    [ "${file##*/}" = .env.example ] && continue
+    case "${file##*/}" in .env.example|.env.sample|.env.template|.env.dist) continue ;; esac
     printf '%s\n' "$file"
   done
 }

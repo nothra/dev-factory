@@ -1120,8 +1120,8 @@ gehört in die Release-Notes.
 
 ## Nachtrag 2026-12-05 · Schnitt von T2b und Fund-Ablage im Factory-Repo (Spec #91, Q1–Q4)
 
-Aus `/requirements` und `/architecture` zu #91; Status: Proposed (2026-12-05, Q1–Q3 vom Menschen entschieden, E42–E50
-nimmt der Mensch mit der Freigabe von Phase 2 an). **Präzisiert** D7; D7 gilt sonst unverändert. Die
+Aus `/requirements` und `/architecture` zu #91; Status: Accepted (2026-12-05, Q1–Q3 und Q5 vom Menschen entschieden,
+E42–E50 mit der Freigabe von Phase 2 angenommen; E46 nach `/review` W1 präzisiert). **Präzisiert** D7; D7 gilt sonst unverändert. Die
 Verhaltensentscheidungen stehen in `docs/specs/spec-91-factory-funde-ins-factory-repo.md`.
 
 **Schnitt von T2b (wie T2a, Entscheidung Mensch 2026-12-04).** Seit der Erst-Einbindung sind alle Dateien, die T2b
@@ -1161,8 +1161,12 @@ Ursprungs-Projekt (nothra/tch-gastro-services#441: Update-PR, Token-Recht, Ende-
   `content_guard_check <text>` mit drei Kategorien `credential`, `email`, `env-wert`. `pre-commit.sh` bezieht sein
   Muster aus dieser Konstante (präfixiert mit `^\+.*` für Diff-Zeilen), damit Seam und Gate nicht auseinanderlaufen.
   E-Mail: `[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`. Env-Wert: Werte ≥ 8 Zeichen aus `KEY=VALUE`-Zeilen von
-  `.env` und `.env.*` (ohne `.env.example`) im Repo-Wurzelverzeichnis – auch `export KEY = VALUE`; Wert in
-  Anführungszeichen bis zum schließenden Zeichen, sonst ohne ` #`-Kommentar und Leerraum am Ende –, Vergleich per
+  `.env` und `.env.*` (ohne die Platzhalter `.env.example`, `.env.sample`, `.env.template`, `.env.dist`) im
+  Repo-Wurzelverzeichnis, **nur für Schlüssel mit Secret-Namen** (`CONTENT_GUARD_SECRET_KEY_RE`: enthält `TOKEN`,
+  `SECRET`, `PASS`, `KEY`, `AUTH`, `CREDENTIAL`, `PRIVATE`, `DSN` oder endet auf `_URL`, Großschreibung egal; Q5 –
+  ohne Filter blockierten `NODE_ENV=development` oder `DB_HOST=localhost` jeden Fund) – auch `export KEY = VALUE`; Wert
+  in Anführungszeichen bis zum schließenden Zeichen, sonst ohne ` #`-Kommentar und Leerraum am Ende (`#` direkt nach
+  `=` gehört zum Wert) –, Vergleich per
   `grep -F` mit dem Wert aus einer Datei bzw. Prozess-Substitution, **nie** als Argument in der Prozessliste und nie
   ausgegeben. Meldungen nennen nur die Kategorie.
 - **E47 · Exit-Codes.** `0` angelegt oder vorhandenes Issue (Nummer auf stdout) **oder** F8 gesichert (stdout leer);
