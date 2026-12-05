@@ -29,7 +29,7 @@ Spec: `docs/specs/spec-92-neuprojekt-factory-sync-init.md`.
 - [x] AK92.6 Fehler/Abbruch während Abholen oder Übernahme → Ziel-Repo bleibt leer
 - [x] AK92.7 ungültige Argument-Kombinationen → Exit 1, nichts geschrieben
 - [x] AK92.8 `install-hooks.sh` scheitert → Exit ≠ 0 + Banner, Dateien bleiben
-- [ ] AK2.7c Echter Nachweis (manuell nach Phase 2, Freigabe im Chat, privates Wegwerf-Repo, danach gelöscht) – Ergebnis im PR-Body
+- [x] AK2.7c Echter Nachweis (manuell nach Phase 2, Freigabe im Chat, privates Wegwerf-Repo, danach gelöscht) – Ergebnis im PR-Body
 - [x] AK92.9 `docs/factory/NEW-PROJECT.md` vollständig, genannte Befehle existieren
 - [x] AK92.10 `init-factory.sh` entfernt, Verweise und #262-Tests umgestellt
 - [x] AK92.11 OWNERSHIP: `templates/**` project, `NEW-PROJECT.md` factory, `init-factory.sh` entfernt
@@ -58,6 +58,14 @@ Lib fehlt, Hash scheitert) heißt: alles scannen. Im Factory-Repo (kein Lock) un
 
 Erledigt 2026-12-05 (früherer Blocker): Patch angewendet (Commit ccba465); Projekt-Suite 491 grün / 0 rot,
 `factory-lock-92-tests.sh` 117 grün / 0 rot. Offen nur AK2.7c (echter Nachweis, manuell nach Phase 2).
+
+Erledigt 2026-12-05 · AK2.7c: echter Nachweis mit Freigabe des Entwicklers im Chat gegen privates Wegwerf-Repo
+`nothra/df-init-probe-20261205` und die echte Version `v0.9.0`, aufrufende Kopie = dieser Branch (`625cf6a`). Ergebnis
+je Schritt im PR-Body (Abschnitt „Echter Nachweis"): `--init`, `start-work.sh`, Gates und `Factory CI` grün. Zwei
+Funde: (1) pre-commit von `v0.9.0` blockiert den ersten Commit – mit E59/AK92.14 dieses PRs behoben, wirkt ab dem
+nächsten Release; (2) Vorlage `ci.yml` war ungültiges YAML – behoben in `6fdb2b5` samt Guard in der Projekt-Suite
+(parsebar + gleichlautend mit `commands.*`, per Mutation belegt), danach `CI` im Wegwerf-Repo grün. Wegwerf-Repo
+gelöscht; Beleg: `gh repo view nothra/df-init-probe-20261205` → „Could not resolve to a Repository".
 
 Früherer Blocker 2026-12-05: `/implement` ohne Freigaben (nicht-interaktive Session) – Schreiben unter `templates/.claude/**`
 (Deny), `templates/factory.config.yml`, `templates/.gitignore.project`, `templates/.github/workflows/ci.yml`,
