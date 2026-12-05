@@ -8,6 +8,8 @@
 #   fl_validate_manifest <datei> [<repo> [<version>]]
 #                                    Manifest bzw. Lock prüfen (JSON, schema 1, Pflichtfelder, Pfadform,
 #                                    keine Duplikate; mit Argumenten zusätzlich repo/version); Funde auf stderr
+#   fl_customization_points          Anpassungsstellen (ein Pfad je Zeile, ohne Kommentare); Rückgabe 2, wenn die
+#                                    Liste fehlt oder leer ist
 #   fl_protected_findings <datei>    Pfade des Manifests in einem Projektbereich oder an einer Anpassungsstelle
 #                                    (`<pfad><TAB><grund>`); Rückgabe 2, wenn die Liste der Anpassungsstellen fehlt
 #   fl_manifest_tsv <datei>          Soll-Tabelle `<sha256><TAB><pfad>` (sortiert) aus Manifest/Lock
@@ -90,11 +92,17 @@ fl_manifest_tsv() { jq -r '.files[] | "\(.sha256)\t\(.path)"' "$1" | LC_ALL=C so
 
 fl_diff_hashes() { awk -F'\t' 'NR == FNR { want[$2] = $1; next } want[$2] != $1 { print $2 }' "$1" "$2"; }
 
-fl_protected_findings() {
-  local file="$1" points
+fl_customization_points() {
+  local points
   [ -r "$FL_CUSTOMIZATION_POINTS_FILE" ] || { echo "Liste der Anpassungsstellen nicht lesbar: $FL_CUSTOMIZATION_POINTS_FILE" >&2; return 2; }
   points="$(tr -d '\r' < "$FL_CUSTOMIZATION_POINTS_FILE" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' | grep -vE '^(#|$)')"
   [ -n "$points" ] || { echo "Liste der Anpassungsstellen ohne Eintrag (fail-closed)" >&2; return 2; }
+  printf '%s\n' "$points"
+}
+
+fl_protected_findings() {
+  local file="$1" points
+  points="$(fl_customization_points)" || return 2
   jq -r --arg areas "$FL_PROJECT_AREAS" --arg pts "$points" '
     ($areas | split("\n")) as $A | ($pts | split("\n")) as $P |
     .files[].path as $f |

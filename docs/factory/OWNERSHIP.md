@@ -77,7 +77,8 @@ Parser und liest nichts anderes:
 | factory | `scripts/checks/task-checkboxes-check.sh` | Gate: keine offene Checkbox in der Task-Datei vor dem Merge (Factory-Issue #76) |
 | factory | `scripts/checks/tests/**` | Self-Test-Suite der Factory |
 | factory | `scripts/checks/tests/lib/**` | gemeinsame Prüf-Helfer der Test-Suiten; Factory- und Projekt-Suite sourcen sie (nothra/tch-gastro-services#432, Q10) |
-| factory | `scripts/factory-sync.sh` | Holt eine Factory-Version ab (`<version>`, ADR-063 E3/E4) und setzt `settings.json`/`.gitignore` aus Fragmenten zusammen (`--compose`, ADR-063 Q2) |
+| factory | `scripts/factory-sync.sh` | Holt eine Factory-Version ab (`<version>`, ADR-063 E3/E4), setzt ein neues Projekt auf (`--init <version>`, ADR-063 E51–E58) und setzt `settings.json`/`.gitignore` aus Fragmenten zusammen (`--compose`, ADR-063 Q2) |
+| factory | `docs/factory/NEW-PROJECT.md` | Anleitung: neues Projekt per `factory-sync.sh --init` aufsetzen (ADR-063 D10) |
 | factory | `.claude/settings.factory.json` | Factory-Anteil der Settings (Hooks, generische Permissions) |
 | factory | `docs/factory/gitignore.factory` | Factory-Anteil der `.gitignore` |
 | factory | `scripts/factory-commit.sh` | Commit/Push-Seam (ADR-019) |
@@ -85,7 +86,6 @@ Parser und liest nichts anderes:
 | factory | `scripts/factory-update.sh` | Erkennt eine neuere Factory-Version und pflegt den Update-PR (ADR-063 E11–E13) |
 | factory | `scripts/factory-release-check.sh` | Release-Prüfung: Version in `FACTORY.md` == Tag, CHANGELOG-Abschnitt (Factory-ADR-063 D6) |
 | factory | `scripts/factory-release-manifest.sh` | Release-Manifest `factory-release.json` (Factory-ADR-063 Q1) |
-| factory | `scripts/init-factory.sh` | Initialisierung |
 | factory | `scripts/install-hooks.sh` | Hook-Installation (ADR-042) |
 | factory | `scripts/install-yq.sh` | gepinnter `yq`-Seam |
 | factory | `scripts/lib/**` | Bibliotheken der Pipeline-Skripte |
@@ -117,3 +117,4 @@ Parser und liest nichts anderes:
 | project | `factory.config.yml` | Projekt-Konfiguration (Anpassungsstelle) |
 | project | `scripts/project/**` | Projekt-Erweiterungen dieses Repos: Projekt-Suite `tests/`, Hooks `checks/pre-push.d/` (Factory-ADR-064 D6), Suite-Gate `checks/factory-suite-gate.sh` (commands.test, #51), Container-Lauf der Suiten `lib/` + `container/` und Docker-Prüfung `checks/preflight.d/` (#55) |
 | project | `tasks/**` | Task-, Review- und Telemetrie-Archiv des Repos |
+| project | `templates/**` | Vorlagen der Anpassungsstellen für `factory-sync.sh --init`; Pfad unter `templates/` = Zielpfad im neuen Projekt, gelesen aus der aufrufenden Kopie, nicht ausgeliefert (ADR-063 E53) |

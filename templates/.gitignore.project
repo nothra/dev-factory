@@ -1,0 +1,4 @@
+
+# ── Projekt-Anteil (Anpassungsstelle .gitignore.project; .gitignore wird daraus zusammengesetzt) ──
+# Lokale Secrets (start-work.sh spiegelt nur, was start_work.copy_files listet)
+.env.local
