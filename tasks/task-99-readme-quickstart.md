@@ -10,14 +10,20 @@
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
-<!-- Was soll implementiert werden? -->
+README überarbeiten: einfache Beschreibung des Repo-Inhalts, der Nutzung und der Einbindung. Neue `QUICKSTART.md`
+mit Voraussetzungen und Einbindung der Factory in ein eigenes Projekt, mit Verweis auf die Claude-Code-Skills
+(`/setup-project` u. a.). Beide weisen darauf hin, dass die Factory für Claude Code entwickelt wurde und die
+Harness-Unabhängigkeit eine mögliche Weiterentwicklung ist. Issue #99.
 
 ## Akzeptanzkriterien
-<!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] GIVEN ... WHEN ... THEN ...
+- [x] README beschreibt Inhalt, Nutzung und Einbindung in einfacher Sprache und verlinkt `QUICKSTART.md`, `NEW-PROJECT.md`, `FACTORY.md`, `OPERATING.md`.
+- [x] `QUICKSTART.md` nennt Voraussetzungen, die Schritte zur Einbindung (neues und bestehendes Projekt) und die ersten Skills.
+- [x] Beide Dokumente weisen auf die Bindung an Claude Code und die mögliche Harness-Unabhängigkeit hin.
+- [x] Neue Datei steht in `docs/factory/OWNERSHIP.md`; Gates grün.
 
 ## Technische Notizen
-<!-- Von /architecture befüllt oder eigene Notizen -->
+Reine Doku-Änderung an Dateien der Seite `project` (`README.md`, neue `QUICKSTART.md`); keine Skripte, kein ADR-Trigger.
+`QUICKSTART.md` ist Kurzfassung von `docs/factory/NEW-PROJECT.md` und verweist für Details dorthin.
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
