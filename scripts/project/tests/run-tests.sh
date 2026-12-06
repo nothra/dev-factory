@@ -1457,5 +1457,215 @@ done
 guard_out_43="$(node20_action_refs_43 "${PROJECT_WFS_43[@]}")"
 assert_exit 0 "$?" "#43 AK6: ci.yml/release.yml ohne checkout/upload-artifact/download-artifact unter v5 ${guard_out_43:+– Funde: $guard_out_43}"
 
+# ─── Factory-Issue #92: Neuprojekt per factory-sync.sh --init (Factory-ADR-063 E51–E58) ─────────────────────────────
+# Hier, nicht in der ausgelieferten Suite: die Prüfungen lesen templates/, OWNERSHIP.md und den Arbeitsstand dieses Repos
+# (ADR-064 D6). Die Fehlerfälle von --init mit Fixture-Vorlagen stehen in scripts/checks/tests/factory-lock-92-tests.sh.
+echo ""
+echo "#92 Neuprojekt per --init (Vorlagen, Anleitung, Offline-Nachweis):"
+TPL_92="$FACTORY_ROOT/templates"
+POINTS_92="$CHECKS_DIR/customization-points.txt"
+NEW_PROJECT_92="$FACTORY_ROOT/docs/factory/NEW-PROJECT.md"
+SETUP_92="$FACTORY_ROOT/.claude/commands/setup-project.md"
+NO_TEMPLATE_92="CHANGELOG.md
+.github/workflows/release.yml"   # Anpassungsstellen ohne Vorlage: ein neues Projekt legt sie bei Bedarf selbst an (AK92.1)
+
+# templates_drift_92 <templates-dir> <points-file> → je Verstoß eine Zeile; leer = deckungsgleich (beide Richtungen). Die
+# Liste liest derselbe Helfer wie factory-sync.sh --init (fl_customization_points), damit Guard und Code nicht auseinanderlaufen.
+templates_drift_92() {
+  local tdir="$1" points tpls p
+  [ -d "$tdir" ] && [ -r "$2" ] || { echo "Quelle fehlt: $tdir bzw. $2"; return; }
+  # shellcheck source=../../lib/factory-lock.sh
+  points="$(source "$FACTORY_ROOT/scripts/lib/factory-lock.sh" && FL_CUSTOMIZATION_POINTS_FILE="$2" && fl_customization_points)" \
+    || { echo "Anpassungsstellen nicht lesbar: $2"; return; }
+  tpls="$(cd "$tdir" && find . \( -type f -o -type l \) -print | sed 's|^\./||' | LC_ALL=C sort)"
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    grep -qxF -- "$p" <<< "$points" || echo "Vorlage ohne Anpassungsstelle: $p"
+    ! grep -qxF -- "$p" <<< "$NO_TEMPLATE_92" || echo "Vorlage, obwohl ausdrücklich keine vorgesehen: $p"
+  done <<< "$tpls"
+  while IFS= read -r p; do
+    grep -qxF -- "$p" <<< "$NO_TEMPLATE_92" && continue
+    grep -qxF -- "$p" <<< "$tpls" || echo "Anpassungsstelle ohne Vorlage: $p"
+  done <<< "$points"
+}
+drift_92="$(templates_drift_92 "$TPL_92" "$POINTS_92")"
+assert_true "$([ -z "$drift_92" ]; echo $?)" "#92 AK92.1: templates/ und customization-points.txt deckungsgleich (beide Richtungen) ${drift_92:+– $(printf '%s' "$drift_92" | tr '\n' ';')}"
+MUT_92="$(mktemp -d)"
+cp -R "$TPL_92" "$MUT_92/t1" 2>/dev/null; printf 'x\n' > "$MUT_92/t1/notiz.md"
+assert_contains_286 "$(templates_drift_92 "$MUT_92/t1" "$POINTS_92")" 'Vorlage ohne Anpassungsstelle: notiz.md' "#92 AK92.1 (Mutation): Vorlage ohne Anpassungsstelle macht den Guard rot"
+cp -R "$TPL_92" "$MUT_92/t2" 2>/dev/null; rm -f "$MUT_92/t2/README.md"
+assert_contains_286 "$(templates_drift_92 "$MUT_92/t2" "$POINTS_92")" 'Anpassungsstelle ohne Vorlage: README.md' "#92 AK92.1 (Mutation): fehlende Vorlage macht den Guard rot"
+cp -R "$TPL_92" "$MUT_92/t3" 2>/dev/null; printf 'x\n' > "$MUT_92/t3/CHANGELOG.md"
+assert_contains_286 "$(templates_drift_92 "$MUT_92/t3" "$POINTS_92")" 'obwohl ausdrücklich keine vorgesehen: CHANGELOG.md' "#92 AK92.1 (Mutation): Vorlage für CHANGELOG.md macht den Guard rot"
+rm -rf "$MUT_92"
+
+# AK92.2: keine Herkunftsbegriffe (c1_hits_in aus dem C1-Block), dev-factory nur als Quell-Repo, Platzhalter einheitlich {{NAME}}
+tpl_files_92="$(cd "$TPL_92" 2>/dev/null && find . -type f -print | sed 's|^\./||' | LC_ALL=C sort)"
+assert_true "$([ "$(grep -c '' <<< "$tpl_files_92")" -ge 7 ]; echo $?)" "#92 AK92.2 (fail-closed): der Scan liest wirklich die Vorlagen (Ist: $(grep -c . <<< "$tpl_files_92"))"
+c1_tpl_92=""; df_tpl_92=""; ph_tpl_92=""
+while IFS= read -r f_92; do
+  [ -n "$f_92" ] || continue
+  hit_92="$(c1_hits_in "$TPL_92/$f_92")"; [ -z "$hit_92" ] || c1_tpl_92="$c1_tpl_92 $f_92"
+  rest_92="$(sed 's|nothra/dev-factory||g' "$TPL_92/$f_92")"   # nur das Literal entfernen, nicht die ganze Zeile
+  ! grep -qi 'dev-factory' <<< "$rest_92" || df_tpl_92="$df_tpl_92 $f_92"
+  bad_92="$(grep -oE '\{\{[^}]*\}\}' "$TPL_92/$f_92" | grep -vxE '\{\{[A-Z][A-Z0-9_]*\}\}')"
+  [ "$(grep -o '{{' "$TPL_92/$f_92" | grep -c .)" = "$(grep -oE '\{\{[^}]*\}\}' "$TPL_92/$f_92" | grep -c .)" ] || bad_92="$bad_92 offen"
+  [ -z "$bad_92" ] || ph_tpl_92="$ph_tpl_92 $f_92"
+done <<< "$tpl_files_92"
+assert_true "$([ -z "$c1_tpl_92" ]; echo $?)" "#92 AK92.2: keine Herkunftsbegriffe in den Vorlagen ${c1_tpl_92:+– Funde:$c1_tpl_92}"
+assert_true "$([ -z "$df_tpl_92" ]; echo $?)" "#92 AK92.2: dev-factory nur als Quell-Repo-Angabe (nothra/dev-factory) ${df_tpl_92:+– Funde:$df_tpl_92}"
+assert_true "$([ -z "$ph_tpl_92" ]; echo $?)" "#92 AK92.2: Platzhalter einheitlich {{NAME}} (Großbuchstaben, Ziffern, _) ${ph_tpl_92:+– Funde:$ph_tpl_92}"
+grep -qF '{{PROJECT_NAME}}' "$TPL_92/docs/factory/PROJECT-CONTEXT.md" 2>/dev/null
+assert_true "$?" "#92 AK92.2 (Kontrolle): PROJECT-CONTEXT.md-Vorlage trägt Platzhalter (der Platzhalter-Scan prüft nicht ins Leere)"
+
+# AK92.3: Vorlagen-Config gültig, commands.* gesetzt, als „anzupassen" kommentiert, grün in einem Repo ohne Anwendungscode
+CFG_92="$TPL_92/factory.config.yml"
+bash "$CHECKS_DIR/config-validation-check.sh" "$FACTORY_ROOT/factory.defaults.yml" "$CFG_92" >/dev/null 2>&1
+assert_exit 0 "$?" "#92 AK92.3: Vorlage factory.config.yml besteht config-validation-check.sh"
+grep -qF 'ANPASSEN' "$CFG_92" 2>/dev/null
+assert_true "$?" "#92 AK92.3: commands.* in der Vorlage als anzupassen kommentiert"
+if [ "$HAS_YQ" -eq 1 ]; then
+  CMD_REPO_92="$(mktemp -d)"; git -C "$CMD_REPO_92" init -q -b main
+  printf '#!/usr/bin/env bash\necho ok\n' > "$CMD_REPO_92/a.sh"; git -C "$CMD_REPO_92" add a.sh
+  for key_92 in lint test typecheck coverage; do
+    cmd_92="$(yq eval ".commands.$key_92 // \"\"" "$CFG_92" 2>/dev/null)"
+    assert_true "$([ -n "$cmd_92" ]; echo $?)" "#92 AK92.3: commands.$key_92 gesetzt"
+    (cd "$CMD_REPO_92" && eval "$cmd_92") >/dev/null 2>&1
+    assert_exit 0 "$?" "#92 AK92.3: commands.$key_92 grün in einem Repo ohne Anwendungscode"
+  done
+  rm -rf "$CMD_REPO_92"
+else
+  skip_yq "#92 AK92.3: commands.* der Vorlage"
+fi
+
+# AK92.3 (aus dem echten Nachweis AK2.7c): jede YAML-/JSON-Vorlage ist parsebar – GitHub verwirft sonst die ganze
+# Workflow-Datei („workflow file issue"), was offline sonst niemand merkt – und die CI-Jobs lint/test führen
+# gleichlautend commands.lint/commands.test der Vorlagen-Config aus.
+# templates_unparsable_92 <templates-dir> → je nicht parsebarer *.yml/*.json-Vorlage eine Zeile; leer = alle gültig.
+templates_unparsable_92() {
+  local f
+  while IFS= read -r f; do
+    case "$f" in
+      *.json) jq -e . "$f" >/dev/null 2>&1 || echo "nicht parsebar: ${f#"$1"/}" ;;
+      *) yq eval '.' "$f" >/dev/null 2>&1 || echo "nicht parsebar: ${f#"$1"/}" ;;
+    esac
+  done < <(find "$1" -type f \( -name '*.yml' -o -name '*.yaml' -o -name '*.json' \) | LC_ALL=C sort)
+}
+if [ "$HAS_YQ" -eq 1 ]; then
+  unparsable_92="$(templates_unparsable_92 "$TPL_92")"
+  assert_true "$([ -z "$unparsable_92" ]; echo $?)" "#92 AK92.3: jede YAML-/JSON-Vorlage ist parsebar ${unparsable_92:+– $(printf '%s' "$unparsable_92" | tr '\n' ';')}"
+  MUT_PARSE_92="$(mktemp -d)"; cp -R "$TPL_92" "$MUT_PARSE_92/t" 2>/dev/null
+  printf 'jobs:\n  test:\n    steps:\n      - run: echo a: b\n' > "$MUT_PARSE_92/t/.github/workflows/ci.yml"
+  assert_contains_286 "$(templates_unparsable_92 "$MUT_PARSE_92/t")" 'nicht parsebar: .github/workflows/ci.yml' "#92 AK92.3 (Mutation): ungequotetes ': ' in run macht den Guard rot"
+  rm -rf "$MUT_PARSE_92"
+  CI_92="$TPL_92/.github/workflows/ci.yml"
+  for key_92 in lint test; do
+    ci_run_92="$(yq eval ".jobs.$key_92.steps[-1].run" "$CI_92" 2>/dev/null)"
+    cfg_cmd_92="$(yq eval ".commands.$key_92" "$CFG_92" 2>/dev/null)"
+    assert_true "$([ -n "$cfg_cmd_92" ] && [ "$ci_run_92" = "$cfg_cmd_92" ]; echo $?)" "#92 AK92.3: ci.yml-Job $key_92 führt gleichlautend commands.$key_92 aus"
+  done
+else
+  skip_yq "#92 AK92.3: Vorlagen parsebar, ci.yml gleichlautend"
+fi
+
+# AK92.9: NEW-PROJECT.md – Abschnitte in Reihenfolge, Verweis auf bestehende Projekte, jeder genannte Pfad existiert
+np_flat_92="$(flat_286 "$NEW_PROJECT_92" 2>/dev/null)"
+np_order_92="$(grep -nE '^## ' "$NEW_PROJECT_92" 2>/dev/null | sed -E 's/^[0-9]+:## //' | tr '\n' '|')"
+np_want_92='1. Voraussetzungen|2. Factory-Kopie: Tag der gewünschten Version klonen|3. Aufsetzen: `factory-sync.sh --init`|4. Erster Commit und Push|5. `/setup-project`|6. Menschliche Schritte: Secret und Ruleset|7. Weitere Tasks|Bestehende Projekte|'
+assert_true "$([ "$np_order_92" = "$np_want_92" ]; echo $?)" "#92 AK92.9: NEW-PROJECT.md – Voraussetzungen, Tag-Klon, --init, erster Commit + Push, /setup-project, menschliche Schritte, weitere Tasks, bestehende Projekte (in Reihenfolge)"
+for frag_92 in 'ohne** README, LICENSE und `.gitignore`' 'FACTORY_SYNC_TOKEN' 'factory-update' 'protect-main' 'factory-sync.sh <version> [--adopt]' 'scripts/start-work.sh' 'factory-sync.sh --init <version>' 'Secret Scanning' 'Push Protection'; do
+  assert_contains_286 "$np_flat_92" "$frag_92" "#92 AK92.9: NEW-PROJECT.md nennt '$frag_92'"
+done
+np_missing_92=""
+for p_92 in $(grep -oE '(scripts|docs/factory)/[A-Za-z0-9._/-]+\.(sh|md)' "$NEW_PROJECT_92" 2>/dev/null | sort -u); do
+  [ -e "$FACTORY_ROOT/$p_92" ] || np_missing_92="$np_missing_92 $p_92"
+done
+for p_92 in $(grep -oE '\]\([A-Za-z0-9._/-]+\.md' "$NEW_PROJECT_92" 2>/dev/null | sed 's/^](//' | sort -u); do
+  [ -e "$FACTORY_ROOT/docs/factory/$p_92" ] || np_missing_92="$np_missing_92 $p_92"
+done
+grep -qF '/setup-project' "$NEW_PROJECT_92" 2>/dev/null && { [ -e "$SETUP_92" ] || np_missing_92="$np_missing_92 /setup-project"; }
+assert_true "$([ -n "$np_flat_92" ] && [ -z "$np_missing_92" ]; echo $?)" "#92 AK92.9: jeder in NEW-PROJECT.md genannte Skriptpfad, Link und Skill existiert ${np_missing_92:+– fehlt:$np_missing_92}"
+
+# AK92.10/AK92.11: nur ADRs erwähnen das frühere Init-Skript noch; Zuordnung in OWNERSHIP.md. Dass die Datei fehlt, prüft
+# die ausgelieferte Gruppe factory-lock-92-tests.sh (dort mit geteiltem Literal, weil sie selbst ausgeliefert und gescannt wird).
+old_92="init-factory.sh"
+refs_92=""
+while IFS= read -r f_92; do
+  case "$f_92" in docs/factory/adr/*) continue ;; esac
+  [ -f "$FACTORY_ROOT/$f_92" ] && grep -qF -- "$old_92" "$FACTORY_ROOT/$f_92" && refs_92="$refs_92 $f_92"
+done < <(OWNERSHIP_FILE="$FACTORY_ROOT/docs/factory/OWNERSHIP.md" FACTORY_LOCK_FILE="$NO_LOCK_FILE" bash "$OWN_CHECK_426" --list factory 2>/dev/null)
+assert_true "$([ -z "$refs_92" ]; echo $?)" "#92 AK92.10: keine ausgelieferte Datei außer ADRs verweist auf $old_92 ${refs_92:+– Funde:$refs_92}"
+assert_contains_286 "$(flat_286 "$FACTORY_ROOT/docs/factory/guidelines/git-workflow.md")" '`factory-sync.sh --init <version>` ruft als letzten Schritt `install-hooks.sh`' "#92 AK92.10: git-workflow.md nennt --init als Aufrufer von install-hooks.sh"
+own_side_426 project templates/README.md
+assert_exit 0 $? "#92 AK92.11: templates/** steht auf Seite project"
+own_side_426 factory docs/factory/NEW-PROJECT.md
+assert_exit 0 $? "#92 AK92.11: docs/factory/NEW-PROJECT.md steht auf Seite factory"
+assert_absent "$(cat "$FACTORY_ROOT/docs/factory/OWNERSHIP.md")" "scripts/$old_92" "#92 AK92.11: die OWNERSHIP-Zeile scripts/$old_92 ist entfernt"
+
+# AK92.12: /setup-project auf Konsumenten-Stand (Endzustand der Live-Datei, Lesson factory-workflow.md, nothra/tch-gastro-services#212)
+setup_flat_92="$(flat_286 "$SETUP_92" 2>/dev/null)"
+assert_contains_286 "$setup_flat_92" 'factory.config.yml` → `commands.*`' "#92 AK92.12: /setup-project leitet die Gate-Kommandos in factory.config.yml → commands.* an"
+assert_absent "$setup_flat_92" 'pre-commit.sh und pre-push.sh anpassen' "#92 AK92.12: keine Anweisung mehr, pre-commit.sh/pre-push.sh anzupassen"
+assert_absent "$setup_flat_92" '`scripts/checks/pre-push.sh` mit echten Befehlen' "#92 AK92.12: Output nennt keine geänderten Gate-Skripte mehr"
+assert_contains_286 "$setup_flat_92" 'Vorlage aus `factory-sync.sh --init`' "#92 AK92.12: die Vorlagen-Config gilt als erwarteter Ausgangszustand"
+for f_92 in '`docs/factory/PROJECT-CONTEXT.md`' '`CLAUDE.md`' '`README.md`'; do
+  assert_contains_286 "$setup_flat_92" "$f_92" "#92 AK92.12: /setup-project befüllt die {{…}}-Platzhalter in $f_92"
+done
+
+# AK2.7b: Offline-Nachweis – Fixture-Release aus der Seite factory dieses Arbeitsstands, --init mit den echten Vorlagen,
+# erster Commit + Push auf ein Bare-Remote, dann start-work.sh, pre-commit.sh, pre-push.sh, factory-integrity-check.sh
+if [ "$HAS_YQ" -eq 1 ]; then
+  E2E_92="$(cd "$(mktemp -d)" && pwd -P)"
+  VER_92="$(head -1 "$FACTORY_MD_431" | sed -nE 's/^# Development Factory · (v[0-9]+\.[0-9]+\.[0-9]+)$/\1/p')"
+  U_92="$E2E_92/upstream"; R_92="$E2E_92/release"; NEU_92="$E2E_92/neu"; ORIGIN_92="$E2E_92/origin.git"
+  git92() { git -c user.email=t@example.invalid -c user.name=t "$@"; }
+  mkdir -p "$U_92" && git -C "$U_92" init -q -b main
+  OWNERSHIP_FILE="$FACTORY_ROOT/docs/factory/OWNERSHIP.md" FACTORY_LOCK_FILE="$NO_LOCK_FILE" bash "$OWN_CHECK_426" --list factory 2>/dev/null \
+    > "$E2E_92/factory-files.txt"
+  while IFS= read -r f_92; do
+    [ -f "$FACTORY_ROOT/$f_92" ] || continue   # im Arbeitsstand gelöscht, aber noch getrackt
+    mkdir -p "$U_92/$(dirname -- "$f_92")" && cp -p "$FACTORY_ROOT/$f_92" "$U_92/$f_92"
+  done < "$E2E_92/factory-files.txt"
+  git -C "$U_92" add -A && git92 -C "$U_92" commit -q -m release && git -C "$U_92" tag "$VER_92"
+  mkdir -p "$R_92/$VER_92"
+  (cd "$U_92" && git ls-files | LC_ALL=C sort | while IFS= read -r f_92; do printf '%s\t%s\n' "$f_92" "$(shasum -a 256 < "$f_92" | cut -c1-64)"; done) > "$E2E_92/hashes.tsv"
+  jq -n --arg v "$VER_92" --arg c "$(git -C "$U_92" rev-parse HEAD)" --rawfile tsv "$E2E_92/hashes.tsv" \
+    '{schema: 1, repo: "nothra/dev-factory", version: $v, commit: $c,
+      files: ($tsv | split("\n") | map(select(length > 0) | split("\t") | {path: .[0], sha256: .[1]}))}' > "$R_92/$VER_92/factory-release.json"
+  mkdir -p "$NEU_92" && git -C "$NEU_92" init -q -b main
+  git -C "$NEU_92" config user.email t@example.invalid; git -C "$NEU_92" config user.name t
+  e2e_env_92() { env -u FACTORY_DIR -u FACTORY_LINT_COMMAND -u FACTORY_TEST_COMMAND -u FACTORY_TYPECHECK_COMMAND -u FACTORY_FORMAT_COMMAND \
+    -u FACTORY_COVERAGE_COMMAND -u GITHUB_ACTIONS -u FACTORY_SELF_TEST_RUN FACTORY_UPSTREAM_GIT_URL="file://$U_92" FACTORY_RELEASE_BASE_URL="file://$R_92" "$@"; }
+  out_92="$(cd "$NEU_92" && e2e_env_92 bash "$FACTORY_ROOT/scripts/factory-sync.sh" --init "$VER_92" 2>&1)"; rc_92=$?
+  assert_exit 0 "$rc_92" "#92 AK2.7b: --init $VER_92 mit den echten Vorlagen gegen das Fixture-Release → Exit 0"
+  [ "$rc_92" -eq 0 ] || printf '%s\n' "$out_92" | tail -15 | sed 's/^/      /'
+  git init -q --bare -b main "$ORIGIN_92"
+  git -C "$NEU_92" remote add origin "file://$ORIGIN_92"
+  out_92="$(cd "$NEU_92" && git add -A && e2e_env_92 git commit -q -m "chore: factory einbinden" 2>&1)"; rc_92=$?
+  assert_exit 0 "$rc_92" "#92 AK2.7b: erster Commit mit installiertem pre-commit-Hook → Exit 0"
+  [ "$rc_92" -eq 0 ] || printf '%s\n' "$out_92" | tail -15 | sed 's/^/      /'
+  (cd "$NEU_92" && git push -q --no-verify -u origin HEAD:main) >/dev/null 2>&1
+  assert_exit 0 "$?" "#92 AK2.7b: erster Push auf main (NEW-PROJECT.md Schritt 4)"
+  mkdir -p "$E2E_92/bin"
+  # gh-Stub: jeder gh-Aufruf von start-work.sh gelingt (offline)
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$E2E_92/bin/gh"; chmod +x "$E2E_92/bin/gh"
+  out_92="$(cd "$NEU_92" && e2e_env_92 PATH="$E2E_92/bin:$PATH" FACTORY_REPO=acme/neu FACTORY_WORKTREE_BASE="$E2E_92/wt" \
+    bash scripts/start-work.sh 1 erste-task 2>&1)"; rc_92=$?
+  WT_92="$E2E_92/wt/feature-1-erste-task"
+  assert_exit 0 "$rc_92" "#92 AK2.7b: start-work.sh 1 erste-task → Exit 0"
+  git -C "$ORIGIN_92" rev-parse -q --verify refs/heads/feature/1-erste-task >/dev/null
+  assert_true "$?" "#92 AK2.7b: start-work.sh hat den Feature-Branch gepusht (pre-commit- und pre-push-Hook grün)"
+  [ "$rc_92" -eq 0 ] && git -C "$ORIGIN_92" rev-parse -q --verify refs/heads/feature/1-erste-task >/dev/null \
+    || printf '%s\n' "$out_92" | tail -25 | sed 's/^/      /'
+  for gate_92 in pre-commit.sh pre-push.sh factory-integrity-check.sh; do
+    out_92="$(cd "$WT_92" 2>/dev/null && e2e_env_92 bash "scripts/checks/$gate_92" 2>&1)"; rc_92=$?
+    assert_exit 0 "$rc_92" "#92 AK2.7b: $gate_92 im Worktree des neuen Projekts → Exit 0"
+    [ "$rc_92" -eq 0 ] || printf '%s\n' "$out_92" | tail -15 | sed 's/^/      /'
+  done
+  rm -rf "$E2E_92"
+else
+  skip_yq "#92 AK2.7b: Offline-Nachweis --init"
+fi
+
 # ─── Ergebnis ────────────────────────────────────────────────────────────────
 print_summary

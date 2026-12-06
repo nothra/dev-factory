@@ -990,3 +990,15 @@ nicht der grüne Lauf. Gegenstück: Eine Eigenschaft, die Spec oder Kommentar zu
 der sie ausnutzt (`api_token` klein) – sonst überlebt die Mutation „ohne `tr`".
 
 → `/implement`, `/test`, `/review` – bei Rework, der eine neue Vorbedingung vor eine bereits getestete Prüfung setzt
+
+### Gate-Ausnahme, die sich auf eine vom Committer änderbare Datei stützt, braucht eine vertrauenswürdige Gegenquelle (aus Task #92, `/security-review`)
+
+`pre-commit.sh` nahm Pfade aus dem Inhalts-Scan aus, wenn Index-Blob, Arbeitsbaum-Blob und Hash im **gestagten**
+`factory.lock` übereinstimmten. Wer Datei und Lock-Eintrag im selben Commit stagt, erfüllt alle drei Bedingungen – auch für
+Projektdateien. Ein Test belegte genau dieses Verhalten als „Gegenprobe" und schrieb den Bypass damit fest. Regel: Jede
+Ausnahme eines Gates (a) gegen eine Quelle prüfen, die der Committer nicht im selben Schritt ändert (`HEAD:`-Stand,
+Schutzbereiche/Anpassungsstellen), (b) sichtbar melden (Anzahl, geändertes Lock), (c) mit einem Negativtest „neuer Pfad
+im selbstattestierten Lock → wird trotzdem gescannt" absichern. Eine Gegenprobe, die ein Umgehen zeigt, ist ein Befund,
+kein Beleg.
+
+→ `/implement`, `/test`, `/review`, `/security-review` – bei einer Gate-Ausnahme, die aus Index-/Lock-/Config-Daten abgeleitet wird

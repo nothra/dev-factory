@@ -72,8 +72,10 @@ Installiert werden die Factory-Hooks – neben `pre-commit` und `pre-push` auch 
 | `pre-push` | `scripts/checks/pre-push.sh` | Tests, Typecheck, Format, projekteigene Checks aus `pre-push.d/`, Git-Hooks-Installiert-Check (inkl. `core.hooksPath`, nothra/tch-gastro-services#265/#268), @import-Kontext-Deckel (ADR-047 §4, nothra/tch-gastro-services#319), Schutz gegen Push auf `main`/`master` |
 | `commit-msg` | `scripts/checks/commit-msg-check.sh` | Flag-Guard: lehnt `--help`/`-h` als Commit-Message ab (nothra/tch-gastro-services#262) |
 
-- **Neue Projekte:** `scripts/init-factory.sh` ruft `install-hooks.sh` auf – die
-  Hook-Inhalte stehen nur an dieser einen Stelle, kein zweiter Heredoc-Block.
+- **Neue Projekte:** `factory-sync.sh --init <version>` ruft als letzten Schritt `install-hooks.sh` des
+  neuen Repos auf (Factory-ADR-063 E56, Anleitung `docs/factory/NEW-PROJECT.md`) – die Hook-Inhalte stehen nur an
+  dieser einen Stelle, kein zweiter Heredoc-Block. Scheitert der Installer, endet `--init` mit Exit ≠ 0 und dem
+  Banner „Bootstrap unvollständig – keine Git-Hooks".
 - **Alle Worktrees auf einmal:** Die Hooks landen im gemeinsamen Git-Verzeichnis
   (`git rev-parse --git-common-dir`), gelten also sofort repo-weit. Keine
   Pro-Worktree-Installation nötig.

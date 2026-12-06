@@ -1,0 +1,27 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# factory.config.yml — Team-Override von {{PROJECT_NAME}} (ADR-009)
+# ─────────────────────────────────────────────────────────────────────────────
+#
+# Anpassungsstelle: gehört dem Projekt, ein Factory-Update überschreibt sie nie. Erlaubt sind nur Keys, die
+# factory.defaults.yml kennt (dort stehen Begründung und Trade-off je Knopf: @reason/@tradeoff); geprüft von
+# scripts/checks/config-validation-check.sh. Angelegt von `factory-sync.sh --init`, befüllt von /setup-project.
+#
+# ── Knöpfe: commands.* ───────────────────────────────────────────────────────
+# Die Gate-Kommandos des Projekts (pre-commit: lint · pre-push: test, typecheck, format · Pipeline: coverage).
+# ANPASSEN: Die Werte unten sind Platzhalter für ein Repo ohne Anwendungscode – sie laufen grün, prüfen aber
+# nichts außer der Syntax der Shell-Skripte. /setup-project ersetzt sie durch die Kommandos des Stacks; dieselben
+# Kommandos stehen gleichlautend in .github/workflows/ci.yml (Jobs lint, test).
+#   lint      ANPASSEN – Syntaxprüfung der Shell-Skripte; Linter des Stacks ergänzen.
+#   test      ANPASSEN – noch keine Tests; Test-Kommando des Stacks eintragen.
+#   typecheck ANPASSEN – noch kein Typecheck; Typecheck des Stacks eintragen.
+#   coverage  ANPASSEN – noch keine Abdeckungsmessung; run-pipeline.sh verlangt das Kommando.
+#   format    leer = Format-Gate deaktiviert.
+#   install   leer = kein Install-Schritt im neuen Worktree.
+# Env-Overrides FACTORY_*_COMMAND haben Vorrang.
+commands:
+  lint: "git ls-files -z '*.sh' | xargs -0 -n1 bash -n"
+  test: "echo 'commands.test: noch keine Tests – ANPASSEN (factory.config.yml)'"
+  typecheck: "echo 'commands.typecheck: noch kein Typecheck – ANPASSEN (factory.config.yml)'"
+  format: ""
+  coverage: "echo 'commands.coverage: noch keine Abdeckungsmessung – ANPASSEN (factory.config.yml)'"
+  install: ""

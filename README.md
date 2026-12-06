@@ -28,7 +28,8 @@ und Daten sind unverändert, Verweise auf Issues und PRs des Ursprungs-Repos sin
 
 Einstieg: [`docs/factory/FACTORY.md`](docs/factory/FACTORY.md) (Regeln und Pipeline) und
 [`docs/factory/OPERATING.md`](docs/factory/OPERATING.md) (Betrieb). Die Dateizuordnung steht in
-[`docs/factory/OWNERSHIP.md`](docs/factory/OWNERSHIP.md).
+[`docs/factory/OWNERSHIP.md`](docs/factory/OWNERSHIP.md). Ein neues Projekt mit der Factory aufsetzen:
+[`docs/factory/NEW-PROJECT.md`](docs/factory/NEW-PROJECT.md).
 
 ## Lokales Setup
 

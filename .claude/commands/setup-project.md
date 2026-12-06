@@ -1,7 +1,13 @@
 # /setup-project – Factory-Initialisierung für neues Projekt
 
-Dieser Skill wird **einmalig zu Beginn eines neuen Projekts** ausgeführt.
-Er analysiert das vorhandene Projekt und befüllt `docs/factory/PROJECT-CONTEXT.md`.
+Dieser Skill wird **einmalig zu Beginn eines neuen Projekts** ausgeführt – im Regelfall als erste Task in einem Repo,
+das nach `docs/factory/NEW-PROJECT.md` per `factory-sync.sh --init <version>` aufgesetzt wurde. Er analysiert das
+Projekt und ersetzt die `{{…}}`-Platzhalter, die die Vorlagen der Anpassungsstellen mitbringen.
+
+**Ausgangszustand nach `--init`:** Die Anpassungsstellen (`scripts/checks/customization-points.txt`) liegen als Vorlage
+vor – `CLAUDE.md`, `README.md`, `docs/factory/PROJECT-CONTEXT.md` mit `{{…}}`-Platzhaltern, `factory.config.yml` und
+`.github/workflows/ci.yml` mit Platzhalter-Kommandos (Kommentar „ANPASSEN"). Alles andere sind übernommene
+Factory-Dateien (`factory.lock`): **nicht ändern** – das Integritäts-Gate schlägt sonst fehl.
 
 ## Aufgabe
 
@@ -12,6 +18,9 @@ Er analysiert das vorhandene Projekt und befüllt `docs/factory/PROJECT-CONTEXT.
    - Linting/Formatierung: `.eslintrc`, `checkstyle.xml`, `.golangci.yml`, etc.
    - CI/CD: `.github/workflows/`
    - README, vorhandene ADRs
+
+   In einem frisch aufgesetzten Repo gibt es meist noch keinen Anwendungscode – dann den geplanten Stack erfragen
+   statt ihn zu raten.
 
 2. **Erkenntnisse zusammenfassen** und dem Entwickler zur Bestätigung vorlegen:
    ```
@@ -31,22 +40,27 @@ Er analysiert das vorhandene Projekt und befüllt `docs/factory/PROJECT-CONTEXT.
    - Mindest-Coverage-Schwelle
    - Projektspezifische Konventionen
 
-4. **PROJECT-CONTEXT.md befüllen** – alle `{{PLATZHALTER}}` durch echte Werte ersetzen.
+4. **Platzhalter befüllen** – alle `{{…}}`-Platzhalter in `docs/factory/PROJECT-CONTEXT.md`, `CLAUDE.md` und
+   `README.md` durch echte Werte ersetzen; danach darf in diesen Dateien kein `{{` mehr stehen. Zeilen, für die es
+   (noch) keinen Wert gibt, als „–" bzw. „noch offen" kennzeichnen, nicht leer lassen.
 
-5. **checks/pre-commit.sh und pre-push.sh anpassen** – konkrete Lint- und Test-Befehle
-   eintragen (die Platzhalter-Befehle ersetzen).
+5. **Gate-Kommandos eintragen** – in `factory.config.yml` → `commands.*` die Platzhalter-Kommandos durch die des Stacks
+   ersetzen (`lint` → pre-commit; `test`, `typecheck`, `format` → pre-push; `coverage` → Pipeline; `install` → neuer
+   Worktree) und dieselben Kommandos gleichlautend in `.github/workflows/ci.yml` (Jobs `lint`, `test`, samt nötiger
+   Setup-Schritte) eintragen. `scripts/checks/pre-commit.sh` und `scripts/checks/pre-push.sh` sind übernommene
+   Factory-Dateien und lesen die Kommandos aus der Config – sie werden **nicht** geändert.
 
 6. **Erste ADR anlegen** (optional) – falls bereits Architekturentscheidungen
    dokumentiert oder erkennbar sind.
 
-7. **Factory-Config-Bootstrap** – `factory.config.yml` *mit Begründung* vorschlagen
+7. **Factory-Config-Bootstrap** – `factory.config.yml` *mit Begründung* vervollständigen
    (siehe eigener Abschnitt unten). Nicht nur leere YAML hinstellen.
 
 8. **Abschluss-Zusammenfassung** ausgeben:
    ```
    Factory initialisiert für: [Projektname]
    Tech-Stack: [Stack]
-   Nächster Schritt: Erste Task anlegen mit `bash scripts/start-work.sh`
+   Nächster Schritt: PR dieser Task mergen, dann Secret und Ruleset einrichten (docs/factory/NEW-PROJECT.md)
    ```
 
 ## Factory-Config-Bootstrap
@@ -57,11 +71,12 @@ Er analysiert das vorhandene Projekt und befüllt `docs/factory/PROJECT-CONTEXT.
 
 Ziel: dem Team einen **begründeten** Config-Vorschlag machen, nicht nur eine leere Datei.
 
-### a) Bestehende Config schützen
+### a) Ausgangs-Config erkennen
 
-Falls **bereits** eine `factory.config.yml` existiert: **nicht** stillschweigend
-überschreiben. Hinweisen und um Bestätigung bitten; ohne Bestätigung die Datei
-unangetastet lassen.
+- **Vorlage aus `factory-sync.sh --init`** (Platzhalter-Kommandos mit Kommentar „ANPASSEN"): das ist der erwartete
+  Ausgangszustand – die Platzhalter ersetzen und die Datei behalten; keine Rückfrage, ob sie überschrieben werden darf.
+- **Bereits angepasste Config** (keine Platzhalter mehr): **nicht** stillschweigend überschreiben. Hinweisen und um
+  Bestätigung bitten; ohne Bestätigung die Datei unangetastet lassen.
 
 ### b) Knöpfe + Begründung aus der einen Quelle
 
@@ -77,7 +92,7 @@ grep -nE '#[[:space:]]*@(reason|tradeoff):[[:space:]]*[^[:space:]]' factory.defa
 
 Biete **nur** die annotierten Knöpfe an (correct-by-construction). Die zwei v1-Knöpfe
 **Modell-Tier** und **max_turns** sind **stack-unabhängig** — die Stack-Erkennung speist
-`PROJECT-CONTEXT.md`, **nicht** diese Knöpfe. Daher: Default aus den Defaults vorschlagen
+`PROJECT-CONTEXT.md` und `commands.*`, **nicht** diese Knöpfe. Daher: Default aus den Defaults vorschlagen
 und kurz erfragen, nicht aus dem Stack ableiten. Je Knopf **Begründung (@reason)** und,
 wo vorhanden, **Trade-off (@tradeoff)** zeigen. Für Non-Negotiables/Gate-Existenz gibt es
 **keinen** Knopf. **Coverage ist kein Config-Knopf** (lebt in `PROJECT-CONTEXT.md`,
@@ -87,7 +102,8 @@ ADR-009 §D) — nicht anbieten; sonst unbekannter Key → Gate fail-closed.
 
 Nach Bestätigung `factory.config.yml` schreiben — **nur** in den Defaults bekannte
 Knöpfe, keine unbekannten Keys, keine Begründungs-Kopie (höchstens ein **Verweis** auf
-`factory.defaults.yml` ohne `@tag:`-Body). Als Vorlage dient `factory.config.yml.example`.
+`factory.defaults.yml` ohne `@tag:`-Body). Grundlage ist die Vorlage aus `--init`; fehlt sie, dient
+`factory.config.yml.example` als Vorlage.
 
 ### d) Über das Gate validieren — sonst keine Datei hinterlassen
 
@@ -96,19 +112,18 @@ bash scripts/checks/config-validation-check.sh
 ```
 
 - **Exit 0:** Config gültig → behalten.
-- **Exit ≠ 0:** **Keine** ungültige Datei hinterlassen — die geschriebene
-  `factory.config.yml` wieder entfernen (bzw. den Vorschlag verwerfen) und melden, warum
-  das Gate fehlschlug. Die Task gilt **nicht** als fertig mit ungültigem Artefakt.
+- **Exit ≠ 0:** **Keine** ungültige Datei hinterlassen — die Änderung an `factory.config.yml` zurücknehmen
+  (bzw. den Vorschlag verwerfen) und melden, warum das Gate fehlschlug. Die Task gilt **nicht** als fertig mit
+  ungültigem Artefakt.
 
 Spätere Einzelanpassungen laufen über `/configure-factory`.
 
 ## Output
 
-- `docs/factory/PROJECT-CONTEXT.md` vollständig befüllt
-- `scripts/checks/pre-commit.sh` mit echten Befehlen
-- `scripts/checks/pre-push.sh` mit echten Befehlen
-- `factory.config.yml` (begründeter Vorschlag, Gate-grün) – oder bewusst keine, wenn
-  Defaults passen / Gate fehlschlägt / bestehende Datei nicht überschrieben werden soll
+- `docs/factory/PROJECT-CONTEXT.md`, `CLAUDE.md` und `README.md` ohne `{{…}}`-Platzhalter
+- `factory.config.yml` mit den Gate-Kommandos des Stacks in `commands.*` und begründetem Vorschlag der übrigen Knöpfe
+  (Gate-grün) – eine bereits angepasste Config nur nach Bestätigung geändert
+- `.github/workflows/ci.yml` mit denselben Kommandos wie `commands.lint` bzw. `commands.test`
 - Optional: eine erste ADR unter `docs/adr/` (`NNN-initial-architecture.md`)
 
 ## Hinweis
