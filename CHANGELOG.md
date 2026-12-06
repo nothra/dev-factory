@@ -5,6 +5,13 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ## Unreleased
 
+## v0.10.0 – 2026-12-06
+
+Bündelt alles seit v0.9.0 (#91, #92): Funde an Factory-Dateien landen aus Konsumenten direkt als Issue im Factory-Repo,
+und ein neues Projekt entsteht per `factory-sync.sh --init`. **Für Konsumenten zu tun:** nichts – der Sync löscht
+`scripts/init-factory.sh` als „entfallen", die `pre-commit.sh`-Ausnahme greift automatisch, sobald `factory.lock`
+gestagt ist. Nicht breaking.
+
 ### Neu
 
 - **Factory-Funde aus Konsumenten ins Factory-Repo (#91, Factory-ADR-063 Nachtrag 2026-12-05):** Neue Seam-Funktion
@@ -21,7 +28,7 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
   (nur `.git`) bekommt die Dateien einer Version, `factory.lock`, die Vorlagen der Anpassungsstellen aus `templates/`
   der aufrufenden Kopie und die Git-Hooks; nichts wird committet. Anleitung: `docs/factory/NEW-PROJECT.md`.
   `/setup-project` befüllt danach die `{{…}}`-Platzhalter und `factory.config.yml` → `commands.*` statt die Gate-Skripte
-  zu ändern.
+  zu ändern; der Skill ist dafür auf den Konsumenten-Stand gebracht (übernommene Dateien bleiben unangetastet).
 
 ### Geändert
 
@@ -29,7 +36,9 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
   Debug, TODO, Credentials) lassen übernommene Dateien aus, deren Index- und Arbeitsbaum-Stand dem Hash im gestagten
   `factory.lock` entspricht – sonst blockierte schon der erste Commit eines neuen Projekts an Mustern in der
   Factory-Doku. Geänderte übernommene Dateien und alle Projektdateien werden weiter gescannt; scheitert die Prüfung,
-  wird alles gescannt. Im Factory-Repo (kein `factory.lock`) unverändert.
+  wird alles gescannt. Nennt das gestagte Lock einen Projektbereich oder eine Anpassungsstelle, gibt es keine Ausnahme
+  (voller Scan, Warnung). Die Ausnahme ist nie still: `pre-commit.sh` nennt die Anzahl ausgelassener Dateien und warnt,
+  wenn das Lock gegenüber `HEAD` neu oder geändert ist (AK92.15). Im Factory-Repo (kein `factory.lock`) unverändert.
 
 ### Entfernt
 
