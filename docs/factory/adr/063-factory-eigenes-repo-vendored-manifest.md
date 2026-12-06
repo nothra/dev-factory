@@ -1289,3 +1289,77 @@ wie unter „Konsequenzen" Q4 vorgesehen); `scripts/init-factory.sh` entfällt; 
 `pre-commit.sh` (E59), `git-workflow.md`, `OPERATING.md` §5.5a, ADR-042 (Nachtrag), beiden Suiten und `/setup-project`
 (Patch-Workflow). Bestehende, nicht leere
 Projekte bleiben auf `factory-sync.sh <version> [--adopt]`; ein Retrofit-Weg mit Vorlagen und Hooks wäre ein eigenes Issue.
+
+---
+
+## Nachtrag 2026-12-07 · Inhaltsprüfung: präzise Formate, Seam-Regel, Env-Fallback (Spec #104, erledigt #104 und #95)
+
+Aus `/requirements` und `/architecture` zu #104; Status: Proposed (Geltung der unquotierten Regel und Umfang des
+Env-Fallbacks vom Menschen entschieden, 2026-12-07; E60–E65 werden mit der Freigabe von Phase 2 angenommen).
+**Präzisiert** E46; E45, E47 und die Kategorien gelten unverändert. Verhalten: `docs/specs/spec-104-content-guard-token-formate.md`.
+
+Anlass: Die Heuristik aus E46 traf nur `<schlüsselwort> = "<wert>"`. Ein unquotierter GitHub-Token-Wert hätte die
+Inhaltsprüfung bestanden und wäre ins öffentliche Factory-Repo gegangen (F441.3); der Env-Abgleich entfiel ohne
+Meldung, wenn im aktuellen Worktree keine `.env*` lag (`tasks/security-91.md` H2/H3).
+
+- **E60 · Zwei Stufen, zwei Konstanten in einer Datei.** `scripts/lib/content-guard.sh` führt
+  (a) `CONTENT_GUARD_CREDENTIAL_RE` – **gemeinsam** für pre-commit-Check 4 und Seam: die bisherige quotierte
+  Schlüsselwort-Regel **plus** die präzisen Formate (E61); und (b) `CONTENT_GUARD_SEAM_CREDENTIAL_RE` – **nur** in
+  `content_guard_check`: unquotierte und quotierte Zuweisungen mit erweiterten Schlüsselwörtern (E62).
+  `content_guard_check` prüft (a), dann (b), beide mit Kategorie `credential`; `pre-commit.sh` bezieht weiterhin nur
+  (a). Damit bleibt E46s Kern („Gate und Seam laufen bei dem, was beide prüfen, nicht auseinander") erhalten: es gibt
+  je Muster genau eine Definition. Die unscharfe Regel gehört an die Grenze zum öffentlichen Repo, wo Fund-Texte Prosa
+  sind und umformuliert werden können; im Gate träfe sie Test- und Fixture-Zeilen (`password=geheim-24`) und
+  blockierte Commits (Entscheidung Mensch 2026-12-07).
+- **E61 · Präzise Formate (POSIX-ERE, portabel).** Je Format eine Alternative, jeweils mit linker Grenze
+  `(^|[^A-Za-z0-9_-])` statt `\b` (BSD- und GNU-`grep` gleich, auch hinter dem Präfix `^\+.*` von Check 4):
+  GitHub `gh[pousr]_[A-Za-z0-9]{30,}` und `github_pat_[A-Za-z0-9_]{30,}`; Anthropic `sk-ant-[A-Za-z0-9_-]{20,}`;
+  allgemein `sk-[A-Za-z0-9]{20,}`; AWS `AKIA[A-Z0-9]{16}` mit rechter Grenze `([^A-Za-z0-9]|$)`; Slack
+  `xox[abprs]-[A-Za-z0-9-]{10,}`; PEM-Kopfzeile privater Schlüssel (fünf Bindestriche, `BEGIN`, optional
+  `([A-Z0-9]+ )*`, `PRIVATE KEY`, fünf Bindestriche); `bearer[[:space:]]+[A-Za-z0-9._~+/=-]{20,}` (Wert beginnt so nie
+  mit `$` oder `<`). Die Mindestlängen trennen Werte von Erwähnungen („Präfix `ghp_`"). **Groß-/Kleinschreibung:**
+  das ganze Muster bleibt `grep -iE` (eine Option, ein Aufruf in Check 4, keine zweite Grep-Stufe); das erweitert die
+  Präfix-Formate um Großschreib-Varianten, die real nicht vorkommen – Fehlalarme dadurch sind wegen Mindestlänge und
+  Grenze vernachlässigbar (offene Frage der Spec, hier entschieden). Kein `grep -P`, keine Rückwärtsreferenzen
+  (FS104.3). Die Muster stehen nicht als vollständige Beispielwerte in Kommentaren.
+- **E62 · Seam-Regel (b).** Schlüssel = eines der Wörter `password|passwd|secret|token|auth|api_key|apikey|private_key|access_key|credential`,
+  entweder allein oder als letztes Segment nach `_`, `-` oder `.`: `(^|[^A-Za-z0-9])([A-Za-z0-9_.-]*[_.-])?(<wort>)`,
+  dann `[[:space:]]*[:=][[:space:]]*` und Wert: quotiert `['"][^'"]{8,}['"]` oder unquotiert
+  `[^'"$<[:space:]][^[:space:]]{7,}`. Das Wortende ist durch das direkt folgende `[:=]`/Leerraum erzwungen, daher treffen
+  `author:`, `tokens_used=`, `authority=` und `oauth=` nicht; `$…`/`<…>` sind Verweise bzw. Platzhalter.
+- **E63 · Env-Fallback auf den Haupt-Worktree.** Neue Funktion `_cg_env_roots <wurzel>`: gibt die übergebene Wurzel und
+  – falls verschieden – die des Haupt-Worktrees aus (erste `worktree`-Zeile von
+  `git -C <wurzel> worktree list --porcelain`, beide per `cd -P … && pwd` normalisiert, Duplikat entfällt).
+  Scheitert `git` oder ist die Wurzel kein Worktree, nur die übergebene Wurzel, ohne Fehler (AK104.14).
+  `_cg_env_files` iteriert über diese Wurzeln; Lesbarkeitsprüfung (fail-closed) und Wertebehandlung (Builtins,
+  Prozess-Substitution, nie in Prozessliste oder Ausgabe) gelten unverändert für beide. Unterverzeichnisse: nein.
+- **E64 · Meldung im Seam, nicht in der Bibliothek.** Die Bibliothek bleibt ohne stderr-Ausgabe (sie wird je Fund
+  mehrfach aufgerufen: Titel+Body und drei Herkunftsfelder). Sie bietet `content_guard_env_files <wurzel>` (öffentlich,
+  je Zeile ein Pfad, Inhalte nie). `create_factory_issue` ruft sie **einmal** je Aufruf vor der Inhaltsprüfung und
+  schreibt bei leerer Liste genau einen Hinweis auf stderr („Env-Abgleich entfällt: keine Env-Datei im Worktree oder
+  Haupt-Worktree"); der Exit-Code ändert sich dadurch nicht.
+- **E65 · Tests.** In der ausgelieferten Suite (Gruppe neben `factory-lock-91-tests.sh`): je Format und Präfix ein
+  Treffer- und ein Erwähnungs-Fall, Seam-only-Fälle zusätzlich gegen Check 4 (dort **kein** Treffer), Env-Fallback mit
+  echtem `git worktree add` in einem Temp-Repo, Mutationsbelege per `sed` auf die Lib-Kopie (Muster `mut_word_91`).
+  Testwerte entstehen zur Laufzeit aus Teilen (z. B. Präfix + `printf 'X0%.0s' {1..20}`); kein vollständiger Wert als
+  Literal in einer getrackten Datei – sonst schlüge Check 4 auf dem eigenen Commit an und Push-Protection auf GitHub.
+  Drift-Guard: `pre-commit.sh` referenziert `CONTENT_GUARD_CREDENTIAL_RE`, aber **nicht** `CONTENT_GUARD_SEAM_CREDENTIAL_RE`.
+
+**Alternativen (verworfen):**
+- *Ein Muster für beides (E46 strikt)* – Check 4 blockierte Commits an Testzeilen mit Schlüsselwort-Zuweisungen; vom
+  Menschen verworfen (2026-12-07).
+- *Seam-Regel in `create-issue.sh`* – zweite Heuristik-Stelle außerhalb der Bibliothek; genau der Drift, den E46
+  ausschließt.
+- *Modus-Parameter für `content_guard_check` (`--strict`)* – nur ein Aufrufer, der Parameter wäre immer gleich gesetzt;
+  zwei benannte Konstanten machen die Geltung im Code sichtbar.
+- *Präfix-Formate case-sensitiv in eigener Grep-Stufe* – zweiter Aufruf in Check 4 und im Seam für einen vernachlässigbaren
+  Gewinn an Präzision.
+- *Meldung in der Bibliothek* – erschiene je Fund bis zu viermal.
+- *`git rev-parse --git-common-dir`* – liefert bei Worktrees den Pfad des gemeinsamen `.git`, der Haupt-Worktree folgt
+  daraus nur über String-Annahmen (`…/.git`); `worktree list --porcelain` nennt ihn direkt.
+
+**Konsequenzen:** geändert `scripts/lib/content-guard.sh` (Konstanten, `_cg_env_roots`, `content_guard_env_files`,
+Kopfkommentar), `scripts/lib/create-issue.sh` (einmaliger Hinweis), Tests in der ausgelieferten Suite. `pre-commit.sh`
+bleibt im Code unverändert, prüft aber über (a) die präzisen Formate mit – das wirkt in **jedem** Konsumenten nach dem
+nächsten Update (Release-Notes). Bestehende Commits sind nicht betroffen; bereits getrackte Zeilen mit einem präzisen
+Format würden erst bei ihrer nächsten Änderung gemeldet.
