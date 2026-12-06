@@ -1,0 +1,6 @@
+run_timestamp,task_id,step_seq,step,metric,model,query_source,agent_name,value_type,value
+20261206T232305Z,104,1,implement,claude_code.cost.usage,claude-opus-5-5,main,,,1.5495722
+20261206T232305Z,104,1,implement,claude_code.token.usage,claude-opus-5-5,main,,input,30
+20261206T232305Z,104,1,implement,claude_code.token.usage,claude-opus-5-5,main,,output,11884
+20261206T232305Z,104,1,implement,claude_code.token.usage,claude-opus-5-5,main,,cacheRead,1717141
+20261206T232305Z,104,1,implement,claude_code.token.usage,claude-opus-5-5,main,,cacheCreation,121043
