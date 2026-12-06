@@ -1294,8 +1294,8 @@ Projekte bleiben auf `factory-sync.sh <version> [--adopt]`; ein Retrofit-Weg mit
 
 ## Nachtrag 2026-12-07 · Inhaltsprüfung: präzise Formate, Seam-Regel, Env-Fallback (Spec #104, erledigt #104 und #95)
 
-Aus `/requirements` und `/architecture` zu #104; Status: Proposed (Geltung der unquotierten Regel und Umfang des
-Env-Fallbacks vom Menschen entschieden, 2026-12-07; E60–E65 werden mit der Freigabe von Phase 2 angenommen).
+Aus `/requirements` und `/architecture` zu #104; Status: Accepted (2026-12-07, Geltung der unquotierten Regel, Umfang
+des Env-Fallbacks und E66 vom Menschen entschieden; E60–E66 mit der Freigabe von Phase 2 angenommen).
 **Präzisiert** E46; E45, E47 und die Kategorien gelten unverändert. Verhalten: `docs/specs/spec-104-content-guard-token-formate.md`.
 
 Anlass: Die Heuristik aus E46 traf nur `<schlüsselwort> = "<wert>"`. Ein unquotierter GitHub-Token-Wert hätte die
@@ -1307,12 +1307,12 @@ Meldung, wenn im aktuellen Worktree keine `.env*` lag (`tasks/security-91.md` H2
   Schlüsselwort-Regel **plus** die präzisen Formate (E61); und (b) `CONTENT_GUARD_SEAM_CREDENTIAL_RE` – **nur** in
   `content_guard_check`: unquotierte und quotierte Zuweisungen mit erweiterten Schlüsselwörtern (E62).
   `content_guard_check` prüft (a), dann (b), beide mit Kategorie `credential`; `pre-commit.sh` bezieht weiterhin nur
-  (a). Damit bleibt E46s Kern („Gate und Seam laufen bei dem, was beide prüfen, nicht auseinander") erhalten: es gibt
+  (a) – Muster und Bezug bleiben, Check 4 ändert nur die Aufbereitung des Diffs (E66). Damit bleibt E46s Kern („Gate und Seam laufen bei dem, was beide prüfen, nicht auseinander") erhalten: es gibt
   je Muster genau eine Definition. Die unscharfe Regel gehört an die Grenze zum öffentlichen Repo, wo Fund-Texte Prosa
   sind und umformuliert werden können; im Gate träfe sie Test- und Fixture-Zeilen (`password=geheim-24`) und
   blockierte Commits (Entscheidung Mensch 2026-12-07).
 - **E61 · Präzise Formate (POSIX-ERE, portabel).** Je Format eine Alternative, jeweils mit linker Grenze
-  `(^|[^A-Za-z0-9_-])` statt `\b` (BSD- und GNU-`grep` gleich, auch hinter dem Präfix `^\+.*` von Check 4):
+  `(^|[^A-Za-z0-9_-])` statt `\b` (BSD- und GNU-`grep` gleich; hinter dem Präfix `^\+.*` von Check 4 nur mit E66):
   GitHub `gh[pousr]_[A-Za-z0-9]{30,}` und `github_pat_[A-Za-z0-9_]{30,}`; Anthropic `sk-ant-[A-Za-z0-9_-]{20,}`;
   allgemein `sk-[A-Za-z0-9]{20,}`; AWS `AKIA[A-Z0-9]{16}` mit rechter Grenze `([^A-Za-z0-9]|$)`; Slack
   `xox[abprs]-[A-Za-z0-9-]{10,}`; PEM-Kopfzeile privater Schlüssel (fünf Bindestriche, `BEGIN`, optional
@@ -1344,6 +1344,14 @@ Meldung, wenn im aktuellen Worktree keine `.env*` lag (`tasks/security-91.md` H2
   Testwerte entstehen zur Laufzeit aus Teilen (z. B. Präfix + `printf 'X0%.0s' {1..20}`); kein vollständiger Wert als
   Literal in einer getrackten Datei – sonst schlüge Check 4 auf dem eigenen Commit an und Push-Protection auf GitHub.
   Drift-Guard: `pre-commit.sh` referenziert `CONTENT_GUARD_CREDENTIAL_RE`, aber **nicht** `CONTENT_GUARD_SEAM_CREDENTIAL_RE`.
+- **E66 · Check 4: Token in Spalte 1 (Korrektur zu E60/E61, aus `/implement`, Entscheidung Mensch 2026-12-07).**
+  Beginnt eine hinzugefügte Zeile direkt mit einem Token, verbraucht `^\+` das `+`; danach greift weder das `^` der
+  Grenze noch `[^A-Za-z0-9_-]` – Check 4 übersähe den Wert (AK104.6). POSIX-ERE kennt kein Lookbehind, die Lücke lässt
+  sich in `content-guard.sh` allein nicht schließen. Daher prüft Check 4 in `pre-commit.sh` eine Kopie des gestagten
+  Diffs, in der hinter jedem führenden `+` ein Leerzeichen steht (`+X` → `+ X`); das Leerzeichen erfüllt die linke
+  Grenze. Muster, Bezug aus `content-guard.sh` und Drift-Guard bleiben unverändert; die Aussage „`pre-commit.sh` bleibt
+  unverändert" aus den Implementierungs-Hinweisen gilt damit nur für das Muster. Test: Token in Spalte 1 einer neuen
+  Datei → Check 4 schlägt fehl, mit Mutationsbeleg (Aufbereitung entfernt → Test rot).
 
 **Alternativen (verworfen):**
 - *Ein Muster für beides (E46 strikt)* – Check 4 blockierte Commits an Testzeilen mit Schlüsselwort-Zuweisungen; vom

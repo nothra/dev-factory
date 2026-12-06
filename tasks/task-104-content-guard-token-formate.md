@@ -43,7 +43,9 @@ Env-Datei da ist). Erledigt #104 und #95 gemeinsam. Spec: `docs/specs/spec-104-c
 ## Technische Notizen
 ADR-063 Nachtrag 2026-12-07, **E60–E65** (Implementierungs-Hinweise dort):
 - Zwei Konstanten in `content-guard.sh`: `CONTENT_GUARD_CREDENTIAL_RE` (gemeinsam: alte quotierte Regel + präzise Formate,
-  E61) und `CONTENT_GUARD_SEAM_CREDENTIAL_RE` (nur `content_guard_check`, E62). `pre-commit.sh` bleibt unverändert.
+  E61) und `CONTENT_GUARD_SEAM_CREDENTIAL_RE` (nur `content_guard_check`, E62). `pre-commit.sh`: Muster-Bezug
+  unverändert; Check 4 prüft eine Diff-Kopie mit Leerzeichen hinter dem führenden `+`, damit Token in Spalte 1
+  treffen (E66).
 - Ganzes Muster weiter `grep -iE` (Präfixe nicht case-sensitiv, E61); linke Grenze `(^|[^A-Za-z0-9_-])` statt `\b`.
 - Env-Fallback: `_cg_env_roots` über `git worktree list --porcelain` (E63); Hinweis einmal je Aufruf in
   `create_factory_issue` über `content_guard_env_files` (E64).
@@ -54,6 +56,8 @@ ADR-063 Nachtrag 2026-12-07, **E60–E65** (Implementierungs-Hinweise dort):
 - [x] Unquotierte Schlüsselwort-Regel auch im pre-commit-Check 4? → nein, nur im Seam (Ralf, 2026-12-07)
 - [x] Env-Fallback? → Haupt-Worktree + Meldung, keine Unterverzeichnisse (Ralf, 2026-12-07)
 - [x] Präfix-Formate case-sensitiv? → in `/architecture` entschieden (siehe Technische Notizen)
+- [x] Token in Spalte 1 übersieht Check 4 (`^\+` verbraucht das `+`, kein Lookbehind)? → Option 1: Check 4 prüft
+  eine Diff-Kopie mit `+` → `+ `, Muster bleibt; ADR-063 E66 (Ralf, 2026-12-07)
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
