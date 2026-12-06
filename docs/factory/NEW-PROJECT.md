@@ -86,6 +86,11 @@ Nicht automatisiert, je Repo einmal:
 - **Ruleset `protect-main`** mit Required Checks – einzige serverseitige Durchsetzung der Regeln für `main`
   ([Factory-ADR-029](adr/029-branch-protection-main-ruleset.md), Check-Liste dort); dazu `factory-integrity`
   ([`OPERATING.md`](OPERATING.md) §0.7) und `task-checkboxes` (§0.8).
+- **Secret Scanning und Push Protection** einschalten (Repo → Settings → Advanced Security) – serverseitige Rückfallebene
+  für das umgehbare lokale pre-commit-Gate (`--no-verify`, zweiter Klon): GitHub lehnt einen Push mit erkennbarem Token
+  ab und meldet Funde in der Historie. Bei öffentlichen Repos meist schon aktiv und kostenlos, bei privaten Repos ggf.
+  kostenpflichtig (GitHub Secret Protection). Selbst gewählte Passwörter erkennt es nur mit eingeschalteten Mustern ohne
+  Anbieter („non-provider patterns"); dafür bleibt das lokale Gate maßgeblich.
 
 ## 7. Weitere Tasks
 

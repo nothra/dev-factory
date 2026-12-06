@@ -91,6 +91,10 @@ Keine.
   `factory-integrity --ci` rot wird). **Issue noch nicht angelegt:** `create_issue_idempotent` bekam in der
   nicht-interaktiven Session keine Freigabe. Mensch: anlegen mit
   `. scripts/lib/create-issue.sh && create_issue_idempotent "Serverseitige Secret-Erkennung als Rückfallebene für das lokale pre-commit-Gate einrichten" "<Kontext aus diesem Absatz; Abgrenzung: SHA-Pinning ist #85>" enhancement "security"`.
+  **Entschieden 2026-12-06 (Entwickler): kein Issue.** Secret Scanning und Push Protection sind in `nothra/dev-factory` und
+  im Ursprungs-Projekt bereits aktiv (per `gh api …/security_and_analysis` geprüft); die verbleibende Lücke – neue Projekte
+  haben sie nicht automatisch – schließt ein menschlicher Schritt in `docs/factory/NEW-PROJECT.md` §6 (in diesem PR,
+  Guard in der Projekt-Suite, AK92.9).
 - [ ] [Out of Scope · Kleinfund] Zwischen `collect_diverging` (Symlink-Prüfung der Manifest-Pfade) und `write_all_targets`
   liegt der Netz-Klon; Manifest-Pfade werden vor dem Schreiben nicht erneut per `check_target_path` geprüft
   (`factory-sync.sh:323-347`). Ausnutzbar nur mit Schreibrecht auf das Ziel-Repo (TOCTOU, sehr geringes Risiko);
