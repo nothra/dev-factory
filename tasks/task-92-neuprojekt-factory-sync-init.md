@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 `scripts/init-factory.sh` geht in `factory-sync.sh --init <version>` auf (ADR-063 D10, Nachtrag E51–E58): ein leeres
