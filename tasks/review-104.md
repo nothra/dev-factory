@@ -39,17 +39,18 @@ _(keine)_
   blockiert". Vorher lief hier nur `grep -c`; das wäre eine Regression nur auf macOS. Fix: `LC_ALL=C sed …` oder die
   Aufbereitung ganz in Bash (`${STAGED_DIFF//$'\n+'/$'\n+ '}` plus erste Zeile). Dazu ein Test mit einem
   Nicht-UTF-8-Byte in der gestagten Datei.
-- [ ] [scripts/lib/content-guard.sh:36] `_CG_FMT_BEARER` trifft reine Wörter mit 20 oder mehr Zeichen. Deutsche Prosa
+- [x] [scripts/lib/content-guard.sh:36] _(Ziffernpflicht umgesetzt, Test + Mutationsbeleg)_ `_CG_FMT_BEARER` trifft reine Wörter mit 20 oder mehr Zeichen. Deutsche Prosa
   wie „Bearer" + „Authentifizierungsschema" oder ein Doku-Platzhalter wie „Bearer" + `YOUR-ACCESS-TOKEN-HERE`
   (hier getrennt, sonst schlüge Check 4 an) werden abgelehnt.
   Weil das Muster in `CONTENT_GUARD_CREDENTIAL_RE` steht, blockiert das auch Check 4 in jedem Konsumenten-Commit mit
   deutscher Doku. Der Wortlaut von AK104.4 ist erfüllt, die Absicht nicht. Vorschlag: im Wert mindestens eine Ziffer
   verlangen. **Entscheidung Mensch nötig**, weil das AK104.4 präzisiert.
-- [ ] [scripts/lib/content-guard.sh:31] `_CG_FMT_SK` erkennt die aktuellen OpenAI-Key-Formate nicht
+- [x] [scripts/lib/content-guard.sh:31] _(optionales Segment umgesetzt, Test + Mutationsbeleg)_ `_CG_FMT_SK` erkennt die aktuellen OpenAI-Key-Formate nicht
   (`sk-proj-…`, `sk-svcacct-…`): nach dem Präfix folgt ein `-`, das `[A-Za-z0-9]{20,}` nicht zulässt. Die
   Task-Beschreibung nennt OpenAI-Token ausdrücklich. AK104.2 ist dem Wortlaut nach erfüllt, die Absicht nicht.
   Vorschlag: optionales Segment `([a-z]+-)?` vor dem Wert. **Entscheidung Mensch nötig** (Präzisierung AK104.2).
-- [ ] [scripts/lib/content-guard.sh:48] `CONTENT_GUARD_SEAM_CREDENTIAL_RE` übersieht Schlüssel in Anführungszeichen:
+- [x] [scripts/lib/content-guard.sh:48] _(in diesem PR umgesetzt über `_CG_SEAM_KEY_QUOTE`, Test + Mutationsbeleg)_
+  `CONTENT_GUARD_SEAM_CREDENTIAL_RE` übersieht Schlüssel in Anführungszeichen:
   `{"passwd": "<wert>"}` (JSON) und `'passwd': '<wert>'` (Python) treffen nicht, weil zwischen Schlüsselwort und `:`
   kein Anführungszeichen erlaubt ist. Die quotierte Gate-Regel hilft nicht, sie verlangt `=`. Log- und
   Konfig-Auszüge in Fund-Texten sind genau dieser Fall. AK104.8 verlangt das nicht wörtlich, die Absicht von #104

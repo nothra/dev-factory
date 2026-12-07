@@ -43,6 +43,8 @@ FORMATS_104=(
   "GitHub github_pat_|_CG_FMT_GITHUB_PAT|github_pat_${X0_104}_$X0_104"
   "Anthropic sk-ant-|_CG_FMT_ANTHROPIC|sk-ant-api03-$X0_104"
   "allgemein sk-|_CG_FMT_SK|sk-$X0_104"
+  "OpenAI sk-proj-|_CG_FMT_SK|sk-proj-$X0_104"
+  "OpenAI sk-svcacct-|_CG_FMT_SK|sk-svcacct-$X0_104"
   "AWS-Key-ID|_CG_FMT_AWS|$aws_104"
   "Slack xoxb-|_CG_FMT_SLACK|xoxb-$X0_104"
   "Slack xoxp-|_CG_FMT_SLACK|xoxp-$X0_104"
@@ -96,6 +98,20 @@ done
 for bearer_104 in 'Authorization: Bearer $TOKEN' 'Authorization: Bearer ${OTEL_TOKEN:-REPLACE_ME}' 'Authorization: Bearer <token>'; do
   assert_true "$(passes_104 "$GUARD_104" "$bearer_104"; echo $?)" "#104 AK104.4: '$bearer_104' → kein Treffer"
 done
+# AK104.4 (Entscheidung Mensch 2026-12-07): der Wert braucht eine Ziffer – Prosa und Platzhalter ohne Ziffer bleiben erlaubt
+LETTERS_104="$(printf 'ab%.0s' {1..20})"                    # 40 Buchstaben, keine Ziffer
+for prose_104 in 'Authorization: Bearer Authentifizierungsschema' 'Authorization: Bearer YOUR-ACCESS-TOKEN-HERE' \
+    "Bearer $LETTERS_104"; do
+  assert_true "$(passes_104 "$GUARD_104" "$prose_104"; echo $?)" "#104 AK104.4: Bearer-Wert ohne Ziffer '${prose_104:0:50}' → kein Treffer"
+done
+# Ziffer an jeder Stelle eines 20-Zeichen-Werts und weit hinten; 19 Zeichen mit Ziffer sind zu kurz
+for digit_pos_104 in 0 1 9 18 19; do
+  digit_val_104="${LETTERS_104:0:$digit_pos_104}7${LETTERS_104:0:$((19 - digit_pos_104))}"
+  assert_true "$(rejects_104 "$GUARD_104" "Bearer $digit_val_104"; echo $?)" \
+    "#104 AK104.4: 20-Zeichen-Wert mit Ziffer an Position $digit_pos_104 → credential"
+done
+assert_true "$(rejects_104 "$GUARD_104" "Bearer ${LETTERS_104}9"; echo $?)" "#104 AK104.4: Ziffer erst an Position 40 → credential"
+assert_true "$(passes_104 "$GUARD_104" "Bearer ${LETTERS_104:0:18}7"; echo $?)" "#104 AK104.4: 19 Zeichen mit Ziffer (unter Mindestlänge) → kein Treffer"
 
 # ── AK104.5 · bloße Erwähnung eines Präfixes bleibt erlaubt (Texte von #104 und #95, sinngemäß) ───────────────────────
 for mention_104 in 'Präfix `ghp_`' '`github_pat_…`' 'AWS-Key-IDs beginnen mit `AKIA`' 'ein `sk-ant-`-Schlüssel' \
@@ -149,6 +165,20 @@ for key_104 in token GITHUB_TOKEN auth; do
   assert_true "$(rejects_104 "$GUARD_104" "Fund: ${key_104} = ${q_104}quotiert-wert-1${q_104}"; echo $?)" \
     "#104 AK104.8: neues Schlüsselwort quotiert '${key_104} = \"<wert>\"' → credential"
 done
+# AK104.8 (Entscheidung Mensch 2026-12-07): Schlüssel in Anführungszeichen (JSON, Python, YAML)
+sq_104="'"
+JSON_KEYS_104=(
+  "{${q_104}passwd${q_104}: ${q_104}quotiert-wert-1${q_104}}"
+  "{${q_104}GITHUB_TOKEN${q_104}:${q_104}quotiert-wert-1${q_104}}"
+  "{${sq_104}token${sq_104}: ${sq_104}quotiert-wert-1${sq_104}}"
+  "${q_104}db-password${q_104}: wert-unquotiert-1"
+)
+for json_104 in "${JSON_KEYS_104[@]}"; do
+  assert_true "$(rejects_104 "$GUARD_104" "Fund: $json_104"; echo $?)" "#104 AK104.8: quotierter Schlüssel '$json_104' → credential"
+done
+for fp_104 in "{${q_104}author${q_104}: ${q_104}Max Mustermann${q_104}}" "{${q_104}tokens_used${q_104}: 12345678}"; do
+  assert_true "$(passes_104 "$GUARD_104" "Fund: $fp_104"; echo $?)" "#104 AK104.9: quotierter Schlüssel '$fp_104' → kein Treffer"
+done
 for fp_104 in 'author: Max Mustermann-Langname' 'tokens_used=12345678' 'authority=zentrale-stelle' 'oauth=irgendwas-langes' \
     'token=$GH_TOKEN' 'token=${GH_TOKEN}' 'pw=${DB_PASSWORD:-nur-lokal-default}' 'password: <hier eintragen>' 'token=kurz' 'secret: siehe Doku'; do
   assert_true "$(passes_104 "$GUARD_104" "Fund: $fp_104"; echo $?)" "#104 AK104.9: '$fp_104' → kein Treffer"
@@ -179,7 +209,8 @@ done
 assert_true "$(pc_hit_104 "$PC_104" "$gh_val_104"; echo $?)" "#104 E66: Check 4 trifft ein Token in Spalte 1 einer neuen Zeile"
 assert_true "$(pc_hit_104 "$PC_104" "$(pem_104 'RSA ' 'PRIVATE KEY')"; echo $?)" "#104 E66: Check 4 trifft eine PEM-Kopfzeile in Spalte 1"
 assert_true "$(pc_hit_104 "$PC_104" "$old_cred_104"; echo $?)" "#104 AK104.7: Check 4 trifft die quotierte Schlüsselwort-Zuweisung wie bisher"
-for unq_104 in 'password=geheim-24' 'GITHUB_TOKEN=actions-token-24' "ghp_${X0_104:0:29}" 'Authorization: Bearer $TOKEN'; do
+for unq_104 in 'password=geheim-24' 'GITHUB_TOKEN=actions-token-24' "ghp_${X0_104:0:29}" 'Authorization: Bearer $TOKEN' \
+    'Authorization: Bearer Authentifizierungsschema' "${JSON_KEYS_104[0]}"; do
   assert_true "$(! pc_hit_104 "$PC_104" "$unq_104"; echo $?)" "#104 AK104.10: Check 4 bleibt still bei '$unq_104'"
 done
 # Nur hinzugefügte Zeilen zählen: das Entfernen einer Token-Zeile blockiert nicht (Muster als Ganzes hinter `^\+.*`)
@@ -216,6 +247,16 @@ done
 mut_seam_104="$(mutant_104 CONTENT_GUARD_SEAM_CREDENTIAL_RE 'zzqq_marker')"
 assert_true "$(passes_104 "$mut_seam_104" "Fund: GITHUB_TOKEN=wert-unquotiert-1"; echo $?)" \
   "#104 AK104.17 (Mutation): ohne Seam-Regel wird die unquotierte Zuweisung nicht mehr erkannt"
+# Präzisierungen aus Review-Runde 1: je Regel die zuständige Stelle auf den Stand davor zurückgesetzt
+mut_sk_104="$(mutant_104 _CG_FMT_SK 'sk-[A-Za-z0-9]{20,}')"
+assert_true "$(passes_104 "$mut_sk_104" "Fund nennt sk-proj-$X0_104"; echo $?)" \
+  "#104 AK104.17 (Mutation): ohne optionales Segment in _CG_FMT_SK wird sk-proj- nicht mehr erkannt"
+mut_bearer_104="$(mutant_104 _CG_FMT_BEARER 'bearer[[:space:]]+[A-Za-z0-9._~+/=-]{20,}')"
+assert_true "$(rejects_104 "$mut_bearer_104" 'Authorization: Bearer Authentifizierungsschema'; echo $?)" \
+  "#104 AK104.17 (Mutation): ohne Ziffernpflicht in _CG_FMT_BEARER träfe Prosa hinter Bearer"
+mut_key_quote_104="$(mutant_104 _CG_SEAM_KEY_QUOTE '')"
+assert_true "$(passes_104 "$mut_key_quote_104" "Fund: ${JSON_KEYS_104[0]}"; echo $?)" \
+  "#104 AK104.17 (Mutation): ohne _CG_SEAM_KEY_QUOTE wird der JSON-Schlüssel nicht mehr erkannt"
 pc_src_104="$(cat "$PRE_COMMIT_104")"
 mut_pc_104="$TMP_104/pre-commit-mutant.sh"
 # Muster und Ersatz als Variablen: Anführungszeichen im Ersatzteil von `${var//…/…}` übernehmen manche bash-Versionen wörtlich

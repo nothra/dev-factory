@@ -8,10 +8,12 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 ### Geändert
 
 - **Inhaltsprüfung erkennt präzise Credential-Formate (#104, #95, Factory-ADR-063 Nachtrag 2026-12-07 E60–E66):**
-  `scripts/lib/content-guard.sh` erkennt jetzt GitHub-, Anthropic-, OpenAI- (`sk-`), AWS- und Slack-Token, die Kopfzeile
-  eines privaten Schlüssels und `Bearer` mit Literalwert – auch unquotiert. Das gilt im Fund-Seam `create_factory_issue`
-  **und** in `pre-commit.sh` Check 4 (auch für ein Token am Zeilenanfang). Nur im Seam lehnt zusätzlich eine unscharfe
-  Regel unquotierte Schlüsselwort-Zuweisungen ab (`token=…`, `GITHUB_TOKEN: …`); das Gate bleibt dafür still. Der
+  `scripts/lib/content-guard.sh` erkennt jetzt GitHub-, Anthropic-, OpenAI- (`sk-`, auch `sk-proj-`/`sk-svcacct-`), AWS-
+  und Slack-Token, die Kopfzeile eines privaten Schlüssels und `Bearer` mit Literalwert (≥ 20 Zeichen mit Ziffer, Prosa
+  bleibt erlaubt) – auch unquotiert. Das gilt im Fund-Seam `create_factory_issue` **und** in `pre-commit.sh` Check 4
+  (auch für ein Token am Zeilenanfang). Nur im Seam lehnt zusätzlich eine unscharfe Regel unquotierte
+  Schlüsselwort-Zuweisungen ab (`token=…`, `GITHUB_TOKEN: …`, auch mit JSON-Schlüssel `"passwd": …`); das Gate bleibt
+  dafür still. Der
   Env-Abgleich bezieht in einem zusätzlichen Worktree die Env-Dateien des Haupt-Worktrees ein; gibt es keine, schreibt
   `create_factory_issue` einmal den Hinweis „Env-Abgleich entfällt" auf stderr (Exit-Code unverändert). Neue Funktion
   `content_guard_env_files`. **Für Konsumenten:** nichts zu tun. Check 4 kann jetzt Commits blockieren, die es vorher

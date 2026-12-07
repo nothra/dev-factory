@@ -61,7 +61,8 @@ Worktree keine `.env*` liegt (z. B. `FACTORY_WT_SKIP_COPY=1` oder `.env` nicht i
   30 Zeichen aus `[A-Za-z0-9_]` – quotiert, unquotiert, nach `token=`, nach `:` oder frei im Fließtext WHEN
   `content_guard_check` läuft THEN wird er abgelehnt (`credential`). Je Präfix ein Testfall.
 - [ ] **AK104.2 · Weitere Token-Präfixe** GIVEN ein Text enthält `sk-ant-` + ≥ 20 Zeichen aus `[A-Za-z0-9_-]`,
-  `sk-` + ≥ 20 Zeichen aus `[A-Za-z0-9]`, eine AWS-Key-ID (`AKIA` + genau 16 Zeichen aus `[A-Z0-9]`, an
+  `sk-` + optional ein Segment aus Kleinbuchstaben mit `-` (OpenAI `sk-proj-`, `sk-svcacct-`; Präzisierung Review R1,
+  Entscheidung Mensch 2026-12-07) + ≥ 20 Zeichen aus `[A-Za-z0-9]`, eine AWS-Key-ID (`AKIA` + genau 16 Zeichen aus `[A-Z0-9]`, an
   Wortgrenzen) oder ein Slack-Token (`xoxb-`, `xoxp-`, `xoxa-`, `xoxr-`, `xoxs-` + ≥ 10 Zeichen aus `[A-Za-z0-9-]`)
   WHEN `content_guard_check` läuft THEN wird er abgelehnt. Je Format ein Testfall.
 - [ ] **AK104.3 · Private Keys** GIVEN ein Text enthält eine PEM-Kopfzeile für einen privaten Schlüssel – fünf
@@ -70,9 +71,11 @@ Worktree keine `.env*` liegt (z. B. `FACTORY_WT_SKIP_COPY=1` oder `.env` nicht i
   PEM-Kopfzeilen für `PUBLIC KEY` und `CERTIFICATE` werden nicht abgelehnt. (Diese Spec nennt die Kopfzeile bewusst
   nicht wörtlich; auch Tests setzen sie zur Laufzeit zusammen, AK104.16.)
 - [ ] **AK104.4 · Bearer-Header** GIVEN ein Text enthält `Bearer` (Großschreibung egal, z. B. nach `Authorization:`)
-  gefolgt von einem Literalwert aus mindestens 20 Zeichen aus `[A-Za-z0-9._~+/=-]` WHEN `content_guard_check` läuft
-  THEN wird er abgelehnt. `Bearer $TOKEN`, `Bearer ${OTEL_TOKEN:-REPLACE_ME}` und `Bearer <token>` werden nicht
-  abgelehnt.
+  gefolgt von einem Literalwert aus mindestens 20 Zeichen aus `[A-Za-z0-9._~+/=-]`, darunter mindestens eine Ziffer
+  WHEN `content_guard_check` läuft THEN wird er abgelehnt. `Bearer $TOKEN`, `Bearer ${OTEL_TOKEN:-REPLACE_ME}` und
+  `Bearer <token>` werden nicht abgelehnt, ebenso wenig ein Wert ohne Ziffer (Prosa wie „Bearer
+  Authentifizierungsschema", Doku-Platzhalter aus Großbuchstaben und Bindestrichen; Präzisierung Review R1,
+  Entscheidung Mensch 2026-12-07).
 - [ ] **AK104.5 · Erwähnung ohne Wert bleibt erlaubt** GIVEN ein Text nennt nur ein Präfix oder Format ohne
   vollständigen Wert (z. B. „Präfix `ghp_`", „`github_pat_…`", „AWS-Key-IDs beginnen mit `AKIA`", „ein
   `sk-ant-`-Schlüssel") – so wie die Texte von #104 und #95 WHEN `content_guard_check` läuft THEN wird nichts
@@ -92,7 +95,9 @@ Worktree keine `.env*` liegt (z. B. `FACTORY_WT_SKIP_COPY=1` oder `.env` nicht i
   Anführungszeichen, und der Schlüssel ist (Großschreibung egal) eines der Wörter `password`, `passwd`, `secret`,
   `token`, `auth`, `api_key`, `apikey`, `private_key`, `access_key`, `credential` oder endet auf `_`/`-`/`.` + eines
   dieser Wörter (z. B. `GITHUB_TOKEN`, `db-password`, `client.secret`) WHEN `content_guard_check` läuft THEN wird
-  abgelehnt (`credential`). Ebenso dieselben Schlüssel mit quotiertem Wert (≥ 8 Zeichen).
+  abgelehnt (`credential`). Ebenso dieselben Schlüssel mit quotiertem Wert (≥ 8 Zeichen) und Schlüssel in
+  Anführungszeichen wie in JSON oder Python (`"passwd": "…"`, `'token': '…'`; Präzisierung Review R1, Entscheidung
+  Mensch 2026-12-07).
 - [ ] **AK104.9 · Keine Fehlalarme durch Schlüssel-Teilwörter und Verweise** GIVEN der Schlüssel enthält ein
   Schlüsselwort nur als Teilwort, das nicht am Ende hinter einem Trenner steht (`author: …`, `tokens_used=12345678`,
   `authority=…`), oder der Wert beginnt mit `$` oder `<` (`token=$GH_TOKEN`, `password: <hier eintragen>`) WHEN

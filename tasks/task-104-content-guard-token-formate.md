@@ -61,6 +61,8 @@ ADR-063 Nachtrag 2026-12-07, **E60–E66** (Implementierungs-Hinweise dort):
   erste Alternative (Test: entfernte Token-Zeile blockiert nicht).
 - **Abweichung von E62 (in ADR-063 E62 nachgetragen):** linke Grenze der Seam-Regel `(^|[^A-Za-z0-9_.{-])` statt
   `(^|[^A-Za-z0-9])` – sonst wäre `_` selbst Grenze und `Bearer ${OTEL_TOKEN:-REPLACE_ME}` (AK104.4) träfe.
+- Bearer-Ziffernpflicht ohne Lookahead: `_cg_digit_run_re` erzeugt je Ziffernposition eine Alternative
+  (`K{p}[0-9]K{19-p}`, dazu `K{19,}[0-9]`); die Konstante bleibt eine Zeile, der Mutationsbeleg ersetzt sie wie die übrigen.
 - Konstante `_CG_FMT_PEM_KEY` statt `…PRIVATE_KEY`: die Zuweisung `_CG_FMT_PRIVATE_KEY='…'` traf selbst die quotierte
   Schlüsselwort-Regel und blockierte den eigenen Commit (Kandidat für `/codify`).
 
@@ -92,6 +94,12 @@ ADR-063 Nachtrag 2026-12-07, **E60–E66** (Implementierungs-Hinweise dort):
   bash die Anführungszeichen im Ersatzteil von `${var//…/"…"}` wörtlich übernahm. Behoben über Variablen. sed-Locale:
   Ein Abbruch ist auf macOS nicht reproduzierbar (Test mit Latin-1-Byte auch ohne `LC_ALL=C` grün), `LC_ALL=C`
   bleibt als Absicherung, der Test bleibt als Regressionsschutz. Test-Helfer teilen bleibt für `/refactor`.
+- Nacharbeit `/implement` (2026-12-07), Entscheidungen Mensch umgesetzt: `_CG_FMT_SK` mit optionalem Segment
+  (`sk-proj-`/`sk-svcacct-`), `_CG_FMT_BEARER` verlangt eine Ziffer im Wert, Seam-Regel erlaubt ein Anführungszeichen
+  hinter dem Schlüssel (`_CG_SEAM_KEY_QUOTE`, JSON/Python). Je Regel Tests und ein Mutationsbeleg (Stand davor →
+  Test rot). Spec AK104.2/.4/.8, ADR-063 E61/E62 und CHANGELOG nachgezogen. Gruppe jetzt 192/0 (macOS).
+  Bewusst nicht geändert: ein quotierter Wert, der mit `$` beginnt (`"token": "$GH_TOKEN"`), trifft weiterhin, wie
+  schon vor #104 bei `token = "…"` (quotierte Werte schließen `$` nie aus) – Kandidat für `/review`.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

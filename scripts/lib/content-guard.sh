@@ -5,7 +5,7 @@
 # Stellt bereit:
 #   CONTENT_GUARD_CREDENTIAL_RE      Credential-Muster (grep -iE) für Gate UND Seam, die einzige Quelle dieses Teils: quotierte
 #                                    Schlüsselwort-Zuweisung plus präzise Formate (Token-Präfixe mit Mindestlänge, Kopfzeile
-#                                    eines privaten Schlüssels, Bearer mit Literalwert; E61). pre-commit.sh (Check 4)
+#                                    eines privaten Schlüssels, Bearer mit Literalwert samt Ziffer; E61). pre-commit.sh (Check 4)
 #                                    präfixiert es mit `^\+.*` für Diff-Zeilen (E60, Spalte 1: E66).
 #   CONTENT_GUARD_SEAM_CREDENTIAL_RE nur content_guard_check: Schlüsselwort-Zuweisung mit erweiterten Schlüsselwörtern,
 #                                    Wert quotiert oder unquotiert (E62). Unscharf – im Gate träfe es Testzeilen, daher
@@ -24,20 +24,37 @@
 # Meldungen nennen nur die Kategorie, nie den Treffer. Werte aus Env-Dateien gelangen nie in die Prozessliste und nie in
 # eine Ausgabe: sie werden mit Builtins gelesen und grep per Prozess-Substitution als Musterdatei übergeben.
 
+# _cg_digit_run_re <zeichenklasse> <mindestlaenge> – ERE-Alternativen für eine Folge aus <zeichenklasse> mit mindestens
+# <mindestlaenge> = n Zeichen, darunter eine Ziffer (ERE kennt kein Lookahead): je Ziffernposition p < n-1 genau
+# `K{p}[0-9]K{n-1-p}`, dazu `K{n-1,}[0-9]` für eine Ziffer weiter hinten. Die Zeichenklasse muss die Ziffern enthalten.
+_cg_digit_run_re() {
+  local class="$1" length="$2" pos alternatives
+  alternatives="[0-9]${class}{$((length - 1))}"   # p = 0: ohne Präfix statt `K{0}`
+  for ((pos = 1; pos < length - 1; pos++)); do
+    alternatives+="|${class}{${pos}}[0-9]${class}{$((length - 1 - pos))}"
+  done
+  printf '%s' "${alternatives}|${class}{$((length - 1)),}[0-9]"
+}
+
 # Präzise Formate (E61), je Format eine Konstante; POSIX-ERE ohne Rückwärtsreferenzen, portabel für GNU- und BSD-grep.
 _CG_FMT_GITHUB='gh[pousr]_[A-Za-z0-9]{30,}'
 _CG_FMT_GITHUB_PAT='github_pat_[A-Za-z0-9_]{30,}'
 _CG_FMT_ANTHROPIC='sk-ant-[A-Za-z0-9_-]{20,}'
-_CG_FMT_SK='sk-[A-Za-z0-9]{20,}'
+# Optionales Segment: OpenAI-Projekt- und Dienstkonto-Schlüssel (`sk-proj-…`, `sk-svcacct-…`).
+_CG_FMT_SK='sk-([a-z]+-)?[A-Za-z0-9]{20,}'
 _CG_FMT_AWS='AKIA[A-Z0-9]{16}([^A-Za-z0-9]|$)'
 _CG_FMT_SLACK='xox[abprs]-[A-Za-z0-9-]{10,}'
 # Name ohne `PRIVATE_KEY`: sonst träfe die Zuweisung selbst die quotierte Schlüsselwort-Regel (Check 4 auf diese Zeile).
 _CG_FMT_PEM_KEY='[-]{5}BEGIN ([A-Z0-9]+ )*PRIVATE KEY[-]{5}'
-_CG_FMT_BEARER='bearer[[:space:]]+[A-Za-z0-9._~+/=-]{20,}'
+# Bearer-Wert: ≥ 20 Zeichen, darunter eine Ziffer – sonst träfen Prosa („Bearer Authentifizierungsschema") und
+# Doku-Platzhalter aus Großbuchstaben und Bindestrichen.
+_CG_FMT_BEARER="bearer[[:space:]]+($(_cg_digit_run_re '[A-Za-z0-9._~+/=-]' 20))"
 # Linke Grenze statt `\b` (verhält sich in GNU- und BSD-grep unterschiedlich); `-` und `_` gelten als Wortzeichen.
 _CG_LEFT_EDGE='(^|[^A-Za-z0-9_-])'
 _CG_QUOTED_KEYWORD_RE="(password|secret|api_key|apikey|private_key)[[:space:]]*=[[:space:]]*['\"][^'\"]{8,}['\"]"
 _CG_SEAM_KEYWORDS='password|passwd|secret|token|auth|api_key|apikey|private_key|access_key|credential'
+# Optionales Anführungszeichen hinter dem Schlüssel: JSON- und Python-Schlüssel (`"passwd": …`, `'token': …`).
+_CG_SEAM_KEY_QUOTE="['\"]?"
 
 # Als Ganzes geklammert: Check 4 stellt `^\+.*` voran, das muss für jede Alternative gelten.
 CONTENT_GUARD_CREDENTIAL_RE="(${_CG_QUOTED_KEYWORD_RE}|${_CG_LEFT_EDGE}(${_CG_FMT_GITHUB}|${_CG_FMT_GITHUB_PAT}|${_CG_FMT_ANTHROPIC}|${_CG_FMT_SK}|${_CG_FMT_AWS}|${_CG_FMT_SLACK}|${_CG_FMT_PEM_KEY}|${_CG_FMT_BEARER}))"
@@ -45,7 +62,7 @@ CONTENT_GUARD_CREDENTIAL_RE="(${_CG_QUOTED_KEYWORD_RE}|${_CG_LEFT_EDGE}(${_CG_FM
 # bzw. Leerraum (`author:`, `tokens_used=` treffen nicht). Wert: quotiert ≥ 8 Zeichen oder unquotiert ≥ 8 Zeichen, nicht
 # mit `$` (Variable) oder `<` (Platzhalter) beginnend. Die linke Grenze steht vor dem GANZEN Schlüssel (Trenner `_.-` gehören
 # zur Präfix-Gruppe) und ist nie `{`: `${OTEL_TOKEN:-…}` ist ein Verweis, kein Wert.
-CONTENT_GUARD_SEAM_CREDENTIAL_RE="(^|[^A-Za-z0-9_.{-])([A-Za-z0-9_.-]*[_.-])?(${_CG_SEAM_KEYWORDS})[[:space:]]*[:=][[:space:]]*(['\"][^'\"]{8,}['\"]|[^'\"\$<[:space:]][^[:space:]]{7,})"
+CONTENT_GUARD_SEAM_CREDENTIAL_RE="(^|[^A-Za-z0-9_.{-])([A-Za-z0-9_.-]*[_.-])?(${_CG_SEAM_KEYWORDS})${_CG_SEAM_KEY_QUOTE}[[:space:]]*[:=][[:space:]]*(['\"][^'\"]{8,}['\"]|[^'\"\$<[:space:]][^[:space:]]{7,})"
 CONTENT_GUARD_EMAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
 CONTENT_GUARD_MIN_ENV_VALUE=8
 CONTENT_GUARD_SECRET_KEY_RE='(TOKEN|SECRET|PASS|KEY|AUTH|CREDENTIAL|PRIVATE|DSN|_URL$)'

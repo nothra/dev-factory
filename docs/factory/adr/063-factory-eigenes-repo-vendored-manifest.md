@@ -1316,10 +1316,12 @@ Meldung, wenn im aktuellen Worktree keine `.env*` lag (`tasks/security-91.md` H2
 - **E61 · Präzise Formate (POSIX-ERE, portabel).** Je Format eine Alternative, jeweils mit linker Grenze
   `(^|[^A-Za-z0-9_-])` statt `\b` (BSD- und GNU-`grep` gleich; hinter dem Präfix `^\+.*` von Check 4 nur mit E66):
   GitHub `gh[pousr]_[A-Za-z0-9]{30,}` und `github_pat_[A-Za-z0-9_]{30,}`; Anthropic `sk-ant-[A-Za-z0-9_-]{20,}`;
-  allgemein `sk-[A-Za-z0-9]{20,}`; AWS `AKIA[A-Z0-9]{16}` mit rechter Grenze `([^A-Za-z0-9]|$)`; Slack
+  allgemein `sk-([a-z]+-)?[A-Za-z0-9]{20,}` (das optionale Segment deckt OpenAI `sk-proj-`/`sk-svcacct-`); AWS `AKIA[A-Z0-9]{16}` mit rechter Grenze `([^A-Za-z0-9]|$)`; Slack
   `xox[abprs]-[A-Za-z0-9-]{10,}`; PEM-Kopfzeile privater Schlüssel (fünf Bindestriche, `BEGIN`, optional
-  `([A-Z0-9]+ )*`, `PRIVATE KEY`, fünf Bindestriche); `bearer[[:space:]]+[A-Za-z0-9._~+/=-]{20,}` (Wert beginnt so nie
-  mit `$` oder `<`). Die Mindestlängen trennen Werte von Erwähnungen („Präfix `ghp_`"). **Groß-/Kleinschreibung:**
+  `([A-Z0-9]+ )*`, `PRIVATE KEY`, fünf Bindestriche); `bearer[[:space:]]+` + Wert aus ≥ 20 Zeichen aus
+  `[A-Za-z0-9._~+/=-]` **mit mindestens einer Ziffer** (Wert beginnt so nie mit `$` oder `<`; ohne Ziffer träfen Prosa
+  und Doku-Platzhalter, auch in Check 4 jedes Konsumenten). Weil ERE kein Lookahead kennt, erzeugt
+  `_cg_digit_run_re` die Alternativen je Ziffernposition. Die Mindestlängen trennen Werte von Erwähnungen („Präfix `ghp_`"). **Groß-/Kleinschreibung:**
   das ganze Muster bleibt `grep -iE` (eine Option, ein Aufruf in Check 4, keine zweite Grep-Stufe); das erweitert die
   Präfix-Formate um Großschreib-Varianten, die real nicht vorkommen – Fehlalarme dadurch sind wegen Mindestlänge und
   Grenze vernachlässigbar (offene Frage der Spec, hier entschieden). Kein `grep -P`, keine Rückwärtsreferenzen
@@ -1333,6 +1335,10 @@ Meldung, wenn im aktuellen Worktree keine `.env*` lag (`tasks/security-91.md` H2
   Grenze, und `${OTEL_TOKEN:-REPLACE_ME}` (AK104.4) träfe über `_TOKEN:` + `-REPLACE_ME}`; die Trenner gehören in die
   Präfix-Gruppe, `{` schließt den Inhalt von `${…}` als Verweis aus. Lib-Konstanten heißen nie auf ein Schlüsselwort der
   quotierten Regel (`_CG_FMT_PEM_KEY`, nicht `…PRIVATE_KEY`): ihre Zuweisung `NAME='…'` träfe sonst Check 4.
+  **Präzisierungen aus Review-Runde 1 (Entscheidung Mensch 2026-12-07):** hinter dem Schlüsselwort ist ein
+  Anführungszeichen erlaubt (`_CG_SEAM_KEY_QUOTE`, `['"]?`), damit JSON- und Python-Schlüssel (`"passwd": "…"`) treffen;
+  ein Anführungszeichen vor dem Schlüssel erfüllt die linke Grenze bereits. Dasselbe gilt für AK104.2 (`sk-proj-`) und
+  AK104.4 (Ziffer im Bearer-Wert), siehe E61.
 - **E63 · Env-Fallback auf den Haupt-Worktree.** Neue Funktion `_cg_env_roots <wurzel>`: gibt die übergebene Wurzel und
   – falls verschieden – die des Haupt-Worktrees aus (erste `worktree`-Zeile von
   `git -C <wurzel> worktree list --porcelain`, beide per `cd -P … && pwd` normalisiert, Duplikat entfällt).
