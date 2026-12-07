@@ -349,12 +349,16 @@ _cri_load_guard() {
   source "$_CRI_LIB_DIR/content-guard.sh" 2>/dev/null
 }
 
-# _cri_content_ok <text> <wurzel> – Inhaltsprüfung (E46/E47); Ablehnung oder nicht ladbare Prüfung → Meldung, Rückgabe 1
+# _cri_content_ok <text> <wurzel> – Inhaltsprüfung (E46/E47); Ablehnung oder nicht ladbare Prüfung → Meldung, Rückgabe 1.
+# Läuft einmal je create_factory_issue: fehlt jede Env-Datei, steht hier genau ein Hinweis (E64), nicht je Prüfaufruf.
 _cri_content_ok() {
   local category
   if ! _cri_load_guard; then
     echo "create_factory_issue: Inhaltsprüfung nicht ladbar (scripts/lib/content-guard.sh) – nichts gesendet, nichts gespeichert." >&2
     return 1
+  fi
+  if [ -z "$(content_guard_env_files "$2")" ]; then
+    echo "create_factory_issue: Env-Abgleich entfällt: keine Env-Datei im Worktree oder Haupt-Worktree (.env, .env.*)." >&2
   fi
   if ! category="$(content_guard_check "$1" "$2")"; then
     echo "create_factory_issue: Inhaltsprüfung lehnt ab (Kategorie: $category) – nichts gesendet, nichts gespeichert." >&2

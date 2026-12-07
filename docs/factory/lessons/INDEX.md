@@ -70,6 +70,7 @@
 - Rework setzt Filter/Vorbedingung vor eine bereits getestete Prüfung: deren Negativ-Fixtures prüfen nur noch den Filter (`KURZ=abc` ohne Secret-Namen) – Fixture muss die neue Bedingung erfüllen, Mutationsbeleg auf die ursprüngliche Prüfung; zugesagte Eigenschaften (Groß-/Kleinschreibung) brauchen einen eigenen Fall (aus Factory-Task #91, Review-Runde 4)
 - Signal-Tests: Skript direkt starten (`$!` einer Funktion im Hintergrund ist die Subshell), vorgeschaltetes Kommando wartet auf Freigabe statt `sleep`, genauen Code `128+n` prüfen; EXIT-Trap läuft auch bei fatalen Signalen (aus Factory-Task #87)
 - Gate-Ausnahme, die sich auf eine vom Committer änderbare Datei stützt (gestagtes Lock, Config), braucht eine vertrauenswürdige Gegenquelle, sichtbare Meldung und einen Negativtest; eine Gegenprobe, die ein Umgehen zeigt, ist ein Befund (aus Factory-Task #92, `/security-review`)
+- Mutationsbeleg auf Muster-Konstanten: Ersatzteil über Variablen (Anführungszeichen in `${v//…/"…"}` bleiben wörtlich), Vorbedingung + Positiv-Gegenprobe; neuer Regel-Zweig erbt die AK-Negativfälle je Zweig; Bezeichner dürfen die eigene Regel nicht treffen (`_CG_FMT_PRIVATE_KEY=`) (aus Factory-Task #104, Review-Runden 1–2)
 
 **[`lessons/build-tooling.md`](build-tooling.md)** – Wegwerf-/Debug-Artefakte und `.gitignore` · **Laden bei:** `/implement`, `/review` bei Wegwerf-Dateien und Ignore-Mustern
 

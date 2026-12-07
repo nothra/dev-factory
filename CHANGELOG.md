@@ -5,6 +5,22 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ## Unreleased
 
+### Geändert
+
+- **Inhaltsprüfung erkennt präzise Credential-Formate (#104, #95, Factory-ADR-063 Nachtrag 2026-12-07 E60–E66):**
+  `scripts/lib/content-guard.sh` erkennt jetzt GitHub-, Anthropic-, OpenAI- (`sk-`, auch `sk-proj-`/`sk-svcacct-`), AWS-
+  und Slack-Token, die Kopfzeile eines privaten Schlüssels und `Bearer` mit Literalwert (≥ 20 Zeichen mit Ziffer, Prosa
+  bleibt erlaubt) – auch unquotiert. Das gilt im Fund-Seam `create_factory_issue` **und** in `pre-commit.sh` Check 4
+  (auch für ein Token am Zeilenanfang). Nur im Seam lehnt zusätzlich eine unscharfe Regel unquotierte
+  Schlüsselwort-Zuweisungen ab (`token=…`, `GITHUB_TOKEN: …`, auch mit JSON-Schlüssel `"passwd": …`; Verweise und
+  Platzhalter wie `$TOKEN` oder `<token>` bleiben erlaubt, auch in Anführungszeichen); das Gate bleibt dafür still. Der
+  Env-Abgleich bezieht in einem zusätzlichen Worktree die Env-Dateien des Haupt-Worktrees ein; gibt es keine, schreibt
+  `create_factory_issue` einmal den Hinweis „Env-Abgleich entfällt" auf stderr (Exit-Code unverändert). Neue Funktion
+  `content_guard_env_files`. **Für Konsumenten:** nichts zu tun. Check 4 kann jetzt Commits blockieren, die es vorher
+  durchließ; bereits getrackte Zeilen melden sich erst bei ihrer nächsten Änderung. Abhilfe: den Wert durch eine
+  Variable oder einen Platzhalter (`$TOKEN`, `<token>`) ersetzen oder bei einer bloßen Erwähnung das Präfix ohne Wert
+  nennen.
+
 ## v0.10.0 – 2026-12-06
 
 Bündelt alles seit v0.9.0 (#91, #92): Funde an Factory-Dateien landen aus Konsumenten direkt als Issue im Factory-Repo,

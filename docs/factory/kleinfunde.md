@@ -438,3 +438,10 @@
 - **Was:** Zu Task 92 (drei Review-Runden, Security-Report mit sieben Punkten) erreichte `/codify` dreimal hintereinander das Limit von 8 Turns; die Pipeline brach vor `/pr-shepherd` ab, Codify wurde interaktiv nachgeholt.
 - **Fix:** `max_turns` für `codify` auf 15 anheben und den Pin im Test nachziehen. Zwei Zeilen.
 - **Herkunft:** `/codify` zu Task 92 (Pipeline-Abbruch `/codify failed after 3 attempts`).
+
+### Inhaltsprüfung: grep ohne `LC_ALL=C` übersieht Token hinter ungültigem UTF-8-Byte (unverifiziert)
+
+- **Wo:** `scripts/lib/content-guard.sh:78` (`_cg_grep`, linke Grenze `_CG_LEFT_EDGE` in Zeile 53) und `scripts/checks/pre-commit.sh:124` (`diff_check`), verifiziert am 2026-12-08.
+- **Was:** Die negierte Klasse der linken Grenze braucht ein gültiges Zeichen vor dem Token. Unter GNU-grep in einer UTF-8-Locale trifft sie kein ungültiges Byte, ein Token direkt hinter einem Latin-1-Byte könnte durchrutschen. Nicht reproduziert; für versehentliche Leaks in UTF-8-/ASCII-Text irrelevant.
+- **Fix:** Erst mit GNU-grep im Container belegen, dann `LC_ALL=C` vor die beiden grep-Aufrufe setzen (Muster sind reine ASCII-Klassen, Semantik bleibt) plus ein Test. Unter zehn Zeilen.
+- **Herkunft:** `/security-review` zu Task 104 (Hinweis, out-of-scope Härtung).
