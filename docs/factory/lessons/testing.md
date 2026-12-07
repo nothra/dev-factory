@@ -1002,3 +1002,19 @@ im selbstattestierten Lock → wird trotzdem gescannt" absichern. Eine Gegenprob
 kein Beleg.
 
 → `/implement`, `/test`, `/review`, `/security-review` – bei einer Gate-Ausnahme, die aus Index-/Lock-/Config-Daten abgeleitet wird
+
+### Mutationsbeleg: Mutante muss die Zielstelle nachweislich ersetzen, und neue Regel-Zweige tragen die Negativfälle des AK (aus Factory-Task #104, Review-Runden 1–2)
+
+Drei Funde an derselben Mustersammlung (`content-guard.sh`, eine benannte Konstante je Regel):
+(1) Ein Mutationsbeleg ersetzte eine Konstante per `${var//…/"…"}`; bash übernahm die Anführungszeichen im Ersatzteil
+**wörtlich**, die Mutante war kaputt und der Test „rot" aus dem falschen Grund. (2) Der Beleg für den neuen quotierten Zweig
+wäre schon **vor** der Konstante grün gewesen, weil die Mutante nichts ersetzte. (3) Ein neuer Zweig der Regel (quotierter
+Wert) erbte den Negativ-Ausschluss des AK (`$`, `<` am Wertanfang) nicht – erst Review Runde 2 fand es.
+
+**Regel:** (a) Ersatzteile über Variablen übergeben, nie mit Anführungszeichen im Muster-Ersatz. (b) Der Mutationsbeleg
+prüft seine **Vorbedingung** (Mutante ≠ Original, Zielkonstante kommt im Quelltext vor) und hat eine Positiv-Gegenprobe
+(unveränderter Stand → Test grün). (c) Wer einer Mehrzweig-Regel einen Zweig hinzufügt, geht die Negativfälle des AK für
+**jeden** Zweig durch (Platzhalter, `$`, `<`, Teilwörter). (d) Bezeichner in der Regel-Datei dürfen die Regel nicht selbst
+treffen: `_CG_FMT_PRIVATE_KEY='…'` blockierte den eigenen Commit (Schlüsselwort-Zuweisung) – neutral benennen (`…_PEM_KEY`).
+
+→ `/implement`, `/test`, `/review` – bei Mutationsbelegen auf Muster-Konstanten und beim Erweitern einer Regel um einen Zweig

@@ -4,10 +4,10 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Codify ausgeführt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Inhaltsprüfung (`scripts/lib/content-guard.sh`, Seam `create_factory_issue`) erkennt präzise Credential-Formate
@@ -132,8 +132,20 @@ ADR-063 Nachtrag 2026-12-07, **E60–E66** (Implementierungs-Hinweise dort):
 - Bewusst nicht gemacht: Test-Helfer (`rejects_104`, `mutant_104` …) in `tests/lib/` auslagern – es gibt nur einen
   Verwender, das wäre Vorrat ohne Duplikat (Kandidat, sobald eine zweite Gruppe sie braucht).
 
+## Security-Notizen
+- `/security-review` (2026-12-08): **PASSED**, 0 kritisch, 0 wichtig, 4 Hinweise – Details `tasks/security-104.md`.
+  Hinweis `LC_ALL=C` für grep (unverifiziert) als Kleinfund in `docs/factory/kleinfunde.md` abgelegt; die übrigen
+  Hinweise sind bewusste Heuristik-Grenzen oder vorbestehend, kein Issue.
+
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+- `/codify` (2026-12-08): eine Lesson in `lessons/testing.md` (Mutationsbeleg-Vorbedingung, Zweig-Negativfälle,
+  Bezeichner-Selbsttreffer), Report `tasks/codify-104.md`.
+
+## PR-Shepherd-Notizen
+- PR-Shepherd 2026-12-08: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
+
+## PR-Shepherd-Notizen
+- PR-Shepherd 2026-12-08: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `feature/104-content-guard-token-formate`
