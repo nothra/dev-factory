@@ -1,7 +1,7 @@
 # Task 104: content-guard-token-formate
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -17,31 +17,31 @@ Env-Datei da ist). Erledigt #104 und #95 gemeinsam. Spec: `docs/specs/spec-104-c
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] **AK104.1** GitHub-Token (ghp_/gho_/ghu_/ghs_/ghr_/github_pat_ + Mindestlänge) abgelehnt
-- [ ] **AK104.2** sk-ant-/sk-/AWS-Key-ID/Slack-Token abgelehnt
-- [ ] **AK104.3** PEM-Kopfzeile privater Schlüssel abgelehnt, PUBLIC KEY/CERTIFICATE nicht
-- [ ] **AK104.4** Bearer + Literalwert abgelehnt, Variablen/Platzhalter nicht
-- [ ] **AK104.5** bloße Erwähnung eines Präfixes bleibt erlaubt (Texte #104/#95)
-- [ ] **AK104.6** pre-commit-Check 4 trifft präzise Formate aus derselben Quelle
-- [ ] **AK104.7** bisherige Kategorien und #91-Tests unverändert grün
-- [ ] **AK104.8** Seam: unquotierte/neue Schlüsselwort-Zuweisungen abgelehnt
-- [ ] **AK104.9** Seam: keine Fehlalarme bei Teilwörtern, $- und <-Werten
-- [ ] **AK104.10** pre-commit bleibt bei unquotierten Zuweisungen still
-- [ ] **AK104.11** Herkunftsfelder mitgeprüft, normaler PR-Link erlaubt
-- [ ] **AK104.12** Env-Abgleich bezieht Haupt-Worktree ein
-- [ ] **AK104.13** Hinweis auf stderr genau einmal je Aufruf, wenn keine Env-Datei
-- [ ] **AK104.14** kein Git-Repo → nur übergebene Wurzel, kein Abbruch
-- [ ] **AK104.15** Env-Werte des Haupt-Worktrees nie in Prozessliste/Ausgabe
-- [ ] **AK104.16** Fixtures synthetisch, zur Laufzeit zusammengesetzt; Check 4 grün
-- [ ] **AK104.17** Mutationsbelege je Format, unquotierter Regel und Fallback
-- [ ] **AK104.18** ADR-063-Nachtrag (E46 präzisiert) und Kopfkommentar content-guard.sh
-- [ ] **FS104.1** grep-Fehler → pruefung-fehlgeschlagen
-- [ ] **FS104.2** unlesbare Env-Datei im Haupt-Worktree → pruefung-fehlgeschlagen
-- [ ] **FS104.3** bash 3.2 / GNU- und BSD-grep, kein PCRE
-- [ ] **FS104.4** mehrere Treffer → genau eine Kategorie, Reihenfolge wie heute
+- [x] **AK104.1** GitHub-Token (ghp_/gho_/ghu_/ghs_/ghr_/github_pat_ + Mindestlänge) abgelehnt
+- [x] **AK104.2** sk-ant-/sk-/AWS-Key-ID/Slack-Token abgelehnt
+- [x] **AK104.3** PEM-Kopfzeile privater Schlüssel abgelehnt, PUBLIC KEY/CERTIFICATE nicht
+- [x] **AK104.4** Bearer + Literalwert abgelehnt, Variablen/Platzhalter nicht
+- [x] **AK104.5** bloße Erwähnung eines Präfixes bleibt erlaubt (Texte #104/#95)
+- [x] **AK104.6** pre-commit-Check 4 trifft präzise Formate aus derselben Quelle
+- [x] **AK104.7** bisherige Kategorien und #91-Tests unverändert grün
+- [x] **AK104.8** Seam: unquotierte/neue Schlüsselwort-Zuweisungen abgelehnt
+- [x] **AK104.9** Seam: keine Fehlalarme bei Teilwörtern, $- und <-Werten
+- [x] **AK104.10** pre-commit bleibt bei unquotierten Zuweisungen still
+- [x] **AK104.11** Herkunftsfelder mitgeprüft, normaler PR-Link erlaubt
+- [x] **AK104.12** Env-Abgleich bezieht Haupt-Worktree ein
+- [x] **AK104.13** Hinweis auf stderr genau einmal je Aufruf, wenn keine Env-Datei
+- [x] **AK104.14** kein Git-Repo → nur übergebene Wurzel, kein Abbruch
+- [x] **AK104.15** Env-Werte des Haupt-Worktrees nie in Prozessliste/Ausgabe
+- [x] **AK104.16** Fixtures synthetisch, zur Laufzeit zusammengesetzt; Check 4 grün
+- [x] **AK104.17** Mutationsbelege je Format, unquotierter Regel und Fallback
+- [x] **AK104.18** ADR-063-Nachtrag (E46 präzisiert) und Kopfkommentar content-guard.sh
+- [x] **FS104.1** grep-Fehler → pruefung-fehlgeschlagen
+- [x] **FS104.2** unlesbare Env-Datei im Haupt-Worktree → pruefung-fehlgeschlagen
+- [x] **FS104.3** bash 3.2 / GNU- und BSD-grep, kein PCRE
+- [x] **FS104.4** mehrere Treffer → genau eine Kategorie, Reihenfolge wie heute
 
 ## Technische Notizen
-ADR-063 Nachtrag 2026-12-07, **E60–E65** (Implementierungs-Hinweise dort):
+ADR-063 Nachtrag 2026-12-07, **E60–E66** (Implementierungs-Hinweise dort):
 - Zwei Konstanten in `content-guard.sh`: `CONTENT_GUARD_CREDENTIAL_RE` (gemeinsam: alte quotierte Regel + präzise Formate,
   E61) und `CONTENT_GUARD_SEAM_CREDENTIAL_RE` (nur `content_guard_check`, E62). `pre-commit.sh`: Muster-Bezug
   unverändert; Check 4 prüft eine Diff-Kopie mit Leerzeichen hinter dem führenden `+`, damit Token in Spalte 1
@@ -52,15 +52,46 @@ ADR-063 Nachtrag 2026-12-07, **E60–E65** (Implementierungs-Hinweise dort):
 - Tests: Werte zur Laufzeit aus Teilen, kein vollständiger Wert als Literal; Drift-Guard Seam-Konstante nicht in
   pre-commit (E65).
 
+**Umsetzung (`/implement`, 2026-12-07):**
+- Tests: neue Gruppe `scripts/checks/tests/factory-lock-104-tests.sh` (165 Assertions; der Glob der Suite nimmt sie auf,
+  `OWNERSHIP.md` deckt sie über `scripts/checks/tests/**`). Belege: macOS (bash 3.2, BSD-grep) und Linux-Container
+  (GNU-grep) grün; Factory-Suite 3496/0, Projekt-Suite 496/0, #91-Gruppe unverändert 109/0.
+- Je Format eine Lib-Konstante `_CG_FMT_*`: die Mutationsbelege ersetzen genau eine davon (statt Muster-Textsuche).
+- `CONTENT_GUARD_CREDENTIAL_RE` ist als Ganzes geklammert – Check 4 stellt `^\+.*` voran, sonst gälte das nur für die
+  erste Alternative (Test: entfernte Token-Zeile blockiert nicht).
+- **Abweichung von E62 (in ADR-063 E62 nachgetragen):** linke Grenze der Seam-Regel `(^|[^A-Za-z0-9_.{-])` statt
+  `(^|[^A-Za-z0-9])` – sonst wäre `_` selbst Grenze und `Bearer ${OTEL_TOKEN:-REPLACE_ME}` (AK104.4) träfe.
+- Konstante `_CG_FMT_PEM_KEY` statt `…PRIVATE_KEY`: die Zuweisung `_CG_FMT_PRIVATE_KEY='…'` traf selbst die quotierte
+  Schlüsselwort-Regel und blockierte den eigenen Commit (Kandidat für `/codify`).
+
 ## Offene Fragen
 - [x] Unquotierte Schlüsselwort-Regel auch im pre-commit-Check 4? → nein, nur im Seam (Ralf, 2026-12-07)
 - [x] Env-Fallback? → Haupt-Worktree + Meldung, keine Unterverzeichnisse (Ralf, 2026-12-07)
 - [x] Präfix-Formate case-sensitiv? → in `/architecture` entschieden (siehe Technische Notizen)
 - [x] Token in Spalte 1 übersieht Check 4 (`^\+` verbraucht das `+`, kein Lookbehind)? → Option 1: Check 4 prüft
   eine Diff-Kopie mit `+` → `+ `, Muster bleibt; ADR-063 E66 (Ralf, 2026-12-07)
+- [x] Review R1: Bearer-Wert mit Ziffernpflicht (AK104.4)? → **ja**, Wert muss mindestens eine Ziffer enthalten
+  (Ralf, 2026-12-07)
+- [x] Review R1: `sk-proj-`/`sk-svcacct-` mit erkennen (AK104.2)? → **ja**, optionales Segment vor dem Wert
+  (Ralf, 2026-12-07)
+- [x] Review R1: quotierte Schlüssel (JSON/Python) in der Seam-Regel (AK104.8)? → **ja, in diesem PR**, mit Test und
+  Mutationsbeleg (Ralf, 2026-12-07)
+- [x] Review R1: Out-of-Scope-Issue „weitere Credential-Formate"? → **vorläufig nicht anlegen** (Ralf, 2026-12-07)
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+- Runde 1 (2026-12-07): **NEEDS_REWORK**, 0 kritisch, 8 wichtig, 15 Nitpicks – Details `tasks/review-104.md`.
+  Entscheidung Mensch offen: Bearer-Wert mit Ziffernpflicht (AK104.4), `sk-proj-`/`sk-svcacct-` (AK104.2),
+  JSON-quotierte Schlüssel in der Seam-Regel (AK104.8). Out-of-Scope-Issue „weitere Credential-Formate" nicht
+  angelegt (Freigabe fehlte).
+  → Entscheidungen Mensch (2026-12-07): alle drei Präzisierungen umsetzen (Tests + Mutationsbelege, Spec/ADR
+  nachziehen); Out-of-Scope-Issue vorläufig nicht anlegen. Siehe „Offene Fragen".
+- Nacharbeit `/implement` (2026-12-07): CHANGELOG-Eintrag, ADR-063-Nachtrag konsistent (Konsequenzen nennen
+  `pre-commit.sh`, E63-Funktionsnamen, Status E66, Vorwärtsverweis E46, qualifiziertes F441.3), E66-Mutationsbeleg mit
+  Vorbedingung und Positiv-Gegenprobe. Die neue Gegenprobe fand einen echten Defekt: Die Mutante war kaputt, weil
+  bash die Anführungszeichen im Ersatzteil von `${var//…/"…"}` wörtlich übernahm. Behoben über Variablen. sed-Locale:
+  Ein Abbruch ist auf macOS nicht reproduzierbar (Test mit Latin-1-Byte auch ohne `LC_ALL=C` grün), `LC_ALL=C`
+  bleibt als Absicherung, der Test bleibt als Regressionsschutz. Test-Helfer teilen bleibt für `/refactor`.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

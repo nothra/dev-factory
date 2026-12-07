@@ -1,21 +1,51 @@
 #!/usr/bin/env bash
-# content-guard.sh – sourcebare Bibliothek: Inhaltsprüfung vor dem Übertragen eines Funds (Factory-ADR-063, Nachtrag
-# 2026-12-05 E46).
+# content-guard.sh – sourcebare Bibliothek: Inhaltsprüfung vor dem Übertragen eines Funds (Factory-ADR-063, Nachträge
+# 2026-12-05 E46 und 2026-12-07 E60–E66).
 #
 # Stellt bereit:
-#   CONTENT_GUARD_CREDENTIAL_RE      Credential-Muster (grep -iE), die EINZIGE Quelle der Heuristik: pre-commit.sh (Check 4)
-#                                    präfixiert es mit `^\+.*` für Diff-Zeilen, damit Gate und Seam nicht auseinanderlaufen.
+#   CONTENT_GUARD_CREDENTIAL_RE      Credential-Muster (grep -iE) für Gate UND Seam, die einzige Quelle dieses Teils: quotierte
+#                                    Schlüsselwort-Zuweisung plus präzise Formate (Token-Präfixe mit Mindestlänge, Kopfzeile
+#                                    eines privaten Schlüssels, Bearer mit Literalwert; E61). pre-commit.sh (Check 4)
+#                                    präfixiert es mit `^\+.*` für Diff-Zeilen (E60, Spalte 1: E66).
+#   CONTENT_GUARD_SEAM_CREDENTIAL_RE nur content_guard_check: Schlüsselwort-Zuweisung mit erweiterten Schlüsselwörtern,
+#                                    Wert quotiert oder unquotiert (E62). Unscharf – im Gate träfe es Testzeilen, daher
+#                                    nur an der Grenze zum öffentlichen Factory-Repo, wo Fund-Texte umformulierbar sind.
 #   content_guard_check <text> <wurzel>
 #                                    0 = unbedenklich (keine Ausgabe); 1 = abgelehnt, die Kategorie steht auf stdout:
 #                                    `credential`, `email`, `env-wert` oder `pruefung-fehlgeschlagen` (fail-closed).
+#   content_guard_env_files <wurzel> zählende Env-Dateien, je Zeile ein Pfad (nie Inhalte); leer heißt: der Env-Abgleich
+#                                    entfällt – melden muss das der Aufrufer, die Bibliothek schreibt nie auf stderr (E64).
 #
 # Env-Werte (AK2.13b, präzisiert 2026-12-05): nur Werte ≥ CONTENT_GUARD_MIN_ENV_VALUE Zeichen von Schlüsseln mit
 # Secret-Namen (CONTENT_GUARD_SECRET_KEY_RE); Platzhalter-Dateien (.env.example/.sample/.template/.dist) zählen nicht.
+# Abgeglichen werden die Env-Dateien der übergebenen Wurzel und – in einem zusätzlichen Worktree – die des Haupt-Worktrees
+# (E63), keine Unterverzeichnisse. Ohne Git oder außerhalb eines Worktrees zählt nur die übergebene Wurzel.
 #
 # Meldungen nennen nur die Kategorie, nie den Treffer. Werte aus Env-Dateien gelangen nie in die Prozessliste und nie in
 # eine Ausgabe: sie werden mit Builtins gelesen und grep per Prozess-Substitution als Musterdatei übergeben.
 
-CONTENT_GUARD_CREDENTIAL_RE="(password|secret|api_key|apikey|private_key)[[:space:]]*=[[:space:]]*['\"][^'\"]{8,}['\"]"
+# Präzise Formate (E61), je Format eine Konstante; POSIX-ERE ohne Rückwärtsreferenzen, portabel für GNU- und BSD-grep.
+_CG_FMT_GITHUB='gh[pousr]_[A-Za-z0-9]{30,}'
+_CG_FMT_GITHUB_PAT='github_pat_[A-Za-z0-9_]{30,}'
+_CG_FMT_ANTHROPIC='sk-ant-[A-Za-z0-9_-]{20,}'
+_CG_FMT_SK='sk-[A-Za-z0-9]{20,}'
+_CG_FMT_AWS='AKIA[A-Z0-9]{16}([^A-Za-z0-9]|$)'
+_CG_FMT_SLACK='xox[abprs]-[A-Za-z0-9-]{10,}'
+# Name ohne `PRIVATE_KEY`: sonst träfe die Zuweisung selbst die quotierte Schlüsselwort-Regel (Check 4 auf diese Zeile).
+_CG_FMT_PEM_KEY='[-]{5}BEGIN ([A-Z0-9]+ )*PRIVATE KEY[-]{5}'
+_CG_FMT_BEARER='bearer[[:space:]]+[A-Za-z0-9._~+/=-]{20,}'
+# Linke Grenze statt `\b` (verhält sich in GNU- und BSD-grep unterschiedlich); `-` und `_` gelten als Wortzeichen.
+_CG_LEFT_EDGE='(^|[^A-Za-z0-9_-])'
+_CG_QUOTED_KEYWORD_RE="(password|secret|api_key|apikey|private_key)[[:space:]]*=[[:space:]]*['\"][^'\"]{8,}['\"]"
+_CG_SEAM_KEYWORDS='password|passwd|secret|token|auth|api_key|apikey|private_key|access_key|credential'
+
+# Als Ganzes geklammert: Check 4 stellt `^\+.*` voran, das muss für jede Alternative gelten.
+CONTENT_GUARD_CREDENTIAL_RE="(${_CG_QUOTED_KEYWORD_RE}|${_CG_LEFT_EDGE}(${_CG_FMT_GITHUB}|${_CG_FMT_GITHUB_PAT}|${_CG_FMT_ANTHROPIC}|${_CG_FMT_SK}|${_CG_FMT_AWS}|${_CG_FMT_SLACK}|${_CG_FMT_PEM_KEY}|${_CG_FMT_BEARER}))"
+# Schlüssel = Schlüsselwort allein oder als letztes Segment hinter `_`, `-`, `.`; das Wortende erzwingt das folgende `:`/`=`
+# bzw. Leerraum (`author:`, `tokens_used=` treffen nicht). Wert: quotiert ≥ 8 Zeichen oder unquotiert ≥ 8 Zeichen, nicht
+# mit `$` (Variable) oder `<` (Platzhalter) beginnend. Die linke Grenze steht vor dem GANZEN Schlüssel (Trenner `_.-` gehören
+# zur Präfix-Gruppe) und ist nie `{`: `${OTEL_TOKEN:-…}` ist ein Verweis, kein Wert.
+CONTENT_GUARD_SEAM_CREDENTIAL_RE="(^|[^A-Za-z0-9_.{-])([A-Za-z0-9_.-]*[_.-])?(${_CG_SEAM_KEYWORDS})[[:space:]]*[:=][[:space:]]*(['\"][^'\"]{8,}['\"]|[^'\"\$<[:space:]][^[:space:]]{7,})"
 CONTENT_GUARD_EMAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
 CONTENT_GUARD_MIN_ENV_VALUE=8
 CONTENT_GUARD_SECRET_KEY_RE='(TOKEN|SECRET|PASS|KEY|AUTH|CREDENTIAL|PRIVATE|DSN|_URL$)'
@@ -63,9 +93,23 @@ _cg_env_line_value() {
   printf '%s' "$value"
 }
 
-# _cg_env_files <wurzel> – .env und .env.* (ohne Platzhalter .env.example/.sample/.template/.dist) im
-# Wurzelverzeichnis, je Zeile ein Pfad
-_cg_env_files() {
+# _cg_env_roots <wurzel> – die Wurzel und, falls verschieden, den Haupt-Worktree (erster Eintrag von
+# `git worktree list --porcelain`), beide physisch normalisiert, je Zeile ein Pfad (E63). Scheitert git oder ist die Wurzel
+# kein Worktree, nur die Wurzel. GIT_DIR/GIT_WORK_TREE des Aufrufers (z. B. in einem Hook) lenken die Ermittlung nicht um.
+_cg_env_roots() {
+  local root main list first
+  root="$(cd -P "$1" 2>/dev/null && pwd)" || { printf '%s\n' "$1"; return 0; }
+  printf '%s\n' "$root"
+  list="$(unset GIT_DIR GIT_WORK_TREE; git -C "$root" worktree list --porcelain 2>/dev/null)" || return 0
+  first="${list%%$'\n'*}"
+  case "$first" in "worktree "*) main="${first#worktree }" ;; *) return 0 ;; esac
+  main="$(cd -P "$main" 2>/dev/null && pwd)" || return 0
+  [ "$main" = "$root" ] || printf '%s\n' "$main"
+}
+
+# _cg_root_env_files <verzeichnis> – .env und .env.* (ohne Platzhalter .env.example/.sample/.template/.dist) direkt im
+# Verzeichnis, je Zeile ein Pfad
+_cg_root_env_files() {
   local file
   for file in "$1"/.env "$1"/.env.*; do
     [ -f "$file" ] || continue
@@ -74,16 +118,25 @@ _cg_env_files() {
   done
 }
 
+# content_guard_env_files <wurzel> – zählende Env-Dateien der Wurzel und des Haupt-Worktrees (_cg_env_roots), je Zeile
+# ein Pfad; nie Inhalte
+content_guard_env_files() {
+  local dir
+  while IFS= read -r dir; do
+    _cg_root_env_files "$dir"
+  done < <(_cg_env_roots "$1")
+}
+
 # _cg_env_readable <wurzel> – 0, wenn jede vorhandene Env-Datei lesbar ist (eine unlesbare ist keine fehlende: fail-closed)
 _cg_env_readable() {
   local file
   while IFS= read -r file; do
     [ -r "$file" ] || return 1
-  done < <(_cg_env_files "$1")
+  done < <(content_guard_env_files "$1")
 }
 
 # _cg_env_values <wurzel> – Werte (≥ CONTENT_GUARD_MIN_ENV_VALUE Zeichen) aus `KEY=VALUE`-Zeilen der Env-Dateien
-# (_cg_env_files), je Zeile ein Wert. Nur Builtins.
+# (content_guard_env_files), je Zeile ein Wert. Nur Builtins.
 _cg_env_values() {
   local file line value
   while IFS= read -r file; do
@@ -91,7 +144,7 @@ _cg_env_values() {
       value="$(_cg_env_line_value "$line")"
       [ "${#value}" -ge "$CONTENT_GUARD_MIN_ENV_VALUE" ] && printf '%s\n' "$value"
     done < "$file"
-  done < <(_cg_env_files "$1")
+  done < <(content_guard_env_files "$1")
 }
 
 # _cg_verdict <grep-status> <kategorie> – Treffer → Kategorie, Fehler der Prüfung → pruefung-fehlgeschlagen
@@ -102,6 +155,8 @@ _cg_verdict() {
 content_guard_check() {
   local text="$1" root="${2:-.}" rc
   rc=0; _cg_grep "$text" -iE -- "$CONTENT_GUARD_CREDENTIAL_RE" || rc=$?
+  [ "$rc" -eq 1 ] || { _cg_verdict "$rc" credential; return 1; }
+  rc=0; _cg_grep "$text" -iE -- "$CONTENT_GUARD_SEAM_CREDENTIAL_RE" || rc=$?
   [ "$rc" -eq 1 ] || { _cg_verdict "$rc" credential; return 1; }
   rc=0; _cg_grep "$text" -E -- "$CONTENT_GUARD_EMAIL_RE" || rc=$?
   [ "$rc" -eq 1 ] || { _cg_verdict "$rc" email; return 1; }

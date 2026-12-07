@@ -152,8 +152,8 @@ Worktree keine `.env*` liegt (z. B. `FACTORY_WT_SKIP_COPY=1` oder `.env` nicht i
   (Ralf, 2026-12-07).
 - [x] Wie weit geht der Env-Fallback? → **Haupt-Worktree einbeziehen + Meldung auf stderr**, keine Unterverzeichnisse
   (Ralf, 2026-12-07).
-- [ ] Präfix-Formate case-sensitiv oder wie heute mit `grep -i`? → Entscheidung in `/architecture` (Fehlalarm-Risiko
-  vs. eine Grep-Option je Muster).
+- [x] Präfix-Formate case-sensitiv oder wie heute mit `grep -i`? → **wie heute `grep -iE`** für das ganze Muster
+  (Factory-ADR-063 E61, `/architecture` 2026-12-07).
 
 ## Herkunft der Kriterien
 

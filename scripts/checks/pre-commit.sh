@@ -115,13 +115,13 @@ if ! STAGED_DIFF="$(git diff --cached -- ':(top)' ${LOCKED_UNCHANGED_EXCLUDES[@]
   exit 1
 fi
 
-# diff_check <grep-option> <muster> – Treffer im Staged-Diff? Status 0 = Treffer, 1 = kein Treffer, 2 = Prüfung
-# gescheitert. `grep -c` statt `-q`: nur ein sauberes „0" mit Exit 1 ist „kein Treffer". Ein grep-Fehler (Exit > 1) oder
-# eine gescheiterte Here-String-Umleitung (bash kann die Temp-Datei nicht anlegen, Status 1 ohne Ausgabe) ist kein
+# diff_check <grep-option> <muster> [diff] – Treffer im Staged-Diff (oder im übergebenen Diff)? Status 0 = Treffer,
+# 1 = kein Treffer, 2 = Prüfung gescheitert. `grep -c` statt `-q`: nur ein sauberes „0" mit Exit 1 ist „kein Treffer".
+# Ein grep-Fehler (Exit > 1) oder eine gescheiterte Here-String-Umleitung (bash kann die Temp-Datei nicht anlegen, Status 1 ohne Ausgabe) ist kein
 # „✓", sondern blockiert (fail-closed, Factory-Issue #70 AK10).
 diff_check() {
   local count rc=0
-  count="$(grep -c "$1" "$2" <<< "$STAGED_DIFF")" || rc=$?
+  count="$(grep -c "$1" "$2" <<< "${3-$STAGED_DIFF}")" || rc=$?
   if [ "$rc" -eq 0 ]; then return 0; fi
   if [ "$rc" -eq 1 ] && [ "$count" = "0" ]; then return 1; fi
   return 2
@@ -165,8 +165,17 @@ if awk '/^\+.*TODO/ && !/#[0-9]/ {f=1} END{exit !f}' <<< "$STAGED_DIFF"; then
 fi
 
 # ─── Check 4: Keine Secrets/Keys hardkodiert ─────────────────────────────────
-# Muster aus scripts/lib/content-guard.sh – dieselbe Quelle wie die Inhaltsprüfung des Fund-Seams (Factory-ADR-063 E46).
-check_rc=0; diff_check -iE "^\+.*${CONTENT_GUARD_CREDENTIAL_RE}" || check_rc=$?
+# Muster aus scripts/lib/content-guard.sh – dieselbe Quelle wie die Inhaltsprüfung des Fund-Seams (Factory-ADR-063 E46/E60).
+# Geprüft wird eine Kopie des Diffs mit Leerzeichen hinter dem führenden `+` (`+X` → `+ X`): `^\+` verbraucht das `+`, die
+# linke Grenze der Token-Formate braucht aber ein Zeichen vor einem Token in Spalte 1 (kein Lookbehind in ERE, E66).
+# `LC_ALL=C`: die Aufbereitung ist bytebasiert, ungültige UTF-8-Bytes (Latin-1-Dateien) dürfen sed nie scheitern lassen –
+# ein Abbruch blockierte den Commit (check_rc=2).
+check_rc=0
+if CREDENTIAL_SCAN_DIFF="$(LC_ALL=C sed 's/^+/+ /' <<< "$STAGED_DIFF")"; then
+  diff_check -iE "^\+.*${CONTENT_GUARD_CREDENTIAL_RE}" "$CREDENTIAL_SCAN_DIFF" || check_rc=$?
+else
+  check_rc=2
+fi
 if [ "$check_rc" -eq 0 ]; then
   echo -e "  ${RED}✗${NC} Mögliche hardkodierte Credentials gefunden"
   echo -e "     Bitte prüfen und ggf. durch Environment-Variablen ersetzen"

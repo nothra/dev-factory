@@ -1168,7 +1168,8 @@ Ursprungs-Projekt (nothra/tch-gastro-services#441: Update-PR, Token-Recht, Ende-
   in Anführungszeichen bis zum schließenden Zeichen, sonst ohne ` #`-Kommentar und Leerraum am Ende (`#` direkt nach
   `=` gehört zum Wert) –, Vergleich per
   `grep -F` mit dem Wert aus einer Datei bzw. Prozess-Substitution, **nie** als Argument in der Prozessliste und nie
-  ausgegeben. Meldungen nennen nur die Kategorie.
+  ausgegeben. Meldungen nennen nur die Kategorie. Präzisiert im Nachtrag 2026-12-07 (#104, E60–E66): präzise
+  Token-Formate, Seam-Regel für unquotierte Zuweisungen, Env-Abgleich mit dem Haupt-Worktree.
 - **E47 · Exit-Codes.** `0` angelegt oder vorhandenes Issue (Nummer auf stdout) **oder** F8 gesichert (stdout leer);
   `1` nichts angelegt und nichts gesichert (Konsument: F8b, Fund vollständig auf stderr; Eigenbetrieb: Anlage
   gescheitert wie bei `create_issue_idempotent`); `3` Inhaltsprüfung lehnt Titel oder Body ab oder ist nicht
@@ -1295,11 +1296,12 @@ Projekte bleiben auf `factory-sync.sh <version> [--adopt]`; ein Retrofit-Weg mit
 ## Nachtrag 2026-12-07 · Inhaltsprüfung: präzise Formate, Seam-Regel, Env-Fallback (Spec #104, erledigt #104 und #95)
 
 Aus `/requirements` und `/architecture` zu #104; Status: Accepted (2026-12-07, Geltung der unquotierten Regel, Umfang
-des Env-Fallbacks und E66 vom Menschen entschieden; E60–E66 mit der Freigabe von Phase 2 angenommen).
+des Env-Fallbacks vom Menschen entschieden; E60–E65 mit der Freigabe von Phase 2 angenommen, E66 aus `/implement` vom
+Menschen am 2026-12-07 entschieden).
 **Präzisiert** E46; E45, E47 und die Kategorien gelten unverändert. Verhalten: `docs/specs/spec-104-content-guard-token-formate.md`.
 
 Anlass: Die Heuristik aus E46 traf nur `<schlüsselwort> = "<wert>"`. Ein unquotierter GitHub-Token-Wert hätte die
-Inhaltsprüfung bestanden und wäre ins öffentliche Factory-Repo gegangen (F441.3); der Env-Abgleich entfiel ohne
+Inhaltsprüfung bestanden und wäre ins öffentliche Factory-Repo gegangen (F441.3, nothra/tch-gastro-services#441); der Env-Abgleich entfiel ohne
 Meldung, wenn im aktuellen Worktree keine `.env*` lag (`tasks/security-91.md` H2/H3).
 
 - **E60 · Zwei Stufen, zwei Konstanten in einer Datei.** `scripts/lib/content-guard.sh` führt
@@ -1327,11 +1329,15 @@ Meldung, wenn im aktuellen Worktree keine `.env*` lag (`tasks/security-91.md` H2
   dann `[[:space:]]*[:=][[:space:]]*` und Wert: quotiert `['"][^'"]{8,}['"]` oder unquotiert
   `[^'"$<[:space:]][^[:space:]]{7,}`. Das Wortende ist durch das direkt folgende `[:=]`/Leerraum erzwungen, daher treffen
   `author:`, `tokens_used=`, `authority=` und `oauth=` nicht; `$…`/`<…>` sind Verweise bzw. Platzhalter.
+  **Korrektur aus `/implement`:** die linke Grenze ist `(^|[^A-Za-z0-9_.{-])` – mit `[^A-Za-z0-9]` wäre `_` selbst die
+  Grenze, und `${OTEL_TOKEN:-REPLACE_ME}` (AK104.4) träfe über `_TOKEN:` + `-REPLACE_ME}`; die Trenner gehören in die
+  Präfix-Gruppe, `{` schließt den Inhalt von `${…}` als Verweis aus. Lib-Konstanten heißen nie auf ein Schlüsselwort der
+  quotierten Regel (`_CG_FMT_PEM_KEY`, nicht `…PRIVATE_KEY`): ihre Zuweisung `NAME='…'` träfe sonst Check 4.
 - **E63 · Env-Fallback auf den Haupt-Worktree.** Neue Funktion `_cg_env_roots <wurzel>`: gibt die übergebene Wurzel und
   – falls verschieden – die des Haupt-Worktrees aus (erste `worktree`-Zeile von
   `git -C <wurzel> worktree list --porcelain`, beide per `cd -P … && pwd` normalisiert, Duplikat entfällt).
   Scheitert `git` oder ist die Wurzel kein Worktree, nur die übergebene Wurzel, ohne Fehler (AK104.14).
-  `_cg_env_files` iteriert über diese Wurzeln; Lesbarkeitsprüfung (fail-closed) und Wertebehandlung (Builtins,
+  `content_guard_env_files` iteriert über diese Wurzeln (je Wurzel `_cg_root_env_files`); Lesbarkeitsprüfung (fail-closed) und Wertebehandlung (Builtins,
   Prozess-Substitution, nie in Prozessliste oder Ausgabe) gelten unverändert für beide. Unterverzeichnisse: nein.
 - **E64 · Meldung im Seam, nicht in der Bibliothek.** Die Bibliothek bleibt ohne stderr-Ausgabe (sie wird je Fund
   mehrfach aufgerufen: Titel+Body und drei Herkunftsfelder). Sie bietet `content_guard_env_files <wurzel>` (öffentlich,
@@ -1349,8 +1355,9 @@ Meldung, wenn im aktuellen Worktree keine `.env*` lag (`tasks/security-91.md` H2
   Grenze noch `[^A-Za-z0-9_-]` – Check 4 übersähe den Wert (AK104.6). POSIX-ERE kennt kein Lookbehind, die Lücke lässt
   sich in `content-guard.sh` allein nicht schließen. Daher prüft Check 4 in `pre-commit.sh` eine Kopie des gestagten
   Diffs, in der hinter jedem führenden `+` ein Leerzeichen steht (`+X` → `+ X`); das Leerzeichen erfüllt die linke
-  Grenze. Muster, Bezug aus `content-guard.sh` und Drift-Guard bleiben unverändert; die Aussage „`pre-commit.sh` bleibt
-  unverändert" aus den Implementierungs-Hinweisen gilt damit nur für das Muster. Test: Token in Spalte 1 einer neuen
+  Grenze. Muster, Bezug aus `content-guard.sh` und Drift-Guard bleiben unverändert; geändert ist in `pre-commit.sh` nur
+  die Aufbereitung (`LC_ALL=C sed`, bytebasiert, damit ungültige UTF-8-Bytes sie nie scheitern lassen) und ein optionaler dritter
+  Parameter von `diff_check` (der zu prüfende Diff). Test: Token in Spalte 1 einer neuen
   Datei → Check 4 schlägt fehl, mit Mutationsbeleg (Aufbereitung entfernt → Test rot).
 
 **Alternativen (verworfen):**
@@ -1367,7 +1374,8 @@ Meldung, wenn im aktuellen Worktree keine `.env*` lag (`tasks/security-91.md` H2
   daraus nur über String-Annahmen (`…/.git`); `worktree list --porcelain` nennt ihn direkt.
 
 **Konsequenzen:** geändert `scripts/lib/content-guard.sh` (Konstanten, `_cg_env_roots`, `content_guard_env_files`,
-Kopfkommentar), `scripts/lib/create-issue.sh` (einmaliger Hinweis), Tests in der ausgelieferten Suite. `pre-commit.sh`
-bleibt im Code unverändert, prüft aber über (a) die präzisen Formate mit – das wirkt in **jedem** Konsumenten nach dem
+Kopfkommentar), `scripts/lib/create-issue.sh` (einmaliger Hinweis), `scripts/checks/pre-commit.sh` (nur die
+Diff-Aufbereitung für Check 4, E66), Tests in der ausgelieferten Suite. Check 4 prüft über (a) die präzisen Formate
+mit – das wirkt in **jedem** Konsumenten nach dem
 nächsten Update (Release-Notes). Bestehende Commits sind nicht betroffen; bereits getrackte Zeilen mit einem präzisen
 Format würden erst bei ihrer nächsten Änderung gemeldet.
