@@ -90,6 +90,20 @@ done
 assert_true "$(passes_104 "$GUARD_104" "Fund nennt ghp_${X0_104:0:29}"; echo $?)" "#104 AK104.1: Präfix mit 29 Zeichen (unter Mindestlänge) → kein Treffer"
 assert_true "$(passes_104 "$GUARD_104" "Fund nennt abc$gh_val_104"; echo $?)" "#104 E61: Präfix mitten im Wort (linke Grenze) → kein Treffer"
 assert_true "$(passes_104 "$GUARD_104" "Fund nennt ${aws_104}Z"; echo $?)" "#104 AK104.2: AWS-Key-ID mit 17 Zeichen (rechte Grenze) → kein Treffer"
+# Untergrenzen je Format: genau die Mindestlänge trifft, ein Zeichen weniger nicht (Werte zur Laufzeit, AK104.16)
+rep_104() { local out="" i; for ((i = 0; i < $2; i++)); do out+="$1"; done; printf '%s' "$out"; }   # rep_104 <zeichen> <anzahl>
+# <name>|<präfix>|<mindestlänge des Rests>
+for bound_104 in 'GitHub ghp_|ghp_|30' 'GitHub github_pat_|github_pat_|30' 'Anthropic sk-ant-|sk-ant-|20' \
+    'allgemein sk-|sk-|20' 'OpenAI sk-proj-|sk-proj-|20' 'Slack xoxb-|xoxb-|10'; do
+  IFS='|' read -r bname_104 bprefix_104 bmin_104 <<< "$bound_104"
+  assert_true "$(rejects_104 "$GUARD_104" "Fund nennt ${bprefix_104}$(rep_104 A "$bmin_104")"; echo $?)" \
+    "#104 AK104.1–2: $bname_104 mit genau $bmin_104 Zeichen Rest (Mindestlänge) → credential"
+  assert_true "$(passes_104 "$GUARD_104" "Fund nennt ${bprefix_104}$(rep_104 A "$((bmin_104 - 1))")"; echo $?)" \
+    "#104 AK104.1–2: $bname_104 mit $((bmin_104 - 1)) Zeichen Rest (unter Mindestlänge) → kein Treffer"
+done
+# AK104.8: Wert aus genau 8 Zeichen trifft, 7 nicht (unquotiert, nur im Seam)
+assert_true "$(rejects_104 "$GUARD_104" "Fund: token=$(rep_104 a 8)"; echo $?)" "#104 AK104.8: unquotierter Wert mit genau 8 Zeichen → credential"
+assert_true "$(passes_104 "$GUARD_104" "Fund: token=$(rep_104 a 7)"; echo $?)" "#104 AK104.8: unquotierter Wert mit 7 Zeichen → kein Treffer"
 # AK104.3: öffentliche Schlüssel und Zertifikate bleiben erlaubt
 for pub_104 in 'PUBLIC KEY' 'RSA PUBLIC KEY' 'CERTIFICATE'; do
   assert_true "$(passes_104 "$GUARD_104" "Fund zeigt $(pem_104 '' "$pub_104")"; echo $?)" "#104 AK104.3: PEM-Kopfzeile '$pub_104' → kein Treffer"

@@ -5,6 +5,9 @@
 > **Runde 2** (2026-12-07): `git diff origin/main...HEAD` bis `6abfc0f`, Schwerpunkt Nacharbeit R1 (`sk-proj-`,
 > Bearer-Ziffernpflicht, quotierte Schlüssel). Testgruppe `factory-lock-104-tests.sh` lokal (macOS) **192/0** grün.
 > Neue Findings sind mit **R2** markiert. Circuit Breaker: **2/3** – eine dritte Runde ist die letzte vor Eskalation.
+> **Runde 3** (2026-12-07): `git diff origin/main...HEAD` bis `ac88bee`, Schwerpunkt Nacharbeit R2
+> (`_CG_SEAM_QUOTED_VALUE`). Testgruppe lokal (macOS) **199/0** grün. Neue Findings sind mit **R3** markiert.
+> Circuit Breaker: **3/3**, eine weitere Review↔Implement-Runde gibt es nicht. → **APPROVED**.
 
 ## Kritische Findings (müssen behoben werden)
 
@@ -88,6 +91,12 @@ _(keine)_
 
 ## Nitpicks (optional)
 
+- [ ] **R3** [docs/specs/spec-104-content-guard-token-formate.md:101-105] AK104.9 sagt jetzt allgemein „der Wert beginnt
+  mit `$` oder `<`, unquotiert oder in Anführungszeichen → nicht abgelehnt". Das gilt nicht für die Gate-Schlüsselwörter
+  (`password`/`secret`/`api_key`/`apikey`/`private_key`) mit `=`: eine quotierte Zuweisung von `$DB_PASSWORD_LANG` an `password` lehnt die gemeinsame
+  quotierte Regel weiterhin ab, bewusst wegen AK104.7 und so in ADR-063 E62 (Präzisierung R2) festgehalten. Alle
+  Beispiele im AK verwenden `:`, der Wortlaut ist aber breiter als das Verhalten. Fix: in AK104.9 einen Halbsatz
+  ergänzen („außer der quotierten Gate-Regel mit `=`, AK104.7"). Kein Verhaltensfehler.
 - [ ] **R2** [scripts/checks/pre-commit.sh:120] Der R1-Nitpick zur rund 150 Zeichen langen Kommentarzeile ist als
   erledigt abgehakt, die Zeile ist aber unverändert lang („Ein grep-Fehler … ist kein").
 - [ ] **R2** [docs/factory/adr/063-factory-eigenes-repo-vendored-manifest.md:1319, 1324] Die in R1 nachgezogenen Zeilen
@@ -157,6 +166,13 @@ _(keine)_
 
 ## Positives
 
+- **R3:** Der R2-Fix ist klein, lokal und benannt (`_CG_SEAM_QUOTED_VALUE`). Am Muster nachvollzogen: Der unquotierte
+  Zweig kann einen quotierten Verweis nicht auffangen, weil sein erstes Zeichen kein Anführungszeichen sein darf. Ein
+  Schlüsselwort im Variablennamen (`$DB_PASSWORD_LANG`, `secrets.GITHUB_TOKEN`) trifft nicht, weil `:`/`=` fehlt.
+  Literalwerte in Anführungszeichen treffen weiter (`JSON_KEYS_104`, beide Anführungszeichen). Die Tests decken `"` und
+  `'`, `$` und `<` sowie `${{ … }}` ab. Der Mutationsbeleg prüft als Vorbedingung, dass die Konstante tatsächlich ersetzt
+  ist. Die Gate-Regel ist unverändert (AK104.7), Spec, ADR E62 und CHANGELOG sind nachgezogen. Einen Probelauf mit
+  Einzeleingaben gab es in dieser Session nicht (nicht freigegeben), Beleg ist die Gruppe 199/0.
 - **R2:** Die drei Entscheidungen des Menschen sind sauber umgesetzt. Jede Regel hat Tests in beide Richtungen und einen
   Mutationsbeleg, der genau eine Konstante auf den Stand davor zurücksetzt. Spec, ADR E61/E62 und CHANGELOG sind
   nachgezogen.
@@ -182,8 +198,12 @@ _(keine)_
   Platzhalter. Abweichungen von der ADR (E62-Grenze, `_CG_FMT_PEM_KEY`) sind begründet und in der ADR nachgetragen.
 
 ## Empfehlung
-NEEDS_REWORK
+APPROVED
 
+> Runde 3: Es gibt kein kritisches und kein offenes wichtiges Finding aus R1–R3. Ausnahme ist „Test-Helfer teilen", das
+> bewusst an `/refactor` übergeben ist. Offen bleiben nur Nitpicks, darunter ein neuer R3-Nitpick zum Wortlaut von
+> AK104.9. Der Out-of-Scope-Fund „weitere Credential-Formate" bleibt nach Entscheidung des Menschen vorläufig ohne Issue.
+>
 > Runde 2: Es gibt kein kritisches Finding. Ein neues wichtiges Finding (R2, quotierte Verweise und Platzhalter im Seam)
 > muss vor dem Merge behoben werden, es ist klein und lokal. Das offene R1-Finding „Test-Helfer teilen" ist bewusst an
 > `/refactor` übergeben und blockiert diese Runde nicht.

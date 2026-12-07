@@ -2,8 +2,8 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
-- [ ] Tests vollständig
+- [x] Review bestanden
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -108,6 +108,21 @@ ADR-063 Nachtrag 2026-12-07, **E60–E66** (Implementierungs-Hinweise dort):
   für `"…"`/`'…'` mit `$` und `<` sowie `token: "${{ … }}"`, Mutationsbeleg (Stand davor → Test rot) mit Vorbedingung,
   dass die Mutante die Konstante tatsächlich ersetzt (ohne sie wäre der Beleg schon vor der Konstante grün gewesen).
   Spec AK104.9, ADR-063 E62 und CHANGELOG nachgezogen, CHANGELOG-Umbruch (R2-Nitpick) behoben. Gruppe 199/0 (macOS).
+- Runde 3 (2026-12-07): **APPROVED**, 0 kritisch, 0 wichtig offen, 1 neuer Nitpick (R3: AK104.9 nennt die Ausnahme
+  der quotierten Gate-Regel mit `=` nicht). Gruppe 199/0. Circuit Breaker 3/3 erreicht. „Test-Helfer teilen" bleibt
+  für `/refactor`.
+
+## Test-Notizen
+- `/test` (2026-12-07): Keine Lücken. Jedes AK104.1–17 und FS104.1–4 ist durch mindestens einen Test belegt (AK104.18 ist
+  Doku); Formate tabellengetrieben (Grenzfälle Länge, Bearer-Ziffer, Platzhalter, Teilwörter), je Regel ein Mutationsbeleg.
+  Keine Test-Änderung nötig. Gruppe `factory-lock-104-tests` 199/0, Factory-Suite im Container (factory-suite-gate)
+  3530/0, `bash -n` über alle `*.sh` grün. Keine Coverage-Schwelle konfiguriert (Bash-Repo).
+
+## Test-Notizen
+- `/test` (2026-12-07): Jedes AK104.1–17 und FS104.1–4 hat Tests (AK104.18 ist Doku). Lücke geschlossen: Untergrenzen je
+  Format (GitHub, `github_pat_`, `sk-ant-`, `sk-`, `sk-proj-`, Slack; Seam-Wert 8 vs. 7 Zeichen) jeweils „genau Minimum
+  trifft, eins weniger nicht". Gruppe 213/0, Factory-Suite 3544/0 (macOS). Coverage-Schwelle entfällt (Bash, keine
+  Coverage-Messung). Projekt-Suite nicht neu gelaufen, da kein Projektcode berührt.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
