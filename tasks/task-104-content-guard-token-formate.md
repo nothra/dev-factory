@@ -100,6 +100,14 @@ ADR-063 Nachtrag 2026-12-07, **E60–E66** (Implementierungs-Hinweise dort):
   Test rot). Spec AK104.2/.4/.8, ADR-063 E61/E62 und CHANGELOG nachgezogen. Gruppe jetzt 192/0 (macOS).
   Bewusst nicht geändert: ein quotierter Wert, der mit `$` beginnt (`"token": "$GH_TOKEN"`), trifft weiterhin, wie
   schon vor #104 bei `token = "…"` (quotierte Werte schließen `$` nie aus) – Kandidat für `/review`.
+- Runde 2 (2026-12-07): **NEEDS_REWORK**, 0 kritisch, 1 wichtig, 5 Nitpicks (neu, mit R2 markiert in
+  `tasks/review-104.md`); Gruppe 192/0. Wichtig: Der quotierte Zweig der Seam-Regel soll `$`/`<` am Wertanfang
+  ausschließen, so wie es AK104.9 verlangt (`"password": "<…>"`, `token: "${{ … }}"`). Die quotierte Gate-Regel bleibt
+  unverändert (AK104.7), E62 und AK104.9 werden nachgezogen. Circuit Breaker 2/3.
+- Nacharbeit `/implement` (2026-12-07, R2): neue Konstante `_CG_SEAM_QUOTED_VALUE` (`['"][^'"$<][^'"]{7,}['"]`), Tests
+  für `"…"`/`'…'` mit `$` und `<` sowie `token: "${{ … }}"`, Mutationsbeleg (Stand davor → Test rot) mit Vorbedingung,
+  dass die Mutante die Konstante tatsächlich ersetzt (ohne sie wäre der Beleg schon vor der Konstante grün gewesen).
+  Spec AK104.9, ADR-063 E62 und CHANGELOG nachgezogen, CHANGELOG-Umbruch (R2-Nitpick) behoben. Gruppe 199/0 (macOS).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

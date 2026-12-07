@@ -12,8 +12,8 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
   und Slack-Token, die Kopfzeile eines privaten Schlüssels und `Bearer` mit Literalwert (≥ 20 Zeichen mit Ziffer, Prosa
   bleibt erlaubt) – auch unquotiert. Das gilt im Fund-Seam `create_factory_issue` **und** in `pre-commit.sh` Check 4
   (auch für ein Token am Zeilenanfang). Nur im Seam lehnt zusätzlich eine unscharfe Regel unquotierte
-  Schlüsselwort-Zuweisungen ab (`token=…`, `GITHUB_TOKEN: …`, auch mit JSON-Schlüssel `"passwd": …`); das Gate bleibt
-  dafür still. Der
+  Schlüsselwort-Zuweisungen ab (`token=…`, `GITHUB_TOKEN: …`, auch mit JSON-Schlüssel `"passwd": …`; Verweise und
+  Platzhalter wie `$TOKEN` oder `<token>` bleiben erlaubt, auch in Anführungszeichen); das Gate bleibt dafür still. Der
   Env-Abgleich bezieht in einem zusätzlichen Worktree die Env-Dateien des Haupt-Worktrees ein; gibt es keine, schreibt
   `create_factory_issue` einmal den Hinweis „Env-Abgleich entfällt" auf stderr (Exit-Code unverändert). Neue Funktion
   `content_guard_env_files`. **Für Konsumenten:** nichts zu tun. Check 4 kann jetzt Commits blockieren, die es vorher

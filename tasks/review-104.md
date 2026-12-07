@@ -1,14 +1,36 @@
 # Review: Task 104
 
-> Drei Runden (Logik, Code-Qualität, Architektur) auf dem Arbeitsstand vom 2026-12-07 (Code noch nicht committet,
-> `git diff origin/main`). Testgruppe `factory-lock-104-tests.sh` lokal (macOS) 165/0 grün. Erste Review-Runde zu
-> diesem Code (Circuit Breaker: 1/3).
+> **Runde 1** (2026-12-07): drei Durchgänge (Logik, Code-Qualität, Architektur) auf dem damals noch nicht committeten
+> Arbeitsstand, Gruppe 165/0 → NEEDS_REWORK.
+> **Runde 2** (2026-12-07): `git diff origin/main...HEAD` bis `6abfc0f`, Schwerpunkt Nacharbeit R1 (`sk-proj-`,
+> Bearer-Ziffernpflicht, quotierte Schlüssel). Testgruppe `factory-lock-104-tests.sh` lokal (macOS) **192/0** grün.
+> Neue Findings sind mit **R2** markiert. Circuit Breaker: **2/3** – eine dritte Runde ist die letzte vor Eskalation.
 
 ## Kritische Findings (müssen behoben werden)
 
 _(keine)_
 
 ## Wichtige Findings (sollten behoben werden)
+
+- [x] **R2** [scripts/lib/content-guard.sh:65] _(behoben über `_CG_SEAM_QUOTED_VALUE`, Tests beider Anführungszeichen,
+  Mutationsbeleg mit Vorbedingung; Spec AK104.9, ADR E62, CHANGELOG nachgezogen)_ Der quotierte Zweig der Seam-Regel `['"][^'"]{8,}['"]` schließt `$`
+  und `<` am Wertanfang nicht aus, nur der unquotierte tut das. Abgelehnt werden damit Verweise und Platzhalter in
+  Anführungszeichen, z. B. `"password": "<hier eintragen>"` und `"token": "$GH_TOKEN"`. Das häufigste Beispiel in
+  diesem Repo ist der GitHub-Actions-Ausdruck in Anführungszeichen, `token: "` + `${{ secrets.GITHUB_TOKEN }}` + `"`.
+  Mit der R1-Erweiterung auf JSON-/Python-Schlüssel (`_CG_SEAM_KEY_QUOTE`) ist diese quotierte Form der Normalfall
+  für Konfig-Auszüge in Fund-Texten.
+  - **Bezug Spec:** AK104.9 verlangt „der Wert beginnt mit `$` oder `<` → nicht abgelehnt". Die Begründung in E62
+    sagt dasselbe: „`$…`/`<…>` sind Verweise bzw. Platzhalter". Der Wortlaut von E62 lässt den quotierten Wert
+    allerdings offen, und die Task-Notiz hat genau diesen Fall als Kandidaten für `/review` markiert.
+  - **Wirkung:** Der Fehler blockiert lieber zu viel als zu wenig, es leakt also nichts. `create_factory_issue` lehnt
+    aber gültige Fund-Texte ab (Exit 3), und der Skill erfährt nur `credential`.
+  - **Fix nur im Seam:** quotierter Zweig `['"][^'"$<][^'"]{7,}['"]`, Mindestlänge unverändert 8. Die quotierte
+    Gate-Regel `_CG_QUOTED_KEYWORD_RE` bleibt wegen AK104.7 unverändert, sie trifft `password = "$X"` weiter wie vor #104.
+  - **Tests und Doku:** Tests für beide Anführungszeichen, `$` und `<`, mit JSON-Schlüssel. Gegenprobe: ein quotierter
+    Literalwert trifft weiterhin. Dazu ein Mutationsbeleg (Stand davor → Test rot). ADR-063 E62 und Spec AK104.9
+    (Beispiel mit Anführungszeichen) nachziehen. Eine neue Entscheidung des Menschen ist nicht nötig, AK104.9 deckt den
+    Fall ab.
+  - Belegt durch Lesen des Musters. Ein Probelauf war in dieser Session nicht freigegeben.
 
 - [x] [CHANGELOG.md:6] `## Unreleased` ist leer, obwohl der PR ausgelieferte Dateien mit spürbarer Wirkung für
   Konsumenten ändert: Check 4 blockiert jetzt präzise Formate (auch in Spalte 1), der Seam schreibt einen neuen
@@ -66,6 +88,22 @@ _(keine)_
 
 ## Nitpicks (optional)
 
+- [ ] **R2** [scripts/checks/pre-commit.sh:120] Der R1-Nitpick zur rund 150 Zeichen langen Kommentarzeile ist als
+  erledigt abgehakt, die Zeile ist aber unverändert lang („Ein grep-Fehler … ist kein").
+- [ ] **R2** [docs/factory/adr/063-factory-eigenes-repo-vendored-manifest.md:1319, 1324] Die in R1 nachgezogenen Zeilen
+  in E61 überschreiten 120 Zeichen. Dasselbe gilt für AK104.2 in `docs/specs/spec-104-content-guard-token-formate.md`
+  (Zeile mit „Wortgrenzen"). Neu umbrechen.
+- [x] **R2** [CHANGELOG.md:15-17] _(neu umbrochen)_ Der Umbruch ist zerrissen: „das Gate bleibt" / „dafür still. Der" / „Env-Abgleich …".
+  Den Absatz neu umbrechen.
+- [ ] **R2** [scripts/lib/content-guard.sh:51] Das Bearer-Muster besteht jetzt aus 20 Alternativen mit begrenzter
+  Wiederholung (`K{p}[0-9]K{19-p}`) und steht im Check-4-Muster jedes Konsumenten-Commits. Die Laufzeit auf großen
+  Diffs (GNU-grep-DFA, BSD-grep) ist nicht gemessen. Die Testgruppe prüft nur kleine Diffs, ein Messlauf war in dieser
+  Session nicht freigegeben. Einmal mit einem großen Diff messen, z. B. `git log -p` über einige hundert Commits, und
+  den Wert in der Task-Datei festhalten.
+- [ ] **R2** [scripts/checks/tests/factory-lock-104-tests.sh:251-253] Der `_CG_FMT_SK`-Mutationsbeleg prüft nur
+  `sk-proj-`. Für `sk-svcacct-` gibt es einen Positivtest, aber keinen Mutationsbeleg. Ein zweiter Assert in derselben
+  Mutante kostet eine Zeile.
+
 - [ ] [scripts/lib/content-guard.sh:48] Die Seam-Regel lehnt erwartbare Prosa ab: `Token: abgelaufen`,
   `Auth: authentication failed`, `--auth=disabled-for-tests`, `secret: secrets.MY_DEPLOY_KEY`. Das ist spec-konform
   („unscharf"), aber der Skill erfährt nur `credential` und muss raten, welche Stelle er umformulieren soll. Hinnehmen
@@ -119,6 +157,16 @@ _(keine)_
 
 ## Positives
 
+- **R2:** Die drei Entscheidungen des Menschen sind sauber umgesetzt. Jede Regel hat Tests in beide Richtungen und einen
+  Mutationsbeleg, der genau eine Konstante auf den Stand davor zurücksetzt. Spec, ADR E61/E62 und CHANGELOG sind
+  nachgezogen.
+- **R2:** Die Ziffernpflicht ohne Lookahead (`_cg_digit_run_re`) ist vollständig: Jede Ziffernposition unterhalb von
+  n−1 hat eine eigene Alternative, dazu `K{n-1,}[0-9]` für weiter hinten liegende Ziffern. Die Tests decken die Ränder
+  ab (Positionen 0, 1, 9, 18, 19, 40 und 19 Zeichen unter der Mindestlänge). Check 4 bleibt bei Prosa hinter `Bearer`
+  und bei einem JSON-Schlüssel nachweislich still (AK104.10).
+- **R2:** Die E66-Gegenprobe aus R1 hat einen echten Defekt in der Mutante gefunden (wörtlich übernommene
+  Anführungszeichen). Dass das behoben und dokumentiert ist, belegt den Wert der Positiv-Gegenprobe.
+
 - Saubere Schichtung: Muster nur in der Bibliothek, der Seam ohne eigene Heuristik, das Gate bezieht nur die gemeinsame
   Konstante, abgesichert durch einen Drift-Guard (E65). Die Bibliothek bleibt ohne stderr, der Hinweis steht einmal im
   Seam (E64).
@@ -135,3 +183,7 @@ _(keine)_
 
 ## Empfehlung
 NEEDS_REWORK
+
+> Runde 2: Es gibt kein kritisches Finding. Ein neues wichtiges Finding (R2, quotierte Verweise und Platzhalter im Seam)
+> muss vor dem Merge behoben werden, es ist klein und lokal. Das offene R1-Finding „Test-Helfer teilen" ist bewusst an
+> `/refactor` übergeben und blockiert diese Runde nicht.

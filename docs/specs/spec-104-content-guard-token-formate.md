@@ -100,7 +100,8 @@ Worktree keine `.env*` liegt (z. B. `FACTORY_WT_SKIP_COPY=1` oder `.env` nicht i
   Mensch 2026-12-07).
 - [ ] **AK104.9 · Keine Fehlalarme durch Schlüssel-Teilwörter und Verweise** GIVEN der Schlüssel enthält ein
   Schlüsselwort nur als Teilwort, das nicht am Ende hinter einem Trenner steht (`author: …`, `tokens_used=12345678`,
-  `authority=…`), oder der Wert beginnt mit `$` oder `<` (`token=$GH_TOKEN`, `password: <hier eintragen>`) WHEN
+  `authority=…`), oder der Wert beginnt mit `$` oder `<` – unquotiert oder in Anführungszeichen (`token=$GH_TOKEN`,
+  `password: <hier eintragen>`, `"password": "<hier eintragen>"`, `token: "${{ … }}"`; Präzisierung Review R2) WHEN
   `content_guard_check` läuft THEN wird nicht abgelehnt.
 - [ ] **AK104.10 · pre-commit bleibt bei unquotiert still** GIVEN eine gestagte Diff-Zeile `password=geheim-24`
   bzw. `GITHUB_TOKEN=actions-token-24` (unquotiert, kein präzises Format) WHEN `scripts/checks/pre-commit.sh` läuft

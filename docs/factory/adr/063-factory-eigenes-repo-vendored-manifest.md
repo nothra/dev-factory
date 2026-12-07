@@ -1339,6 +1339,9 @@ Meldung, wenn im aktuellen Worktree keine `.env*` lag (`tasks/security-91.md` H2
   Anführungszeichen erlaubt (`_CG_SEAM_KEY_QUOTE`, `['"]?`), damit JSON- und Python-Schlüssel (`"passwd": "…"`) treffen;
   ein Anführungszeichen vor dem Schlüssel erfüllt die linke Grenze bereits. Dasselbe gilt für AK104.2 (`sk-proj-`) und
   AK104.4 (Ziffer im Bearer-Wert), siehe E61.
+  **Präzisierung aus Review-Runde 2 (AK104.9):** auch der quotierte Wert beginnt nie mit `$` oder `<`
+  (`_CG_SEAM_QUOTED_VALUE`, `['"][^'"$<][^'"]{7,}['"]`, Mindestlänge unverändert 8), sonst träfen `"token": "$GH_TOKEN"`
+  und `token: "${{ … }}"`. Die quotierte Gate-Regel bleibt unverändert (AK104.7): `password = "$X"` trifft weiter.
 - **E63 · Env-Fallback auf den Haupt-Worktree.** Neue Funktion `_cg_env_roots <wurzel>`: gibt die übergebene Wurzel und
   – falls verschieden – die des Haupt-Worktrees aus (erste `worktree`-Zeile von
   `git -C <wurzel> worktree list --porcelain`, beide per `cd -P … && pwd` normalisiert, Duplikat entfällt).

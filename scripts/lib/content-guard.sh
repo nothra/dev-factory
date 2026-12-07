@@ -55,14 +55,16 @@ _CG_QUOTED_KEYWORD_RE="(password|secret|api_key|apikey|private_key)[[:space:]]*=
 _CG_SEAM_KEYWORDS='password|passwd|secret|token|auth|api_key|apikey|private_key|access_key|credential'
 # Optionales Anführungszeichen hinter dem Schlüssel: JSON- und Python-Schlüssel (`"passwd": …`, `'token': …`).
 _CG_SEAM_KEY_QUOTE="['\"]?"
+# Quotierter Wert ≥ 8 Zeichen, nicht mit `$` (Verweis) oder `<` (Platzhalter) beginnend – wie der unquotierte Zweig.
+_CG_SEAM_QUOTED_VALUE="['\"][^'\"\$<][^'\"]{7,}['\"]"
 
 # Als Ganzes geklammert: Check 4 stellt `^\+.*` voran, das muss für jede Alternative gelten.
 CONTENT_GUARD_CREDENTIAL_RE="(${_CG_QUOTED_KEYWORD_RE}|${_CG_LEFT_EDGE}(${_CG_FMT_GITHUB}|${_CG_FMT_GITHUB_PAT}|${_CG_FMT_ANTHROPIC}|${_CG_FMT_SK}|${_CG_FMT_AWS}|${_CG_FMT_SLACK}|${_CG_FMT_PEM_KEY}|${_CG_FMT_BEARER}))"
 # Schlüssel = Schlüsselwort allein oder als letztes Segment hinter `_`, `-`, `.`; das Wortende erzwingt das folgende `:`/`=`
-# bzw. Leerraum (`author:`, `tokens_used=` treffen nicht). Wert: quotiert ≥ 8 Zeichen oder unquotiert ≥ 8 Zeichen, nicht
-# mit `$` (Variable) oder `<` (Platzhalter) beginnend. Die linke Grenze steht vor dem GANZEN Schlüssel (Trenner `_.-` gehören
-# zur Präfix-Gruppe) und ist nie `{`: `${OTEL_TOKEN:-…}` ist ein Verweis, kein Wert.
-CONTENT_GUARD_SEAM_CREDENTIAL_RE="(^|[^A-Za-z0-9_.{-])([A-Za-z0-9_.-]*[_.-])?(${_CG_SEAM_KEYWORDS})${_CG_SEAM_KEY_QUOTE}[[:space:]]*[:=][[:space:]]*(['\"][^'\"]{8,}['\"]|[^'\"\$<[:space:]][^[:space:]]{7,})"
+# bzw. Leerraum (`author:`, `tokens_used=` treffen nicht). Wert: quotiert oder unquotiert ≥ 8 Zeichen, in beiden Fällen
+# nicht mit `$` (Variable) oder `<` (Platzhalter) beginnend. Die linke Grenze steht vor dem GANZEN Schlüssel (Trenner
+# `_.-` gehören zur Präfix-Gruppe) und ist nie `{`: `${OTEL_TOKEN:-…}` ist ein Verweis, kein Wert.
+CONTENT_GUARD_SEAM_CREDENTIAL_RE="(^|[^A-Za-z0-9_.{-])([A-Za-z0-9_.-]*[_.-])?(${_CG_SEAM_KEYWORDS})${_CG_SEAM_KEY_QUOTE}[[:space:]]*[:=][[:space:]]*(${_CG_SEAM_QUOTED_VALUE}|[^'\"\$<[:space:]][^[:space:]]{7,})"
 CONTENT_GUARD_EMAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
 CONTENT_GUARD_MIN_ENV_VALUE=8
 CONTENT_GUARD_SECRET_KEY_RE='(TOKEN|SECRET|PASS|KEY|AUTH|CREDENTIAL|PRIVATE|DSN|_URL$)'

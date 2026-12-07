@@ -179,6 +179,17 @@ done
 for fp_104 in "{${q_104}author${q_104}: ${q_104}Max Mustermann${q_104}}" "{${q_104}tokens_used${q_104}: 12345678}"; do
   assert_true "$(passes_104 "$GUARD_104" "Fund: $fp_104"; echo $?)" "#104 AK104.9: quotierter Schlüssel '$fp_104' → kein Treffer"
 done
+# AK104.9 (Review R2): ein quotierter Wert, der mit `$` oder `<` beginnt, ist Verweis bzw. Platzhalter (beide Anführungszeichen)
+QUOTED_REFS_104=(
+  "{${q_104}password${q_104}: ${q_104}<hier eintragen>${q_104}}"
+  "{${q_104}token${q_104}: ${q_104}\$GH_TOKEN${q_104}}"
+  "{${sq_104}passwd${sq_104}: ${sq_104}<hier eintragen>${sq_104}}"
+  "{${sq_104}token${sq_104}: ${sq_104}\$GH_TOKEN_LANG${sq_104}}"
+  "token: ${q_104}\${{ secrets.GITHUB_TOKEN }}${q_104}"
+)
+for ref_104 in "${QUOTED_REFS_104[@]}"; do
+  assert_true "$(passes_104 "$GUARD_104" "Fund: $ref_104"; echo $?)" "#104 AK104.9: quotierter Verweis/Platzhalter '$ref_104' → kein Treffer"
+done
 for fp_104 in 'author: Max Mustermann-Langname' 'tokens_used=12345678' 'authority=zentrale-stelle' 'oauth=irgendwas-langes' \
     'token=$GH_TOKEN' 'token=${GH_TOKEN}' 'pw=${DB_PASSWORD:-nur-lokal-default}' 'password: <hier eintragen>' 'token=kurz' 'secret: siehe Doku'; do
   assert_true "$(passes_104 "$GUARD_104" "Fund: $fp_104"; echo $?)" "#104 AK104.9: '$fp_104' → kein Treffer"
@@ -257,6 +268,13 @@ assert_true "$(rejects_104 "$mut_bearer_104" 'Authorization: Bearer Authentifizi
 mut_key_quote_104="$(mutant_104 _CG_SEAM_KEY_QUOTE '')"
 assert_true "$(passes_104 "$mut_key_quote_104" "Fund: ${JSON_KEYS_104[0]}"; echo $?)" \
   "#104 AK104.17 (Mutation): ohne _CG_SEAM_KEY_QUOTE wird der JSON-Schlüssel nicht mehr erkannt"
+# Review-Runde 2: quotierter Seam-Wert auf den Stand davor (nur `"`, damit die Mutante in einfachen Anführungszeichen steht)
+mut_quoted_value_104="$(mutant_104 _CG_SEAM_QUOTED_VALUE '["][^"]{8,}["]')"
+# Vorbedingung: die Konstante existiert und ist ersetzt – sonst wäre der Beleg mit der unveränderten Lib grün
+assert_true "$(grep -qF "_CG_SEAM_QUOTED_VALUE='[\"][^\"]{8,}[\"]'" "$mut_quoted_value_104"; echo $?)" \
+  "#104 AK104.17 (Mutation): Mutante setzt _CG_SEAM_QUOTED_VALUE auf den Stand davor"
+assert_true "$(rejects_104 "$mut_quoted_value_104" "Fund: ${QUOTED_REFS_104[0]}"; echo $?)" \
+  "#104 AK104.17 (Mutation): ohne \$/<-Ausschluss in _CG_SEAM_QUOTED_VALUE träfe der quotierte Platzhalter"
 pc_src_104="$(cat "$PRE_COMMIT_104")"
 mut_pc_104="$TMP_104/pre-commit-mutant.sh"
 # Muster und Ersatz als Variablen: Anführungszeichen im Ersatzteil von `${var//…/…}` übernehmen manche bash-Versionen wörtlich
