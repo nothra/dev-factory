@@ -70,6 +70,17 @@ passes_104() {
   out="$(guard_cat_104 "$1" "$2")" || rc=$?
   [ "$rc" -eq 0 ] && [ -z "$out" ]
 }
+# rep_104 <zeichen> <anzahl> → <zeichen>, <anzahl>-mal wiederholt
+rep_104() { local out="" i; for ((i = 0; i < $2; i++)); do out+="$1"; done; printf '%s' "$out"; }
+# git_init_104 <dir> [branch] – leeres Wegwerf-Repo mit Test-Identität; mit <branch> als Startbranch (auch ohne `init -b`)
+git_init_104() {
+  if [ -n "${2-}" ]; then
+    git -C "$1" init -q -b "$2" 2>/dev/null || { git -C "$1" init -q && git -C "$1" checkout -q -b "$2"; }
+  else
+    git -C "$1" init -q
+  fi
+  git -C "$1" config user.email t@example.invalid; git -C "$1" config user.name t
+}
 # mutant_104 <variable> <ersatz> → Pfad einer Lib-Kopie, in der die Zuweisung an <variable> durch <ersatz> ersetzt ist
 mutant_104() {
   local path="$TMP_104/mutant-$1.sh"
@@ -91,7 +102,6 @@ assert_true "$(passes_104 "$GUARD_104" "Fund nennt ghp_${X0_104:0:29}"; echo $?)
 assert_true "$(passes_104 "$GUARD_104" "Fund nennt abc$gh_val_104"; echo $?)" "#104 E61: Präfix mitten im Wort (linke Grenze) → kein Treffer"
 assert_true "$(passes_104 "$GUARD_104" "Fund nennt ${aws_104}Z"; echo $?)" "#104 AK104.2: AWS-Key-ID mit 17 Zeichen (rechte Grenze) → kein Treffer"
 # Untergrenzen je Format: genau die Mindestlänge trifft, ein Zeichen weniger nicht (Werte zur Laufzeit, AK104.16)
-rep_104() { local out="" i; for ((i = 0; i < $2; i++)); do out+="$1"; done; printf '%s' "$out"; }   # rep_104 <zeichen> <anzahl>
 # <name>|<präfix>|<mindestlänge des Rests>
 for bound_104 in 'GitHub ghp_|ghp_|30' 'GitHub github_pat_|github_pat_|30' 'Anthropic sk-ant-|sk-ant-|20' \
     'allgemein sk-|sk-|20' 'OpenAI sk-proj-|sk-proj-|20' 'Slack xoxb-|xoxb-|10'; do
@@ -215,7 +225,7 @@ pc_root_104() {
   mkdir -p "$1/scripts/checks" "$1/scripts/lib"
   cp "${3:-$PRE_COMMIT_104}" "$1/scripts/checks/pre-commit.sh"; cp "$FACTORY_ROOT_104/scripts/lib/gate-config.sh" "$1/scripts/lib/"
   cp "$2" "$1/scripts/lib/content-guard.sh"
-  git -C "$1" init -q; git -C "$1" config user.email t@example.invalid; git -C "$1" config user.name t
+  git_init_104 "$1"
 }
 # pc_hit_104 <dir> <inhalt> → 0, wenn pre-commit.sh die gestagte Datei als Credential blockiert
 pc_hit_104() {
@@ -315,8 +325,7 @@ assert_true "$(grep_in "$pc_latin1_out_104" -qF 'Keine offensichtlichen Credenti
 # ── AK104.12–AK104.15 / FS104.2 · Env-Abgleich mit dem Haupt-Worktree ─────────────────────────────────────────────────
 MAIN_104="$TMP_104/haupt"
 mkdir -p "$MAIN_104"
-git -C "$MAIN_104" init -q -b main 2>/dev/null || { git -C "$MAIN_104" init -q && git -C "$MAIN_104" checkout -q -b main; }
-git -C "$MAIN_104" config user.email t@example.invalid; git -C "$MAIN_104" config user.name t
+git_init_104 "$MAIN_104" main
 printf '.env*\n' > "$MAIN_104/.gitignore"
 git -C "$MAIN_104" add -A && git -C "$MAIN_104" commit -q -m init
 WT_104="$TMP_104/wt"
@@ -404,8 +413,7 @@ assert_true "$([ "$(hint_count_104)" = 0 ]; echo $?)" "#104 AK104.13: mit Env-Da
 
 # Konsument (factory.lock) ohne jede Env-Datei: Herkunftsfelder rufen die Prüfung dreimal zusätzlich – Hinweis genau einmal
 CONS_104="$TMP_104/konsument"; mkdir -p "$CONS_104/tasks"
-git -C "$CONS_104" init -q -b main 2>/dev/null || { git -C "$CONS_104" init -q && git -C "$CONS_104" checkout -q -b main; }
-git -C "$CONS_104" config user.email t@example.invalid; git -C "$CONS_104" config user.name t
+git_init_104 "$CONS_104" main
 git -C "$CONS_104" remote add origin git@github.com:acme/app.git
 printf 'upstream:\n  repo: nothra/dev-factory\n' > "$CONS_104/factory.defaults.yml"
 printf '{"schema":1}\n' > "$CONS_104/factory.lock"

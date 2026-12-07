@@ -117,8 +117,8 @@ fi
 
 # diff_check <grep-option> <muster> [diff] – Treffer im Staged-Diff (oder im übergebenen Diff)? Status 0 = Treffer,
 # 1 = kein Treffer, 2 = Prüfung gescheitert. `grep -c` statt `-q`: nur ein sauberes „0" mit Exit 1 ist „kein Treffer".
-# Ein grep-Fehler (Exit > 1) oder eine gescheiterte Here-String-Umleitung (bash kann die Temp-Datei nicht anlegen, Status 1 ohne Ausgabe) ist kein
-# „✓", sondern blockiert (fail-closed, Factory-Issue #70 AK10).
+# Ein grep-Fehler (Exit > 1) oder eine gescheiterte Here-String-Umleitung (bash kann die Temp-Datei nicht anlegen,
+# Status 1 ohne Ausgabe) ist kein „✓", sondern blockiert (fail-closed, Factory-Issue #70 AK10).
 diff_check() {
   local count rc=0
   count="$(grep -c "$1" "$2" <<< "${3-$STAGED_DIFF}")" || rc=$?

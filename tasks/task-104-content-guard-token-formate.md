@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -123,6 +123,14 @@ ADR-063 Nachtrag 2026-12-07, **E60–E66** (Implementierungs-Hinweise dort):
   Format (GitHub, `github_pat_`, `sk-ant-`, `sk-`, `sk-proj-`, Slack; Seam-Wert 8 vs. 7 Zeichen) jeweils „genau Minimum
   trifft, eins weniger nicht". Gruppe 213/0, Factory-Suite 3544/0 (macOS). Coverage-Schwelle entfällt (Bash, keine
   Coverage-Messung). Projekt-Suite nicht neu gelaufen, da kein Projektcode berührt.
+
+## Refactoring-Notizen
+- `/refactor` (2026-12-08), kein neues Verhalten, Gruppe vorher und nachher 213/0: überlangen Kommentar an `diff_check`
+  (`pre-commit.sh`) umgebrochen; in `factory-lock-104-tests.sh` die dreifach duplizierte Repo-Initialisierung in
+  `git_init_104` zusammengeführt und `rep_104` zu den übrigen Helfern gestellt. `content-guard.sh` unverändert
+  (Funktionen klein, je Format eine benannte Konstante, keine Duplikate).
+- Bewusst nicht gemacht: Test-Helfer (`rejects_104`, `mutant_104` …) in `tests/lib/` auslagern – es gibt nur einen
+  Verwender, das wäre Vorrat ohne Duplikat (Kandidat, sobald eine zweite Gruppe sie braucht).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
