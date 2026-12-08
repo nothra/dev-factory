@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 `create_factory_issue` nutzt im Konsumenten für die Aufrufe gegen das Factory-Repo das eigene Fine-grained Token
@@ -81,3 +81,5 @@ Review-Nitpicks (`docs/factory/kleinfunde.md`). Report: `tasks/codify-103.md`.
 ---
 Branch: `feature/103-factory-create-issue-token`
 Erstellt: 2026-12-08 06:08
+
+PR-Shepherd 2026-12-08: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
