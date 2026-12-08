@@ -595,6 +595,48 @@ assert_true "$?" "#284 AK3: Positivkontrolle contents-read.yml – issues: write
 ! poll_permission_guard "$TMP_POLL_GUARD/gibt-es-nicht.yml" 'contents: write'
 assert_true "$?" "#284 AK6: nicht lesbare Datei lässt auch den permissions-Guard fehlschlagen (fail-closed)"
 
+# ─── Factory-Issue #103 AK103.6: Issue-Token im eigenen Environment (Factory-ADR-063, Nachtrag 2026-12-08 E68) ─────────
+# poll_issue_token_guard <workflow-datei> – 0, wenn der Job factory-poll im Environment factory-poll läuft, das
+# Environment-Secret FACTORY_CREATE_ISSUE_TOKEN gleichnamig durchreicht, GH_TOKEN das eingebaute Token bleibt und die Datei
+# außerhalb von Kommentaren kein Secret des Environments factory-update (FACTORY_SYNC_TOKEN) nennt. Anker ist der jobs:-Block
+# ohne Kommentare (Lesson nothra/tch-gastro-services#114); grep per Here-String statt Pipe (SIGPIPE unter pipefail).
+poll_issue_token_guard() {
+  local jobs_block uncommented
+  jobs_block="$(poll_yaml_block "$1" jobs)" || return 1
+  uncommented="$(awk '{ sub(/#.*/, "") } 1' "$1")" || return 1
+  grep -qxF -- '    environment: factory-poll' <<<"$jobs_block" \
+    && grep -qxF -- '      FACTORY_CREATE_ISSUE_TOKEN: ${{ secrets.FACTORY_CREATE_ISSUE_TOKEN }}' <<<"$jobs_block" \
+    && grep -qxF -- '      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}' <<<"$jobs_block" \
+    && ! grep -qF 'FACTORY_SYNC_TOKEN' <<<"$uncommented"
+}
+
+poll_issue_token_guard "$POLL_YML"
+assert_true "$?" "Factory-Issue #103 AK103.6: factory-poll läuft im Environment factory-poll, reicht FACTORY_CREATE_ISSUE_TOKEN durch, GH_TOKEN unverändert, kein FACTORY_SYNC_TOKEN"
+
+# Mutationsbelege, je mit Positivkontrolle auf ein anderes Signal derselben Kopie (Lesson nothra/tch-gastro-services#214)
+# poll_token_mutant_103 <name> <awk-programm> <beschreibung> – Kopie mutieren, Guard muss rot, Dispatch-Guard grün sein
+poll_token_mutant_103() {
+  awk "$2" "$POLL_YML" > "$TMP_POLL_GUARD/$1.yml"
+  ! poll_issue_token_guard "$TMP_POLL_GUARD/$1.yml"
+  assert_true "$?" "Factory-Issue #103 AK103.6: $3 macht den Guard rot (Mutationsbeleg)"
+  poll_dispatch_guard "$TMP_POLL_GUARD/$1.yml"
+  assert_true "$?" "Factory-Issue #103 AK103.6: Positivkontrolle $1.yml – workflow_dispatch bleibt unberührt"
+}
+poll_token_mutant_103 ohne-environment '!/^    environment: factory-poll$/' "fehlendes environment: factory-poll"
+poll_token_mutant_103 environment-update '{ sub(/^    environment: factory-poll$/, "    environment: factory-update"); print }' \
+  "Environment factory-update statt factory-poll"
+poll_token_mutant_103 gh-token-ersetzt '{ sub(/secrets\.GITHUB_TOKEN/, "secrets.FACTORY_CREATE_ISSUE_TOKEN"); print }' \
+  "GH_TOKEN aus dem Issue-Token statt dem eingebauten Token"
+poll_token_mutant_103 secret-kommentiert '{ sub(/^      FACTORY_CREATE_ISSUE_TOKEN:/, "      # FACTORY_CREATE_ISSUE_TOKEN:"); print }' \
+  "nur noch als Kommentar genanntes Secret"
+poll_token_mutant_103 sync-token '/^      GH_TOKEN:/{ print; print "      FACTORY_SYNC_TOKEN: ${{ secrets.FACTORY_SYNC_TOKEN }}"; next } 1' \
+  "zusätzlich durchgereichtes FACTORY_SYNC_TOKEN"
+awk '/^jobs:/{ print "# FACTORY_SYNC_TOKEN gehört nur zu factory-update.yml" } 1' "$POLL_YML" > "$TMP_POLL_GUARD/sync-kommentar.yml"
+poll_issue_token_guard "$TMP_POLL_GUARD/sync-kommentar.yml"
+assert_true "$?" "Factory-Issue #103 AK103.6: FACTORY_SYNC_TOKEN nur im Kommentar lässt den Guard grün (Struktur-, kein Prosa-Anker)"
+! poll_issue_token_guard "$TMP_POLL_GUARD/gibt-es-nicht.yml"
+assert_true "$?" "Factory-Issue #103 AK103.6: nicht lesbare Datei lässt den Guard fehlschlagen (fail-closed)"
+
 rm -rf "$TMP_POLL_GUARD"
 
 # Verhalten: Guard-Pfade gegen gemocktes gh (kein echtes GitHub nötig).

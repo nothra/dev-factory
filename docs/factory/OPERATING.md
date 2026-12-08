@@ -235,6 +235,46 @@ Commits entfallen dann. Ein ohne Merge geschlossener PR sperrt seine Version –
 angeboten. Der Update-PR braucht kein Issue (Ausnahme im Gate `pr-closes-issue`, nur für diesen Branch im
 selben Repo).
 
+#### Zweites Token: `FACTORY_CREATE_ISSUE_TOKEN` (Factory-Funde aus CI, je Konsumenten-Repo, optional)
+
+`create_factory_issue` legt einen Factory-Fund im Factory-Repo (`upstream.repo`) an. In CI läuft das im Job `factory-poll`
+von `factory-poll.yml`, dessen eingebautes `GITHUB_TOKEN` auf das Factory-Repo kein Recht hat – ohne dieses zweite Token
+landet jeder Fund aus CI per F8 in der Task-Datei. `FACTORY_SYNC_TOKEN` taugt dafür nicht: ein Fine-grained Token hat für alle
+ausgewählten Repos dieselben Rechte und dürfte im Factory-Repo dann auch Code, PRs und Workflows schreiben. Ist das Token
+gesetzt, nutzt der Seam es **nur** für Duplikat-Suche und Anlage im Factory-Repo; alle anderen `gh`-Aufrufe bleiben beim
+eingebauten Token (Factory-ADR-063, Nachtrag 2026-12-08 E67–E72). Im Factory-Repo selbst (ohne `factory.lock`) wird es nie
+gelesen.
+
+**Anlegen (menschlicher Schritt, einmalig):**
+
+1. GitHub → *Settings* → *Developer settings* → *Fine-grained personal access tokens* → *Generate new token*.
+2. *Repository access:* **nur** das Factory-Repo (`upstream.repo`).
+3. *Permissions* (Repository): **nur Issues: Read and write**; *Metadata: read* setzt GitHub selbst.
+4. *Expiration:* höchstens **1 Jahr**. Das Ablaufdatum im Betriebsdokument des Projekts (`docs/project/betrieb.md`) und
+   im Team-Kalender notieren.
+5. Im Konsumenten-Repo das **Environment `factory-poll`** anlegen: *Deployment branches and tags* → *Selected branches and
+   tags* → Regel **`main`**, keine Pflicht-Reviewer. Darin das Environment-Secret **`FACTORY_CREATE_ISSUE_TOKEN`** hinterlegen.
+   **Kein** gleichnamiges Repository-Secret anlegen: jeder `pull_request`-Workflow sähe es. Nicht das Environment
+   `factory-update` mitbenutzen: der Agent-Job liefe dann im Environment des Sync-Tokens. Existiert das Environment nicht, legt
+   GitHub es beim ersten Lauf ohne Regel und ohne Secret an; der Wert ist dann leer und Funde gehen wie bisher per F8 in die
+   Task-Datei. Mit Branch-Regel startet der Poll-Job nur noch von `main`.
+
+**Restrisiko:** Der Agent der Pipeline sieht das Token in seiner Umgebung und könnte `gh` am Seam (und an dessen
+Inhaltsprüfung) vorbei aufrufen. Der Wirkradius bleibt *Issues: Read and write* im Factory-Repo (E70); einen Guard-Job wie
+`guard` in `factory-update.yml` gibt es dafür bewusst nicht (E71).
+
+**Test-Lauf:** `workflow_dispatch` von `factory-poll.yml` **auf `main`** auslösen. Der Job muss im Environment `factory-poll`
+starten; ein Lauf von einem anderen Branch wird abgelehnt.
+
+**Ablauf und Rotation:** Vor dem Ablauf ein neues Token mit denselben Rechten anlegen, das Secret im Environment
+`factory-poll` überschreiben, das alte Token löschen und das neue Ablaufdatum an beiden Stellen nachtragen (Betriebsdokument,
+Team-Kalender).
+
+**Symptom „Fund nicht übertragen"** – Meldung `create_factory_issue: Anlage im Factory-Repo … mit FACTORY_CREATE_ISSUE_TOKEN
+gescheitert …` und ein Eintrag im Abschnitt „Factory-Funde (nicht übertragen)" der Task-Datei (F8): Token abgelaufen,
+widerrufen oder Rechte zu knapp. Es gibt bewusst keinen Rückfall auf den Login (E69), damit ein abgelaufenes Token am ersten
+Fund auffällt. Abhilfe: Token wie oben rotieren; den F8-Eintrag danach von Hand als Issue übertragen.
+
 ### 0.7 Required Check `factory-integrity` eintragen (je Konsumenten-Repo, nach dem ersten Merge)
 
 Das Integritäts-Gate (Job `factory-integrity`, §5.5a) schützt erst, wenn das Ruleset `protect-main` den Merge davon abhängig

@@ -15,6 +15,9 @@
 #
 # Einrichtung (einmalig, projektspezifisch):
 #   - Repository-Secret ANTHROPIC_API_KEY (oder ANTHROPIC_BASE_URL für ein Gateway, nothra/tch-gastro-services#17)
+#   - Environment factory-poll anlegen (Branch-Regel main), darin optional das Environment-Secret
+#     FACTORY_CREATE_ISSUE_TOKEN (nur Konsumenten: Factory-Funde ins Factory-Repo; nie als Repository-Secret,
+#     OPERATING.md §0.6). Ohne Secret landen Factory-Funde aus CI per F8 in der Task-Datei.
 #   - Labels anlegen: factory::run / ::running / ::done / ::interrupted / ::failed
 #   - `schedule`-Trigger wieder eintragen (unten unter `on:`) – erst dann läuft der
 #     Poll wieder von selbst; Vorbedingung ist die gepinnte claude-CLI (nothra/tch-gastro-services#290).
@@ -49,8 +52,13 @@ concurrency:
 jobs:
   factory-poll:
     runs-on: ubuntu-latest
+    # Eigenes Environment (Factory-ADR-063, Nachtrag 2026-12-08 E68): das Issue-Token ist Environment-Secret mit Branch-Regel
+    # main, nie das Environment des Sync-Tokens. GH_TOKEN bleibt das eingebaute Token; nur create_factory_issue nutzt das
+    # zweite Token, und nur für die Aufrufe gegen das Factory-Repo (E67).
+    environment: factory-poll
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      FACTORY_CREATE_ISSUE_TOKEN: ${{ secrets.FACTORY_CREATE_ISSUE_TOKEN }}
       FACTORY_REPO: ${{ github.repository }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       FACTORY_MAX_RUNS_PER_DAY: ${{ vars.FACTORY_MAX_RUNS_PER_DAY }}
