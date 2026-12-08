@@ -6,7 +6,7 @@
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -75,6 +75,8 @@ Details: `tasks/review-103.md`. Keine Out-of-Scope-Funde.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
+/codify 2026-12-08: 1 Lesson (Credential-Override am Seam, `lessons/INDEX.md` Gruppe testing) + 3 Kleinfunde aus den
+Review-Nitpicks (`docs/factory/kleinfunde.md`). Report: `tasks/codify-103.md`.
 
 ---
 Branch: `feature/103-factory-create-issue-token`
