@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -61,6 +61,11 @@ Keine – Environment und Fehlerfall vom Menschen am 2026-12-08 entschieden (E68
 Fehlerfall, Leer-/Ungesetzt-Grenzfall, `set -euo pipefail`), Mutationsbelege für E72 vorhanden. Keine Lücken, keine
 neuen Tests nötig. `factory-suite-gate.sh` (Container): 3603 grün / 0 rot. Coverage: keine Messung konfiguriert, die
 Suite steht stellvertretend (`commands.coverage`).
+
+/refactor 2026-12-08: Die Doppel-Meldung (mit/ohne Token) aus `_cri_create_upstream` in `_cri_warn_upstream_failed`
+ausgelagert – Wortlaut beider Meldungen unverändert, `_cri_create_upstream` wieder flach. Sonst nichts zu tun (Naming,
+Duplikation, Magic Strings unauffällig). Die drei Review-Nitpicks ändern Wortlaut/Doku und sind kein Refactoring – bewusst
+nicht angefasst. `factory-lock-103-tests.sh` 46 grün / 0 rot.
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->

@@ -395,6 +395,16 @@ _cri_use_issue_token() {
   export GH_TOKEN="$FACTORY_CREATE_ISSUE_TOKEN"
 }
 
+# _cri_warn_upstream_failed <upstream> – Meldung für die gescheiterte Anlage im Factory-Repo. Mit Token (E69) nennt sie die
+# Variable und den fehlenden Rückfall auf den Login, nie den Wert; ohne Token bleibt der Wortlaut wie vor #103.
+_cri_warn_upstream_failed() {
+  if [ -n "${FACTORY_CREATE_ISSUE_TOKEN:-}" ]; then
+    echo "create_factory_issue: Anlage im Factory-Repo $1 mit FACTORY_CREATE_ISSUE_TOKEN gescheitert (Token abgelaufen, widerrufen oder Rechte zu knapp?) – kein Rückfall auf den Login, Fallback F8." >&2
+  else
+    echo "create_factory_issue: Anlage im Factory-Repo $1 gescheitert (gh fehlt, Repo nicht erreichbar oder keine Berechtigung) – Fallback F8." >&2
+  fi
+}
+
 # _cri_create_upstream <wurzel> <titel> <body> <art-label> <aspekt-csv> – Konsument: Herkunftsblock voran, Anlage im
 # Factory-Repo (upstream.repo); ungültiges Ziel oder gescheiterte Anlage → F8 (FS91.1: nie ein unbeabsichtigtes Repo)
 _cri_create_upstream() {
@@ -413,12 +423,7 @@ _cri_create_upstream() {
     printf '%s\n' "$num"
     return 0
   fi
-  if [ -n "${FACTORY_CREATE_ISSUE_TOKEN:-}" ]; then
-    # E69: kein Rückfall auf den Login; die Meldung nennt die Variable, nie ihren Wert
-    echo "create_factory_issue: Anlage im Factory-Repo $upstream mit FACTORY_CREATE_ISSUE_TOKEN gescheitert (Token abgelaufen, widerrufen oder Rechte zu knapp?) – kein Rückfall auf den Login, Fallback F8." >&2
-  else
-    echo "create_factory_issue: Anlage im Factory-Repo $upstream gescheitert (gh fehlt, Repo nicht erreichbar oder keine Berechtigung) – Fallback F8." >&2
-  fi
+  _cri_warn_upstream_failed "$upstream"
   _cri_fallback_f8 "$root" "$task_id" "$title" "$labels" "$upstream" "$full_body"
 }
 
