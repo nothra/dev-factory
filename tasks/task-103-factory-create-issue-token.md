@@ -2,8 +2,8 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
-- [ ] Tests vollständig
+- [x] Review bestanden
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -57,8 +57,16 @@ Umsetzung (/implement, 2026-12-08):
 ## Offene Fragen
 Keine – Environment und Fehlerfall vom Menschen am 2026-12-08 entschieden (E68, E69).
 
+/test 2026-12-08: Test-Vollständigkeit geprüft – jedes AK103.1–7 und FS103.1–4 hat mindestens einen Test (Happy Path,
+Fehlerfall, Leer-/Ungesetzt-Grenzfall, `set -euo pipefail`), Mutationsbelege für E72 vorhanden. Keine Lücken, keine
+neuen Tests nötig. `factory-suite-gate.sh` (Container): 3603 grün / 0 rot. Coverage: keine Messung konfiguriert, die
+Suite steht stellvertretend (`commands.coverage`).
+
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+/review 2026-12-08: APPROVED – 0 kritisch, 0 wichtig, 3 Nitpicks (F8-Meldung bei Token nennt nur Token-Ursachen;
+Wortlaut der Branch-Regel in ADR E68 und OPERATING abweichend; Deployment-Einträge je Poll-Lauf undokumentiert).
+Details: `tasks/review-103.md`. Keine Out-of-Scope-Funde.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
