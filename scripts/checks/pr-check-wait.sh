@@ -22,13 +22,18 @@ tries="${FACTORY_CHECK_WAIT_TRIES:-30}"
 interval="${FACTORY_CHECK_WAIT_INTERVAL:-10}"
 case "$tries$interval" in *[!0-9]*|'') echo "pr-check-wait: TRIES/INTERVAL müssen Zahlen sein" >&2; exit 2 ;; esac
 
-# check_buckets – die Buckets (pass/fail/pending/skipping/cancel) der Checks dieses Namens, eine Zeile je Check. gh zeigt
-# je Check den neuesten Lauf; mehrere Zeilen entstehen nur, wenn mehrere Workflows einen Job gleichen Namens haben – dann
-# gewinnt rot (unten fail vor pass). gh pr checks endet bei laufenden oder roten Checks mit Exit ≠ 0; maßgeblich ist allein
-# die Ausgabe.
+# check_buckets – die Buckets (pass/fail/pending/skipping/cancel) der Checks dieses Namens, eine Zeile je Lauf. Quelle ist
+# der statusCheckRollup des PR-Heads, nicht `gh pr checks`: das zeigt je Name und Workflow nur den Lauf mit dem jüngsten
+# startedAt – der übersprungene Draft-Lauf kann so den bestandenen Lauf nach `gh pr ready` verdecken (nothra/dev-factory#103).
+# Mehrere Zeilen sind damit der Normalfall; fail/cancel gewinnt (unten vor pass), übersprungen zählt nie als bestanden.
 check_buckets() {
-  CHECK_NAME="$check_name" gh pr checks --json name,bucket \
-    -q '.[] | select(.name == env.CHECK_NAME) | .bucket' 2>/dev/null || true
+  CHECK_NAME="$check_name" gh pr view --json statusCheckRollup \
+    -q '.statusCheckRollup[]? | select(.name == env.CHECK_NAME) |
+        if .status != "COMPLETED" then "pending"
+        elif .conclusion == "SUCCESS" then "pass"
+        elif .conclusion == "CANCELLED" then "cancel"
+        elif (.conclusion == "SKIPPED" or .conclusion == "NEUTRAL") then "skipping"
+        else "fail" end' 2>/dev/null || true
 }
 
 attempt=1

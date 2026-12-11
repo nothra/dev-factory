@@ -922,7 +922,7 @@ benannte Konstante mit Lastreserve. Ein Test, der unter Last rot wird, gilt als 
 
 ## Ein Stub, der seine Argumente ignoriert, kann Filter und Wiederholung nicht testen (aus Factory-Task #76, Review-Iteration 3)
 
-`pr-check-wait.sh` filtert die Ausgabe von `gh pr checks` per `-q`-Ausdruck auf einen Check-Namen und wiederholt die Abfrage mit
+`pr-check-wait.sh` filtert die Ausgabe von `gh pr view --json statusCheckRollup` per `-q`-Ausdruck auf einen Check-Namen und wiederholt die Abfrage mit
 `sleep`. Der gh-Stub der Tests gab unabhängig von Argumenten und Aufrufzahl immer dieselbe Zeile aus. Fünf Mutanten überlebten alle
 Warte-Tests (kein Wiederholen, Namensfilter entfernt, kein `sleep`, falscher Name), darunter ein fail-open: ohne Filter machte jeder
 andere grüne Check das Skript grün – genau das Zeitfenster, das das Skript schließen sollte.

@@ -10362,7 +10362,7 @@ NOLIB_76="$TMP_76/nolib/scripts/checks"; mkdir -p "$NOLIB_76"; cp "$FINAL_76" "$
 out_76="$(final_76 "$NOLIB_76/final-state-check.sh" '' 2>/dev/null)"; rc_76=$?
 assert_exit 2 "$rc_76" "#76: final-state-check.sh ohne Lib → Exit 2 (fail-closed)"
 assert_contains_286 "$out_76" 'nicht ladbar' "#76: final-state-check.sh nennt den Lib-Fehler auf stdout"
-# pr-check-wait.sh: wartet auf einen bestandenen Lauf; übersprungen zählt nicht. Eigener gh-Stub, der den -q-Ausdruck des
+# pr-check-wait.sh: wartet auf einen bestandenen Lauf; übersprungen zählt nicht. Fixtures = statusCheckRollup. Eigener gh-Stub, der den -q-Ausdruck des
 # Skripts mit jq auf eine JSON-Fixture je Aufruf anwendet (Namensfilter wirkt echt), und ein sleep-Stub, der protokolliert.
 WAIT_76="$CHECKS_DIR/pr-check-wait.sh"
 WSTUB_76="$TMP_76/wait-stub"; mkdir -p "$WSTUB_76"
@@ -10385,26 +10385,30 @@ wait_76() {
   PATH="$WSTUB_76:$PATH" FAKE_CHECKS="$FAKE_CHECKS_76" FACTORY_CHECK_WAIT_TRIES=3 FACTORY_CHECK_WAIT_INTERVAL=7 \
     bash "$WAIT_76" task-checkboxes >/dev/null 2>&1
 }
-wait_76 '[{"name":"lint","bucket":"skipping"},{"name":"task-checkboxes","bucket":"pass"}]'
+wait_76 '{"statusCheckRollup":[{"name":"lint","status":"COMPLETED","conclusion":"SKIPPED"},{"name":"task-checkboxes","status":"COMPLETED","conclusion":"SUCCESS"}]}'
 assert_exit 0 "$?" "#76: pr-check-wait.sh – bestandener Lauf → grün"
-wait_76 '[{"name":"lint","bucket":"pass"},{"name":"task-checkboxes","bucket":"skipping"}]'
+wait_76 '{"statusCheckRollup":[{"name":"lint","status":"COMPLETED","conclusion":"SUCCESS"},{"name":"task-checkboxes","status":"COMPLETED","conclusion":"SKIPPED"}]}'
 assert_exit 1 "$?" "#76: pr-check-wait.sh – fremder Check bestanden, task-checkboxes nur übersprungen → rot (Namensfilter)"
-wait_76 '[{"name":"task-checkboxes","bucket":"skipping"}]' '[{"name":"task-checkboxes","bucket":"pass"}]'
+wait_76 '{"statusCheckRollup":[{"name":"task-checkboxes","status":"COMPLETED","conclusion":"SKIPPED"}]}' '{"statusCheckRollup":[{"name":"task-checkboxes","status":"COMPLETED","conclusion":"SUCCESS"}]}'
 assert_exit 0 "$?" "#76: pr-check-wait.sh – erst übersprungen (Zeitfenster nach gh pr ready), dann bestanden → grün"
 assert_true "$([ "$(cat "$FAKE_CHECKS_76/sleeps" 2>/dev/null)" = 7 ]; echo $?)" "#76: pr-check-wait.sh wartet zwischen zwei Versuchen genau einmal FACTORY_CHECK_WAIT_INTERVAL"
-wait_76 '[]'
+wait_76 '{"statusCheckRollup":[]}'
 assert_exit 1 "$?" "#76: pr-check-wait.sh – noch kein Lauf angelegt → rot nach allen Versuchen"
 assert_true "$([ "$(cat "$FAKE_CHECKS_76/calls")" = 3 ] && [ "$(cat "$FAKE_CHECKS_76/sleeps" 2>/dev/null | wc -l)" -eq 2 ]; echo $?)" "#76: pr-check-wait.sh fragt FACTORY_CHECK_WAIT_TRIES-mal, ohne Warten nach dem letzten Versuch"
-wait_76 '[{"name":"lint","bucket":"pass"},{"name":"task-checkboxes","bucket":"fail"}]'
+wait_76 '{"statusCheckRollup":[{"name":"lint","status":"COMPLETED","conclusion":"SUCCESS"},{"name":"task-checkboxes","status":"COMPLETED","conclusion":"FAILURE"}]}'
 assert_exit 1 "$?" "#76: pr-check-wait.sh – fehlgeschlagener Lauf → rot"
-wait_76 '[{"name":"task-checkboxes","bucket":"pass"},{"name":"task-checkboxes","bucket":"cancel"}]'
+wait_76 '{"statusCheckRollup":[{"name":"task-checkboxes","status":"COMPLETED","conclusion":"SUCCESS"},{"name":"task-checkboxes","status":"COMPLETED","conclusion":"CANCELLED"}]}'
 assert_exit 1 "$?" "#76: pr-check-wait.sh – gleichnamig bestanden und abgebrochen → rot (rot gewinnt)"
 FAKE_CHECKS_76="$(mktemp -d "$TMP_76/checks.XXXXXX")"
-printf '%s\n' '[{"name":"lint","bucket":"pass"},{"name":"task-checkboxes","bucket":"skipping"}]' > "$FAKE_CHECKS_76/last.json"
+printf '%s\n' '{"statusCheckRollup":[{"name":"lint","status":"COMPLETED","conclusion":"SUCCESS"},{"name":"task-checkboxes","status":"COMPLETED","conclusion":"SKIPPED"}]}' > "$FAKE_CHECKS_76/last.json"
 PATH="$WSTUB_76:$PATH" FAKE_CHECKS="$FAKE_CHECKS_76" FACTORY_CHECK_WAIT_TRIES=1 bash "$WAIT_76" lint >/dev/null 2>&1
 assert_exit 0 "$?" "#76: pr-check-wait.sh filtert nach dem übergebenen Check-Namen (kein fest verdrahteter Name)"
 PATH="$WSTUB_76:$PATH" bash "$WAIT_76" >/dev/null 2>&1; assert_exit 2 "$?" "#76: pr-check-wait.sh ohne Check-Namen → Aufruffehler"
 FACTORY_CHECK_WAIT_TRIES=x bash "$WAIT_76" task-checkboxes >/dev/null 2>&1; assert_exit 2 "$?" "#76: pr-check-wait.sh mit nicht-numerischem FACTORY_CHECK_WAIT_TRIES → Aufruffehler"
+wait_76 '{"statusCheckRollup":[{"name":"task-checkboxes","status":"COMPLETED","conclusion":"SKIPPED"},{"name":"task-checkboxes","status":"COMPLETED","conclusion":"SUCCESS"}]}'
+assert_exit 0 "$?" "#103: pr-check-wait.sh – gleichnamig übersprungen (Draft-Lauf) und bestanden → grün (Rollup statt gh pr checks)"
+wait_76 '{"statusCheckRollup":[{"name":"task-checkboxes","status":"IN_PROGRESS","conclusion":null}]}'
+assert_exit 1 "$?" "#103: pr-check-wait.sh – Lauf noch nicht abgeschlossen → rot nach allen Versuchen"
 rm -rf "$TMP_76"
 
 # ─── #81: Stage-3-Regel „Interrupt statt Rückfrage" in jedem Pipeline-Skill ──────────────────────
