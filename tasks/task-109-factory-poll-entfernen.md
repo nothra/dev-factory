@@ -16,10 +16,10 @@ Spec: `docs/specs/spec-109-factory-poll-entfernen.md`.
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] AK109.1 · Grep-Regel erfüllt (nur Historie, ADR-Statusnotizen und CHANGELOG)
-- [ ] AK109.2 · factory-poll.sh, factory-poll.yml, factory-lock-103-tests.sh gelöscht; OWNERSHIP/Manifest konsistent
+- [x] AK109.1 · Grep-Regel erfüllt (nur Historie, ADR-Statusnotizen und CHANGELOG)
+- [x] AK109.2 · factory-poll.sh, factory-poll.yml, factory-lock-103-tests.sh gelöscht; OWNERSHIP/Manifest konsistent
 - [x] AK109.3 · Seam ohne Token-Override und ohne `factory::`-Denylist, per Test belegt
-- [ ] AK109.4 · Skills review/codify/security-review ohne `factory::`-Satz (Patch-Workflow)
+- [x] AK109.4 · Skills review/codify/security-review ohne `factory::`-Satz (Patch-Workflow)
 - [x] AK109.5 · ADR-008 superseded; Nachträge in ADR-013, -045, -018, -063; ADR-068 nennt E-A1..E-A3
 - [x] AK109.6 · OPERATING/FACTORY/git-workflow ohne Async-Start, Labels, zweites Token; Metriken nur lokal
 - [x] AK109.7 · CHANGELOG „Unreleased“ mit Konsumenten-Hinweis zur Entfernung
@@ -29,9 +29,13 @@ Spec: `docs/specs/spec-109-factory-poll-entfernen.md`.
 - Kein neuer ADR: ADR-068 deckt die Entfernung ab; die zwei offenen Punkte stehen als Nachtrag 2026-12-12 (E-A1..E-A3)
   in ADR-068, in Phase 1 geschrieben.
 - Löschen getrackter Dateien und `.claude/**` laufen headless über `tasks/patch-109.diff`.
-- Blocker 2026-12-12: `tasks/patch-109.diff` wartet auf Freigabe (`git apply --index tasks/patch-109.diff`, danach
-  Patch-Datei löschen). Bis dahin sind AK109.1/.2/.4/.8 offen; Gate-Lauf vor dem Apply: 3551 grün, 25 rot – alle rot nur
-  in der Gruppe `factory-lock-103` und im Ownership-Check für die zwei Poll-Dateien, die der Patch löscht.
+- Blocker 2026-12-12 aufgelöst: `tasks/patch-109.diff` ist angewendet und in `d2d9002` committet (Löschungen +
+  `.claude/**`). Nachweis nach dem Apply: AK109.1-Grep trifft nur `CHANGELOG.md` (Unreleased + releaste Abschnitte),
+  `ownership-check.sh` grün (359 Dateien), `factory-release-manifest.sh HEAD` fehlerfrei ohne die Poll-Dateien,
+  ausgelieferte Suite im Container 3530 grün / 0 rot, Projekt-Suite 495 grün / 0 rot.
+- AK109.8 offen: die Syntaxprüfung (`git ls-files -z '*.sh' | xargs -0 -n1 bash -n`) konnte im /implement-Lauf mangels
+  Shell-Freigabe nicht laufen; vor dem Push nachholen (läuft auch im pre-push-Hook bzw. CI-Job `lint`).
+  Die verbliebene untracked Datei `tasks/patch-109.diff` ist noch zu löschen (`rm` nicht freigegeben).
 - AK109.3: Tests im Seam-Test 13 (`run-tests.sh`) und in `factory-lock-91-tests.sh`; Label-Präfix und Variablenname
   entstehen zur Laufzeit, damit die Grep-Regel AK109.1 die Tests nicht trifft.
 - ADR-Index `docs/factory/adr/README.md`: ADR-008 auf „Superseded by ADR-068“ gesetzt (AK109.5).
