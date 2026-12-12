@@ -6,8 +6,8 @@
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Codify ausgeführt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 factory-poll (Skript, Workflow, Tests), die Label-Zustandsmaschine `factory::*`, `FACTORY_CREATE_ISSUE_TOKEN` und die
@@ -65,7 +65,11 @@ verschachteltem if/else). Es war kein weiterer Umbau nötig, daher keine Code-Ä
 außerhalb des Diffs: keine.
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Neue Lesson zur Patch-Datei im Commit (`lessons/INDEX.md`, Gruppe `factory-workflow`). Die Korrektur in `factory-commit.sh`
+ist noch als Issue anzulegen (Anlage brauchte eine Freigabe, siehe `tasks/codify-109.md`).
+
+## PR-Shepherd-Notizen
+PR-Shepherd 2026-12-12: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `feature/109-factory-poll-entfernen`
