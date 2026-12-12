@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -60,6 +60,9 @@ Umsetzen folgen in eigenen Tasks. Spec: `docs/specs/spec-46-feature-inventur-zus
   Konsequenz „Metriken nur lokal“, Liste in §2 nicht abschließend). Maintainer-Entscheidung: Text-Fix ohne vierten
   Durchgang. Umgesetzt (Status-Satz und §2 nennen beide Entscheidungen, Hinweise in ADR-013/045, Konsequenz-Satz,
   Grep-Regel in §2), Fix-Diff per Sichtprüfung abgenommen → APPROVED.
+
+- /test (2026-12-12): Entscheidungs-Task ohne Produktionscode, keine neuen Tests nötig – die Guards `#426 AK-B1/B3/B4`
+  decken ADR-Index und -Nummern ab. Factory-Suite 3628 grün, Projekt-Suite 496 grün, je 0 rot. Coverage-Schwelle entfällt (Doku-Diff).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
