@@ -24,6 +24,10 @@
 #       oder Fallback F8 in die Task-Datei (stdout leer); 1 nichts angelegt und nichts gesichert (Konsument: F8b, Fund
 #       auf stderr; Eigenbetrieb: Anlage gescheitert wie bei create_issue_idempotent); 3 Inhaltsprüfung lehnt Titel oder
 #       Body ab (nichts gesendet, nichts geschrieben). Ein abgelehntes Herkunftsfeld wird `unbekannt` (kein Exit 3).
+#     → Token (Factory-ADR-063, Nachtrag 2026-12-08 E67–E69): Ist FACTORY_CREATE_ISSUE_TOKEN gesetzt und nicht leer, laufen
+#       im Konsumenten Duplikat-Suche und Anlage im Factory-Repo mit GH_TOKEN=<dieses Token>; alle übrigen gh-Aufrufe und die
+#       Aufrufer-Shell behalten ihr GH_TOKEN. Scheitert die Anlage damit, folgt kein Rückfall auf den Login, sondern F8/F8b.
+#       Der Eigenbetrieb liest die Variable nie. Einrichtung: docs/factory/OPERATING.md §0.6.
 #
 # Label-Degradation (fail-open aufs Label, ADR-018 §3) – das verpflichtende Art-Label
 # wird nie durch ein fehlendes Aspekt-Label mitgerissen:
@@ -384,6 +388,23 @@ _cri_herkunft() {
   printf 'Herkunft: %s · Task %s · %s' "$slug" "$task" "$pr"
 }
 
+# _cri_use_issue_token – setzt GH_TOKEN auf FACTORY_CREATE_ISSUE_TOKEN, wenn dieses nicht leer ist (E67). Nur in einer
+# Subshell aufrufen: der Override gilt dann allein für die gh-Aufrufe gegen das Factory-Repo. Rückgabe immer 0 (set -e).
+_cri_use_issue_token() {
+  [ -n "${FACTORY_CREATE_ISSUE_TOKEN:-}" ] || return 0
+  export GH_TOKEN="$FACTORY_CREATE_ISSUE_TOKEN"
+}
+
+# _cri_warn_upstream_failed <upstream> – Meldung für die gescheiterte Anlage im Factory-Repo. Mit Token (E69) nennt sie die
+# Variable und den fehlenden Rückfall auf den Login, nie den Wert; ohne Token bleibt der Wortlaut wie vor #103.
+_cri_warn_upstream_failed() {
+  if [ -n "${FACTORY_CREATE_ISSUE_TOKEN:-}" ]; then
+    echo "create_factory_issue: Anlage im Factory-Repo $1 mit FACTORY_CREATE_ISSUE_TOKEN gescheitert (Token abgelaufen, widerrufen oder Rechte zu knapp?) – kein Rückfall auf den Login, Fallback F8." >&2
+  else
+    echo "create_factory_issue: Anlage im Factory-Repo $1 gescheitert (gh fehlt, Repo nicht erreichbar oder keine Berechtigung) – Fallback F8." >&2
+  fi
+}
+
 # _cri_create_upstream <wurzel> <titel> <body> <art-label> <aspekt-csv> – Konsument: Herkunftsblock voran, Anlage im
 # Factory-Repo (upstream.repo); ungültiges Ziel oder gescheiterte Anlage → F8 (FS91.1: nie ein unbeabsichtigtes Repo)
 _cri_create_upstream() {
@@ -396,11 +417,13 @@ _cri_create_upstream() {
     _cri_fallback_f8 "$root" "$task_id" "$title" "$labels" "$_CRI_UNKNOWN" "$full_body"
     return
   fi
-  if num="$(FACTORY_REPO="$upstream" create_issue_idempotent "$title" "$full_body" "$art_label" "$aspect_csv")"; then
+  # E67: Token-Override nur in dieser Befehlssubstitution – die Aufrufer-Shell und `gh pr view` (Herkunft) sehen ihn nie
+  if num="$(_cri_use_issue_token
+            FACTORY_REPO="$upstream" create_issue_idempotent "$title" "$full_body" "$art_label" "$aspect_csv")"; then
     printf '%s\n' "$num"
     return 0
   fi
-  echo "create_factory_issue: Anlage im Factory-Repo $upstream gescheitert (gh fehlt, Repo nicht erreichbar oder keine Berechtigung) – Fallback F8." >&2
+  _cri_warn_upstream_failed "$upstream"
   _cri_fallback_f8 "$root" "$task_id" "$title" "$labels" "$upstream" "$full_body"
 }
 

@@ -7,6 +7,18 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ### Geändert
 
+- **Eigenes Token für Factory-Funde aus CI (#103, Factory-ADR-063 Nachtrag 2026-12-08 E67–E72):** Ist
+  `FACTORY_CREATE_ISSUE_TOKEN` gesetzt und nicht leer, nutzt `create_factory_issue` im Konsumenten dieses Token für
+  Duplikat-Suche und Anlage im Factory-Repo; `gh pr view` und alle übrigen `gh`-Aufrufe behalten ihr `GH_TOKEN`, der
+  Eigenbetrieb liest die Variable nie. Scheitert die Anlage mit dem Token, folgt kein Rückfall auf den Login, sondern F8/F8b
+  mit einer Meldung, die die Variable nennt. `factory-poll.yml` läuft jetzt im Environment `factory-poll` und reicht das
+  gleichnamige Environment-Secret durch. **Für Konsumenten:** ohne Einrichtung ändert sich nichts außer, dass GitHub beim
+  ersten Poll-Lauf das Environment `factory-poll` ohne Regel und Secret anlegt (Funde aus CI gehen wie bisher per F8 in die
+  Task-Datei). Zum Einrichten: Fine-grained Token nur für das Factory-Repo mit *Issues: Read and write*, Environment
+  `factory-poll` mit Branch-Regel `main`, darin das Secret – nie als Repository-Secret (`OPERATING.md` §0.6). Wer das
+  Secret bisher im Environment `factory-update` hinterlegt hat, zieht es nach `factory-poll` um. Mit Branch-Regel startet
+  der Poll-Job nur noch von `main`.
+
 - **Inhaltsprüfung erkennt präzise Credential-Formate (#104, #95, Factory-ADR-063 Nachtrag 2026-12-07 E60–E66):**
   `scripts/lib/content-guard.sh` erkennt jetzt GitHub-, Anthropic-, OpenAI- (`sk-`, auch `sk-proj-`/`sk-svcacct-`), AWS-
   und Slack-Token, die Kopfzeile eines privaten Schlüssels und `Bearer` mit Literalwert (≥ 20 Zeichen mit Ziffer, Prosa

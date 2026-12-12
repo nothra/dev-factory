@@ -71,6 +71,7 @@
 - Signal-Tests: Skript direkt starten (`$!` einer Funktion im Hintergrund ist die Subshell), vorgeschaltetes Kommando wartet auf Freigabe statt `sleep`, genauen Code `128+n` prüfen; EXIT-Trap läuft auch bei fatalen Signalen (aus Factory-Task #87)
 - Gate-Ausnahme, die sich auf eine vom Committer änderbare Datei stützt (gestagtes Lock, Config), braucht eine vertrauenswürdige Gegenquelle, sichtbare Meldung und einen Negativtest; eine Gegenprobe, die ein Umgehen zeigt, ist ein Befund (aus Factory-Task #92, `/security-review`)
 - Mutationsbeleg auf Muster-Konstanten: Ersatzteil über Variablen (Anführungszeichen in `${v//…/"…"}` bleiben wörtlich), Vorbedingung + Positiv-Gegenprobe; neuer Regel-Zweig erbt die AK-Negativfälle je Zweig; Bezeichner dürfen die eigene Regel nicht treffen (`_CG_FMT_PRIVATE_KEY=`) (aus Factory-Task #104, Review-Runden 1–2)
+- Credential-Override nur für einen Teil der Aufrufe (`GH_TOKEN` am Seam): Stub protokolliert die Variable je Aufruf und lehnt nur das eigene Token ab (macht Rückfall sichtbar), Token-Wert zur Laufzeit, Mutanten mit Positivkontrolle, Doku-Test am eigenen Unterabschnitt verankern (aus Factory-Task #103, `/review` + `/security-review`) → `/implement`, `/test`, `/review`, `/security-review` – bei Token-/Credential-Override, der nur einen Teil der Aufrufe betreffen darf
 
 **[`lessons/build-tooling.md`](build-tooling.md)** – Wegwerf-/Debug-Artefakte und `.gitignore` · **Laden bei:** `/implement`, `/review` bei Wegwerf-Dateien und Ignore-Mustern
 

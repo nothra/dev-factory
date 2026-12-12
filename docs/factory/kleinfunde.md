@@ -445,3 +445,18 @@
 - **Was:** Die negierte Klasse der linken Grenze braucht ein gültiges Zeichen vor dem Token. Unter GNU-grep in einer UTF-8-Locale trifft sie kein ungültiges Byte, ein Token direkt hinter einem Latin-1-Byte könnte durchrutschen. Nicht reproduziert; für versehentliche Leaks in UTF-8-/ASCII-Text irrelevant.
 - **Fix:** Erst mit GNU-grep im Container belegen, dann `LC_ALL=C` vor die beiden grep-Aufrufe setzen (Muster sind reine ASCII-Klassen, Semantik bleibt) plus ein Test. Unter zehn Zeilen.
 - **Herkunft:** `/security-review` zu Task 104 (Hinweis, out-of-scope Härtung).
+
+- **Wo:** `scripts/lib/create-issue.sh:401` (`_cri_warn_upstream_failed`), verifiziert am 2026-12-08.
+- **Was:** Die F8-Meldung bei gesetztem `FACTORY_CREATE_ISSUE_TOKEN` nennt nur Token-Ursachen („abgelaufen, widerrufen oder Rechte zu knapp?"). Scheitert die Anlage aus anderem Grund (`gh` fehlt, Repo nicht erreichbar), führt sie auf eine falsche Spur.
+- **Fix:** Die übrigen Ursachen mitnennen; der FS103.1-Test (Variable genannt, Wert nicht) bleibt grün. Unter zehn Zeilen.
+- **Herkunft:** `/review` zu Task 103 (Nitpick).
+
+- **Wo:** `docs/factory/adr/063-factory-eigenes-repo-vendored-manifest.md:721` (E68) und `docs/factory/OPERATING.md:267` (§0.6 „Test-Lauf"), verifiziert am 2026-12-08.
+- **Was:** Die Wirkung der Branch-Regel am Environment `factory-poll` ist uneinheitlich beschrieben: ADR „erhält das Secret nicht", OPERATING „wird abgelehnt". GitHub lehnt den Job ab.
+- **Fix:** Im ADR „wird abgelehnt (und erhält damit das Secret nicht)" schreiben. Eine Zeile.
+- **Herkunft:** `/review` zu Task 103 (Nitpick).
+
+- **Wo:** `.github/workflows/factory-poll.yml:58` (`environment: factory-poll`) und `docs/factory/OPERATING.md` §0.6, verifiziert am 2026-12-08.
+- **Was:** Mit `environment:` legt jeder Poll-Lauf einen Deployment-Eintrag an, nach Wiedereinschalten des `schedule` also sehr viele. Das ADR nennt den Effekt nur als Grund gegen `factory-update`, OPERATING erwähnt ihn nicht.
+- **Fix:** Ein Satz in OPERATING §0.6. Eine Zeile.
+- **Herkunft:** `/review` zu Task 103 (Nitpick).
