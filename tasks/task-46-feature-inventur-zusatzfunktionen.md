@@ -2,7 +2,7 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
+- [x] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
@@ -56,6 +56,10 @@ Umsetzen folgen in eigenen Tasks. Spec: `docs/specs/spec-46-feature-inventur-zus
   Herkunftsbegriffe prüft Projekt-Guard C1), Tabellen-/Aufzählungsstil, `Factory-ADR-`-Präfix (uneinheitliche
   Präzedenz), Commit-Betreff (beim Squash kürzen). C1 war durch ein Zitat in `review-46.md` rot, behoben.
   Factory-Suite im Container 3628 grün, Projekt-Suite 496 grün, je 0 rot.
+- Runde 3 (`tasks/review-46.md`, NEEDS_REWORK → Circuit Breaker): 1 wichtiges Finding (ADR-013 E4 und ADR-045 E8 fehlten,
+  Konsequenz „Metriken nur lokal“, Liste in §2 nicht abschließend). Maintainer-Entscheidung: Text-Fix ohne vierten
+  Durchgang. Umgesetzt (Status-Satz und §2 nennen beide Entscheidungen, Hinweise in ADR-013/045, Konsequenz-Satz,
+  Grep-Regel in §2), Fix-Diff per Sichtprüfung abgenommen → APPROVED.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

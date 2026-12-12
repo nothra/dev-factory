@@ -3,7 +3,9 @@
 ## Status
 
 Accepted (2026-12-12, Spec #46). Entscheidung je Funktion durch den Maintainer auf Grundlage der Belegtabelle unten.
-Löst [ADR-008](008-async-trigger-mechanism.md) ab, sobald Folge-Task A gemergt ist (factory-poll entfällt, §2). Ergänzt
+Löst [ADR-008](008-async-trigger-mechanism.md) ab, sobald Folge-Task A gemergt ist (factory-poll entfällt, §2). Mit A
+werden außerdem [ADR-013](013-task-issue-invariant.md) Entscheidung 4 (Issue → Task über `factory-poll.sh`) und
+[ADR-045](045-prozess-messung-je-pipeline-lauf.md) Entscheidung 8 (Rechte von `factory-poll.yml`) gegenstandslos. Ergänzt
 [ADR-063](063-factory-eigenes-repo-vendored-manifest.md) (Zeile `factory-ci.yml` der Mischdatei-Tabelle in D3, D6 und
 Nachtrag E67–E72) und [ADR-064](064-konsumenten-vertrag-lock-als-ownership-quelle.md) D6 um den Grundsatz der
 Konsumenten-Teilmenge (§2, §5). Die Umsetzung (Entfernen, Teilmenge herausschneiden) folgt in eigenen Tasks (§7).
@@ -67,9 +69,17 @@ Entfernt werden in einer Folge-Task (§7, A):
   in `scripts/checks/tests/run-tests.sh` und `scripts/checks/tests/factory-lock-103-tests.sh`, die yq-Abnehmerliste in
   `OPERATING.md` (nennt den Job `factory-poll`), der ADR-013-Abschnitt in `git-workflow.md` („für den Auto-Trigger
   (`factory::run`) erreichbar“) und die zwei Kleinfunde zum Environment `factory-poll` in `docs/factory/kleinfunde.md`.
+- **Entscheidungen anderer ADRs, die mit A gegenstandslos werden:** ADR-013 Entscheidung 4 (`factory-poll.sh`
+  materialisiert die Task-Datei aus dem Issue) und ADR-045 Entscheidung 8 (`pull-requests: read`/`actions: read` für
+  `factory-poll.yml`). Beide ADRs tragen dazu ab jetzt einen Hinweis nach dem Muster von ADR-008; A setzt den
+  Nachtrag „gegenstandslos seit ADR-068“, sobald die Entfernung gemergt ist.
 - **Release-Hinweis:** `CHANGELOG.md` „Unreleased“ leitet Konsumenten an, das Environment `factory-poll` samt Secret
   einzurichten (#103). Wird vor dem Merge von A released, steht dort der Hinweis auf diese Ablösung; A streicht den
   Eintrag oder ersetzt ihn durch die Entfernung.
+
+**Die Aufzählung oben ist nicht abschließend.** A arbeitet alle Treffer von
+`git grep -e factory-poll -e 'factory::'` ab, außer in der Historie (ältere ADR-Nachträge, Lessons, `tasks/`). Die Liste
+benennt die Stellen, an denen A etwas zu entscheiden hat; die Grep-Regel deckt die übrigen ab.
 
 ADR-008 erhält den Status „Superseded by ADR-068“, sobald die Entfernung gemergt ist.
 
@@ -160,6 +170,8 @@ Beide werden erst nach Freigabe als Issue im Factory-Repo angelegt.
   Stale-Verdict) bleiben. Die Laufzeit-Antwort bleibt der Linux-Container aus #55. Weitere Einsparung ist dort
   möglich, z. B. durch das Streichen der Mutationsbelege für Stale-Verdict.
 - `run-pipeline.sh` ändert sich durch diese ADR nicht; factory-poll ruft die Pipeline nur von außen auf.
+- Die Prozess-Metriken (§1, bleibt) laufen nach A nur noch lokal: `factory-poll` war laut ADR-045 der einzige Ort, an
+  dem die Pipeline in CI misst. Die Messreihe entsteht damit ausschließlich aus lokalen Läufen.
 - Konsumenten verlieren mit §5 den Voll-Test als Pflicht-Check. Sie gewinnen Merges, die nicht mehr an
   Factory-Testcode-Fehlern hängen. Die Absicherung liegt dann bei `factory-integrity` und der Release-Bedingung.
 - T3 kann die Issue-Einordnung aus §6 direkt übernehmen.

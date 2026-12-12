@@ -1,9 +1,9 @@
 # Review: Task 46
 
-> Zweiter Durchgang (Iteration 2 von max. 3), drei Runden (Logik · Code-Qualität · Architektur), 2026-12-12.
-> Geprüft: Diff `origin/main...HEAD` nach der Nacharbeit (9c3e818). Der erste Durchgang steht in der Git-Historie dieser
-> Datei (Commit 9c3e818). Seine 8 wichtigen Findings sind tatsächlich umgesetzt, nicht nur abgehakt. Die 4 dort bewusst
-> offenen Nitpicks werden hier nicht wiederholt.
+> Dritter Durchgang (Iteration 3 von max. 3, **Circuit Breaker erreicht**), drei Runden (Logik · Code-Qualität ·
+> Architektur), 2026-12-12. Geprüft: Diff `origin/main...HEAD` nach der Nacharbeit (9076405). Durchgang 1 und 2 stehen
+> in der Git-Historie dieser Datei (Commits 9c3e818, 50fd829). Die 4 wichtigen Findings aus Durchgang 2 sind tatsächlich
+> umgesetzt. Bewusst abgelehnte Punkte aus Durchgang 2 werden nicht wiederholt.
 
 ## Kritische Findings (müssen behoben werden)
 
@@ -11,38 +11,81 @@ _keine_
 
 ## Wichtige Findings (sollten behoben werden)
 
-- [ ] [docs/factory/adr/068-feature-inventur-pipeline-zusatzfunktionen.md:59-62] §2 nennt bei der `factory::`-Denylist noch nicht alles, was die Folge-Task A anfasst, und AK3 verlangt „alles“. Es fehlen (1) die Skill-Texte `.claude/commands/review.md:99`, `.claude/commands/codify.md:94` und `.claude/commands/security-review.md:101` („Der `factory::`-Präfix ist der Pipeline vorbehalten und wird vom Seam verworfen“) und (2) der Haupttest der Denylist `scripts/checks/tests/run-tests.sh:949-957` („13. Security-Guard …“). Genannt ist nur der Nebentest in `factory-lock-91-tests.sh`. Wird die Denylist entfernt, werden beide falsch bzw. rot.
-- [ ] [docs/factory/adr/068-feature-inventur-pipeline-zusatzfunktionen.md:102-103] §5.6 sagt „So steht es in der Doku und in `/setup-project`“. Das stimmt nicht: Der Begriff „Produkt-Suite“ kommt nur in `docs/specs/spec-51-pre-push-suite-skip.md:18` und im Kommentar `scripts/project/checks/factory-suite-gate.sh:16` vor. `setup-project.md:126` sagt nur, dass `ci.yml` dieselben Kommandos wie `commands.test` nutzt; `OPERATING.md` sagt dazu nichts. Entweder als Soll formulieren und den Doku-Nachtrag unter „Offen für B“ aufnehmen oder den Halbsatz streichen.
-- [ ] [docs/factory/adr/068-feature-inventur-pipeline-zusatzfunktionen.md:105-112] §5 ändert den Satz der Required Checks beim Konsumenten (Teilmenge, eventuell neuer Check-Name, „Migration im Ruleset“), nennt aber ADR-029 (`docs/factory/adr/029-branch-protection-main-ruleset.md`) nicht. ADR-029:145 und :220 verlangen für Ruleset-Änderungen „einen neuen ADR + den dokumentierten `gh api`-Befehl“, und ADR-029 führt die Check-Liste der Konsumenten. Vorschlag für „Offen für B“: „Nachtrag in ADR-029 (Check-Liste der Konsumenten, Soll-Ist-Abgleich), falls Name oder Umfang des Checks sich ändern“.
-- [ ] [docs/factory/adr/063-factory-eigenes-repo-vendored-manifest.md:6-8, CHANGELOG.md:10-20] Der Banner in ADR-063 nennt nur §5. ADR-068 betrifft ADR-063 aber noch an zwei Stellen: §2 macht den Nachtrag E67–E72 (Environment `factory-poll`, #103) hinfällig, und §5.4 verschärft D6 (ADR-063:145-152 kennt das Release als menschlichen Tag-Schritt ohne CI-Bedingung). Dazu kommt das Release: #103 ist noch unveröffentlicht, und `CHANGELOG.md` „Unreleased“ fordert Konsumenten auf, das Environment `factory-poll` samt Secret einzurichten. Ohne Hinweis liefert das nächste Release diese Anleitung zusammen mit „factory-poll entfällt“ aus. Vorschlag: Banner um §2 (E67–E72) und §5.4 (D6) erweitern und unter „Unreleased“ einen Satz „Ablösung beschlossen (Factory-ADR-068 §2)“ ergänzen, oder festhalten, dass A vor dem nächsten Release gemergt wird.
+- [x] [docs/factory/adr/068-feature-inventur-pipeline-zusatzfunktionen.md:5-9, :45-74, Konsequenzen] Folge-Task A macht
+  zwei **Entscheidungen** anderer ADRs gegenstandslos, die ADR-068 nicht nennt: ADR-013 Entscheidung 4
+  (`docs/factory/adr/013-task-issue-invariant.md:46-48`, Issue → Task über `factory-poll.sh`) und ADR-045
+  Entscheidung 8 (`docs/factory/adr/045-prozess-messung-je-pipeline-lauf.md:76`, Rechte von `factory-poll.yml`).
+  Für ADR-063 E67–E72 ist derselbe Fall per Status-Satz und Banner abgebildet, für 013/045 nicht – das Muster ist
+  uneinheitlich, AK3 („alles“) nicht ganz erfüllt. Dazu fehlt die Konsequenz für einen behaltenen Teil: ADR-045:172
+  nennt factory-poll als einzigen CI-Ort der Prozess-Messung; nach A misst die Pipeline nur noch lokal (§1 behält die
+  Prozess-Metriken). Vorschlag (Logik- und Architektur-Runde übereinstimmend):
+  1. ADR-013 E4 und ADR-045 E8 im Status-Satz und in §2 ausdrücklich nennen; Banner in 013/045 nach ADR-008-Muster
+     jetzt oder als ausdrücklicher Punkt von A.
+  2. In „Konsequenzen“ ein Satz: Prozess-Metriken laufen nach A nur noch lokal.
+  3. Statt die Liste in §2 ein viertes Mal zu verlängern, eine Regel: „A arbeitet alle Treffer von
+     `git grep -e factory-poll -e 'factory::'` außerhalb der Historie (ältere Nachträge, Lessons, `tasks/`) ab; die
+     Liste oben ist nicht abschließend.“ Die Regel deckt die übrigen Fundstellen ab, die heute fehlen, u. a.
+     `scripts/checks/tests/run-tests.sh` (#314 AK12/AK15, #258-Schleife, #431 AK-F4 in der ausgelieferten Suite;
+     38 Treffer `factory-poll`), `OPERATING.md` §1.3/§3/§4.4, ADR-012, ADR-018, ADR-029:212, ADR-065:37,
+     `kleinfunde.md:361`.
 
 ## Nitpicks (optional)
 
-- [ ] [docs/factory/adr/068-feature-inventur-pipeline-zusatzfunktionen.md:45-65] Weitere Verweise, die mit A veralten und in §2 fehlen: `docs/factory/kleinfunde.md:455-460` (zwei Kleinfunde zum Environment `factory-poll`), `docs/factory/OPERATING.md:641` (yq-Abnehmerliste nennt `factory-poll`), `docs/factory/guidelines/git-workflow.md:97` (ADR-013-Abschnitt, „für den Auto-Trigger (`factory::run`) erreichbar“).
-- [ ] [docs/factory/adr/063-factory-eigenes-repo-vendored-manifest.md:6-8] Der Banner legt den Check-Namen `factory-self-test` fest, den ADR-068 §5 offen lässt, und ist grammatisch schief („soll `factory-self-test` … als Required Check laufen“). Vorschlag: „Beim Konsumenten soll künftig nur eine Teilmenge der Suite als Required Check laufen (Check-Name offen, ADR-068 §5)“.
-- [ ] [docs/factory/adr/068-…:7, 063-…:8] „Tabelle `factory-ci.yml`“: Eine eigene Tabelle gibt es nicht. Gemeint ist die Zeile `factory-ci.yml` (ADR-063:95) in der Mischdatei-Tabelle von D3.
-- [ ] [docs/factory/adr/068-feature-inventur-pipeline-zusatzfunktionen.md:13-16] Der Kontext-Satz ist überladen (vier Klammern, Messstand doppelt). „~13 % bei heute 3628 Asserts“ mischt Zählweisen: 475 ist statisch gezählt (2894 statische Asserts laut #46 → 16,4 %), 3628 sind grüne Asserts eines Laufs. „50 % des Hauptteils“ übernimmt einen Begriff aus der Kostentabelle in #46, ohne ihn zu erklären; die Spec (Z. 8) sagt „Hälfte der lokalen Suite-Laufzeit“. Vorschlag: zwei Sätze, „bei heute 3628 Asserts“ streichen, „Hauptteil der Suite (Wanduhrzeit, macOS)“.
-- [ ] [docs/factory/adr/068-feature-inventur-pipeline-zusatzfunktionen.md:13] Gemischte Anführungszeichen: `„Bash orchestriert Skills"` schließt mit ASCII-`"`, sonst überall `“`.
-- [ ] [docs/factory/adr/068-feature-inventur-pipeline-zusatzfunktionen.md:37, 73-76] Post-Merge-Verify ist doppelt begründet: Nur diese Zeile der §1-Tabelle hat Fließtext in der Spalte „Entscheidung“, derselbe Inhalt steht in §4.
-- [ ] [docs/factory/adr/068-feature-inventur-pipeline-zusatzfunktionen.md:28-38] Funktionsnamen: §1 nutzt Langformen („Stale-Verdict-Fingerprints“, „Telemetrie-CSV“, „Prozess-Metriken je Lauf“), §3, §6 und Spec Kurzformen. Vorschlag: Kurzname fett, Zusatz danach.
-- [ ] [docs/factory/adr/068-feature-inventur-pipeline-zusatzfunktionen.md:47-65, 106-112] Aufzählungen uneinheitlich: in §2 nur die neuen Punkte mit fettem Einstieg; in „Offen für B“ wechselnde Groß-/Kleinschreibung am Punktanfang.
-- [ ] [docs/factory/adr/068-feature-inventur-pipeline-zusatzfunktionen.md:124-125] Zwei gleichartige Fälle verschieden eingeordnet: nothra/tch-gastro-services#178 („nicht betroffen, T3 ordnet regulär ein“) und nothra/tch-gastro-services#323 („übertragen“) betreffen beide keine der acht Funktionen. Ein Halbsatz, dass für #323 zusätzlich schon entschieden ist, reicht.
-- [ ] [docs/factory/adr/068-feature-inventur-pipeline-zusatzfunktionen.md:22-23, 32-33] Unklarer Bezug „Im Factory-Repo sind das 17 Pipeline-Läufe“; „in über 13 Tasks“ und „mehrfach“ statt einer Zahl.
-- [ ] [docs/factory/adr/068-feature-inventur-pipeline-zusatzfunktionen.md:101] „Kein ‚Job, aber nicht required‘ (vgl. ADR-064, #26)“: Der Grundsatz stammt aus ADR-041 Option C (ADR-041:71), den ADR-064:118 zitiert. Besser „vgl. ADR-041 Option C, ADR-064“.
-- [ ] [docs/factory/adr/064-konsumenten-vertrag-lock-als-ownership-quelle.md:154-157] Der neue Punkt steht vor ADR-063 statt nach Nummer; die Leerzeile danach macht die Liste in CommonMark „locker“.
-- [ ] [docs/specs/spec-46-feature-inventur-zusatzfunktionen.md:68-70] AK6 („WHEN die Suiten laufen THEN … Herkunftsbegriffe nur qualifiziert“) verspricht einen Guard, den es für Herkunftsbegriffe nicht gibt; geprüft wurde von Hand. Sprachlich trennen: Index per Guard, Herkunftsbegriffe per Review.
-- [ ] [tasks/task-46-feature-inventur-zusatzfunktionen.md:35] „Alle 11 ADR-Links“ ist veraltet. ADR-068 hat nach der Nacharbeit 14 verschiedene relative ADR-Links; alle zeigen auf vorhandene Dateien.
-- [ ] [Spec, Task, tasks/review-46.md] Factory-ADRs stehen ohne Präfix `Factory-ADR-`, das `adr/README.md:28-29` in Projekt-Dateien (`docs/specs/**`, `tasks/**`) verlangt. Kein Guard prüft das, Präzedenzfälle sind uneinheitlich (Spec 55 hält sich daran, Spec 52 nicht).
-- [ ] [Commit 37ebb5b] Der Betreff enthält einen Herkunftsbegriff (Kurzname des Ursprungs-Repos vor „-Issue 323“). Keine Datei betroffen; beim Squash die Commit-Liste aus der Message kürzen.
+- [ ] [docs/factory/adr/068-…:6-9, 063-…:6] Der Status-Satz verbindet E67–E72 grammatisch mit der Konsumenten-Teilmenge,
+  und „ergänzt“ passt nur zu §5. Vorschlag: „Ergänzt ADR-063 D3/D6 und ADR-064 D6 (§5); löst ADR-063 Nachtrag
+  E67–E72 mit Folge-Task A ab (§2).“
+- [ ] [docs/factory/adr/068-…:47, 114, 139; 064-…:158-160; CHANGELOG.md:21] „Folge-Task“ und „Umsetzungs-Task“ für
+  dieselbe Sache; einheitlich „Folge-Task B“. In ADR-064 die Abgrenzung bedingt formulieren wie in §5.3 („klärt B,
+  falls …“).
+- [ ] [docs/factory/adr/068-…:70-72] Der Release-Hinweis ist bedingt formuliert, obwohl `CHANGELOG.md` „Unreleased“ ihn
+  in diesem PR schon trägt; präziser „steht seit #46 in ‚Unreleased‘, A streicht …“. In `CHANGELOG.md:21` ist der
+  Bezug von „wartet darauf“ unklar.
+- [ ] [docs/factory/adr/068-…:58] „je nach Entscheidung zum Token (Punkt davor)“ verweist über die Listenposition;
+  besser „zu `FACTORY_CREATE_ISSUE_TOKEN`“.
+- [ ] [docs/factory/adr/068-…:99-104] §5 Punkt 3 trägt Dateiaufteilung und „Verhältnis zu ADR-064 D6“ samt offener
+  Frage; die Abgrenzung wäre ein eigener Punkt. Verweisstil „(B, unten)“ vs. „(offen für B)“.
+- [ ] [docs/factory/adr/068-…:74] Der Statuswechsel von ADR-008 auf „Superseded“ nennt die Index-Zeile
+  `docs/factory/adr/README.md` nicht; Guard #426 AK-B4 prüft die Status-Spalte nicht. Als Punkt von A ergänzen (erster
+  `Superseded`-Status im Repo).
+- [ ] [docs/factory/adr/068-…, Gliederung] Kein Abschnitt „Begründung“ wie im Template und in ADR-064–067; inhaltlich
+  tragen §1 und die Alternativen ihn.
 
 ## Positives
 
-- Die Nacharbeit aus dem ersten Durchgang ist sauber: Alle in §2 genannten Stellen existieren (`_cri_is_reserved_label` in `scripts/lib/create-issue.sh:57-62`, `#431 AK-F4` in `scripts/project/tests/run-tests.sh:379`, AK103.6/103.7, „Zweites Token“ in `OPERATING.md:238`, `run-pipeline.sh:205`, `install-yq.sh:15-16`).
-- §5.4 benennt ehrlich, dass die Release-Bedingung heute nicht erzwungen ist (geprüft: weder `release.yml` noch `factory-release-check.sh` fragen einen Lauf ab), statt sie vorauszusetzen.
-- AK1–AK7 sind inhaltlich erfüllt (AK3 bis auf das erste wichtige Finding). §6 deckt sich mit §1, die Messherkunft ist in Spec und ADR jetzt gleich, „Maintainer“ ist einheitlich.
-- Der Banner in ADR-008 folgt dem Muster von ADR-038:6 und ist klar befristet. Der Statusanker aus ADR-012 bleibt gültig.
-- Drift-Guards bleiben statisch grün (#426 AK-B1 mit `068`, B3, B4, B6); `ownership-check.sh` meldet vollständig und eindeutig. Herkunftsbegriffe stehen in allen hinzugefügten Zeilen nur qualifiziert.
-- Kernprinzip, Phasengrenze und Scope sind gewahrt: `run-pipeline.sh` unverändert, nichts Außenwirksames ohne Freigabe.
+- Alle 4 wichtigen Findings aus Durchgang 2 sind belegt umgesetzt: Skill-Texte und Haupttest „13. Security-Guard“ in
+  §2 existieren (`.claude/commands/review.md:99`, `codify.md:94`, `security-review.md:101`, `run-tests.sh:949-957`);
+  §5.6 ist als Soll formuliert, Doku- und ADR-029-Nachtrag stehen unter „Offen für B“; Banner in ADR-063 nennt §2 und
+  §5; `CHANGELOG.md` „Unreleased“ trägt den Ablösungshinweis.
+- Die in Durchgang 2 gelisteten, umgesetzten Nitpicks sind sauber (Anführungszeichen, Kontext-Satz mit statischer
+  Zählweise, Banner-Wortlaut, ADR-041 Option C, Listenreihenfolge in ADR-064, #323-Halbsatz).
+- Guard-Änderung minimal und korrekt: nur `068` in `FACTORY_ADR_NUMS_426`; die Projekt-Suite leitet die Liste dynamisch ab.
+- Supersede-Mechanik zu ADR-008 sauber zeitversetzt (Status und Index bleiben „Accepted“, Banner nach ADR-038:6).
+  ADR-063 mit Banner, ADR-064 nur mit Bezugseintrag – begründete Asymmetrie.
+- Alle 15 relativen ADR-Links gültig; `ownership-check.sh` vollständig und eindeutig; Ursprungs-Referenzen durchweg
+  qualifiziert. Kernprinzip, Phasengrenze und Scope gewahrt (`run-pipeline.sh` unverändert, nichts Außenwirksames).
+- ADR-068 ist trotz drei Nacharbeitsrunden lesbar; §1, §3, §4, §6, §7 flüssig. Die Grep-Regel würde §2 entlasten.
+
+## Circuit Breaker
+
+Dritter Review-Durchgang auf denselben Code: keine weitere Implement↔Review-Iteration. **Eskalation an den
+Maintainer.** Der offene Punkt ist kein Konflikt, sondern eine Lücke in der Abdeckung, die mit jeder Runde neue
+Fundstellen zeigte (Durchgang 1: Token/Denylist, 2: Skill-Texte/Haupttest, 3: ADR-013/045). Zu entscheiden:
+
+1. Gezielter Text-Fix nach Vorschlag 1–3 oben, ohne vierten Review-Durchgang (Sichtprüfung des Fix-Diffs), dann
+   APPROVED – **empfohlen**; die Grep-Regel beendet das Nachlisten.
+2. Oder Annahme wie ist und Übergabe der Lücke an Folge-Task A.
+
+## Maintainer-Entscheidung nach dem Circuit Breaker
+
+Der Maintainer hat am 2026-12-12 Option 1 gewählt: gezielter Text-Fix nach Vorschlag 1–3, ohne vierten
+Review-Durchgang. Umgesetzt und per Sichtprüfung des Fix-Diffs abgenommen:
+
+1. ADR-068 nennt ADR-013 Entscheidung 4 und ADR-045 Entscheidung 8 im Status-Satz und in §2; ADR-013 und ADR-045
+   tragen einen Hinweis nach dem Muster von ADR-008.
+2. „Konsequenzen“: Die Prozess-Metriken laufen nach A nur noch lokal.
+3. §2 schließt mit der Grep-Regel; die Aufzählung ist ausdrücklich nicht abschließend.
+
+Damit ist das letzte wichtige Finding behoben; kritische Findings gab es in keinem Durchgang.
 
 ## Empfehlung
-NEEDS_REWORK
+APPROVED
