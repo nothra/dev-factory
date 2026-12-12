@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -55,6 +55,14 @@ historischen ADR-008-Text bleibt bewusst (ADR-Text ist Historie, AK109.1).
 Review-Runde 2: Task-Datei meldet den offenen Punkt jetzt wahrheitsgemäß; Nitpick Zeilenlänge OPERATING §5.2
 umgebrochen. Keine offenen Findings mehr.
 Review-Runde 3 (Circuit Breaker, Eskalation `git rm`) und Runde 4 (Bestätigung nach `d5b9498`): APPROVED.
+
+## Refactoring-Notizen
+Clean-Code-Pass über den Diff (`origin/main...HEAD`): Der Diff besteht fast nur aus Löschungen. Es gibt keine
+Duplikation, keine toten Helfer (`_cri_is_reserved_label`, `_cri_use_issue_token`, `_cri_warn_upstream_failed` und
+alle Aufrufer sind weg, `grep` findet keine Reste) und keine irreführenden Namen oder Kommentare. Die Aspekt-Schleife
+in `create_issue` ist durch das Entfernen des Guards bereits flacher geworden (ein `[ -n "$token" ] && …` statt
+verschachteltem if/else). Es war kein weiterer Umbau nötig, daher keine Code-Änderung und kein neues Verhalten. Funde
+außerhalb des Diffs: keine.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
