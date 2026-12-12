@@ -16,13 +16,13 @@ Umsetzen folgen in eigenen Tasks. Spec: `docs/specs/spec-46-feature-inventur-zus
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] AK1 · Entscheidung je Funktion mit Beleg und Testkosten in ADR-068 §1
-- [ ] AK2 · Beleglücke und Neubewertungs-Kriterium für Telemetrie, Modell-Tier, Prozess-Metriken (ADR-068 §1)
-- [ ] AK3 · Umfang „factory-poll entfällt“ inkl. CI-Weg `FACTORY_CREATE_ISSUE_TOKEN` (ADR-068 §2)
-- [ ] AK4 · Issue-Einordnung für T3 (ADR-068 §6), deckungsgleich mit §1
-- [ ] AK5 · Grundsatz Konsumenten-Teilmenge (ADR-068 §5)
-- [ ] AK6 · ADR-Index, Herkunftsbegriffe nur qualifiziert, ADR-Links gültig
-- [ ] AK7 · Folge-Tasks A und B benannt (ADR-068 §7); Anlage nur nach Freigabe
+- [x] AK1 · Entscheidung je Funktion mit Beleg und Testkosten in ADR-068 §1
+- [x] AK2 · Beleglücke und Neubewertungs-Kriterium für Telemetrie, Modell-Tier, Prozess-Metriken (ADR-068 §1)
+- [x] AK3 · Umfang „factory-poll entfällt“ inkl. CI-Weg `FACTORY_CREATE_ISSUE_TOKEN` (ADR-068 §2)
+- [x] AK4 · Issue-Einordnung für T3 (ADR-068 §6), deckungsgleich mit §1
+- [x] AK5 · Grundsatz Konsumenten-Teilmenge (ADR-068 §5)
+- [x] AK6 · ADR-Index, Herkunftsbegriffe nur qualifiziert, ADR-Links gültig
+- [x] AK7 · Folge-Tasks A und B benannt (ADR-068 §7); Anlage nur nach Freigabe
 
 ## Technische Notizen
 - ADR-068 (neu), Zeile in `docs/factory/adr/README.md`. Für Spec und ADR greifen die vorhandenen Glob-Zeilen in
@@ -30,6 +30,10 @@ Umsetzen folgen in eigenen Tasks. Spec: `docs/specs/spec-46-feature-inventur-zus
 - ADR-008 bleibt bis zum Merge von Folge-Task A „Accepted“; erst dann „Superseded by ADR-068“.
 - Guard `#426 AK-B1` (`scripts/checks/tests/run-tests.sh`, feste ADR-Nummernliste) um `068` ergänzt – wie bei ADR-067.
 - Kein Produktionscode, keine Config. `run-pipeline.sh` bleibt unverändert.
+- /implement (2026-12-12): Entscheidungs-Task ohne Produktionscode – der „Test“ sind die Guards `#426 AK-B1/B3/B4`
+  (B1 mit `068` in der Nummernliste). AK1–AK5/AK7 per Abgleich ADR-068 ↔ Spec, AK4-Deckung §6↔§1 geprüft (#288/#290 →
+  schließen). Alle 11 ADR-Links in ADR-068 zeigen auf vorhandene Dateien; Herkunftsbegriffe nur qualifiziert.
+  Factory-Suite im Container: 3628 grün, 0 rot.
 
 ## Offene Fragen
 - [x] Entscheidungen je Funktion – vom Entwickler bestätigt (2026-12-12)
