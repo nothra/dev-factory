@@ -72,7 +72,7 @@ for row_83 in "${INVENTORY_83[@]}"; do
   got_task_83="$(grep -cF -- "$TASK_PATTERN_83" "$COMMANDS_83/$skill_83" 2>/dev/null)"
   got_spec_83="$(grep -cF -- "$SPEC_PATTERN_83" "$COMMANDS_83/$skill_83" 2>/dev/null)"
   assert_true "$([ "${got_task_83:-0}" -ge "$want_task_83" ] && [ "${got_spec_83:-0}" -ge "$want_spec_83" ]; echo $?)" \
-    "#83 AK1: $skill_83 nennt $want_task_83× Task- und $want_spec_83× Spec-Muster mit Namenszusatz (gefunden: ${got_task_83:-0}/${got_spec_83:-0})"
+    "#83 AK1: $skill_83 nennt ${want_task_83}× Task- und ${want_spec_83}× Spec-Muster mit Namenszusatz (gefunden: ${got_task_83:-0}/${got_spec_83:-0})"
 done
 assert_true "$(grep -qF -- 'tasks/task-<id>-*.md' "$COMMANDS_83/release-notes.md"; echo $?)" \
   "#83 AK1: release-notes.md nennt tasks/task-<id>-*.md"
