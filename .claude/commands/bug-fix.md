@@ -7,7 +7,7 @@ Spawne einen spezialisierten Bug-Fix-Agenten mit der Persona aus
 
 Lies zuerst:
 - `docs/factory/PROJECT-CONTEXT.md` – Tech-Stack, Test- und Lint-Befehle
-- `tasks/task-$ARGUMENTS.md` – Bug-Beschreibung, Stacktrace, Reproduktionsschritte
+- `tasks/task-$ARGUMENTS-*.md` – Bug-Beschreibung, Stacktrace, Reproduktionsschritte
 
 ## Bug-Fix-Prozess (Reihenfolge einhalten)
 
@@ -56,7 +56,7 @@ Wenn Regression: zurück zu Schritt 3, Fix einschränken.
 
 ### Schritt 5: Task-Datei aktualisieren
 
-Trage in `tasks/task-$ARGUMENTS.md` ein:
+Trage in `tasks/task-$ARGUMENTS-*.md` ein:
 - Status-Haken `In Bearbeitung` setzen (dieser Skill ersetzt `/implement`) und erfüllte Akzeptanzkriterien abhaken –
   die übrigen Status-Haken setzen nur ihre zuständigen Skills (`/review`, `/test`, …), nie dieser Schritt
 - Root Cause (aus Schritt 2)

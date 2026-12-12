@@ -6,7 +6,7 @@ Spawne einen spezialisierten Refactoring-Agenten mit der Persona aus
 ## Kontext laden
 
 - `docs/factory/guidelines/clean-code.md`
-- `tasks/task-$ARGUMENTS.md`
+- `tasks/task-$ARGUMENTS-*.md`
 - `tasks/review-$ARGUMENTS.md` (Review-Findings, falls vorhanden)
 - Geänderter Code: `git fetch origin` (best-effort), dann `git diff origin/main...HEAD`
 
