@@ -192,4 +192,5 @@ Die zwei in §2 offen gelassenen Punkte hat der Maintainer für Folge-Task A ent
   `codify.md`, `security-review.md`. Die Ausnahme in ADR-018 ist damit gegenstandslos.
 - **E-A3 · Aufräumen in den Repos ist ein menschlicher Schritt nach dem Merge.** Labels `factory::*`, Environment
   `factory-poll` und Secret werden nicht von der Pipeline gelöscht, sondern einzeln mit Freigabe des Maintainers;
+  der Fine-grained PAT hinter dem Secret wird dabei widerrufen, nicht nur das Secret gelöscht.
   Konsumenten erhalten den Hinweis über `CHANGELOG.md`.

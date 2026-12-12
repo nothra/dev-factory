@@ -13,8 +13,9 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
   `create_factory_issue` nutzt im Konsumenten wieder nur das aktive `gh`-Login, der Issue-Seam verwirft
   `factory::`-Labels nicht mehr. Phase 2 startet lokal mit `run-pipeline.sh`; die Prozess-Messung entsteht nur noch aus
   lokalen Läufen. **Für Konsumenten:** die Dateien löscht der nächste `factory-sync.sh`. Das Environment `factory-poll`
-  samt Secret `FACTORY_CREATE_ISSUE_TOKEN` und die Labels `factory::*` im eigenen Repo können gelöscht werden. Funde aus
-  CI landen wieder per F8 in der Task-Datei.
+  samt Secret `FACTORY_CREATE_ISSUE_TOKEN` und die Labels `factory::*` im eigenen Repo können gelöscht werden; den
+  Fine-grained PAT hinter dem Secret zusätzlich unter GitHub → Settings → Developer settings widerrufen, denn das Löschen
+  des Secrets entwertet ihn nicht. Funde aus CI landen wieder per F8 in der Task-Datei.
 
 ### Geändert
 

@@ -4,7 +4,7 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
@@ -42,7 +42,7 @@ Spec: `docs/specs/spec-109-factory-poll-entfernen.md`.
   entstehen zur Laufzeit, damit die Grep-Regel AK109.1 die Tests nicht trifft.
 - ADR-Index `docs/factory/adr/README.md`: ADR-008 auf „Superseded by ADR-068“ gesetzt (AK109.5).
 - Nach dem Merge (E-A3, nur mit Freigabe): Labels `factory::*` in dev-factory und nothra/tch-gastro-services löschen,
-  dort Environment `factory-poll` samt Secret entfernen.
+  dort Environment `factory-poll` samt Secret entfernen und den Fine-grained PAT dahinter widerrufen (Security-Review).
 
 ## Offene Fragen
 Keine – E-A1 (Token ganz entfernen), E-A2 (Denylist entfernen), E-A3 (Aufräumen nach Merge) am 2026-12-12 entschieden.
