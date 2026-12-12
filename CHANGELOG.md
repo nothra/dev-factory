@@ -17,7 +17,8 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
   Task-Datei). Zum Einrichten: Fine-grained Token nur für das Factory-Repo mit *Issues: Read and write*, Environment
   `factory-poll` mit Branch-Regel `main`, darin das Secret – nie als Repository-Secret (`OPERATING.md` §0.6). Wer das
   Secret bisher im Environment `factory-update` hinterlegt hat, zieht es nach `factory-poll` um. Mit Branch-Regel startet
-  der Poll-Job nur noch von `main`.
+  der Poll-Job nur noch von `main`. **Ablösung beschlossen (Factory-ADR-068 §2, #46):** factory-poll samt Environment
+  `factory-poll` entfällt mit einer Folge-Task; wer das Environment noch nicht eingerichtet hat, wartet darauf.
 
 - **Inhaltsprüfung erkennt präzise Credential-Formate (#104, #95, Factory-ADR-063 Nachtrag 2026-12-07 E60–E66):**
   `scripts/lib/content-guard.sh` erkennt jetzt GitHub-, Anthropic-, OpenAI- (`sk-`, auch `sk-proj-`/`sk-svcacct-`), AWS-

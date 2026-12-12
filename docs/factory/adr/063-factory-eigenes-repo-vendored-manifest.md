@@ -3,6 +3,14 @@
 ## Status
 Accepted (2026-10-19, mit T1a-1, nothra/tch-gastro-services#426)
 
+> **Ergänzt durch [ADR-068](068-feature-inventur-pipeline-zusatzfunktionen.md) (#46):**
+> - **§5 zu D3 und D6:** Beim Konsumenten soll künftig nur eine Teilmenge der Suite als Required Check laufen
+>   (Check-Name offen); die volle Suite bleibt im Factory-Repo. Ein Release-Tag soll nur von einem `main`-Stand mit
+>   grünem `factory-self-test` entstehen (verschärft D6). Bis zur Umsetzung (ADR-068 §7, Folge-Task B) gelten die Zeile
+>   `factory-ci.yml` der Mischdatei-Tabelle in D3 und D6 unverändert.
+> - **§2 zum Nachtrag 2026-12-08 (E67–E72):** Mit factory-poll entfällt der einzige CI-Aufrufer von
+>   `FACTORY_CREATE_ISSUE_TOKEN` und das Environment `factory-poll`. Bis zum Merge von Folge-Task A gilt der Nachtrag.
+
 ## Date
 2026-10-19
 
