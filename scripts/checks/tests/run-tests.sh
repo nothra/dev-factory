@@ -946,15 +946,19 @@ assert_true "$?" "Seam: Body mit Leerzeichen/Quotes bleibt EIN --body-Argument"
 assert_true "$(! grep -qxF -- '[Titel]' "$BRLOG"; echo $?)" \
   "Seam: kein wortgesplittetes Titel-Fragment ([Titel] allein) im Arg-Log"
 
-# 13. Security-Guard (Review nothra/tch-gastro-services#82 H-1): reservierter 'factory::'-Präfix wird als Art- UND
-# Aspekt-Label verworfen (nur die Pipeline setzt diese; verhindert Selbst-Trigger).
+# 13. Kein reservierter Label-Präfix mehr (Factory-ADR-068 E-A2, Issue #109 AK109.3): ein Label mit dem früheren
+# Steuer-Präfix der Async-Pipeline ist ein Label wie jedes andere – Art und Aspekt gehen unverändert an gh, keine
+# „reserviert“-Meldung. Der Präfix entsteht zur Laufzeit, damit die Grep-Regel aus AK109.1 hier nicht trifft.
+ctl_label_109="factory"; ctl_label_109+="::run"
 LOG="$TMP_SEAM/c13.log"; : > "$LOG"; ERR="$TMP_SEAM/c13.err"
-out=$(FACTORY_REPO="test/repo" GH_LOG="$LOG" seam "T" "B" "factory::run" "security,factory::running" 2>"$ERR"); rc=$?
-assert_exit 0 "$rc" "Seam: factory::-Labels → Issue trotzdem angelegt (exit 0)"
-assert_true "$([[ "$out" = "123" ]]; echo $?)" "Seam: factory::-Guard → stdout bleibt reine Nummer"
-assert_true "$(! grep -q -- 'factory::' "$LOG"; echo $?)" "Seam: KEIN factory::-Label wird an gh übergeben (Art + Aspekt verworfen)"
-grep -q -- '--label security' "$LOG"; assert_true "$?" "Seam: legitimes Aspekt-Label (security) bleibt trotz factory::-Nachbar erhalten"
-grep -q 'reserviert' "$ERR"; assert_true "$?" "Seam: factory::-Guard warnt auf stderr (reserviert)"
+out=$(FACTORY_REPO="test/repo" GH_LOG="$LOG" seam "T" "B" "$ctl_label_109" "security,${ctl_label_109}ning" 2>"$ERR"); rc=$?
+assert_exit 0 "$rc" "Seam #109 AK109.3: früheres Steuer-Label → Issue angelegt (exit 0)"
+assert_true "$([[ "$out" = "123" ]]; echo $?)" "Seam #109 AK109.3: stdout bleibt reine Nummer"
+grep -qF -- "--label $ctl_label_109 " "$LOG"
+assert_true "$?" "Seam #109 AK109.3: früheres Steuer-Präfix als Art-Label geht an gh (kein Verwerfen)"
+grep -qF -- "--label ${ctl_label_109}ning" "$LOG"
+assert_true "$?" "Seam #109 AK109.3: früheres Steuer-Präfix als Aspekt-Label geht an gh (kein Verwerfen)"
+assert_true "$(! grep -q 'reserviert' "$ERR"; echo $?)" "Seam #109 AK109.3: keine „reserviert“-Meldung auf stderr"
 
 rm -rf "$TMP_SEAM"
 

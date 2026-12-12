@@ -35,7 +35,8 @@ BIN_91="$TMP_91/bin"; mkdir -p "$BIN_91"
 
 # gh-Stub: protokolliert je Aufruf eine Zeile nach GH_LOG (create: title/repo/label, Body separat nach GH_BODY);
 # FAKE_FAIL_ALL=1 lässt jede Anlage scheitern, FAKE_BAD_LABEL lehnt eine Anlage mit diesem Label ab, FAKE_OPEN liefert offene
-# Kandidaten für den Duplikat-Lookup (Nummer-Zeile, Titel-Zeile), FAKE_LIST_FAIL=1 lässt ihn scheitern, FAKE_PR_FAIL=1 `pr view`.
+# Kandidaten für den Duplikat-Lookup (Nummer-Zeile, Titel-Zeile), FAKE_LIST_FAIL=1 lässt ihn scheitern, FAKE_PR_FAIL=1 `pr view`;
+# FAKE_REQUIRE_TOKEN=<wert> lässt jede Anlage scheitern, deren GH_TOKEN nicht genau dieser Wert ist.
 cat > "$BIN_91/gh" <<'GHEOF'
 #!/bin/sh
 case "$1 $2" in
@@ -63,6 +64,7 @@ case "$1 $2" in
       esac
     done
     [ -n "${FAKE_FAIL_ALL:-}" ] && { echo "$line FAIL" >> "$GH_LOG"; exit 1; }
+    [ -n "${FAKE_REQUIRE_TOKEN:-}" ] && [ "${GH_TOKEN:-}" != "$FAKE_REQUIRE_TOKEN" ] && { echo "$line WRONGTOKEN" >> "$GH_LOG"; exit 1; }
     echo "$line" >> "$GH_LOG"
     echo "https://github.com/x/y/issues/${FAKE_NUM:-321}"; exit 0 ;;
 esac
@@ -177,14 +179,26 @@ for label_91 in kleinfund lesson-vorschlag; do
     "#91 AK2.10/AK2.11: '$label_91' ändert keine Datei im Konsumenten"
 done
 
-# ── AK91.2 · Kontrakt wie create_issue: Label-Degradation und factory::-Guard ──────────────────────────────────────────
+# ── AK91.2 · Kontrakt wie create_issue: Label-Degradation ──────────────────────────────────────────────────────────────
 mk_repo_91 degradation 1
 cfi_91 "$R91" FAKE_BAD_LABEL=kleinfund -- "Fund ohne Label" "B" enhancement kleinfund
 assert_true "$([ "$rc_91" -eq 0 ] && [ "$out_91" = 321 ] && log_has_91 'create repo=nothra/dev-factory title=Fund ohne Label label=enhancement'; echo $?)" \
   "#91 AK91.2: fehlendes Label im Factory-Repo → Degradation auf das Art-Label, Anlage gelingt"
 assert_true "$(grep -qF 'nur mit Art-Label' "$ERR_91"; echo $?)" "#91 AK91.2: Degradation warnt auf stderr (Warnung von create_issue)"
-cfi_91 "$R91" "Fund mit Steuerlabel" "B" "factory::run" "factory::done,kleinfund"
-assert_true "$([ "$rc_91" -eq 0 ] && ! log_has_91 'factory::'; echo $?)" "#91 AK91.2/FS91.3: factory::-Labels werden verworfen"
+
+# ── #109 AK109.3 · Konsument nutzt nur das aktive gh-Login; ein früheres Token-Override wird ignoriert (Factory-ADR-068 E-A1)
+# Name und Werte entstehen zur Laufzeit (Grep-Regel AK109.1). Der Stub nimmt die Anlage nur mit dem Login-Token an: würde der
+# Seam GH_TOKEN noch überschreiben, scheiterte die Anlage und der Fund landete in F8 (stdout leer).
+old_token_var_109="FACTORY_CREATE"; old_token_var_109+="_ISSUE_TOKEN"
+login_109="login-$$-"; login_109+="aktiv"
+override_109="override-$$-"; override_109+="alt"
+mk_repo_91 token-ignoriert 1
+cfi_91 "$R91" "GH_TOKEN=$login_109" "$old_token_var_109=$override_109" "FAKE_REQUIRE_TOKEN=$login_109" -- \
+  "Fund mit altem Token" "B" enhancement
+assert_true "$([ "$rc_91" -eq 0 ] && [ "$out_91" = 321 ] && ! log_has_91 WRONGTOKEN; echo $?)" \
+  "#109 AK109.3: gesetzte frühere Token-Variable wird ignoriert – Anlage im Factory-Repo mit dem aktiven Login"
+assert_true "$(! grep -qF -- "$old_token_var_109" "$ERR_91" && ! grep -qF -- "$override_109" "$ERR_91"; echo $?)" \
+  "#109 AK109.3: stderr nennt weder die frühere Token-Variable noch ihren Wert"
 
 # ── AK91.3 · Idempotenz ────────────────────────────────────────────────────────────────────────────────────────────────
 mk_repo_91 idem 1
