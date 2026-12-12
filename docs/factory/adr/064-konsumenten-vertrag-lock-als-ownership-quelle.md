@@ -151,11 +151,10 @@ an `tasks/**`/`docs/specs/**` gescheitert. Der Drift-Guard prüft deshalb beide 
 
 ## Bezug zu anderen ADRs
 
-- **ADR-068:** §5 ergänzt D6 um den Grundsatz der Konsumenten-Teilmenge: Beim Konsumenten läuft nur eine Teilmenge der
-  ausgelieferten Suite als Required Check, in eigener Datei. D6 bleibt gültig; die Abgrenzung zum Kriterium
-  „Factory-Repo-spezifisch“ klärt die Umsetzungs-Task (ADR-068 §5, offene Punkte).
-
 - **ADR-063:** D5 kehrt eine Aussage aus dem Nachtrag zu T1a um – `docs/factory/OWNERSHIP.md` ist nicht mehr ausgelieferte
   Factory-Datei, sondern gehört dem Repo; ein Konsument bestimmt die Zuordnung über `factory.lock`. Das Manifest (ADR-063 T1b Q1) und
   der lokale Gate-Lauf lesen weiter dieselbe Tabelle, aber nur im Factory-Repo.
 - **ADR-029/ADR-041:** Der neue Job `project-self-test` ist erst mit dem Ruleset-Eintrag ein erzwungenes Gate (siehe Konsequenzen; Eintrag am 2026-10-25, Issue #26).
+- **ADR-068:** §5 ergänzt D6 um den Grundsatz der Konsumenten-Teilmenge: Beim Konsumenten läuft nur eine Teilmenge der
+  ausgelieferten Suite als Required Check, in eigener Datei. D6 bleibt gültig; die Abgrenzung zum Kriterium
+  „Factory-Repo-spezifisch“ klärt die Umsetzungs-Task (ADR-068 §5, offene Punkte).

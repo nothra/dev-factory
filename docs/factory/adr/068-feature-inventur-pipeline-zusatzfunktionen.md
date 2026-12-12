@@ -4,16 +4,16 @@
 
 Accepted (2026-12-12, Spec #46). Entscheidung je Funktion durch den Maintainer auf Grundlage der Belegtabelle unten.
 Löst [ADR-008](008-async-trigger-mechanism.md) ab, sobald Folge-Task A gemergt ist (factory-poll entfällt, §2). Ergänzt
-[ADR-063](063-factory-eigenes-repo-vendored-manifest.md) (Tabelle `factory-ci.yml`) und
-[ADR-064](064-konsumenten-vertrag-lock-als-ownership-quelle.md) D6 um den Grundsatz der Konsumenten-Teilmenge (§5).
-Die Umsetzung (Entfernen, Teilmenge herausschneiden) folgt in eigenen Tasks (§7).
+[ADR-063](063-factory-eigenes-repo-vendored-manifest.md) (Zeile `factory-ci.yml` der Mischdatei-Tabelle in D3, D6 und
+Nachtrag E67–E72) und [ADR-064](064-konsumenten-vertrag-lock-als-ownership-quelle.md) D6 um den Grundsatz der
+Konsumenten-Teilmenge (§2, §5). Die Umsetzung (Entfernen, Teilmenge herausschneiden) folgt in eigenen Tasks (§7).
 
 ## Kontext
 
-Um den Kern „Bash orchestriert Skills" sind acht Zusatzfunktionen gewachsen. Sie machen `scripts/run-pipeline.sh` und die
-ausgelieferte Self-Test-Suite teuer: Zusammen kosten sie ~475 Asserts (~16 % der Suite am Messstand 2026-12-01; bei
-heute 3628 Asserts ~13 %), lokal ~1360 s (50 % des Hauptteils) und in CI ~55 s (Kostentabelle in #46, Messung in #55,
-Messstand 2026-12-01). Ihr Nutzen im Ein-Maintainer-Setup war nie belegt.
+Um den Kern „Bash orchestriert Skills“ sind acht Zusatzfunktionen gewachsen. Sie machen `scripts/run-pipeline.sh` und die
+ausgelieferte Self-Test-Suite teuer. Am Messstand 2026-12-01 kosten sie zusammen ~475 von 2894 statisch gezählten Asserts
+(~16 %), lokal ~1360 s (die Hälfte der Wanduhrzeit des Suite-Hauptteils, macOS) und in CI ~55 s (Kostentabelle in #46,
+Messung in #55). Ihr Nutzen im Ein-Maintainer-Setup war nie belegt.
 
 Mit nothra/tch-gastro-services#429 (T3) ziehen die offenen Issues des Ursprungs-Repos ins Factory-Repo um. Ohne diese
 Inventur würden Issues für Funktionen übertragen, die danach gestrichen werden.
@@ -57,12 +57,19 @@ Entfernt werden in einer Folge-Task (§7, A):
   Konsumenten, Test-Lauf per `workflow_dispatch` von `factory-poll.yml` und Rotation hängen am Poll-Job. Der Abschnitt
   entfällt oder wird auf den lokalen Weg umgeschrieben, je nach Entscheidung zum Token (Punkt davor).
 - **Denylist für das Präfix `factory::` im Issue-Seam** (`scripts/lib/create-issue.sh`, `_cri_is_reserved_label`;
-  [ADR-018](018-central-issue-seam.md); Test in `scripts/checks/tests/factory-lock-91-tests.sh`): Ihre einzige Begründung
-  ist ein ungewollter Lauf über `factory::run`. Behalten (defense-in-depth für ein reserviertes Präfix) oder entfernen
-  entscheidet die Folge-Task.
+  [ADR-018](018-central-issue-seam.md)): Ihre einzige Begründung ist ein ungewollter Lauf über `factory::run`. Behalten
+  (defense-in-depth für ein reserviertes Präfix) oder entfernen entscheidet die Folge-Task. Am Entscheid hängen der
+  Haupttest „13. Security-Guard“ in `scripts/checks/tests/run-tests.sh`, der Nebentest in
+  `scripts/checks/tests/factory-lock-91-tests.sh` und der Satz „Der `factory::`-Präfix ist der Pipeline vorbehalten und
+  wird vom Seam verworfen“ in den Skills `.claude/commands/review.md`, `codify.md` und `security-review.md`.
 - **Verweise, die mit der Entfernung veralten:** Kommentar in `scripts/run-pipeline.sh` (Poll-Aufruf von außen), Kopf von
-  `scripts/install-yq.sh`, Projekt-Guard `#431 AK-F4` in `scripts/project/tests/run-tests.sh` und die Asserts AK103.6/103.7
-  in `scripts/checks/tests/run-tests.sh` und `scripts/checks/tests/factory-lock-103-tests.sh`.
+  `scripts/install-yq.sh`, Projekt-Guard `#431 AK-F4` in `scripts/project/tests/run-tests.sh`, die Asserts AK103.6/103.7
+  in `scripts/checks/tests/run-tests.sh` und `scripts/checks/tests/factory-lock-103-tests.sh`, die yq-Abnehmerliste in
+  `OPERATING.md` (nennt den Job `factory-poll`), der ADR-013-Abschnitt in `git-workflow.md` („für den Auto-Trigger
+  (`factory::run`) erreichbar“) und die zwei Kleinfunde zum Environment `factory-poll` in `docs/factory/kleinfunde.md`.
+- **Release-Hinweis:** `CHANGELOG.md` „Unreleased“ leitet Konsumenten an, das Environment `factory-poll` samt Secret
+  einzurichten (#103). Wird vor dem Merge von A released, steht dort der Hinweis auf diese Ablösung; A streicht den
+  Eintrag oder ersetzt ihn durch die Entfernung.
 
 ADR-008 erhält den Status „Superseded by ADR-068“, sobald die Entfernung gemergt ist.
 
@@ -98,18 +105,23 @@ beim ersten Einbinden 4 von 6 Läufen rot.
 4. **Release-Bedingung ausdrücklich:** Ein Release-Tag entsteht nur von einem `main`-Stand mit grünem
    `factory-self-test`. Darauf stützt sich das gesenkte Gate-Niveau beim Konsumenten. Heute ist das nicht erzwungen:
    Weder `.github/workflows/release.yml` noch `scripts/factory-release-check.sh` prüfen einen Lauf (offen für B).
-5. **Kein „Job, aber nicht required“** (vgl. ADR-064, #26). Der Konsumenten-Check ist Required Check oder existiert nicht.
-6. **`commands.test` beim Konsumenten ist seine Produkt-Suite**, nicht die Factory-Suite. So steht es in der Doku und in
-   `/setup-project`.
+5. **Kein „Job, aber nicht required“** (vgl. [ADR-041](041-config-validation-ci-required-check.md) Option C, ADR-064).
+   Der Konsumenten-Check ist Required Check oder existiert nicht.
+6. **`commands.test` beim Konsumenten soll seine Produkt-Suite sein**, nicht die Factory-Suite. Heute steht das nur in
+   Spec 51 und im Kopf von `scripts/project/checks/factory-suite-gate.sh`; `/setup-project` und `OPERATING.md` sagen es
+   nicht ausdrücklich (offen für B).
 
 **Offen für die Umsetzungs-Task (§7, B):**
 - Name des Required Checks: `factory-self-test` mit kleinerem Umfang (kein Ruleset-Umbau) oder ein neuer Name
-- konkreter Schnitt der Teilmenge
-- Migration im Ruleset der Konsumenten
+- Konkreter Schnitt der Teilmenge
+- Migration im Ruleset der Konsumenten und Nachtrag in [ADR-029](029-branch-protection-main-ruleset.md) (Check-Liste der
+  Konsumenten, Soll-Ist-Abgleich per `gh api`), falls Name oder Umfang des Checks sich ändern – ADR-029 verlangt für
+  Ruleset-Änderungen einen ADR und den dokumentierten Befehl
 - Erzwingen der Release-Bedingung (Punkt 4) in `release.yml` oder `factory-release-check.sh`
 - Echte Konsumenten-Config oder Fixture – und damit die Abgrenzung zu ADR-064 D6 (Punkt 3)
-- Abgrenzung des Teils „Config-Schichtung“ zum Required Check `config-validation` ([ADR-041](041-config-validation-ci-required-check.md))
+- Abgrenzung des Teils „Config-Schichtung“ zum Required Check `config-validation` (ADR-041)
 - Einbindung der Teilmengen-Datei in die Testgruppen und deren Parallellauf ([ADR-066](066-self-test-gruppen-parallel.md))
+- Doku-Nachtrag zu Punkt 6 in `/setup-project` und `OPERATING.md`
 
 ### §6 Einordnung der offenen Issues für T3 (nothra/tch-gastro-services#429, T3-AK3.1)
 
@@ -122,7 +134,7 @@ beim ersten Einbinden 4 von 6 Läufen rot.
 | nothra/tch-gastro-services#275 | Turn-Budget (Turn-Limit-Retry) | übertragen |
 | nothra/tch-gastro-services#359 | Interrupt | übertragen |
 | nothra/tch-gastro-services#178 | Deploy-Gate (`refs/factory/*`), nicht `post-merge-verify.sh` | von dieser ADR nicht betroffen, T3 ordnet regulär ein |
-| nothra/tch-gastro-services#323 | Statusausgabe, keine der acht Funktionen | übertragen (Entscheidung des Maintainers, 2026-12-12) |
+| nothra/tch-gastro-services#323 | Statusausgabe, keine der acht Funktionen | übertragen; von dieser ADR ebenfalls nicht betroffen, die Einordnung hat der Maintainer schon entschieden (2026-12-12) |
 
 ### §7 Folge-Tasks
 

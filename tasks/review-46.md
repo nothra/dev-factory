@@ -33,7 +33,7 @@ _keine_
 - [ ] [docs/specs/spec-46-feature-inventur-zusatzfunktionen.md:68-70] AK6 („WHEN die Suiten laufen THEN … Herkunftsbegriffe nur qualifiziert“) verspricht einen Guard, den es für Herkunftsbegriffe nicht gibt; geprüft wurde von Hand. Sprachlich trennen: Index per Guard, Herkunftsbegriffe per Review.
 - [ ] [tasks/task-46-feature-inventur-zusatzfunktionen.md:35] „Alle 11 ADR-Links“ ist veraltet. ADR-068 hat nach der Nacharbeit 14 verschiedene relative ADR-Links; alle zeigen auf vorhandene Dateien.
 - [ ] [Spec, Task, tasks/review-46.md] Factory-ADRs stehen ohne Präfix `Factory-ADR-`, das `adr/README.md:28-29` in Projekt-Dateien (`docs/specs/**`, `tasks/**`) verlangt. Kein Guard prüft das, Präzedenzfälle sind uneinheitlich (Spec 55 hält sich daran, Spec 52 nicht).
-- [ ] [Commit 37ebb5b] Der Betreff „docs: TCH-Issue 323 …“ enthält einen Herkunftsbegriff. Keine Datei betroffen; beim Squash die Commit-Liste aus der Message kürzen.
+- [ ] [Commit 37ebb5b] Der Betreff enthält einen Herkunftsbegriff (Kurzname des Ursprungs-Repos vor „-Issue 323“). Keine Datei betroffen; beim Squash die Commit-Liste aus der Message kürzen.
 
 ## Positives
 

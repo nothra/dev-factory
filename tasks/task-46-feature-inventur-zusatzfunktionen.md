@@ -32,7 +32,7 @@ Umsetzen folgen in eigenen Tasks. Spec: `docs/specs/spec-46-feature-inventur-zus
 - Kein Produktionscode, keine Config. `run-pipeline.sh` bleibt unverändert.
 - /implement (2026-12-12): Entscheidungs-Task ohne Produktionscode – der „Test“ sind die Guards `#426 AK-B1/B3/B4`
   (B1 mit `068` in der Nummernliste). AK1–AK5/AK7 per Abgleich ADR-068 ↔ Spec, AK4-Deckung §6↔§1 geprüft (nothra/tch-gastro-services#288 und
-  nothra/tch-gastro-services#290 → schließen). Alle 11 ADR-Links in ADR-068 zeigen auf vorhandene Dateien; Herkunftsbegriffe nur qualifiziert.
+  nothra/tch-gastro-services#290 → schließen). Alle 15 relativen ADR-Links in ADR-068 (Stand Runde 2) zeigen auf vorhandene Dateien; Herkunftsbegriffe nur qualifiziert.
   Factory-Suite im Container: 3628 grün, 0 rot.
 
 ## Offene Fragen
@@ -47,6 +47,15 @@ Umsetzen folgen in eigenen Tasks. Spec: `docs/specs/spec-46-feature-inventur-zus
   qualifiziert; „Turn-Budget (Turn-Limit-Retry)“; Messherkunft angeglichen. 7 von 11 Nitpicks umgesetzt; offen: Auslöser
   der Neubewertung und Empfehlungs-Wortlaut (Maintainer-Entscheidung), Template-Abschnitt und README-Beziehung (bewusst).
   Suite im Container danach 3628 grün, 0 rot.
+- Runde 2 (`tasks/review-46.md`, NEEDS_REWORK): alle 4 wichtigen Findings behoben – §2 nennt Haupttest „13. Security-Guard“
+  und die drei Skill-Texte zur `factory::`-Denylist; §5.6 als Soll formuliert, Doku-Nachtrag und ADR-029-Nachtrag unter
+  „Offen für B“; Banner in ADR-063 um §2 (E67–E72) und §5.4 (D6) erweitert, `CHANGELOG.md` „Unreleased“ mit
+  Ablösungshinweis, §2 mit Release-Hinweis. Nitpicks umgesetzt: weitere veraltende Verweise (kleinfunde, OPERATING,
+  git-workflow), Banner-Wortlaut, „Zeile `factory-ci.yml`“, Kontext-Satz, Anführungszeichen, ADR-041 Option C,
+  Reihenfolge in ADR-064, Einordnung #323, Link-Zahl. Nicht umgesetzt: AK6-Trennung (Finding trifft nicht zu –
+  Herkunftsbegriffe prüft Projekt-Guard C1), Tabellen-/Aufzählungsstil, `Factory-ADR-`-Präfix (uneinheitliche
+  Präzedenz), Commit-Betreff (beim Squash kürzen). C1 war durch ein Zitat in `review-46.md` rot, behoben.
+  Factory-Suite im Container 3628 grün, Projekt-Suite 496 grün, je 0 rot.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
