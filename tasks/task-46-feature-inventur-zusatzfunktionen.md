@@ -6,8 +6,8 @@
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Codify ausgeführt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Feature-Inventur der acht Pipeline-Zusatzfunktionen mit Nutzungsbeleg und Entscheidung je Funktion, als
@@ -73,7 +73,9 @@ Umsetzen folgen in eigenen Tasks. Spec: `docs/specs/spec-46-feature-inventur-zus
   `factory-poll` beim Konsumenten; B – Konsumenten-Check erst verkleinern, wenn die Release-Bedingung erzwungen ist.
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+- /codify (2026-12-12, `tasks/codify-46.md`): 1 Lesson (Ablöse-ADR: Betroffenheit per Grep-Regel statt Liste) in
+  `lessons/factory-workflow.md` + `INDEX.md`. Security-Hinweise bleiben Umfang von Folge-Task A/B.
+- PR-Shepherd 2026-12-12: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `feature/46-feature-inventur-zusatzfunktionen`

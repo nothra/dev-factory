@@ -1995,3 +1995,18 @@ getrackte Datei, plant `/implement` beides von Anfang an als Teil von `tasks/pat
 den Menschen wird der Zwischenstand lokal committet, bevor `run-pipeline.sh` neu startet.
 
 → `/implement`, `/pipeline` – bei Vorlagen unter `.claude/`-Pfaden, beim Entfernen getrackter Dateien oder beim Neustart nach Abbruch
+
+## ADR, das ein Feature entfernt oder ablöst: Betroffenheit per Grep-Regel, nicht per Liste (aus Factory-Task #46, Review-Runden 1–3)
+
+ADR-068 legte fest, dass `factory-poll` entfällt. Seine Liste der betroffenen Stellen (Entscheidungen anderer ADRs, Skill-Texte,
+Haupttest, Konsumenten-Wege) wurde in drei Review-Runden je um neue Fundstellen verlängert: Token und `factory::`-Denylist,
+dann Skill-Texte und Haupttest, dann ADR-013 Entscheidung 4 und ADR-045 Entscheidung 8. Jede Runde fand etwas Neues – die
+Liste war aus dem Gedächtnis gebaut, nicht aus einer Suche. Der Circuit Breaker griff, der Text-Fix war am Ende eine Regel.
+
+**Regel:** Vor dem Schreiben eines Ablöse-/Entfernungs-ADR einmal `git grep -e <feature> -e <label/token>` über den ganzen Baum
+laufen lassen und die Treffer nach Art ordnen (Entscheidungen anderer ADRs → je Status-Satz/Banner, Skript/Test, Skill-Text,
+Doku, Konsumenten-Weg). Der ADR nennt die **Regel** („Folge-Task arbeitet alle Treffer von `git grep …` außerhalb der
+Historie ab; die Aufzählung ist nicht abschließend“) und nur die Stellen mit Entscheidungscharakter einzeln. Für jeden
+behaltenen Teil des Features prüfen, welche Konsequenz die Entfernung für ihn hat (hier: Prozess-Metriken nur noch lokal).
+
+→ `/architecture`, `/requirements`, `/review` – bei ADR/Spec, das ein Feature entfernt, ablöst oder abschaltet
