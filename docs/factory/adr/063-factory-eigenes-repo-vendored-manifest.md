@@ -3,6 +3,10 @@
 ## Status
 Accepted (2026-10-19, mit T1a-1, nothra/tch-gastro-services#426)
 
+> **Ergänzt durch [ADR-068](068-feature-inventur-pipeline-zusatzfunktionen.md) §5 (#46):** Beim Konsumenten soll
+> `factory-self-test` künftig nur eine Teilmenge der Suite als Required Check laufen; die volle Suite bleibt im
+> Factory-Repo. Bis zur Umsetzung (ADR-068 §7, Folge-Task B) gilt die Tabelle zu `factory-ci.yml` unten unverändert.
+
 ## Date
 2026-10-19
 

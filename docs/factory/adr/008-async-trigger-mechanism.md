@@ -6,6 +6,10 @@ bestätigt, alle 5 Fragen geklärt, Vorbedingungen V-0…V-3 benannt. Umsetzung:
 (Code, mock-getestet) in diesem MR; Spur B (GitLab-Admin-Setup) als Checkliste in der
 MR-Beschreibung — End-to-End-Verifikation erst nach Spur B.
 
+> **Ablösung beschlossen in [ADR-068](068-feature-inventur-pipeline-zusatzfunktionen.md) §2 (#46):** factory-poll und
+> das Label `factory::run` entfallen. Der Status wechselt auf „Superseded by ADR-068“, sobald die Entfernung (ADR-068 §7,
+> Folge-Task A) gemergt ist; bis dahin ist der Mechanismus noch ausgeliefert.
+
 > **Update (2026-07-08, [ADR-012](012-github-platform-migration.md); überholt, s. Update
 > 2026-08-12 unten):** Auf GitHub migriert. Option A (Scheduled-Poll) bleibt die Entscheidung;
 > die Umsetzung nutzt jetzt einen GitHub Actions Scheduled Workflow

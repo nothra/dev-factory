@@ -7,13 +7,15 @@
 
 Acht Zusatzfunktionen der Pipeline kosten zusammen etwa die Hälfte der lokalen Suite-Laufzeit:
 Telemetrie, factory-poll, Modell-Tier, Turn-Budget, Prozess-Metriken, Post-Merge-Verify, Interrupt und Stale-Verdict.
-Ihr Nutzen im Ein-Maintainer-Setup war nie belegt (Kostentabelle in #46, Messung in #55). Je Funktion braucht es eine
+Ihr Nutzen im Ein-Maintainer-Setup war nie belegt (Kostentabelle in #46, Messung in #55, Messstand 2026-12-01). Je Funktion braucht es eine
 Entscheidung mit Beleg: bleibt / optional (Default aus) / entfällt.
 
 Zusätzlich verlangt der erste Kommentar in #46 eine Bewertung, ob ein Konsument die volle Self-Test-Suite als
 Required Check laufen lassen muss.
 
-## Entscheidungen des Entwicklers (2026-12-12)
+## Entscheidungen des Maintainers (2026-12-12)
+
+> Zusammenfassung; maßgeblich sind ADR-068 §1 und §5.
 
 | Funktion | Entscheidung |
 |---|---|
@@ -51,8 +53,9 @@ Required Check laufen lassen muss.
   für die Neubewertung fest.
 - [ ] **AK3 · Umfang von „entfällt“** GIVEN factory-poll entfällt WHEN ADR-068 §2 gelesen wird THEN nennt sie alles, was
   die Folge-Task entfernt. Ausdrücklich gehört dazu der CI-Weg von `FACTORY_CREATE_ISSUE_TOKEN` im Job `factory-poll`.
-- [ ] **AK4 · Issue-Einordnung für T3** GIVEN die offenen Issues nothra/tch-gastro-services#288, #290, #336, #342, #275,
-  #359, #178, #323 WHEN ADR-068 §6 gelesen wird THEN hat jedes genau eine Einordnung: schließen statt übertragen,
+- [ ] **AK4 · Issue-Einordnung für T3** GIVEN die offenen Issues nothra/tch-gastro-services#288, nothra/tch-gastro-services#290,
+  nothra/tch-gastro-services#336, nothra/tch-gastro-services#342, nothra/tch-gastro-services#275,
+  nothra/tch-gastro-services#359, nothra/tch-gastro-services#178, nothra/tch-gastro-services#323 WHEN ADR-068 §6 gelesen wird THEN hat jedes genau eine Einordnung: schließen statt übertragen,
   übertragen oder nicht betroffen. Für „entfällt“ steht „schließen statt übertragen“.
 - [ ] **AK5 · Grundsatz Konsumenten-Teilmenge** GIVEN die Frage aus #46 nach der vollen Suite beim Konsumenten WHEN
   ADR-068 §5 gelesen wird THEN ist festgehalten:
@@ -83,5 +86,5 @@ Required Check laufen lassen muss.
 
 ## Offene Fragen
 
-- [x] Entscheidung je Funktion → vom Entwickler am 2026-12-12 getroffen (Tabelle oben)
+- [x] Entscheidung je Funktion → vom Maintainer am 2026-12-12 getroffen (Tabelle oben)
 - [x] Konsumenten-Teilmenge in derselben ADR? → ja, als Grundsatz
