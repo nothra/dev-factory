@@ -83,3 +83,5 @@ Branch: `feature/103-factory-create-issue-token`
 Erstellt: 2026-12-08 06:08
 
 PR-Shepherd 2026-12-08: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
+
+Blocker 2026-12-08 (erledigt): `pr-check-wait.sh` las `gh pr checks`, das nur den jüngsten (übersprungenen) Draft-Lauf zeigte. Behoben in 70017f4 durch Auswertung von `statusCheckRollup`; der Check `task-checkboxes` ist auf dem HEAD bestanden.
