@@ -1,0 +1,134 @@
+# ADR 068: Feature-Inventur der Pipeline-Zusatzfunktionen – was bleibt, was entfällt
+
+## Status
+
+Accepted (2026-12-12, Spec #46). Entscheidung je Funktion durch den Maintainer auf Grundlage der Belegtabelle unten.
+Löst [ADR-008](008-async-trigger-mechanism.md) ab (factory-poll entfällt, §2). Ergänzt
+[ADR-063](063-factory-eigenes-repo-vendored-manifest.md) (Tabelle `factory-ci.yml`) und
+[ADR-064](064-konsumenten-vertrag-lock-als-ownership-quelle.md) D6 um den Grundsatz der Konsumenten-Teilmenge (§5).
+Die Umsetzung (Entfernen, Teilmenge herausschneiden) folgt in eigenen Tasks (§7).
+
+## Kontext
+
+Um den Kern „Bash orchestriert Skills" sind acht Zusatzfunktionen gewachsen. Sie machen `scripts/run-pipeline.sh` und die
+ausgelieferte Self-Test-Suite teuer: Zusammen kosten sie ~475 Asserts (~16 % der Suite), lokal ~1360 s (50 % des
+Hauptteils) und in CI ~55 s (Messung in #46 vom 2026-12-01, Details in #55). Ihr Nutzen im Ein-Maintainer-Setup war nie
+belegt.
+
+Mit nothra/tch-gastro-services#429 (T3) ziehen die offenen Issues des Ursprungs-Repos ins Factory-Repo um. Ohne diese
+Inventur würden Issues für Funktionen übertragen, die danach gestrichen werden.
+
+**Belegquellen:** `git log`, `tasks/` (Task-, Codify- und Telemetrie-Dateien, `interrupt-log.jsonl`) und Issues in beiden
+Repos; `gh run list` und `gh variable list`. Stand 2026-12-12. Im Factory-Repo sind das 17 Pipeline-Läufe seit der
+Herauslösung.
+
+## Entscheidung
+
+### §1 Entscheidung je Funktion
+
+| Funktion | Nutzungsbeleg | Testkosten lokal / CI | Entscheidung |
+|---|---|---|---|
+| **Interrupt** ([ADR-004](004-stage3-interrupt-mechanism.md)) | 18 Auslösungen, davon 5 im Factory-Repo. Jede stoppte einen offenen Punkt, statt Erfolg zu melden (Merge-Konflikt, nicht angewendeter Patch, offene Security-Warnung). Ein Fehlalarm, behoben. | 115 s / 4,1 s | **bleibt** |
+| **Stale-Verdict-Fingerprints** ([ADR-019](019-stage3-commit-seam-report-guard.md) §4) | Entstand aus einem echten Fehler: Ein veralteter `NEEDS_REWORK` löste nach einem Turn-Limit den Circuit Breaker aus (nothra/tch-gastro-services#310, #312). Danach griff der Guard mehrfach, jeweils mit hartem Abbruch statt falschem Weiterlaufen. | 331 s / 10,9 s | **bleibt** |
+| **Turn-Budget** ([ADR-051](051-turn-limit-ceiling-implement-80.md), [ADR-065](065-turn-budget-nach-ak-zahl.md)) | Die meistbelegte Störung: Turn-Limit-Abbrüche in über 13 Tasks, daraus zwei ADRs. Bei `/implement` seit #49 kein Abbruch mehr belegt. | mit Tier zusammen 453 s / 22,1 s | **bleibt** |
+| **Modell-Tier nach Größe** ([ADR-038](038-groessenabhaengige-modell-tier-wahl.md)) | Das Tier `light` lief bei 3 von 64 Aufrufen von `/implement` und `/review`, alle im Factory-Repo, ohne Qualitätsproblem. Die Schwellen (6 AK, 150 Diff-Zeilen) wurden nie nachkalibriert. | siehe Turn-Budget | **bleibt** |
+| **Telemetrie-CSV** ([ADR-049](049-telemetrie-persistenz-je-pipeline-lauf.md)) | 19 CSVs mit zusammen ~175 USD erfasst. Keine Auswertung, keine darauf gestützte Entscheidung. Gegenbelege: zwei Fehler der Funktion selbst und eine offene Datenschutz-Lücke in der Werte-Whitelist (nothra/tch-gastro-services#336). | 356 s / 12,4 s | **bleibt** (Default an, unverändert) |
+| **Prozess-Metriken je Lauf** ([ADR-045](045-prozess-messung-je-pipeline-lauf.md)) | Läuft fail-open bei jedem Lauf. Nie veröffentlicht, weil `FACTORY_METRICS_ISSUE` in keinem Repo gesetzt ist. Die Reports sind gitignored und gehen mit dem Worktree verloren. | 83 s / 3,0 s | **bleibt** |
+| **Post-Merge-Verify** ([ADR-007](007-post-merge-verification.md)) | Der CI-Job läuft bei jedem Push auf `main` und endet ohne konfigurierten Healthcheck mit „übersprungen“. Das Factory-Repo hat kein Deploy-Ziel. | 2 s / 0,5 s | **optional (Default aus)**, wie heute: Ohne `FACTORY_HEALTHCHECK_URL`/`_CMD` ist sie ein No-op. Keine Änderung. |
+| **factory-poll / Label `factory::run`** ([ADR-008](008-async-trigger-mechanism.md)) | 444 Zeitplan-Läufe im Ursprungs-Repo, alle Leerläufe. Nie ein Issue mit `factory::run`, das nötige Secret fehlte. `schedule` ist stillgelegt seit nothra/tch-gastro-services#284. Das Design überspringt Phase 1 (nothra/tch-gastro-services#288). | 19 s / 1,8 s | **entfällt** (§2) |
+
+**Bewusst gegen die Beleglage entschieden:** Bei Telemetrie, Modell-Tier und Prozess-Metriken fehlt eine belegte
+Auswertung oder Entscheidungswirkung. Der Maintainer hat sie trotzdem beibehalten. Die Beleglage steht hier, damit eine
+spätere Neubewertung daran anknüpfen kann. Kriterium dafür: Bis zur nächsten Inventur stützt sich keine Kalibrierung und
+keine Entscheidung auf diese Daten.
+
+### §2 factory-poll entfällt – Umfang
+
+Entfernt werden in einer Folge-Task (§7, A):
+
+- `scripts/factory-poll.sh` und `.github/workflows/factory-poll.yml` samt Tests und `OWNERSHIP.md`-Zeilen
+- die Label-Zustandsmaschine `factory::run/running/done/failed/interrupted`: Doku in `git-workflow.md` („GitHub-Labels“),
+  Labels in den Repos nur mit Freigabe
+- `OPERATING.md` §0.4 (Async-Start) und die Verweise darauf, die Zeile „Async-Start“ in `FACTORY.md`
+- **der CI-Weg von `FACTORY_CREATE_ISSUE_TOKEN`:** Er lief im Job `factory-poll` (ADR-063, Nachtrag E67–E72, #103). Mit
+  dem Job entfällt der einzige CI-Aufrufer. `create_factory_issue` bleibt für lokale Läufe unverändert. Ob das Token
+  ganz entfällt oder für einen künftigen CI-Aufrufer dokumentiert bleibt, entscheidet die Folge-Task.
+
+ADR-008 erhält den Status „Superseded by ADR-068“, sobald die Entfernung gemergt ist.
+
+### §3 Telemetrie, Modell-Tier, Prozess-Metriken: unverändert
+
+Keine Config-Änderung, kein neuer Schalter. `--no-telemetry` bleibt der vorhandene Ausschalter je Lauf.
+
+### §4 Post-Merge-Verify: optional, Default aus – Ist-Zustand
+
+Die Funktion ist schon optional: Ohne `FACTORY_HEALTHCHECK_URL`/`FACTORY_HEALTHCHECK_CMD` tut sie nichts. Sie bleibt für
+Konsumenten mit Deploy-Ziel erhalten. Es ist kein neuer Schalter nötig.
+
+### §5 Grundsatz: Self-Test-Suite beim Konsumenten nur als Teilmenge
+
+Beim Konsumenten sind die Factory-Dateien hash-gleich zum Release; das erzwingt `factory-integrity`. Die volle Suite ist
+im Factory-Repo schon gegen genau diese Dateien gelaufen. Ihr Großteil prüft beim Konsumenten denselben Code ein zweites
+Mal. Fehler im Factory-Testcode, den der Konsument nicht ändern darf, blockieren aber seinen Merge. Beispiel: #61 machte
+beim ersten Einbinden 4 von 6 Läufen rot.
+
+1. **Volle Suite nur im Factory-Repo.** `factory-self-test` bleibt dort Required Check, unverändert.
+2. **Beim Konsumenten eine Teilmenge als Required Check.** Sie enthält nur Prüfungen, die beim Konsumenten ein anderes
+   Ergebnis haben können als im Factory-Repo:
+   - Config-Schichtung mit `factory.defaults.yml`
+   - `commands.*` und die Gates mit der Konsumenten-Config
+   - die `pre-*.d`-Erweiterungen und die Hook-Installation
+   - bash-, yq- und Git-Version des Runners
+3. **Die Teilmenge steht in einer eigenen Datei**, nicht in markierten Abschnitten der vollen Suite. So ist der Schnitt
+   sichtbar und gegen Drift prüfbar, wie die Aufteilung in ADR-064 D6. Die volle Suite führt die Teilmenge mit aus.
+4. **Release-Bedingung ausdrücklich:** Ein Release-Tag entsteht nur von einem `main`-Stand mit grünem
+   `factory-self-test`. Darauf stützt sich das gesenkte Gate-Niveau beim Konsumenten.
+5. **Kein „Job, aber nicht required“** (vgl. ADR-064, #26). Der Konsumenten-Check ist Required Check oder existiert nicht.
+6. **`commands.test` beim Konsumenten ist seine Produkt-Suite**, nicht die Factory-Suite. So steht es in der Doku und in
+   `/setup-project`.
+
+**Offen für die Umsetzungs-Task (§7, B):**
+- Name des Required Checks: `factory-self-test` mit kleinerem Umfang (kein Ruleset-Umbau) oder ein neuer Name
+- konkreter Schnitt der Teilmenge
+- Migration im Ruleset der Konsumenten
+
+### §6 Einordnung der offenen Issues für T3 (nothra/tch-gastro-services#429, AK3.1)
+
+| Issue | Funktion | Einordnung |
+|---|---|---|
+| nothra/tch-gastro-services#288 | factory-poll | **schließen statt übertragen**, Verweis auf ADR-068 §2 |
+| nothra/tch-gastro-services#290 | factory-poll (CLI-Pin im Poll-Workflow) | **schließen statt übertragen**, Verweis auf ADR-068 §2 |
+| nothra/tch-gastro-services#336 | Telemetrie | übertragen (Funktion bleibt; Datenschutz-Lücke offen) |
+| nothra/tch-gastro-services#342 | Stale-Verdict | übertragen |
+| nothra/tch-gastro-services#275 | Turn-Limit-Retry | übertragen |
+| nothra/tch-gastro-services#359 | Interrupt | übertragen |
+| nothra/tch-gastro-services#178 | Deploy-Gate (`refs/factory/*`), nicht `post-merge-verify.sh` | von dieser ADR nicht betroffen, T3 ordnet regulär ein |
+| nothra/tch-gastro-services#323 | Statusausgabe, keine der acht Funktionen | von dieser ADR nicht betroffen, T3 ordnet regulär ein |
+
+### §7 Folge-Tasks
+
+- **A** – factory-poll entfernen (§2)
+- **B** – Konsumenten-Teilmenge der Self-Test-Suite umsetzen (§5)
+
+Beide werden erst nach Freigabe als Issue im Factory-Repo angelegt.
+
+## Alternativen
+
+- **„Optional (Default aus)“ für Telemetrie und Modell-Tier:** verworfen. Ein Schalter allein spart keine Testzeit, solange
+  beide Zweige getestet werden (#46), und er fügt Config-Fläche hinzu.
+- **„Entfällt“ für Telemetrie, Modell-Tier und Prozess-Metriken:** empfohlen, vom Maintainer verworfen. Er behält die
+  Datenbasis (§1).
+- **factory-poll auf Eis legen** (Code bleibt, keine Tests): verworfen. Ungetesteter, ausgelieferter Code verrottet, und
+  das Design verletzt die Phasengrenze (nothra/tch-gastro-services#288).
+- **Volle Suite weiter beim Konsumenten:** verworfen (§5). Das zweite Prüfen desselben Codes bringt keine Sicherheit,
+  blockiert aber den Konsumenten-Merge bei Factory-Flakes.
+
+## Konsequenzen
+
+- Die Suite schrumpft lokal nur um ~19 s (factory-poll). Die großen Kostenblöcke (Telemetrie, Turn-Budget/Tier,
+  Stale-Verdict) bleiben. Die Laufzeit-Antwort bleibt der Linux-Container aus #55. Weitere Einsparung ist dort
+  möglich, z. B. durch das Streichen der Mutationsbelege für Stale-Verdict.
+- `run-pipeline.sh` ändert sich durch diese ADR nicht; factory-poll ruft die Pipeline nur von außen auf.
+- Konsumenten verlieren mit §5 den Voll-Test als Pflicht-Check. Sie gewinnen Merges, die nicht mehr an
+  Factory-Testcode-Fehlern hängen. Die Absicherung liegt dann bei `factory-integrity` und der Release-Bedingung.
+- T3 kann die Issue-Einordnung aus §6 direkt übernehmen.

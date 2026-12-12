@@ -122,3 +122,4 @@ directory). Duplicate numbers (040) are known, see nothra/tch-gastro-services#32
 | 065 | [Turn-Budget von `/implement` nach AK-Zahl staffeln (erweitert ADR-038)](065-turn-budget-nach-ak-zahl.md) | Accepted |
 | 066 | [Testgruppen der ausgelieferten Suite als parallele Teilprozesse](066-self-test-gruppen-parallel.md) | Accepted |
 | 067 | [Projekt-Erweiterungspunkt `preflight.d/` beim Start – nur warnend](067-preflight-erweiterungspunkt-nur-warnend.md) | Accepted |
+| 068 | [Feature-Inventur der Pipeline-Zusatzfunktionen – was bleibt, was entfällt](068-feature-inventur-pipeline-zusatzfunktionen.md) | Accepted |
