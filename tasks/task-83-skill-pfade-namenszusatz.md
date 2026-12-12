@@ -10,17 +10,26 @@
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
-<!-- Was soll implementiert werden? -->
+Skills unter `.claude/commands/` nennen `tasks/task-$ARGUMENTS.md` / `docs/specs/spec-$ARGUMENTS.md`, die echten
+Dateien heißen aber `task-<id>-<slug>.md` / `spec-<id>-<slug>.md` (Factory-ADR-013). Die Skills sollen das Muster mit
+Namenszusatz nennen; ein Guard-Test verhindert den Rückfall. Spec: `docs/specs/spec-83-skill-pfade-namenszusatz.md`.
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] GIVEN ... WHEN ... THEN ...
+- [ ] AK1 – kein Skill nennt mehr `task-$ARGUMENTS.md`, `spec-$ARGUMENTS.md`, `task-<id>.md` oder `spec-<id>.md`; alle Stellen der Bestandstabelle nennen das Muster mit Namenszusatz
+- [ ] AK2 – das Muster trifft genau die eine Datei, auch neben einer längeren ID desselben Präfixes (`task-6-…` / `task-67-…`)
+- [ ] AK3 – Guard-Test in `scripts/checks/tests/run-tests.sh` grün, scannt alle `*.md` unter `.claude/commands/`
+- [ ] AK4 – Mutationsbeleg: eingesetztes `tasks/task-$ARGUMENTS.md` bzw. `docs/specs/spec-$ARGUMENTS.md` macht den Guard rot mit Datei und Zeile
+- [ ] AK5 – kein Fehlalarm auf `task-$ARGUMENTS` ohne `.md` (Commit-Messages)
+- [ ] AK6 – fail-closed: keine `*.md` unter `.claude/commands/` → Guard rot
 
 ## Technische Notizen
-<!-- Von /architecture befüllt oder eigene Notizen -->
+- Kein ADR-Trigger (Konvention steht in Factory-ADR-013); `/architecture` übersprungen.
+- `.claude/**` nur über den Patch-Workflow (`tasks/patch-83.diff`).
+- Lösungsweg Muster statt aufgelöster Pfad aus `run-pipeline.sh` – Begründung in der Spec.
 
 ## Offene Fragen
-<!-- Fragen, die noch geklärt werden müssen -->
+Keine – siehe Spec, „Offene Fragen" (alle geklärt).
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
