@@ -1667,5 +1667,44 @@ else
   skip_yq "#92 AK2.7b: Offline-Nachweis --init"
 fi
 
+# ─── Factory-Issue #109: Poll-Skript, Label-Zustandsmaschine und Token entfernt (Factory-ADR-068 §2) ───────────────────
+# Die Begriffe entstehen zur Laufzeit, damit diese Datei die Grep-Regel (AK109.1) nicht selbst trifft.
+echo ""
+t_poll_109="factory"; t_poll_109+="-poll"
+echo "#109 ${t_poll_109} entfernt:"
+t_lbl_109="factory"; t_lbl_109+="::"
+t_tok_109="FACTORY_CREATE"; t_tok_109+="_ISSUE_TOKEN"
+
+# AK109.1: einziger Treffer außerhalb der Historie ist CHANGELOG.md
+hits_109="$(cd "$FACTORY_ROOT" && git grep -l -e "$t_poll_109" -e "$t_lbl_109" -e "$t_tok_109" -- ':!tasks/' ':!docs/specs/' ':!docs/factory/lessons/' ':!docs/factory/adr/' 2>/dev/null)"
+assert_true "$([[ "$hits_109" == "CHANGELOG.md" ]]; echo $?)" "#109 AK109.1: Grep-Regel trifft nur CHANGELOG.md (Treffer: ${hits_109//$'\n'/ })"
+
+# AK109.2: gelöschte Dateien fehlen und stehen nicht in OWNERSHIP.md
+for gone_109 in "scripts/${t_poll_109}.sh" ".github/workflows/${t_poll_109}.yml" scripts/checks/tests/factory-lock-103-tests.sh; do
+  assert_true "$([[ ! -e "$FACTORY_ROOT/$gone_109" ]]; echo $?)" "#109 AK109.2: $gone_109 existiert nicht mehr"
+  assert_true "$(! grep -qF -- "$gone_109" "$FACTORY_ROOT/docs/factory/OWNERSHIP.md"; echo $?)" "#109 AK109.2: OWNERSHIP.md nennt $gone_109 nicht"
+done
+OWNERSHIP_FILE="$FACTORY_ROOT/docs/factory/OWNERSHIP.md" FACTORY_LOCK_FILE="$NO_LOCK_FILE" bash "$OWN_CHECK_426" >/dev/null 2>&1
+assert_exit 0 "$?" "#109 AK109.2: ownership-check läuft fehlerfrei"
+
+# AK109.5: ADR-Pflege
+adr_dir_109="$FACTORY_ROOT/docs/factory/adr"
+assert_true "$(grep -qF 'Superseded by [ADR-068]' "$adr_dir_109"/008-*.md; echo $?)" "#109 AK109.5: ADR-008 trägt Status „Superseded by ADR-068“"
+assert_true "$(grep -qE '^\| 008 .*Superseded by ADR-068' "$adr_dir_109/README.md"; echo $?)" "#109 AK109.5: ADR-Index führt ADR-008 als Superseded by ADR-068"
+for adr_109 in 013 018 045 063; do
+  assert_true "$(grep -qzE 'gegenstandslos seit[[:space:]>]*\[?ADR-068' "$adr_dir_109"/${adr_109}-*.md; echo $?)" "#109 AK109.5: ADR-$adr_109 trägt Nachtrag „gegenstandslos seit ADR-068“"
+done
+for ea_109 in E-A1 E-A2 E-A3; do
+  assert_true "$(grep -qF -- "$ea_109" "$adr_dir_109"/068-*.md; echo $?)" "#109 AK109.5: ADR-068 nennt $ea_109"
+done
+assert_true "$(! grep -rqF 'bis die Entfernung gemergt ist' "$adr_dir_109"; echo $?)" "#109 AK109.5: Vorab-Hinweise „bis die Entfernung gemergt ist“ sind ersetzt"
+
+# AK109.7: CHANGELOG „Unreleased“ trägt den Konsumenten-Hinweis, der #103-Einrichtungseintrag ist weg
+unrel_109="$(sed -n '/^## Unreleased/,/^## [^U]/p' "$FACTORY_ROOT/CHANGELOG.md" | tr '\n' ' ' | tr -s ' ')"
+assert_contains_286 "$unrel_109" "$t_poll_109 und \`$t_tok_109\` entfallen" "#109 AK109.7: Unreleased nennt die Entfernung von ${t_poll_109} und Token"
+assert_contains_286 "$unrel_109" 'Factory-ADR-068, #109' "#109 AK109.7: Unreleased verweist auf ADR-068 und #109"
+assert_contains_286 "$unrel_109" 'factory-sync.sh' "#109 AK109.7: Unreleased nennt das Löschen per factory-sync.sh"
+assert_contains_286 "$unrel_109" 'F8' "#109 AK109.7: Unreleased nennt F8 als Ablage für Funde aus CI"
+
 # ─── Ergebnis ────────────────────────────────────────────────────────────────
 print_summary

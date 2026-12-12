@@ -2,8 +2,8 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
-- [ ] Tests vollständig
+- [x] Review bestanden
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -54,6 +54,7 @@ getrackt) in `d5b9498` behoben. Nitpicks ADR-018-Absatz, OPERATING §0.4-Begrün
 historischen ADR-008-Text bleibt bewusst (ADR-Text ist Historie, AK109.1).
 Review-Runde 2: Task-Datei meldet den offenen Punkt jetzt wahrheitsgemäß; Nitpick Zeilenlänge OPERATING §5.2
 umgebrochen. Keine offenen Findings mehr.
+Review-Runde 3 (Circuit Breaker, Eskalation `git rm`) und Runde 4 (Bestätigung nach `d5b9498`): APPROVED.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
