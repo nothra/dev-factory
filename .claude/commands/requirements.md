@@ -7,7 +7,7 @@ Spawne einen spezialisierten Requirements-Agenten mit der Persona aus
 
 Lies zuerst:
 - `docs/factory/PROJECT-CONTEXT.md` – Projekt-Kontext
-- `tasks/task-$ARGUMENTS.md` (falls eine Task-ID übergeben wurde)
+- `tasks/task-$ARGUMENTS-*.md` (falls eine Task-ID übergeben wurde)
 - Vorhandene Specs in `docs/specs/` (falls vorhanden)
 
 ## Aufgabe

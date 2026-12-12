@@ -7,7 +7,7 @@ Spawne einen spezialisierten Security-Agenten mit der Persona aus
 
 - `docs/factory/PROJECT-CONTEXT.md`
 - Git diff: `git fetch origin` (best-effort), dann `git diff origin/main...HEAD`
-- `tasks/task-$ARGUMENTS.md`
+- `tasks/task-$ARGUMENTS-*.md`
 
 ## Prüfkatalog (OWASP Top 10 + Basics)
 

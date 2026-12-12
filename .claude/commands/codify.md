@@ -5,7 +5,7 @@ Er ist der Meta-Loop: Was hat die Factory dieses Mal falsch gemacht?
 
 ## Kontext laden
 
-- `tasks/task-$ARGUMENTS.md` – Vollständige Task-Historie
+- `tasks/task-$ARGUMENTS-*.md` – Vollständige Task-Historie
 - `tasks/review-$ARGUMENTS.md` – Review-Findings
 - `tasks/security-$ARGUMENTS.md` – Security-Findings (falls vorhanden)
 - `CLAUDE.md` – Aktuelle Regeln

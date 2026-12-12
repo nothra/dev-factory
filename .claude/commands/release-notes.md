@@ -33,7 +33,7 @@ Ermittle die zugehörigen Task-IDs aus den Dateinamen.
 ### 2. Pro Feature sammeln
 
 Für jede Task-ID:
-- **Titel und Beschreibung** aus `tasks/task-<id>.md` (erste `# `-Zeile)
+- **Titel und Beschreibung** aus `tasks/task-<id>-*.md` (erste `# `-Zeile)
 - **Commit-Messages** des Feature-Branches aus dem Git-Log, gefiltert nach Task-ID
   (Pattern: `task-<id>`, `#<id>`, `feat(<id>)`, etc.)
 - **Neue Regeln** aus `tasks/codify-<id>.md` unter "Neue Regeln hinzugefügt" (falls vorhanden)

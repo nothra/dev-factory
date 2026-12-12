@@ -3,11 +3,11 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Tests vollständig
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Codify ausgeführt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Skills unter `.claude/commands/` nennen `tasks/task-$ARGUMENTS.md` / `docs/specs/spec-$ARGUMENTS.md`, die echten
@@ -16,10 +16,10 @@ Namenszusatz nennen; ein Guard-Test verhindert den Rückfall. Spec: `docs/specs/
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt oder manuell eingeben -->
-- [~] AK1 – kein Skill nennt mehr `task-$ARGUMENTS.md`, `spec-$ARGUMENTS.md`, `task-<id>.md` oder `spec-<id>.md`; alle Stellen der Bestandstabelle nennen das Muster mit Namenszusatz – als Patch geliefert (`tasks/patch-83.diff`), Mensch wendet an
-- [~] AK2 – das Muster trifft genau die eine Datei, auch neben einer längeren ID desselben Präfixes (`task-6-…` / `task-67-…`) – Test steht, grün nach Apply
-- [~] AK3 – Guard-Test grün, scannt alle `*.md` unter `.claude/commands/` – Testgruppe `scripts/checks/tests/factory-lock-83-tests.sh` (von `run-tests.sh` per Glob gestartet); Fall „neuer Skill" grün, Live-Stand grün nach Apply
-- [~] AK4 – Mutationsbeleg: eingesetztes `tasks/task-$ARGUMENTS.md` bzw. `docs/specs/spec-$ARGUMENTS.md` macht den Guard rot mit Datei und Zeile – Mutation setzt auf dem Muster mit Namenszusatz auf, grün nach Apply
+- [x] AK1 – kein Skill nennt mehr `task-$ARGUMENTS.md`, `spec-$ARGUMENTS.md`, `task-<id>.md` oder `spec-<id>.md`; alle Stellen der Bestandstabelle nennen das Muster mit Namenszusatz – als Patch geliefert (`tasks/patch-83.diff`), Mensch wendet an
+- [x] AK2 – das Muster trifft genau die eine Datei, auch neben einer längeren ID desselben Präfixes (`task-6-…` / `task-67-…`) – Test steht, grün nach Apply
+- [x] AK3 – Guard-Test grün, scannt alle `*.md` unter `.claude/commands/` – Testgruppe `scripts/checks/tests/factory-lock-83-tests.sh` (von `run-tests.sh` per Glob gestartet); Fall „neuer Skill" grün, Live-Stand grün nach Apply
+- [x] AK4 – Mutationsbeleg: eingesetztes `tasks/task-$ARGUMENTS.md` bzw. `docs/specs/spec-$ARGUMENTS.md` macht den Guard rot mit Datei und Zeile – Mutation setzt auf dem Muster mit Namenszusatz auf, grün nach Apply
 - [x] AK5 – kein Fehlalarm auf `task-$ARGUMENTS` ohne `.md` (Commit-Messages)
 - [x] AK6 – fail-closed: keine `*.md` unter `.claude/commands/` → Guard rot
 
@@ -60,3 +60,6 @@ Keine – siehe Spec, „Offene Fragen" (alle geklärt).
 ---
 Branch: `feature/83-skill-pfade-namenszusatz`
 Erstellt: 2026-12-12 13:04
+
+Blocker 2026-12-12: Pipeline pausiert – INCOMPLETE_OUTCOME: Merge nicht freigegeben: tasks/patch-83.diff (Skill-Pfade unter .claude/commands/) ist nicht angewendet – Guard-Testgruppe factory-lock-83-tests.sh ist am Live-Stand rot (19 rot), AK1-AK4 stehen auf [~], 'Tests vollstaendig' offen. Mensch: git apply --check tasks/patch-83.diff && git apply tasks/patch-83.diff, bash scripts/checks/tests/factory-lock-83-tests.sh (erwartet gruen), Skills committen, patch-83.diff entfernen, AK1-AK4 und 'Tests vollstaendig' auf [x], dann /pr-shepherd erneut. Uncommittet im Worktree: kleinfunde.md, task-83-*.md, codify-83.md, security-83.md. (/architecture ausführen, dann Pipeline neu starten)
+Blocker gelöst 2026-12-12: Patch angewendet (Mensch-OK im Chat), Guard-Testgruppe factory-lock-83-tests.sh 23 grün, AK1-AK4 und 'Tests vollständig' abgehakt.

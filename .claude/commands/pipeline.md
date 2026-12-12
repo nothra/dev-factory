@@ -9,8 +9,8 @@ manuell gestartet werden.
 ## Voraussetzungen prüfen
 
 Bevor die Pipeline startet:
-- [ ] Task-Datei vorhanden: `tasks/task-$ARGUMENTS.md`?
-- [ ] Spec vorhanden: `docs/specs/spec-$ARGUMENTS.md`?
+- [ ] Task-Datei vorhanden: `tasks/task-$ARGUMENTS-*.md`?
+- [ ] Spec vorhanden: `docs/specs/spec-$ARGUMENTS-*.md`?
 - [ ] PROJECT-CONTEXT.md vollständig befüllt (keine `{{PLATZHALTER}}` mehr)?
 
 Falls Voraussetzungen nicht erfüllt: Stoppen und Entwickler informieren.
@@ -60,6 +60,6 @@ Bei Nicht-Konvergenz (3x dieselbe Phase gescheitert):
 ## Output
 
 - Feature implementiert, reviewed, getestet, refactored
-- `tasks/task-$ARGUMENTS.md` vollständig abgehakt
+- `tasks/task-$ARGUMENTS-*.md` vollständig abgehakt
 - `tasks/review-$ARGUMENTS.md` archiviert
 - `CLAUDE.md` / Guidelines durch Codify aktualisiert

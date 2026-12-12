@@ -460,3 +460,10 @@
 - **Was:** Mit `environment:` legt jeder Poll-Lauf einen Deployment-Eintrag an, nach Wiedereinschalten des `schedule` also sehr viele. Das ADR nennt den Effekt nur als Grund gegen `factory-update`, OPERATING erwähnt ihn nicht.
 - **Fix:** Ein Satz in OPERATING §0.6. Eine Zeile.
 - **Herkunft:** `/review` zu Task 103 (Nitpick).
+
+### Skill-Pfad-Guard erkennt `${ARGUMENTS}`- und `$1`-Schreibweisen nicht
+
+- **Wo:** `scripts/checks/tests/factory-lock-83-tests.sh:27` (`STALE_PATH_RE_83`), verifiziert am 2026-12-12.
+- **Was:** Das Rückfall-Muster trifft nur `task-$ARGUMENTS.md`/`task-<id>.md` (und `spec-…`), nicht `task-${ARGUMENTS}.md` oder `task-$1.md`. Keine dieser Schreibweisen kommt derzeit unter `.claude/commands/` vor; der Umfang entspricht der Spec zu Task 83.
+- **Fix:** Muster um `[{]?ARGUMENTS[}]?` und `[$][0-9]` erweitern plus je ein Mutationsfall. Unter zehn Zeilen.
+- **Herkunft:** `/security-review` zu Task 83 (Hinweis, out-of-scope Härtung).

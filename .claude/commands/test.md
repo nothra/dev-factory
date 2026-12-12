@@ -6,8 +6,8 @@ Spawne einen spezialisierten Testing-Agenten mit der Persona aus
 ## Kontext laden
 
 - `docs/factory/PROJECT-CONTEXT.md` – Test-Framework, Coverage-Schwelle
-- `tasks/task-$ARGUMENTS.md`
-- `docs/specs/spec-$ARGUMENTS.md` – alle Akzeptanzkriterien
+- `tasks/task-$ARGUMENTS-*.md`
+- `docs/specs/spec-$ARGUMENTS-*.md` – alle Akzeptanzkriterien
 - Vorhandene Tests für den geänderten Code
 
 ## Aufgabe

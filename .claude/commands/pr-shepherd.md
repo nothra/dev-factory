@@ -8,7 +8,7 @@ stoppen, wenn menschliche Entscheidung nötig ist.
 
 Lies zuerst:
 - `docs/factory/PROJECT-CONTEXT.md` – Projekt-Name, Git-Remote, CI-Konfiguration
-- `tasks/task-$ARGUMENTS.md` – Aufgaben-Details, Status
+- `tasks/task-$ARGUMENTS-*.md` – Aufgaben-Details, Status
 - Aktuellen Branch-Status: `git status`, `git fetch origin` (best-effort), `git log origin/main...HEAD --oneline`
 - Offenen PR via `gh pr view`
 

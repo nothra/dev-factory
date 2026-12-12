@@ -7,7 +7,7 @@ Spawne einen spezialisierten Architektur-Agenten mit der Persona aus
 
 Lies zuerst:
 - `docs/factory/PROJECT-CONTEXT.md`
-- Relevante Spec: `docs/specs/spec-$ARGUMENTS.md`
+- Relevante Spec: `docs/specs/spec-$ARGUMENTS-*.md`
 - Vorhandene ADRs: `docs/adr/` (App) und `docs/factory/adr/` (Factory)
 - Bestehende Architektur-Patterns im Code (falls Brownfield)
 
