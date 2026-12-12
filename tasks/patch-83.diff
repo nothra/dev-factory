@@ -1,0 +1,115 @@
+diff --git a/.claude/commands/architecture.md b/.claude/commands/architecture.md
+--- a/.claude/commands/architecture.md
++++ b/.claude/commands/architecture.md
+@@ -9,3 +9,3 @@
+ - `docs/factory/PROJECT-CONTEXT.md`
+-- Relevante Spec: `docs/specs/spec-$ARGUMENTS.md`
++- Relevante Spec: `docs/specs/spec-$ARGUMENTS-*.md`
+ - Vorhandene ADRs: `docs/adr/` (App) und `docs/factory/adr/` (Factory)
+diff --git a/.claude/commands/bug-fix.md b/.claude/commands/bug-fix.md
+--- a/.claude/commands/bug-fix.md
++++ b/.claude/commands/bug-fix.md
+@@ -9,3 +9,3 @@
+ - `docs/factory/PROJECT-CONTEXT.md` – Tech-Stack, Test- und Lint-Befehle
+-- `tasks/task-$ARGUMENTS.md` – Bug-Beschreibung, Stacktrace, Reproduktionsschritte
++- `tasks/task-$ARGUMENTS-*.md` – Bug-Beschreibung, Stacktrace, Reproduktionsschritte
+
+@@ -58,3 +58,3 @@
+
+-Trage in `tasks/task-$ARGUMENTS.md` ein:
++Trage in `tasks/task-$ARGUMENTS-*.md` ein:
+ - Status-Haken `In Bearbeitung` setzen (dieser Skill ersetzt `/implement`) und erfüllte Akzeptanzkriterien abhaken –
+diff --git a/.claude/commands/codify.md b/.claude/commands/codify.md
+--- a/.claude/commands/codify.md
++++ b/.claude/commands/codify.md
+@@ -7,3 +7,3 @@
+
+-- `tasks/task-$ARGUMENTS.md` – Vollständige Task-Historie
++- `tasks/task-$ARGUMENTS-*.md` – Vollständige Task-Historie
+ - `tasks/review-$ARGUMENTS.md` – Review-Findings
+diff --git a/.claude/commands/implement.md b/.claude/commands/implement.md
+--- a/.claude/commands/implement.md
++++ b/.claude/commands/implement.md
+@@ -9,4 +9,4 @@
+ - `docs/factory/PROJECT-CONTEXT.md` – Tech-Stack, Build-Befehle
+-- `tasks/task-$ARGUMENTS.md` – Aufgaben-Details und Checkboxen
+-- `docs/specs/spec-$ARGUMENTS.md` – Akzeptanzkriterien (falls vorhanden)
++- `tasks/task-$ARGUMENTS-*.md` – Aufgaben-Details und Checkboxen
++- `docs/specs/spec-$ARGUMENTS-*.md` – Akzeptanzkriterien (falls vorhanden)
+ - Relevante ADRs in `docs/adr/` (App) und `docs/factory/adr/` (Factory)
+diff --git a/.claude/commands/pipeline.md b/.claude/commands/pipeline.md
+--- a/.claude/commands/pipeline.md
++++ b/.claude/commands/pipeline.md
+@@ -11,4 +11,4 @@
+ Bevor die Pipeline startet:
+-- [ ] Task-Datei vorhanden: `tasks/task-$ARGUMENTS.md`?
+-- [ ] Spec vorhanden: `docs/specs/spec-$ARGUMENTS.md`?
++- [ ] Task-Datei vorhanden: `tasks/task-$ARGUMENTS-*.md`?
++- [ ] Spec vorhanden: `docs/specs/spec-$ARGUMENTS-*.md`?
+ - [ ] PROJECT-CONTEXT.md vollständig befüllt (keine `{{PLATZHALTER}}` mehr)?
+@@ -62,3 +62,3 @@
+ - Feature implementiert, reviewed, getestet, refactored
+-- `tasks/task-$ARGUMENTS.md` vollständig abgehakt
++- `tasks/task-$ARGUMENTS-*.md` vollständig abgehakt
+ - `tasks/review-$ARGUMENTS.md` archiviert
+diff --git a/.claude/commands/pr-shepherd.md b/.claude/commands/pr-shepherd.md
+--- a/.claude/commands/pr-shepherd.md
++++ b/.claude/commands/pr-shepherd.md
+@@ -10,3 +10,3 @@
+ - `docs/factory/PROJECT-CONTEXT.md` – Projekt-Name, Git-Remote, CI-Konfiguration
+-- `tasks/task-$ARGUMENTS.md` – Aufgaben-Details, Status
++- `tasks/task-$ARGUMENTS-*.md` – Aufgaben-Details, Status
+ - Aktuellen Branch-Status: `git status`, `git fetch origin` (best-effort), `git log origin/main...HEAD --oneline`
+diff --git a/.claude/commands/refactor.md b/.claude/commands/refactor.md
+--- a/.claude/commands/refactor.md
++++ b/.claude/commands/refactor.md
+@@ -8,3 +8,3 @@
+ - `docs/factory/guidelines/clean-code.md`
+-- `tasks/task-$ARGUMENTS.md`
++- `tasks/task-$ARGUMENTS-*.md`
+ - `tasks/review-$ARGUMENTS.md` (Review-Findings, falls vorhanden)
+diff --git a/.claude/commands/release-notes.md b/.claude/commands/release-notes.md
+--- a/.claude/commands/release-notes.md
++++ b/.claude/commands/release-notes.md
+@@ -35,3 +35,3 @@
+ Für jede Task-ID:
+-- **Titel und Beschreibung** aus `tasks/task-<id>.md` (erste `# `-Zeile)
++- **Titel und Beschreibung** aus `tasks/task-<id>-*.md` (erste `# `-Zeile)
+ - **Commit-Messages** des Feature-Branches aus dem Git-Log, gefiltert nach Task-ID
+diff --git a/.claude/commands/requirements.md b/.claude/commands/requirements.md
+--- a/.claude/commands/requirements.md
++++ b/.claude/commands/requirements.md
+@@ -9,3 +9,3 @@
+ - `docs/factory/PROJECT-CONTEXT.md` – Projekt-Kontext
+-- `tasks/task-$ARGUMENTS.md` (falls eine Task-ID übergeben wurde)
++- `tasks/task-$ARGUMENTS-*.md` (falls eine Task-ID übergeben wurde)
+ - Vorhandene Specs in `docs/specs/` (falls vorhanden)
+diff --git a/.claude/commands/review.md b/.claude/commands/review.md
+--- a/.claude/commands/review.md
++++ b/.claude/commands/review.md
+@@ -10,5 +10,5 @@
+ - `docs/factory/PROJECT-CONTEXT.md`
+-- `tasks/task-$ARGUMENTS.md`
++- `tasks/task-$ARGUMENTS-*.md`
+ - Git diff des aktuellen Branches: `git fetch origin` (best-effort), dann `git diff origin/main...HEAD`
+-- Relevante Spec: `docs/specs/spec-$ARGUMENTS.md`
++- Relevante Spec: `docs/specs/spec-$ARGUMENTS-*.md`
+
+diff --git a/.claude/commands/security-review.md b/.claude/commands/security-review.md
+--- a/.claude/commands/security-review.md
++++ b/.claude/commands/security-review.md
+@@ -9,3 +9,3 @@
+ - Git diff: `git fetch origin` (best-effort), dann `git diff origin/main...HEAD`
+-- `tasks/task-$ARGUMENTS.md`
++- `tasks/task-$ARGUMENTS-*.md`
+
+diff --git a/.claude/commands/test.md b/.claude/commands/test.md
+--- a/.claude/commands/test.md
++++ b/.claude/commands/test.md
+@@ -8,4 +8,4 @@
+ - `docs/factory/PROJECT-CONTEXT.md` – Test-Framework, Coverage-Schwelle
+-- `tasks/task-$ARGUMENTS.md`
+-- `docs/specs/spec-$ARGUMENTS.md` – alle Akzeptanzkriterien
++- `tasks/task-$ARGUMENTS-*.md`
++- `docs/specs/spec-$ARGUMENTS-*.md` – alle Akzeptanzkriterien
+ - Vorhandene Tests für den geänderten Code
