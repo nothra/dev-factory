@@ -8,8 +8,9 @@ Accepted (2026-10-19, mit T1a-1, nothra/tch-gastro-services#426)
 >   (Check-Name offen); die volle Suite bleibt im Factory-Repo. Ein Release-Tag soll nur von einem `main`-Stand mit
 >   grünem `factory-self-test` entstehen (verschärft D6). Bis zur Umsetzung (ADR-068 §7, Folge-Task B) gelten die Zeile
 >   `factory-ci.yml` der Mischdatei-Tabelle in D3 und D6 unverändert.
-> - **§2 zum Nachtrag 2026-12-08 (E67–E72):** Mit factory-poll entfällt der einzige CI-Aufrufer von
->   `FACTORY_CREATE_ISSUE_TOKEN` und das Environment `factory-poll`. Bis zum Merge von Folge-Task A gilt der Nachtrag.
+> - **Nachtrag 2026-12-08 (E67–E72) gegenstandslos seit ADR-068 (#109, E-A1):** Mit factory-poll sind
+>   `FACTORY_CREATE_ISSUE_TOKEN` und das Environment `factory-poll` entfernt; `create_factory_issue` nutzt im Konsumenten
+>   wieder nur das aktive `gh`-Login, Funde aus CI landen per F8 in der Task-Datei.
 
 ## Date
 2026-10-19

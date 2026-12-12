@@ -3,9 +3,9 @@
 ## Status
 Accepted
 
-> **Teilweise abgelöst durch [ADR-068](068-feature-inventur-pipeline-zusatzfunktionen.md) §2 (#46):**
-> Entscheidung 4 (Issue → Task über `factory-poll.sh`) wird mit der Entfernung von factory-poll gegenstandslos. Bis die Entfernung
-> (ADR-068 §7, Folge-Task A) gemergt ist, gilt sie unverändert, weil der Mechanismus noch ausgeliefert ist.
+> **Nachtrag 2026-12-12 – Entscheidung 4 gegenstandslos seit [ADR-068](068-feature-inventur-pipeline-zusatzfunktionen.md)
+> (#109):** Die umgekehrte Richtung (Issue → Task über `factory-poll.sh`) entfällt mit factory-poll. Die übrigen
+> Entscheidungen gelten unverändert.
 
 ## Datum
 2026-07-08

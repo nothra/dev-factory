@@ -4,9 +4,9 @@
 
 Accepted
 
-> **Teilweise abgelöst durch [ADR-068](068-feature-inventur-pipeline-zusatzfunktionen.md) §2 (#46):**
-> Entscheidung 8 (Rechte von `factory-poll.yml`) wird mit der Entfernung von factory-poll gegenstandslos. Bis die Entfernung
-> (ADR-068 §7, Folge-Task A) gemergt ist, gilt sie unverändert, weil der Mechanismus noch ausgeliefert ist.
+> **Nachtrag 2026-12-12 – Entscheidung 8 gegenstandslos seit [ADR-068](068-feature-inventur-pipeline-zusatzfunktionen.md)
+> (#109):** `factory-poll.yml` ist entfernt, damit entfallen seine Rechte. Die Messung entsteht nur noch aus lokalen
+> Pipeline-Läufen; die übrigen Entscheidungen gelten unverändert.
 
 ## Datum
 

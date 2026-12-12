@@ -96,7 +96,7 @@ directory). Duplicate numbers (040) are known, see nothra/tch-gastro-services#32
 | 005 | [Kanonische Pipeline-Reihenfolge – Security-Review als letztes Gate vor Merge](005-pipeline-step-order.md) | Accepted |
 | 006 | [Mess-Architektur – zwei Ebenen: Prozess (Git/GitLab) und Telemetrie (OTEL/Gateway)](006-measurement-architecture.md) | Accepted |
 | 007 | [Post-Merge-Verifikation als CI-on-main-Pattern](007-post-merge-verification.md) | Accepted |
-| 008 | [Async-Trigger – Pipeline-Start per GitLab-Event statt Terminal](008-async-trigger-mechanism.md) | Accepted |
+| 008 | [Async-Trigger – Pipeline-Start per GitLab-Event statt Terminal](008-async-trigger-mechanism.md) | Superseded by ADR-068 |
 | 009 | [Geführte Factory-Konfiguration — kanonische, geschichtete Config](009-factory-configuration.md) | Accepted |
 | 010 | [Config-Validierung über yq-natives Gate (verfeinert ADR-009)](010-config-validation-gate.md) | Accepted |
 | 011 | [Annotations-Konvention für Config-Begründungen (verfeinert ADR-009)](011-config-annotation-convention.md) | Accepted |

@@ -3,8 +3,8 @@
 ## Status
 
 Accepted (2026-12-12, Spec #46). Entscheidung je Funktion durch den Maintainer auf Grundlage der Belegtabelle unten.
-Löst [ADR-008](008-async-trigger-mechanism.md) ab, sobald Folge-Task A gemergt ist (factory-poll entfällt, §2). Mit A
-werden außerdem [ADR-013](013-task-issue-invariant.md) Entscheidung 4 (Issue → Task über `factory-poll.sh`) und
+Löst [ADR-008](008-async-trigger-mechanism.md) ab; umgesetzt mit Folge-Task A (#109, factory-poll entfernt, §2,
+Entscheidungen E-A1 bis E-A3 im Nachtrag 2026-12-12). Mit A sind außerdem [ADR-013](013-task-issue-invariant.md) Entscheidung 4 (Issue → Task über `factory-poll.sh`) und
 [ADR-045](045-prozess-messung-je-pipeline-lauf.md) Entscheidung 8 (Rechte von `factory-poll.yml`) gegenstandslos. Ergänzt
 [ADR-063](063-factory-eigenes-repo-vendored-manifest.md) (Zeile `factory-ci.yml` der Mischdatei-Tabelle in D3, D6 und
 Nachtrag E67–E72) und [ADR-064](064-konsumenten-vertrag-lock-als-ownership-quelle.md) D6 um den Grundsatz der

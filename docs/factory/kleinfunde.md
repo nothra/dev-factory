@@ -358,7 +358,7 @@
 ### `run-pipeline.sh` prüft die Task-ID nicht auf Ziffern
 
 - **Wo:** `scripts/run-pipeline.sh:74` (`*) TASK_ID="$arg"`) und `:84` (`find … -name "task-${TASK_ID}-*.md" | head -1`), verifiziert am 2026-11-26.
-- **Was:** Die Task-ID geht ungeprüft als Glob in `find -name`. Eine ID wie `*` oder `6*` trifft eine beliebige bzw. fremde Task-Datei, und seit Task 67 zeigt auch das Summary deren Titel. Keine Sicherheitsgrenze (der Aufrufer hat ohnehin eine Shell, `factory-poll.sh` übergibt Issue-Nummern), nur eine Robustheitslücke: falsche Task statt klarer Fehlermeldung.
+- **Was:** Die Task-ID geht ungeprüft als Glob in `find -name`. Eine ID wie `*` oder `6*` trifft eine beliebige bzw. fremde Task-Datei, und seit Task 67 zeigt auch das Summary deren Titel. Keine Sicherheitsgrenze (der Aufrufer hat ohnehin eine Shell), nur eine Robustheitslücke: falsche Task statt klarer Fehlermeldung.
 - **Fix:** Nach der Leer-Prüfung `[[ "$TASK_ID" =~ ^[0-9]+$ ]] || { echo "Fehler: Task-ID muss numerisch sein"; exit 1; }` (Task-ID = Issue-Nummer, Factory-ADR-013) plus ein Test. Etwa fünf Zeilen.
 - **Herkunft:** `/security-review` zu Task 67.
 
@@ -445,21 +445,6 @@
 - **Was:** Die negierte Klasse der linken Grenze braucht ein gültiges Zeichen vor dem Token. Unter GNU-grep in einer UTF-8-Locale trifft sie kein ungültiges Byte, ein Token direkt hinter einem Latin-1-Byte könnte durchrutschen. Nicht reproduziert; für versehentliche Leaks in UTF-8-/ASCII-Text irrelevant.
 - **Fix:** Erst mit GNU-grep im Container belegen, dann `LC_ALL=C` vor die beiden grep-Aufrufe setzen (Muster sind reine ASCII-Klassen, Semantik bleibt) plus ein Test. Unter zehn Zeilen.
 - **Herkunft:** `/security-review` zu Task 104 (Hinweis, out-of-scope Härtung).
-
-- **Wo:** `scripts/lib/create-issue.sh:401` (`_cri_warn_upstream_failed`), verifiziert am 2026-12-08.
-- **Was:** Die F8-Meldung bei gesetztem `FACTORY_CREATE_ISSUE_TOKEN` nennt nur Token-Ursachen („abgelaufen, widerrufen oder Rechte zu knapp?"). Scheitert die Anlage aus anderem Grund (`gh` fehlt, Repo nicht erreichbar), führt sie auf eine falsche Spur.
-- **Fix:** Die übrigen Ursachen mitnennen; der FS103.1-Test (Variable genannt, Wert nicht) bleibt grün. Unter zehn Zeilen.
-- **Herkunft:** `/review` zu Task 103 (Nitpick).
-
-- **Wo:** `docs/factory/adr/063-factory-eigenes-repo-vendored-manifest.md:721` (E68) und `docs/factory/OPERATING.md:267` (§0.6 „Test-Lauf"), verifiziert am 2026-12-08.
-- **Was:** Die Wirkung der Branch-Regel am Environment `factory-poll` ist uneinheitlich beschrieben: ADR „erhält das Secret nicht", OPERATING „wird abgelehnt". GitHub lehnt den Job ab.
-- **Fix:** Im ADR „wird abgelehnt (und erhält damit das Secret nicht)" schreiben. Eine Zeile.
-- **Herkunft:** `/review` zu Task 103 (Nitpick).
-
-- **Wo:** `.github/workflows/factory-poll.yml:58` (`environment: factory-poll`) und `docs/factory/OPERATING.md` §0.6, verifiziert am 2026-12-08.
-- **Was:** Mit `environment:` legt jeder Poll-Lauf einen Deployment-Eintrag an, nach Wiedereinschalten des `schedule` also sehr viele. Das ADR nennt den Effekt nur als Grund gegen `factory-update`, OPERATING erwähnt ihn nicht.
-- **Fix:** Ein Satz in OPERATING §0.6. Eine Zeile.
-- **Herkunft:** `/review` zu Task 103 (Nitpick).
 
 ### Skill-Pfad-Guard erkennt `${ARGUMENTS}`- und `$1`-Schreibweisen nicht
 

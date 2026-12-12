@@ -376,7 +376,7 @@ assert_contains_286 "$all_jobs_431" "$chk_431 " "#431 AK-F3: Required Check '$ch
 # ── verschoben aus der ausgelieferten Suite: #431 AK-F4: Workflows sind in OWNERSHIP.md geführt ──
 # AK-F4: Workflows in OWNERSHIP.md zugeordnet, Skriptpfade existieren.
 own_f_431="$FACTORY_ROOT/docs/factory/OWNERSHIP.md"
-for wf_431 in "project|.github/workflows/ci.yml" "factory|.github/workflows/factory-poll.yml" "factory|.github/workflows/factory-ci.yml"; do
+for wf_431 in "project|.github/workflows/ci.yml" "factory|.github/workflows/factory-ci.yml"; do
   grep -qF "| ${wf_431%%|*} | \`${wf_431#*|}\`" "$own_f_431"
   assert_exit 0 "$?" "#431 AK-F4: ${wf_431#*|} ist als ${wf_431%%|*} in OWNERSHIP.md geführt"
 done

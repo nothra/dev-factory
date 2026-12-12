@@ -13,7 +13,7 @@
 #       gibt diese Verwendung aus
 #
 # Einzige Quelle der yq-Bereitstellung in CI (factory-ci.yml: `config-validation`,
-# `factory-self-test`; factory-poll.yml: `factory-poll`) – kein dreifach kopierter
+# `factory-self-test`) – kein mehrfach kopierter
 # wget+chmod-Block mehr. Die Regel dazu steht in geladener Doku (CLAUDE.md §Guardrails,
 # OPERATING.md §5.4), nicht nur hier im Header.
 #
