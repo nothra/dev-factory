@@ -4,7 +4,7 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
@@ -67,6 +67,10 @@ Umsetzen folgen in eigenen Tasks. Spec: `docs/specs/spec-46-feature-inventur-zus
 - /refactor (2026-12-12): Entscheidungs-Task ohne Produktionscode – der Diff ändert nur Doku (ADR-068, Spec, Banner/Hinweise in
   ADR-008/013/045/063/064, CHANGELOG) und eine Zahl in der ADR-Nummernliste des Guards `#426 AK-B1`. Kein Code-Refactoring
   nötig, kein Verhalten geändert; Text-Feinschliff lief bereits in den Review-Runden 1–3. Funde außerhalb des Diffs: keine.
+
+- /security-review (2026-12-12, `tasks/security-46.md`): PASSED, keine kritischen oder wichtigen Findings. Zwei Hinweise
+  für den Umfang der Folge-Tasks: A – Aufräum-Anweisung für bestehende `FACTORY_CREATE_ISSUE_TOKEN`/Environment
+  `factory-poll` beim Konsumenten; B – Konsumenten-Check erst verkleinern, wenn die Release-Bedingung erzwungen ist.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
