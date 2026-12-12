@@ -103,7 +103,7 @@ beim ersten Einbinden 4 von 6 Läufen rot.
 | nothra/tch-gastro-services#275 | Turn-Limit-Retry | übertragen |
 | nothra/tch-gastro-services#359 | Interrupt | übertragen |
 | nothra/tch-gastro-services#178 | Deploy-Gate (`refs/factory/*`), nicht `post-merge-verify.sh` | von dieser ADR nicht betroffen, T3 ordnet regulär ein |
-| nothra/tch-gastro-services#323 | Statusausgabe, keine der acht Funktionen | von dieser ADR nicht betroffen, T3 ordnet regulär ein |
+| nothra/tch-gastro-services#323 | Statusausgabe, keine der acht Funktionen | übertragen (Entscheidung des Maintainers, 2026-12-12) |
 
 ### §7 Folge-Tasks
 
