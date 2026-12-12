@@ -5,20 +5,19 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ## Unreleased
 
-### Geändert
+### Entfernt
 
-- **Eigenes Token für Factory-Funde aus CI (#103, Factory-ADR-063 Nachtrag 2026-12-08 E67–E72):** Ist
-  `FACTORY_CREATE_ISSUE_TOKEN` gesetzt und nicht leer, nutzt `create_factory_issue` im Konsumenten dieses Token für
-  Duplikat-Suche und Anlage im Factory-Repo; `gh pr view` und alle übrigen `gh`-Aufrufe behalten ihr `GH_TOKEN`, der
-  Eigenbetrieb liest die Variable nie. Scheitert die Anlage mit dem Token, folgt kein Rückfall auf den Login, sondern F8/F8b
-  mit einer Meldung, die die Variable nennt. `factory-poll.yml` läuft jetzt im Environment `factory-poll` und reicht das
-  gleichnamige Environment-Secret durch. **Für Konsumenten:** ohne Einrichtung ändert sich nichts außer, dass GitHub beim
-  ersten Poll-Lauf das Environment `factory-poll` ohne Regel und Secret anlegt (Funde aus CI gehen wie bisher per F8 in die
-  Task-Datei). Zum Einrichten: Fine-grained Token nur für das Factory-Repo mit *Issues: Read and write*, Environment
-  `factory-poll` mit Branch-Regel `main`, darin das Secret – nie als Repository-Secret (`OPERATING.md` §0.6). Wer das
-  Secret bisher im Environment `factory-update` hinterlegt hat, zieht es nach `factory-poll` um. Mit Branch-Regel startet
-  der Poll-Job nur noch von `main`. **Ablösung beschlossen (Factory-ADR-068 §2, #46):** factory-poll samt Environment
-  `factory-poll` entfällt mit einer Folge-Task; wer das Environment noch nicht eingerichtet hat, wartet darauf.
+- **factory-poll und `FACTORY_CREATE_ISSUE_TOKEN` entfallen (Factory-ADR-068, #109):** Der Start der Pipeline in CI über
+  das Label `factory::run` (`scripts/factory-poll.sh`, `.github/workflows/factory-poll.yml`, Factory-ADR-008) ist
+  entfernt, ebenso die Label-Zustandsmaschine `factory::*` und das eigene Token für Factory-Funde aus CI (#103).
+  `create_factory_issue` nutzt im Konsumenten wieder nur das aktive `gh`-Login, der Issue-Seam verwirft
+  `factory::`-Labels nicht mehr. Phase 2 startet lokal mit `run-pipeline.sh`; die Prozess-Messung entsteht nur noch aus
+  lokalen Läufen. **Für Konsumenten:** die Dateien löscht der nächste `factory-sync.sh`. Das Environment `factory-poll`
+  samt Secret `FACTORY_CREATE_ISSUE_TOKEN` und die Labels `factory::*` im eigenen Repo können gelöscht werden; den
+  Fine-grained PAT hinter dem Secret zusätzlich unter GitHub → Settings → Developer settings widerrufen, denn das Löschen
+  des Secrets entwertet ihn nicht. Funde aus CI landen wieder per F8 in der Task-Datei.
+
+### Geändert
 
 - **Inhaltsprüfung erkennt präzise Credential-Formate (#104, #95, Factory-ADR-063 Nachtrag 2026-12-07 E60–E66):**
   `scripts/lib/content-guard.sh` erkennt jetzt GitHub-, Anthropic-, OpenAI- (`sk-`, auch `sk-proj-`/`sk-svcacct-`), AWS-

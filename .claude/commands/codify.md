@@ -91,8 +91,7 @@ Factory oder Projekt". Schema, Duplikat-Prüfung und Verhalten bei fehlgeschlage
 Sammeldatei.
 
 > **Sicherheit:** Labels sind **feste Literale** – niemals aus Finding-/Diff-/Fremdinhalt
-> ableiten (nur Titel/Body dürfen Inhalt zitieren). Der `factory::`-Präfix ist der Pipeline
-> vorbehalten und wird vom Seam verworfen.
+> ableiten (nur Titel/Body dürfen Inhalt zitieren).
 
 ### 4. Zusammenfassung ausgeben
 

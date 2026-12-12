@@ -3,8 +3,8 @@
 ## Status
 
 Accepted (2026-12-12, Spec #46). Entscheidung je Funktion durch den Maintainer auf Grundlage der Belegtabelle unten.
-Löst [ADR-008](008-async-trigger-mechanism.md) ab, sobald Folge-Task A gemergt ist (factory-poll entfällt, §2). Mit A
-werden außerdem [ADR-013](013-task-issue-invariant.md) Entscheidung 4 (Issue → Task über `factory-poll.sh`) und
+Löst [ADR-008](008-async-trigger-mechanism.md) ab; umgesetzt mit Folge-Task A (#109, factory-poll entfernt, §2,
+Entscheidungen E-A1 bis E-A3 im Nachtrag 2026-12-12). Mit A sind außerdem [ADR-013](013-task-issue-invariant.md) Entscheidung 4 (Issue → Task über `factory-poll.sh`) und
 [ADR-045](045-prozess-messung-je-pipeline-lauf.md) Entscheidung 8 (Rechte von `factory-poll.yml`) gegenstandslos. Ergänzt
 [ADR-063](063-factory-eigenes-repo-vendored-manifest.md) (Zeile `factory-ci.yml` der Mischdatei-Tabelle in D3, D6 und
 Nachtrag E67–E72) und [ADR-064](064-konsumenten-vertrag-lock-als-ownership-quelle.md) D6 um den Grundsatz der
@@ -175,3 +175,22 @@ Beide werden erst nach Freigabe als Issue im Factory-Repo angelegt.
 - Konsumenten verlieren mit §5 den Voll-Test als Pflicht-Check. Sie gewinnen Merges, die nicht mehr an
   Factory-Testcode-Fehlern hängen. Die Absicherung liegt dann bei `factory-integrity` und der Release-Bedingung.
 - T3 kann die Issue-Einordnung aus §6 direkt übernehmen.
+
+## Nachtrag 2026-12-12 – Entscheidungen der Folge-Task A (#109)
+
+Die zwei in §2 offen gelassenen Punkte hat der Maintainer für Folge-Task A entschieden (Spec #109):
+
+- **E-A1 · `FACTORY_CREATE_ISSUE_TOKEN` entfällt ganz.** Nicht nur der CI-Weg im Job `factory-poll`, sondern auch der
+  Override in `create_factory_issue` (`scripts/lib/create-issue.sh`), seine Tests und der Abschnitt „Zweites Token“ in
+  `OPERATING.md`. Begründung: Ohne CI-Aufrufer gibt es keinen belegten Nutzer; ein für einen künftigen Aufrufer
+  vorgehaltener Pfad ist Code ohne Nutzungsbeleg, genau was diese Inventur abbaut. Lokal genügt das aktive `gh`-Login.
+  Funde aus Konsumenten-CI landen wie vor #103 im Fallback F8. Damit ist der ADR-063-Nachtrag 2026-12-08 (E67–E72)
+  gegenstandslos. Ein künftiger CI-Weg braucht eine eigene Entscheidung.
+- **E-A2 · Die `factory::`-Denylist im Issue-Seam entfällt.** Ihre einzige Begründung (ADR-018, ungewollter Lauf über
+  `factory::run`) fällt mit dem Label weg; ein Präfix ohne Bedeutung zu verwerfen ist toter Code. Mit ihr entfallen der
+  Haupttest „13. Security-Guard“, der Nebentest in `factory-lock-91-tests.sh` und der Satz in den Skills `review.md`,
+  `codify.md`, `security-review.md`. Die Ausnahme in ADR-018 ist damit gegenstandslos.
+- **E-A3 · Aufräumen in den Repos ist ein menschlicher Schritt nach dem Merge.** Labels `factory::*`, Environment
+  `factory-poll` und Secret werden nicht von der Pipeline gelöscht, sondern einzeln mit Freigabe des Maintainers;
+  der Fine-grained PAT hinter dem Secret wird dabei widerrufen, nicht nur das Secret gelöscht.
+  Konsumenten erhalten den Hinweis über `CHANGELOG.md`.

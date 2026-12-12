@@ -201,8 +201,7 @@ telemetry_persist() {
   # auf ambiente `user.email`/`user.name`-Konfiguration zu verlassen. Auf einer
   # Entwickler-Maschine (globales ~/.gitconfig, oder – wie hier empirisch mit einem
   # `ubuntu:24.04`-Container belegt – ein Hostname mit Domainanteil) synthetisiert `git`
-  # klaglos eine Fallback-Identität; auf einem frischen `ubuntu-latest`-CI-Runner (genau
-  # dort, wo `factory-poll.yml` diesen Lauf künftig startet) hat der Hostname keinen
+  # klaglos eine Fallback-Identität; auf einem frischen `ubuntu-latest`-CI-Runner hat der Hostname keinen
   # Domainanteil, `git` verwirft den Fallback und der blanke Commit scheitert mit „unable to
   # auto-detect email address" – jeder Lauf dort würde die Telemetrie-Ernte fail-open
   # verschlucken, ohne je eine CSV zu persistieren.

@@ -93,8 +93,7 @@ Installiert werden die Factory-Hooks – neben `pre-commit` und `pre-push` auch 
 ## Jeder Task hat ein GitHub-Issue (ADR-013)
 
 **Die Task-ID ist die GitHub-Issue-Nummer.** Jede `tasks/task-<id>-*.md` hat ein
-Issue #`<id>` – so ist der Task auf GitHub sichtbar und für den Auto-Trigger
-(`factory::run`) erreichbar.
+Issue #`<id>` – so ist der Task auf GitHub sichtbar.
 
 Am einfachsten **Issue-first** über `start-work.sh` (legt das Issue an und leitet die
 Task-ID aus dessen Nummer ab):
@@ -248,21 +247,6 @@ create_factory_issue "<Titel im Imperativ>" "<Kontext>" enhancement "kleinfund"
   „nicht ladbar", lief die Prüfung gar nicht – Umformulieren hilft dann nicht, den Fund (ohne sensible Inhalte) in den
   Report übernehmen. Ein abgelehntes Feld des **Herkunftsblocks** führt nicht zu `3`: es steht als `unbekannt` im
   Issue (stderr nennt das Feld).
-
-### `factory::`-Labels – maschinennah, nicht frei vergeben
-
-| Label | Bedeutung | Wer setzt es |
-|-------|-----------|--------------|
-| `factory::run` | **Auto-Trigger:** gibt das Issue zur autonomen Pipeline-Bearbeitung frei (`factory-poll.sh`, ADR-008). | **Bewusst durch den Menschen** – nur wenn die Factory das Issue eigenständig abarbeiten soll. **Nicht** an normale Backlog-Issues hängen. |
-| `factory::running` | Lauf aktiv (Concurrency-Lock) | Pipeline (automatisch) |
-| `factory::done` | Lauf erfolgreich | Pipeline (automatisch) |
-| `factory::failed` | Pipeline-Fehler | Pipeline (automatisch) |
-| `factory::interrupted` | Gestoppt – menschliche Entscheidung nötig | Pipeline (automatisch) |
-
-> **Achtung:** `factory::run` ist kein Klassifizierungs-Label, sondern ein **Eintritts-Trigger**.
-> Reine Backlog-/Doku-Issues (wie nothra/tch-gastro-services#66–nothra/tch-gastro-services#68) erhalten es **nicht**, sonst startet der Auto-Trigger
-> ungewollt einen Pipeline-Lauf. Die Status-Labels (`running`/`done`/`failed`/`interrupted`) werden
-> von der Pipeline verwaltet und nicht von Hand gesetzt.
 
 ---
 

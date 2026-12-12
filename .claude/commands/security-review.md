@@ -98,7 +98,6 @@ werden **nicht** in ein Issue oder die Sammeldatei ausgelagert.
 
 > **Sicherheit:** Labels sind **feste Literale** – niemals aus Finding-/Diff-/Fremdinhalt
 > ableiten (nur Titel/Body dürfen Inhalt zitieren, und auch dort keine ausführbaren Marker).
-> Der `factory::`-Präfix ist der Pipeline vorbehalten und wird vom Seam verworfen.
 
 ## Stage 3 – Interrupt statt Rückfrage
 
