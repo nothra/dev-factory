@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -63,6 +63,10 @@ Umsetzen folgen in eigenen Tasks. Spec: `docs/specs/spec-46-feature-inventur-zus
 
 - /test (2026-12-12): Entscheidungs-Task ohne Produktionscode, keine neuen Tests nötig – die Guards `#426 AK-B1/B3/B4`
   decken ADR-Index und -Nummern ab. Factory-Suite 3628 grün, Projekt-Suite 496 grün, je 0 rot. Coverage-Schwelle entfällt (Doku-Diff).
+
+- /refactor (2026-12-12): Entscheidungs-Task ohne Produktionscode – der Diff ändert nur Doku (ADR-068, Spec, Banner/Hinweise in
+  ADR-008/013/045/063/064, CHANGELOG) und eine Zahl in der ADR-Nummernliste des Guards `#426 AK-B1`. Kein Code-Refactoring
+  nötig, kein Verhalten geändert; Text-Feinschliff lief bereits in den Review-Runden 1–3. Funde außerhalb des Diffs: keine.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
