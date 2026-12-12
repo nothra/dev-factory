@@ -1,66 +1,63 @@
 # Review: Task 109
 
-Grundlage: `git diff origin/main...HEAD` (28 Dateien), Spec `docs/specs/spec-109-factory-poll-entfernen.md`,
-Task-Datei. Drei Runden: Logik, Code-Qualität, Architektur/Projektregeln.
+Runde 2. Grundlage: `git diff origin/main...HEAD` (29 Dateien, HEAD `6b6841e`), Spec
+`docs/specs/spec-109-factory-poll-entfernen.md`, Task-Datei und der Bericht aus Runde 1. Seit Runde 1 hat sich nur
+`6b6841e` geändert: OPERATING §0.4 und §5.2, ADR-018, Task-Datei und dieser Report. Der fachliche Diff aus Runde 1
+(Seam, Löschungen, Tests, ADRs, CHANGELOG) ist unverändert, daher wird er nicht noch einmal komplett durchgesehen. Drei
+Runden auf das Delta: Logik, Code-Qualität, Architektur/Projektregeln.
 
 Nachgeprüft:
-- AK109.1-Grep (`git grep -l -e factory-poll -e 'factory::' -e FACTORY_CREATE_ISSUE_TOKEN -- ':!tasks/' ':!docs/specs/' ':!docs/factory/lessons/' ':!docs/factory/adr/'`) trifft nur `CHANGELOG.md`.
-- Keine verwaisten Helfer: `poll_yaml_block`, `poll_permission_guard`, `poll_issue_token_guard`, `poll_token_mutant*`,
-  `POLL_YML`, `_cri_is_reserved_label`, `_cri_use_issue_token`, `_cri_warn_upstream_failed` und `factory-lock-103`
-  kommen in `scripts/`, `.github/` und `OWNERSHIP.md` nicht mehr vor (FS109.1).
-- Kein Link zeigt mehr auf die entfernten Anker `#13-…`, `#44-…` oder `#04-async-…`. Einzige Ausnahme ist der
-  historische ADR-008-Text (siehe Nitpicks).
+- Der AK109.1-Grep (`git grep -l -e factory-poll -e 'factory::' -e FACTORY_CREATE_ISSUE_TOKEN -- ':!tasks/' ':!docs/specs/' ':!docs/factory/lessons/' ':!docs/factory/adr/'`)
+  trifft weiterhin nur `CHANGELOG.md`.
+- `git ls-files tasks/` listet `tasks/patch-109.diff` weiterhin, und `git status` ist sauber. Das `git rm` ist also
+  weder committet noch gestaged. Keine andere `tasks/patch-*.diff` ist getrackt; `review-*.md` werden dagegen
+  regulär mitgeführt.
+- OPERATING: Die Überschriften laufen 0.1–0.8, 1.1, 1.2, 1.4 und 4.1–4.3. Das deckt sich mit der neuen Begründung bei
+  §0.4.
 
 ## Kritische Findings (müssen behoben werden)
-- [ ] [tasks/patch-109.diff:1] Die Patch-Datei ist getrackt (in `302b96c` von `factory-commit.sh` mit eingesammelt,
-  592 Zeilen) und landet beim Squash auf `main`. Sie ist ein Wegwerf-Artefakt des Patch-Workflows: Der Patch ist
-  angewendet und in `d2d9002` committet. Beheben mit `git rm tasks/patch-109.diff` vor dem Push. Die Task-Datei
-  nennt den Punkt selbst als offen.
+- [ ] [tasks/patch-109.diff:1] Das kritische Finding aus Runde 1 ist **nicht behoben**. Die Patch-Datei (592 Zeilen)
+  ist auf HEAD weiterhin getrackt und würde beim Squash auf `main` landen. `6b6841e` enthält kein `git rm`.
+  Beheben mit `git rm tasks/patch-109.diff` und einem Commit vor dem Push. Die Lesson in
+  `docs/factory/lessons/factory-workflow.md` (stale `tasks/patch-<id>.diff` vor `/pr-shepherd` entfernen) gilt hier
+  direkt.
+- [ ] [tasks/task-109-factory-poll-entfernen.md:38-39] Die Task-Datei behauptet einen Zustand, den es nicht gibt:
+  „im Review-Nachlauf per `git rm` entfernt“. Auch der Abschnitt „Review-Findings“ (Zeile 51) meldet das kritische
+  Finding als „behoben“. Beides stimmt erst nach dem Fix oben. Die Task-Datei ist der Nachweis für das Done-Gate, deshalb
+  darf sie keinen unbelegten Abschluss melden. Die Notiz entweder zusammen mit dem `git rm` committen oder bis dahin als
+  offen formulieren.
 
 ## Wichtige Findings (sollten behoben werden)
-- [ ] [tasks/task-109-factory-poll-entfernen.md] Die Änderung (AK109.8 abgehakt, Notizen zur Syntaxprüfung und
-  zu `patch-109.diff`) ist nicht committet. Sie gehört zusammen mit dem `git rm` oben in einen Commit.
+_(keine)_
 
 ## Nitpicks (optional)
-- [ ] [docs/factory/adr/018-central-issue-seam.md:8] Zwischen dem neuen Nachtrag und „**Erweitert durch ADR-040**“
-  fehlt eine `>`-Leerzeile. Beide Hinweise erscheinen dadurch als ein Absatz. Die übrigen Hinweise im Block sind mit `>`
-  getrennt.
-- [ ] [docs/factory/OPERATING.md:99-122] §0.4 bleibt als Platzhalter stehen, „damit die Verweise auf die folgenden
-  Abschnitte stabil bleiben“. §1.3 und §4.4 entfallen dagegen ohne Platzhalter, sodass auf 1.2 direkt 1.4 folgt.
-  Entweder 1.3 analog als „Entfallen“ führen oder die Begründung bei 0.4 allgemeiner fassen.
-- [ ] [docs/factory/OPERATING.md:~509] Direkt nach „die Messung entsteht nur noch aus lokalen Pipeline-Läufen“ nennt
-  §5.2 weiter `$GITHUB_STEP_SUMMARY (in CI, wenn gesetzt)` als Ziel. Das ist nicht falsch, denn `metrics.sh` kann das
-  noch, liest sich aber widersprüchlich. Ein Halbsatz würde reichen („nur relevant, wenn `metrics.sh` in CI läuft“).
-- [ ] [docs/factory/adr/008-async-trigger-mechanism.md:35] Der historische Text verlinkt
-  `OPERATING.md#04-async-trigger-scharfschalten-…`, und dieser Anker existiert nicht mehr. Laut AK109.1 bleibt
-  ADR-Text Historie, daher kein Muss. Der Statusblock oben weist bereits auf die Ablösung hin.
+- [ ] [docs/factory/OPERATING.md:512] Die Zeile zu `$GITHUB_STEP_SUMMARY` ist mit dem neuen Halbsatz deutlich länger
+  als die umgebenden Zeilen (~130 statt ~110 Zeichen). Das ist rein kosmetisch und hat keine Auswirkung auf das
+  Rendering.
 
 ## Positives
-- Der Scope ist vollständig abgearbeitet: Skript, Workflow, Token-Tests, Ownership-Zeilen, yq-Abnehmerliste,
-  `#431 AK-F4` und die Kommentare in `run-pipeline.sh`/`install-yq.sh`. Der Grep-Nachweis ist sauber.
-- Der Seam ist sichtbar einfacher geworden. Die Aspekt-Schleife steht jetzt auf einer Zeile
-  (`[ -n "$token" ] && aspects+=("$token")`), und `_cri_create_upstream` braucht keine Subshell-Akrobatik mehr. Die
-  F8-Meldung ohne Token-Zweig hält genau den Wortlaut von vor #103.
-- AK109.3 ist mutationsfest belegt. Der `gh`-Stub in `factory-lock-91-tests.sh` nimmt die Anlage nur mit dem
-  Login-Token an (`FAKE_REQUIRE_TOKEN`). Ein verbliebener Override würde zu `WRONGTOKEN` führen, also zu F8 und leerem
-  stdout, und den Test rot machen. Test 13 prüft Art- und Aspekt-Label getrennt und zusätzlich, dass keine
-  „reserviert“-Meldung erscheint.
-- Variablenname und Label-Präfix werden in den Tests zur Laufzeit zusammengesetzt. So erfüllen die Tests die
-  Grep-Regel, ohne sie aufzuweichen.
-- Die ADR-Pflege ist konsistent. ADR-008 ist superseded (auch im Index), ADR-013, -018, -045 und -063 haben je einen
-  datierten Nachtrag mit #109, die Vorab-Hinweise „bis die Entfernung gemergt ist“ sind ersetzt, und ADR-068
-  dokumentiert E-A1 bis E-A3 mit Begründung.
-- Der CHANGELOG-Eintrag erfüllt AK109.7 vollständig: was entfällt, Löschung über `factory-sync.sh`, Aufräumen von
-  Environment, Secret und Labels sowie F8 als Fallback. Ältere, bereits releaste Abschnitte sind unberührt.
-- Die Projektregeln sind eingehalten. Die Ownership ist ohne Waisen gepflegt, Herkunftsverweise sind qualifiziert,
-  und es gibt keine projektspezifischen Begriffe in Skripten oder Skills.
+- Drei der vier Nitpicks aus Runde 1 sind sauber umgesetzt:
+  - Die ADR-018-Hinweise sind durch eine `>`-Leerzeile getrennt.
+  - Die Begründung bei OPERATING §0.4 benennt jetzt ehrlich, dass nur 0.4 als Platzhalter bleibt und 1.3/4.4 eine
+    Lücke hinterlassen. Das stimmt mit den tatsächlichen Überschriften überein.
+  - Der §5.2-Halbsatz löst den scheinbaren Widerspruch „nur lokal“ vs. `$GITHUB_STEP_SUMMARY` auf.
+- Der tote Anker im historischen ADR-008-Text bleibt bewusst stehen, und die Task-Datei begründet das nachvollziehbar
+  (ADR-Text ist Historie, AK109.1).
+- AK109.8 ist jetzt belegt: Syntaxprüfung, Suite (3530/0) und Projekt-Check sind grün, mit Verweis auf die
+  Hook-Läufe von `302b96c`.
+- Fachlich gibt es weiterhin keinen Nacharbeitsbedarf. Seam, Tests (mutationsfest über `FAKE_REQUIRE_TOKEN`),
+  ADR-Pflege, Ownership und CHANGELOG sind auf dem Stand von Runde 1 freigabefähig.
 
 ## Out-of-Scope
-Keine Funde oberhalb der Schwelle. Weder Issue noch Kleinfund angelegt.
+Keine Funde oberhalb der Schwelle, weder Issue noch Kleinfund angelegt. Ein Hinweis für `/codify`: Die Ursache ist
+das `git add -A` in `scripts/factory-commit.sh:89`. Es sammelt untracked `tasks/patch-<id>.diff` mit ein, und die
+Behebung wurde danach nur in der Task-Datei notiert, nicht ausgeführt. Ob ein Ignore-Muster oder ein Ausschluss in
+`factory-commit.sh` nötig ist, entscheidet `/codify`; die bestehende Lesson deckt nur das Entfernen ab.
 
 ## Empfehlung
 NEEDS_REWORK
 
-Einziger Grund ist das kritische Finding: `tasks/patch-109.diff` muss aus dem Branch entfernt und die Task-Datei
-committet werden. Fachlich und an den Tests gibt es keinen Nacharbeitsbedarf. Nach dem `git rm` ist der Stand aus
-Review-Sicht freigabefähig, und die Nitpicks können in derselben Runde mit erledigt werden.
+Einziger Grund ist dasselbe Artefakt wie in Runde 1: `tasks/patch-109.diff` muss per `git rm` aus dem Branch, und
+die Task-Datei muss das im selben Commit wahrheitsgemäß festhalten. Danach ist der Stand ohne weitere Runde
+freigabefähig. Das ist Runde 2 von maximal 3: Bleibt das Finding auch in Runde 3 offen, greift der Circuit Breaker
+und es wird an den Menschen eskaliert.

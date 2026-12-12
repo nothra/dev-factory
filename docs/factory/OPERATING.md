@@ -509,8 +509,8 @@ Deckel – wächst die Summe über die Grenze, wird der Push rot. Faustregeln au
 Abschluss-Schritt **jedes** `run-pipeline.sh`-Laufs – per EXIT-Trap, fail-open, auch bei
 Abbruch, ohne den Exit-Code der Pipeline je zu verändern. Seit dem Wegfall des Starts in CI (Factory-ADR-068, #109)
 entsteht die Messung nur noch aus lokalen Pipeline-Läufen. Veröffentlicht wird an
-`$GITHUB_STEP_SUMMARY` (nur wenn gesetzt, also wenn `metrics.sh` selbst in CI läuft) und als Kommentar an `FACTORY_METRICS_ISSUE`
-(Repository-/Env-Variable mit einer Tracking-Issue-Nummer, wenn gesetzt – ohne Wert kein
+`$GITHUB_STEP_SUMMARY` (nur wenn gesetzt, also wenn `metrics.sh` selbst in CI läuft) und als Kommentar an
+`FACTORY_METRICS_ISSUE` (Repository-/Env-Variable mit einer Tracking-Issue-Nummer, wenn gesetzt – ohne Wert kein
 Kommentar, kein Raten).
 
 Manuell identisch erreichbar:

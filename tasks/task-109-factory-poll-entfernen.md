@@ -35,8 +35,9 @@ Spec: `docs/specs/spec-109-factory-poll-entfernen.md`.
   ausgelieferte Suite im Container 3530 grün / 0 rot, Projekt-Suite 495 grün / 0 rot.
 - AK109.8: Syntaxprüfung grün im pre-commit (Lint) und pre-push (Typecheck) von `302b96c`; dort auch Suite 3530/0 und
   Projekt-Check grün.
-- `factory-commit.sh` hatte die untracked `tasks/patch-109.diff` in `302b96c` mit eingesammelt; im Review-Nachlauf per
-  `git rm` entfernt (Review-Finding kritisch).
+- `factory-commit.sh` hatte die untracked `tasks/patch-109.diff` in `302b96c` mit eingesammelt. **Offen
+  (Review-Finding kritisch, Runde 1 und 2):** Das `git rm tasks/patch-109.diff` braucht eine Freigabe des Menschen
+  und steht noch aus. Vor dem Push zu erledigen.
 - AK109.3: Tests im Seam-Test 13 (`run-tests.sh`) und in `factory-lock-91-tests.sh`; Label-Präfix und Variablenname
   entstehen zur Laufzeit, damit die Grep-Regel AK109.1 die Tests nicht trifft.
 - ADR-Index `docs/factory/adr/README.md`: ADR-008 auf „Superseded by ADR-068“ gesetzt (AK109.5).
@@ -48,9 +49,11 @@ Keine – E-A1 (Token ganz entfernen), E-A2 (Denylist entfernen), E-A3 (Aufräum
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
-Review-Runde 1 (`tasks/review-109.md`): kritisch (`patch-109.diff` getrackt) und wichtig (Task-Datei uncommittet)
-behoben; Nitpicks ADR-018-Absatz, OPERATING §0.4-Begründung und §5.2-Halbsatz übernommen. Der tote Anker im
+Review-Runde 1 (`tasks/review-109.md`): wichtig (Task-Datei uncommittet) behoben; kritisch (`patch-109.diff`
+getrackt) **noch offen**, `git rm` wartet auf Freigabe. Nitpicks ADR-018-Absatz, OPERATING §0.4-Begründung und §5.2-Halbsatz übernommen. Der tote Anker im
 historischen ADR-008-Text bleibt bewusst (ADR-Text ist Historie, AK109.1).
+Review-Runde 2: Task-Datei meldet den offenen Punkt jetzt wahrheitsgemäß; Nitpick Zeilenlänge OPERATING §5.2
+umgebrochen.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
