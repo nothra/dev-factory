@@ -23,7 +23,7 @@ Spec: `docs/specs/spec-109-factory-poll-entfernen.md`.
 - [x] AK109.5 · ADR-008 superseded; Nachträge in ADR-013, -045, -018, -063; ADR-068 nennt E-A1..E-A3
 - [x] AK109.6 · OPERATING/FACTORY/git-workflow ohne Async-Start, Labels, zweites Token; Metriken nur lokal
 - [x] AK109.7 · CHANGELOG „Unreleased“ mit Konsumenten-Hinweis zur Entfernung
-- [ ] AK109.8 · Beide Suiten und Syntaxprüfung grün
+- [x] AK109.8 · Beide Suiten und Syntaxprüfung grün
 
 ## Technische Notizen
 - Kein neuer ADR: ADR-068 deckt die Entfernung ab; die zwei offenen Punkte stehen als Nachtrag 2026-12-12 (E-A1..E-A3)
@@ -33,9 +33,10 @@ Spec: `docs/specs/spec-109-factory-poll-entfernen.md`.
   `.claude/**`). Nachweis nach dem Apply: AK109.1-Grep trifft nur `CHANGELOG.md` (Unreleased + releaste Abschnitte),
   `ownership-check.sh` grün (359 Dateien), `factory-release-manifest.sh HEAD` fehlerfrei ohne die Poll-Dateien,
   ausgelieferte Suite im Container 3530 grün / 0 rot, Projekt-Suite 495 grün / 0 rot.
-- AK109.8 offen: die Syntaxprüfung (`git ls-files -z '*.sh' | xargs -0 -n1 bash -n`) konnte im /implement-Lauf mangels
-  Shell-Freigabe nicht laufen; vor dem Push nachholen (läuft auch im pre-push-Hook bzw. CI-Job `lint`).
-  Die verbliebene untracked Datei `tasks/patch-109.diff` ist noch zu löschen (`rm` nicht freigegeben).
+- AK109.8: Syntaxprüfung grün im pre-commit (Lint) und pre-push (Typecheck) von `302b96c`; dort auch Suite 3530/0 und
+  Projekt-Check grün.
+- `factory-commit.sh` hatte die untracked `tasks/patch-109.diff` in `302b96c` mit eingesammelt; im Review-Nachlauf per
+  `git rm` entfernt (Review-Finding kritisch).
 - AK109.3: Tests im Seam-Test 13 (`run-tests.sh`) und in `factory-lock-91-tests.sh`; Label-Präfix und Variablenname
   entstehen zur Laufzeit, damit die Grep-Regel AK109.1 die Tests nicht trifft.
 - ADR-Index `docs/factory/adr/README.md`: ADR-008 auf „Superseded by ADR-068“ gesetzt (AK109.5).
@@ -47,6 +48,9 @@ Keine – E-A1 (Token ganz entfernen), E-A2 (Denylist entfernen), E-A3 (Aufräum
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+Review-Runde 1 (`tasks/review-109.md`): kritisch (`patch-109.diff` getrackt) und wichtig (Task-Datei uncommittet)
+behoben; Nitpicks ADR-018-Absatz, OPERATING §0.4-Begründung und §5.2-Halbsatz übernommen. Der tote Anker im
+historischen ADR-008-Text bleibt bewusst (ADR-Text ist Historie, AK109.1).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

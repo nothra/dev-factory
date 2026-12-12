@@ -100,7 +100,8 @@ Die Aktivierungsreihenfolge für die Production-Entkopplung steht in
 
 Den Start der Pipeline in CI über ein Issue-Label gibt es nicht mehr ([ADR-068](adr/068-feature-inventur-pipeline-zusatzfunktionen.md),
 #109). Phase 2 startet lokal mit `run-pipeline.sh` ([1.2](#12-automatik-laufen-lassen--ein-kommando-bis-zum-merge)). Die
-Nummer bleibt frei, damit die Verweise auf die folgenden Abschnitte stabil bleiben.
+Überschrift bleibt als Platzhalter, damit die Nummern der folgenden Abschnitte 0.5 bis 0.8 stabil bleiben; die
+ebenfalls entfallenen Abschnitte 1.3 und 4.4 hinterlassen nur eine Lücke in der Nummerierung.
 
 ### 0.5 Telemetrie (Token/Kosten) – Default an, nichts einzurichten
 
@@ -508,7 +509,7 @@ Deckel – wächst die Summe über die Grenze, wird der Push rot. Faustregeln au
 Abschluss-Schritt **jedes** `run-pipeline.sh`-Laufs – per EXIT-Trap, fail-open, auch bei
 Abbruch, ohne den Exit-Code der Pipeline je zu verändern. Seit dem Wegfall des Starts in CI (Factory-ADR-068, #109)
 entsteht die Messung nur noch aus lokalen Pipeline-Läufen. Veröffentlicht wird an
-`$GITHUB_STEP_SUMMARY` (in CI, wenn gesetzt) und als Kommentar an `FACTORY_METRICS_ISSUE`
+`$GITHUB_STEP_SUMMARY` (nur wenn gesetzt, also wenn `metrics.sh` selbst in CI läuft) und als Kommentar an `FACTORY_METRICS_ISSUE`
 (Repository-/Env-Variable mit einer Tracking-Issue-Nummer, wenn gesetzt – ohne Wert kein
 Kommentar, kein Raten).
 
