@@ -619,6 +619,15 @@ No-op (kein `factory.lock`, z. B. im Factory-Repo), 1 = Abweichung (Datei + Hinw
 2 = Umgebungs-/Netzfehler oder ungültiger Lock. Im Konsumenten ist `factory-integrity` Required Check von `protect-main`;
 Einrichtung und Reihenfolge: [0.7](#07-required-check-factory-integrity-eintragen-je-konsumenten-repo-nach-dem-ersten-merge).
 
+**Self-Test beim Konsumenten** (Factory-ADR-068, Nachtrag 2026-12-13): Der Required Check `factory-self-test` behält seinen
+Namen, aber `scripts/checks/factory-self-test.sh` wählt den Umfang. Ohne `factory.lock` (Factory-Repo) läuft die volle Suite,
+mit `factory.lock` nur die Konsumenten-Teilmenge `scripts/checks/tests/consumer-subset-tests.sh`. Die Teilmenge prüft
+Config-Schichtung, `commands.*`, `pre-*.d`, Hook-Installation und die Runner-Versionen unter der Config des Repos.
+Die Rulesets der Konsumenten ändern sich nicht. Den übrigen Factory-Code sichern `factory-integrity` und die
+Release-Bedingung ab: Im Factory-Repo wartet `release.yml` mit `factory-release-check.sh --self-test <tag>` auf einen grünen
+`factory-self-test` des Tag-Commits (Default 60 Versuche × 30 s). Ist der Lauf rot oder kommt er nicht rechtzeitig, entsteht
+kein Release; ist er danach grün, den Release-Job erneut starten.
+
 ### 5.6 Gate-Kommandos und Projekt-Erweiterungspunkte
 
 Die Git-Gates und die Pipeline kennen **keinen Paketmanager** (Factory-ADR-063 D3, nothra/tch-gastro-services#431):
@@ -630,6 +639,9 @@ Die Git-Gates und die Pipeline kennen **keinen Paketmanager** (Factory-ADR-063 D
   ab (`commands.test fehlt …`) – kein stiller Fallback. Ein leerer Format-Wert
   (`commands.format: ""` oder `FACTORY_FORMAT_COMMAND=""`) überspringt das Format-Gate.
   `config-validation-check.sh` lehnt Werte ab, die keine Strings sind.
+- **`commands.test` ist beim Konsumenten seine Produkt-Suite**, nicht die Factory-Suite: Die Factory-Dateien prüft dort der
+  Required Check `factory-self-test` (Teilmenge, §5.5a), und `ci.yml` (Job `test`) führt dasselbe Kommando aus. Nur das
+  Factory-Repo selbst trägt hier die Self-Test-Suite ein.
 - **Projekt-Checks:** ausführbare Skripte in `scripts/project/checks/pre-commit.d/` bzw.
   `pre-push.d/` laufen lexikalisch nach den Factory-Checks (Beispiel: `routes-doc-check.sh`).
   Scheitert eines, ist das Gate rot und nennt den Skriptnamen; eine nicht ausführbare Datei ist

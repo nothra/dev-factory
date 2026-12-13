@@ -89,7 +89,7 @@ jobs:
 
   # ─── Factory-eigene Checks ──────────────────────────────────────────────────
   # Prüft die Integrität der Factory-Skripte selbst (Self-Test-Suite).
-  # Läuft immer – auch in adoptierten Projekten, die das Template als Basis nutzen.
+  # Läuft immer – im Factory-Repo die volle Suite, in adoptierten Projekten die Konsumenten-Teilmenge.
   # bash/git/jq sind auf ubuntu-latest vorinstalliert; yq (mikefarah) wird geholt,
   # weil die gedogfoodete Self-Test-Suite run-pipeline.sh ausführt, das
   # factory.defaults.yml via yq liest (ADR-009, Phase 1b). Die Bereitstellung läuft in
@@ -108,8 +108,10 @@ jobs:
       # dort IMMER fehl und reißt den Format-Gate-Test mit (falsch-rot, kein echter Defekt).
       - name: Git-Hooks installieren
         run: bash scripts/install-hooks.sh
+      # Umfang nach Factory-ADR-068 E-B1: ohne factory.lock (Factory-Repo) die volle Suite, mit factory.lock (Konsument) die
+      # Teilmenge scripts/checks/tests/consumer-subset-tests.sh. Der Jobname bleibt – die Rulesets ändern sich nicht (ADR-029).
       - name: Self-Test-Suite
-        run: bash scripts/checks/tests/run-tests.sh
+        run: bash scripts/checks/factory-self-test.sh
 
   # ─── Fetch-Container-Smoke (Factory-ADR-063 E34 f) ──────────────────────────
   # Der Job fetch von factory-update.yml führt Release-Code nur in einem unprivilegierten Container aus. Im Factory-Repo

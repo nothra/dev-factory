@@ -194,3 +194,49 @@ Die zwei in §2 offen gelassenen Punkte hat der Maintainer für Folge-Task A ent
   `factory-poll` und Secret werden nicht von der Pipeline gelöscht, sondern einzeln mit Freigabe des Maintainers;
   der Fine-grained PAT hinter dem Secret wird dabei widerrufen, nicht nur das Secret gelöscht.
   Konsumenten erhalten den Hinweis über `CHANGELOG.md`.
+
+## Nachtrag 2026-12-13 – Entscheidungen der Folge-Task B (#110)
+
+Die in §5 offen gelassenen Punkte hat der Maintainer für Folge-Task B entschieden (Spec #110):
+
+- **E-B1 · Der Check behält den Namen `factory-self-test`.** Der Job im ausgelieferten `factory-ci.yml` ruft
+  `scripts/checks/factory-self-test.sh` auf. Das Skript wählt den Umfang am selben Merkmal wie `factory-integrity`: ohne
+  `factory.lock` (Factory-Repo) läuft die volle Suite, mit `factory.lock` (Konsument) die Teilmenge. Jobname und Trigger
+  bleiben gleich, die Konsumenten migrieren ihr Ruleset nicht ([ADR-029](029-branch-protection-main-ruleset.md),
+  Nachtrag 2026-12-13). *Verworfen:* ein neuer Jobname. Er hätte jeden Konsumenten zu einer Ruleset-Änderung gezwungen,
+  und bis dahin hätte der fehlende alte Check jeden Merge blockiert.
+- **E-B2 · Schnitt = Umzug vorhandener Abschnitte + neue Smoke-Tests.** Die Teilmengen-Datei
+  `scripts/checks/tests/consumer-subset-tests.sh` ist eine Testgruppe nach [ADR-066](066-self-test-gruppen-parallel.md).
+  Sie ist allein startbar, die volle Suite startet sie als Gruppe mit. Sie übernimmt unverändert sieben Abschnitte aus
+  `run-tests.sh`: Config-Schichtung (nothra/tch-gastro-services#25, Phase 1b), Gate-Kommandos in `run-pipeline.sh`
+  (nothra/tch-gastro-services#431 AK-H3/H4), `pre-*.d` (nothra/tch-gastro-services#431 Gruppe G), `commands.*`
+  (nothra/tch-gastro-services#431 Gruppe H), Fail-closed bei unlesbarer Config (nothra/tch-gastro-services#431 /test),
+  Hook-Installation (nothra/tch-gastro-services#262) und Hook-Umgebung (#6). Neu kommen Smoke-Tests hinzu
+  (`scripts/checks/tests/lib/consumer-smoke.sh`): `git worktree`, `yq` = gepinnte Version aus `install-yq.sh` und die echte
+  Config; die bash-Version wird protokolliert. Die yq-Prüfung ist nur beim Konsumenten (`factory.lock`) eine Assertion. In der
+  vollen Suite des Factory-Repos ist sie ein Hinweis, weil der Hinweis-Job `factory-self-test-macos` yq nach
+  [ADR-067](067-preflight-erweiterungspunkt-nur-warnend.md) §6 bewusst ungepinnt nimmt und die Suite ohne yq weiter mit
+  `skip_yq` läuft. Ein Drift-Guard in der vollen Suite hält die Abschnittsliste fest. *Verworfen:* nur umziehen. Das fängt beim Konsumenten nur Abweichungen der Runner-Versionen, nicht seine Config.
+  *Verworfen:* nur neue Smoke-Tests. Dann wären `pre-*.d` und die Hook-Installation beim Konsumenten kaum abgedeckt.
+- **E-B3 · Die Teilmenge liest die echte Config.** Gelesen werden nur `factory.defaults.yml` (Factory-Datei) und
+  `factory.config.yml` (Anpassungsstelle, die jedes Repo hat). Das ist dieselbe Ausnahme, die der Neutralitäts-Guard #28
+  AK6 schon kennt. Damit ist das Kriterium „Factory-Repo-spezifisch“ aus ADR-064 D6 abgegrenzt: Die Teilmenge prüft
+  Factory-Verhalten unter der Config des Repos, nicht den Zustand projekteigener Dateien wie `ci.yml` oder
+  `OWNERSHIP.md`. **Abgrenzung zu `config-validation`** ([ADR-041](041-config-validation-ci-required-check.md)):
+  `config-validation` prüft, ob die geschichtete Config gültig ist. Die Teilmenge prüft, wie die Gates sie verwenden,
+  z. B. dass ein gesetztes `commands.<k>` genau so aufgelöst wird. Sie führt die Kommandos nicht aus, denn
+  `commands.test` ist die Produkt-Suite des Konsumenten.
+- **E-B4 · Die Release-Bedingung wartet mit Timeout.** `scripts/factory-release-check.sh --self-test <tag>` liest die
+  Check-Runs `factory-self-test` der App `github-actions` auf dem Tag-Commit. Es zählt der neueste Lauf (höchste ID).
+  `success` gibt frei. Jede andere Conclusion bricht sofort ab. Fehlt der Lauf, läuft er noch oder scheitert die
+  Abfrage, wiederholt das Skript sie bis zum Timeout: Default 60 Versuche × 30 s, einstellbar über
+  `FACTORY_RELEASE_WAIT_TRIES` und `FACTORY_RELEASE_WAIT_INTERVAL`. Danach endet es mit Exit 1. `release.yml` ruft die
+  Stufe vor Manifest und Release auf und erhält `checks: read`. Der Filter auf die App verhindert, dass ein gleichnamiger
+  Check einer anderen App den Release freigibt. Vor der ersten Abfrage muss der Tag-Commit auf `origin/main` liegen
+  (`release.yml` checkt mit `fetch-depth: 0` aus) und darf keine `factory.lock` enthalten (Security-Review #110). Nur dann
+  steht hinter dem grünen Lauf die volle Suite aus dem Workflow von `main`. Ein grüner PR-Lauf hängt an einem Head-SHA,
+  dessen Workflow aus dem PR stammt, und dieser SHA landet beim Squash nie auf `main`. Sonst Exit 1, bei fehlendem
+  `main`-Ref Exit 2. *Verworfen:* sofort abbrechen. Das ist einfacher, aber ein Tag direkt nach
+  dem Merge wäre dann regelmäßig rot gewesen und hätte einen manuellen Re-run gebraucht.
+  *Verworfen:* `pr-check-wait.sh` wiederverwenden. Das Skript liest den Rollup eines PRs, nicht einen Commit, und lässt
+  einen roten Lauf auch neben einem späteren grünen Re-run gewinnen.
