@@ -6,7 +6,7 @@
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -57,7 +57,11 @@ außer dem einmaligen `ADR_DIR`), Check 6a2 in `pre-push.sh` (gleiche Form wie N
 Fixture-Variable, keine Fremdkopplung, nach Review-Runde 1). Kein weiterer Bedarf – keine Änderung, kein neues Verhalten.
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Details: `tasks/codify-123.md`.
+- Neue Lesson (testing.md, INDEX): Gate über getrackte Pfade mit `ls-files -z` + fail-closed bei Zeilenumbruch von Anfang an;
+  Fixture-Pfade im Testcode nicht als volles `docs/…/NNN-x.md`-Literal (`adr-links-check` scannt `run-tests.sh`); neuer Testblock
+  hinter den Nachbarblock mit eigener Fixture-Variable.
+- CHANGELOG-Pflicht und Pfad-Lesson existierten bereits (Task #70, #63) – nicht geladen, deshalb in Review-Runde 1 gefunden.
 
 ---
 Branch: `fix/123-adr-040-dublette-aufloesen`

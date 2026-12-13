@@ -1018,3 +1018,20 @@ prüft seine **Vorbedingung** (Mutante ≠ Original, Zielkonstante kommt im Quel
 treffen: `_CG_FMT_PRIVATE_KEY='…'` blockierte den eigenen Commit (Schlüsselwort-Zuweisung) – neutral benennen (`…_PEM_KEY`).
 
 → `/implement`, `/test`, `/review` – bei Mutationsbelegen auf Muster-Konstanten und beim Erweitern einer Regel um einen Zweig
+
+### Neues Gate über getrackte Pfade: `-z` und Test-Fixtures ohne literale Doku-Pfade (aus Factory-Task #123, Review-Runde 1 + `/codify`)
+
+Das Kollisions-Gate für ADR-Nummern las zuerst `git ls-files` ohne Besonderheiten, die Review-Runde ergänzte `core.quotePath=false`
+(deckt nur Bytes > 0x7F), erst `/codify` stellte auf `ls-files -z` mit fail-closed bei Zeilenumbruch um – dieselbe Lücke, die eine
+vorhandene Lesson (Task #63) beschreibt. Zwei Nebenfunde: (1) Ein Test, der eine ADR-Datei im Wegwerf-Repo mit
+`git rm "docs/factory/adr/040-x.md"` entfernte, ließ `adr-links-check.sh` im Repo „toter ADR-Link“ melden (es scannt auch
+`run-tests.sh`) und färbte einen fremden #426-Test rot. (2) Ein neuer Testblock, mitten in einen Nachbarblock gesetzt und an dessen
+Fixture-Variable (`ADR_DIR_426`) gekoppelt, zerriss dessen Ausgabe und brach bei jeder Änderung dort.
+
+**Regel:** (a) Ein neues Gate, das getrackte Pfade liest, startet mit `ls-files -z` + Zeilenumbruch-Pfad → Exit 2, nicht mit
+`core.quotePath=false`; Tests: Umlaut, `"`, Zeilenumbruch, kaputter Index. (b) Testcode nennt Pfade ADR-Dateien nie als
+vollständiges Literal `docs/…/NNN-x.md`, sondern relativ zu einer Fixture-Variablen (`git -C "$FIXTURE_DIR" rm 040-x.md`).
+(c) Neuer Testblock hinter das Ende des Nachbarblocks, mit `echo ""` davor und eigenen Fixture-Variablen.
+
+→ `/implement`, `/review`, `/test` – beim Neubau eines Gates über `git ls-files` und bei Testblöcken, die ADR-/Doku-Pfade als Fixtures anlegen
+

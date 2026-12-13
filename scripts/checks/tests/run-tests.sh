@@ -8688,6 +8688,20 @@ assert_exit 1 $? "Factory-Issue #123: Dublette mit Umlaut im Dateinamen wird erk
 assert_contains_286 "$out_123" "040-prüfung.md" "Factory-Issue #123: Meldung nennt die Datei mit Umlaut unverändert"
 git -C "$ADR_FIXTURE_DIR_123" rm -q -f "040-prüfung.md"
 
+# Weitere Sonderzeichen, die git trotz core.quotePath=false quotet: Anführungszeichen im Namen
+: > "$ADR_FIXTURE_DIR_123/040-\"zitat\".md"
+git -C "$TMP_ADR_123" add -A
+FACTORY_DIR="$TMP_ADR_123" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 1 $? "Factory-Issue #123: Dublette mit Anführungszeichen im Dateinamen wird erkannt → Exit 1"
+git -C "$ADR_FIXTURE_DIR_123" rm -q -f '040-"zitat".md'
+
+# Zeilenumbruch im getrackten Namen: nicht zeilenweise vergleichbar → fail-closed Exit 2
+: > "$ADR_FIXTURE_DIR_123/"$'041-a\n042-b.md'
+git -C "$TMP_ADR_123" add -A
+FACTORY_DIR="$TMP_ADR_123" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 2 $? "Factory-Issue #123 fail-closed: Zeilenumbruch im ADR-Dateinamen → Exit 2"
+git -C "$ADR_FIXTURE_DIR_123" rm -q -f $'041-a\n042-b.md'
+
 # Nur getrackte Dateien zählen: ein ungetrackter Entwurf blockiert den Push nicht
 : > "$ADR_FIXTURE_DIR_123/040-entwurf.md"
 FACTORY_DIR="$TMP_ADR_123" bash "$ADR_COLLISION_123" > /dev/null 2>&1
