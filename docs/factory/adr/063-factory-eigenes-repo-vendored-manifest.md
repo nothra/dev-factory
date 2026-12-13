@@ -1461,3 +1461,40 @@ ausgewählten Repos dieselben Rechte hat und er im Factory-Repo dann auch Code, 
 nächsten Update das Environment `factory-poll` (Release-Notes). Ohne eingerichtetes Secret bleibt das Verhalten gleich. Mit
 Branch-Regel startet der Poll-Job nur noch von `main`. Konsumenten, die das Secret schon in `factory-update` hinterlegt
 haben, ziehen es nach `factory-poll` um (menschlicher Schritt im jeweiligen Repo).
+
+## Nachtrag 2026-12-13 · Label-Validierung nach T3: harte Ablehnung nur in `start-work.sh` (Spec #124, Q5)
+
+**Kontext:** Q5 (Nachtrag 2026-10-19) hat die harte Ablehnung unbekannter Aspekt-Labels gegen die Vereinigung
+`labels.aspects ∪ labels.aspects_extra` frühestens für T3 vorgesehen; D3 nennt „`start-work.sh` und Seam validieren
+gegen die Vereinigung“ als Zielbild. T3 (nothra/tch-gastro-services#429) ist gemergt: Das Ursprungs-Projekt führt
+`build-pipeline` in `labels.aspects_extra`, `factory-pipeline` ist dort gelöscht. Damit fällt die Bedingung für Q5 weg.
+
+**Entscheidung (Maintainer, 2026-12-13):**
+
+- **E73 · `start-work.sh` lehnt hart ab.** Aspekt-Labels aus `--labels`/`FACTORY_ASPECT_LABELS` werden direkt nach dem
+  Argument-Parsing gegen die Vereinigung geprüft (`factory_cfg_list`). Ein unbekanntes Label bricht ab, bevor Fetch,
+  Issue, Worktree oder Push laufen (Exit ≠ 0, Meldung nennt Label und erlaubte Menge). Ist die Menge nicht lesbar,
+  scheitert die Prüfung ebenfalls (fail-closed). Ohne angegebene Labels wird nicht geprüft. Die Prüfung gilt in beiden
+  Modi (neues und bestehendes Issue).
+- **E74 · Der Seam bleibt fail-open.** `create_issue`, `create_issue_idempotent` und `create_factory_issue` behalten die
+  Label-Degradation aus ADR-018 §3. D3 wird damit für den Seam **nicht** umgesetzt; das Zielbild gilt nur noch für
+  `start-work.sh`.
+
+**Begründung:** `start-work.sh` bekommt Labels von einem Menschen auf der Kommandozeile – ein Tippfehler soll sofort
+auffallen, solange noch nichts angelegt ist. Der Seam dagegen bekommt Labels aus Skills (feste Literale) und über
+`create_factory_issue` die Eingangs-Labels `kleinfund`/`lesson-vorschlag` des Factory-Repos, die bewusst nicht in
+`labels.aspects` stehen; die Menge des Konsumenten ist für das Factory-Repo ohnehin die falsche Referenz. Eine
+Ablehnung dort würde automatisierte Fund-Anlagen scheitern lassen, wo heute nur ein Label wegfällt – ADR-018 §3
+(„die Anlage darf nicht an Label-Kosmetik scheitern“) wiegt schwerer.
+
+**Alternativen (verworfen):**
+- *`start-work.sh` und Seam lehnen ab* – braucht je Ziel-Repo eine eigene Label-Menge (Konsument vs. Factory-Repo) und
+  kehrt ADR-018 §3 um; großer Umbau ohne Vorfall, der ihn verlangt.
+- *Keine harte Ablehnung (Q5 bleibt Zielbild)* – ein falsches Label wie `factory-pipeline` fiele bei der Issue-Anlage
+  weiter still weg.
+
+**Konsequenzen:** Geändert werden `scripts/start-work.sh` (Prüfung, Kopfkommentar), `git-workflow.md` (Absatz zu
+`start-work.sh` und Aspekt-Labels) und die ausgelieferte Suite. Konsumenten, die `--labels` mit einem Label außerhalb
+ihrer Config aufrufen, bekommen nach dem Update einen Abbruch statt eines stillen Wegfalls (Release-Notes v0.11.0).
+Die Skill-Texte `review.md`, `codify.md`, `security-review.md` und `OPERATING.md` bieten `factory-pipeline` nicht mehr
+an (Spec #124).
