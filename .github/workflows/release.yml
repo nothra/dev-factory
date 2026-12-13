@@ -6,7 +6,7 @@
 #   1. factory-release-check.sh: Version in FACTORY.md == Tag, CHANGELOG-Abschnitt zum Tag vorhanden
 #   1a. factory-release-check.sh --self-test: wartet auf den grünen Check-Run factory-self-test des Tag-Commits (Factory-ADR-068
 #       E-B4). Darauf stützt sich die Teilmenge beim Konsumenten. Rot oder nach 60 × 30 s nicht grün → kein Release; ist der
-#       Lauf danach grün, den Job erneut starten.
+#       Lauf danach grün, den Job erneut starten. Vorher: Tag-Commit liegt auf origin/main und enthält keine factory.lock.
 #   2. factory-release-manifest.sh: factory-release.json (Seite `factory` am Tag, Pfad + SHA-256)
 #   3. gh release create: Notes = CHANGELOG-Abschnitt, Asset = Manifest
 
@@ -28,6 +28,8 @@ jobs:
       TAG: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # --self-test prüft, dass der Tag-Commit auf origin/main liegt
       - name: Version und CHANGELOG prüfen (fail-closed)
         run: bash scripts/factory-release-check.sh "$TAG"
       - name: factory-self-test auf dem Tag-Commit abwarten (fail-closed)

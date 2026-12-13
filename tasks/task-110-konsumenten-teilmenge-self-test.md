@@ -4,7 +4,7 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
@@ -34,6 +34,7 @@ Konsumenten-Teilmenge der Self-Test-Suite (ADR-068 §5, Folge-Task B). Spec: `do
 - [x] F4
 - [x] F5
 - [x] F6
+- [x] F7 (Security-Review: Herkunft des Tag-Commits)
 
 (Wortlaut je Kriterium in der Spec.)
 

@@ -110,6 +110,8 @@ volle Suite bleibt im Factory-Repo, und ein Release entsteht nur von einem Commi
   ab, ein grüner Re-run nach einem roten Lauf gibt frei.
 - [ ] **F6** Ungültige Werte (Versuche keine positive ganze Zahl, Intervall keine ganze Zahl ≥ 0): Exit 2, fail-closed;
   ein leerer Wert gilt wie nicht gesetzt (Default), wie bei `pr-check-wait.sh`
+- [ ] **F7** (Security-Review) Tag-Commit liegt nicht auf `origin/main` oder enthält eine `factory.lock`: Exit 1 vor jeder
+  Abfrage, kein Release; fehlt der Ref `origin/main`: Exit 2, fail-closed
 
 ## Offene Fragen
 

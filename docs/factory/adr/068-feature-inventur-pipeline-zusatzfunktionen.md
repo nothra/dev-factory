@@ -232,7 +232,11 @@ Die in §5 offen gelassenen Punkte hat der Maintainer für Folge-Task B entschie
   Abfrage, wiederholt das Skript sie bis zum Timeout: Default 60 Versuche × 30 s, einstellbar über
   `FACTORY_RELEASE_WAIT_TRIES` und `FACTORY_RELEASE_WAIT_INTERVAL`. Danach endet es mit Exit 1. `release.yml` ruft die
   Stufe vor Manifest und Release auf und erhält `checks: read`. Der Filter auf die App verhindert, dass ein gleichnamiger
-  Check einer anderen App den Release freigibt. *Verworfen:* sofort abbrechen. Das ist einfacher, aber ein Tag direkt nach
+  Check einer anderen App den Release freigibt. Vor der ersten Abfrage muss der Tag-Commit auf `origin/main` liegen
+  (`release.yml` checkt mit `fetch-depth: 0` aus) und darf keine `factory.lock` enthalten (Security-Review #110). Nur dann
+  steht hinter dem grünen Lauf die volle Suite aus dem Workflow von `main`. Ein grüner PR-Lauf hängt an einem Head-SHA,
+  dessen Workflow aus dem PR stammt, und dieser SHA landet beim Squash nie auf `main`. Sonst Exit 1, bei fehlendem
+  `main`-Ref Exit 2. *Verworfen:* sofort abbrechen. Das ist einfacher, aber ein Tag direkt nach
   dem Merge wäre dann regelmäßig rot gewesen und hätte einen manuellen Re-run gebraucht.
   *Verworfen:* `pr-check-wait.sh` wiederverwenden. Das Skript liest den Rollup eines PRs, nicht einen Commit, und lässt
   einen roten Lauf auch neben einem späteren grünen Re-run gewinnen.

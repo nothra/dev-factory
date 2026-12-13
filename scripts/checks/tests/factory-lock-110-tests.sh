@@ -168,6 +168,7 @@ G_110="$TMP_110/gh"; mk_fake_gh_110 "$G_110"
 release_wait_110() {
   rm -f "$G_110/count" "$G_110/argv"
   REL_OUT_110="$(PATH="$G_110/bin:$PATH" FAKE_GH_110="$G_110" FACTORY_DIR="$REL_110" GITHUB_REPOSITORY="${3-acme/factory}" \
+      FACTORY_RELEASE_MAIN_REF="${REL_MAIN_REF_110-main}" \
       FACTORY_RELEASE_WAIT_TRIES="$1" FACTORY_RELEASE_WAIT_INTERVAL="${2-0}" bash "$RELEASE_CHECK_110" --self-test "${4-v1.2.3}" 2>&1)"
   REL_RC_110=$?
   REL_CALLS_110=0; [ -f "$G_110/count" ] && read -r REL_CALLS_110 < "$G_110/count"
@@ -265,6 +266,27 @@ release_wait_110 2 0 ''
 assert_true "$([ "$REL_RC_110" = 2 ] && grep_in "$REL_OUT_110" -qF 'GITHUB_REPOSITORY'; echo $?)" "#110: ohne GITHUB_REPOSITORY → Exit 2 mit Ursache"
 release_wait_110 2 0 acme/factory v9.9.9
 assert_true "$([ "$REL_RC_110" = 2 ] && grep_in "$REL_OUT_110" -qF 'kein Commit zum Tag v9.9.9'; echo $?)" "#110: Tag ohne Commit im Repo → Exit 2 mit Ursache"
+
+# Security-Review #110: Herkunft des Tag-Commits – nur Commits auf main ohne factory.lock geben frei, geprüft vor jeder Abfrage
+printf '0 ok.json\n' > "$G_110/plan"
+git -C "$REL_110" checkout -q -b seite-110
+git -C "$REL_110" commit -q --allow-empty -m "seite"
+git -C "$REL_110" tag v1.2.4
+printf 'x\n' > "$REL_110/factory.lock"; git -C "$REL_110" add factory.lock; git -C "$REL_110" commit -q -m "lock"
+git -C "$REL_110" tag v1.2.5
+git -C "$REL_110" checkout -q main
+release_wait_110 2 0 acme/factory v1.2.4
+assert_true "$([ "$REL_RC_110" = 1 ] && [ "$REL_CALLS_110" = 0 ] && grep_in "$REL_OUT_110" -qF 'liegt nicht auf main'; echo $?)" \
+  "#110 Security: Tag-Commit außerhalb von main (z. B. PR-Head) → Exit 1 ohne Abfrage (Ist: rc=$REL_RC_110, Aufrufe=$REL_CALLS_110)"
+git -C "$REL_110" merge -q --ff-only seite-110
+release_wait_110 2 0 acme/factory v1.2.5
+assert_true "$([ "$REL_RC_110" = 1 ] && [ "$REL_CALLS_110" = 0 ] && grep_in "$REL_OUT_110" -qF 'enthält factory.lock'; echo $?)" \
+  "#110 Security: Tag-Commit mit factory.lock (nur Teilmenge gelaufen) → Exit 1 ohne Abfrage (Ist: rc=$REL_RC_110)"
+release_wait_110 2 0 acme/factory v1.2.4
+assert_exit 0 "$REL_RC_110" "#110 Security: derselbe Commit, jetzt auf main und ohne factory.lock → Exit 0"
+REL_MAIN_REF_110=origin/main release_wait_110 2
+assert_true "$([ "$REL_RC_110" = 2 ] && [ "$REL_CALLS_110" = 0 ] && grep_in "$REL_OUT_110" -qF 'Ref origin/main fehlt'; echo $?)" \
+  "#110 Security: fehlender main-Ref → Exit 2 (fail-closed) ohne Abfrage (Ist: rc=$REL_RC_110)"
 
 # ── AK4/AK5/F2: Smoke-Prüfungen der Teilmenge (lib/consumer-smoke.sh) – Mutationsbelege ─────────────────────────────
 INSTALL_YQ_110="$FACTORY_ROOT_110/scripts/install-yq.sh"

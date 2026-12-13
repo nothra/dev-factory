@@ -15,10 +15,12 @@
 # die volle Suite grün war – darauf stützt sich die Teilmenge beim Konsumenten. Gelesen werden die Check-Runs
 # factory-self-test der App github-actions auf dem Tag-Commit; es zählt der neueste (höchste ID). success gibt frei, jede
 # andere Conclusion bricht sofort ab. Fehlt der Lauf, läuft er noch oder scheitert die Abfrage, fragt das Skript erneut,
-# bis die Versuche aufgebraucht sind – ein Fehler zählt nie als grün.
+# bis die Versuche aufgebraucht sind – ein Fehler zählt nie als grün. Vorher muss der Tag-Commit auf main liegen und darf
+# keine factory.lock enthalten (sonst stünde hinter dem grünen Lauf ein PR-Workflow oder nur die Teilmenge).
 #
 # Umgebung: FACTORY_DIR (Repo-Wurzel, Default: eine Ebene über scripts/); für --self-test GITHUB_REPOSITORY (owner/repo),
-#   FACTORY_RELEASE_WAIT_TRIES (Versuche, Default 60) und FACTORY_RELEASE_WAIT_INTERVAL (Sekunden, Default 30).
+#   FACTORY_RELEASE_WAIT_TRIES (Versuche, Default 60), FACTORY_RELEASE_WAIT_INTERVAL (Sekunden, Default 30) und
+#   FACTORY_RELEASE_MAIN_REF (Ref der Hauptlinie, Default origin/main).
 # Exit: 0 = ok, 1 = Abweichung (Version, CHANGELOG, Self-Test rot oder nicht rechtzeitig grün), 2 = Aufruf-/Umgebungsfehler
 #   (fail-closed).
 
@@ -40,6 +42,7 @@ TAG="${1:-}"
 printf '%s' "$TAG" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$' || die 2 "Tag muss die Form vX.Y.Z haben: $TAG"
 
 SELF_TEST_CHECK=factory-self-test
+MAIN_REF="${FACTORY_RELEASE_MAIN_REF:-origin/main}"   # Release nur von Commits auf diesem Ref
 SELF_TEST_APP=github-actions   # nur Läufe aus GitHub Actions zählen – ein gleichnamiger Check einer anderen App gibt nie frei
 
 # self_test_state <repo> <sha> – Zustand des neuesten Check-Runs SELF_TEST_CHECK der App SELF_TEST_APP: dessen Conclusion,
@@ -71,12 +74,25 @@ require_wait_environment() {
 # tag_commit <tag> – SHA des Commits, auf den der Tag zeigt (Exit 2, wenn es ihn im Repo nicht gibt)
 tag_commit() { git -C "$FACTORY_DIR" rev-parse -q --verify "$1^{commit}" 2>/dev/null || die 2 "kein Commit zum Tag $1 im Repo"; }
 
+# require_release_commit <sha> – der Tag-Commit liegt auf main und ist kein Konsumenten-Stand: Nur dann steht hinter einem
+# grünen factory-self-test die volle Suite. Ein grüner PR-Lauf (dessen Workflow aus dem PR stammt) hängt an einem Head-SHA,
+# der beim Squash nie auf main landet; mit factory.lock wäre nur die Teilmenge gelaufen. Fehlt der main-Ref: Exit 2.
+require_release_commit() {
+  git -C "$FACTORY_DIR" rev-parse -q --verify "$MAIN_REF^{commit}" >/dev/null 2>&1 ||
+    die 2 "Ref $MAIN_REF fehlt – ohne main lässt sich die Herkunft des Tag-Commits nicht prüfen (Checkout mit fetch-depth: 0)"
+  git -C "$FACTORY_DIR" merge-base --is-ancestor "$1" "$MAIN_REF" ||
+    die 1 "Tag-Commit $1 liegt nicht auf $MAIN_REF – kein Release"
+  ! git -C "$FACTORY_DIR" cat-file -e "$1:factory.lock" 2>/dev/null ||
+    die 1 "Tag-Commit $1 enthält factory.lock – dort liefe nur die Konsumenten-Teilmenge; kein Release"
+}
+
 # wait_for_self_test <tag> – wartet auf einen grünen Lauf (Exit 0); rot oder Zeit abgelaufen → Exit 1. Je Versuch eine Zeile
 # auf stderr (Zustand oder Ursache), damit ein Rechte- oder Netzfehler nicht 30 Minuten still bleibt.
 wait_for_self_test() {
   local tries="${FACTORY_RELEASE_WAIT_TRIES:-60}" interval="${FACTORY_RELEASE_WAIT_INTERVAL:-30}" sha out state attempt=1 last=""
   require_wait_environment "$tries" "$interval"
   sha="$(tag_commit "$1")"
+  require_release_commit "$sha"
   while :; do
     if out="$(self_test_state "$GITHUB_REPOSITORY" "$sha")"; then state="$out"; last="${out:-kein Lauf}"; else state=""; last="$out"; fi
     case "$state" in

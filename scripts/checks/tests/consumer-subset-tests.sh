@@ -94,7 +94,7 @@ if [ "$HAS_YQ" = 1 ]; then
   assert_true "$?" "Config: default max_turns = 10 (unbekannte Skills)"
 
   # Behavioral end-to-end: run-pipeline --dry-run löst implement aus der Config zu opus/20 auf
-  TMP_CFG="$(mktemp -d)"; mkdir -p "$TMP_CFG/scripts/checks" "$TMP_CFG/scripts/lib" "$TMP_CFG/tasks" "$TMP_CFG/docs/factory"
+  TMP_CFG="$(mktemp -d "$TMP_CS/blk.XXXXXX")"; mkdir -p "$TMP_CFG/scripts/checks" "$TMP_CFG/scripts/lib" "$TMP_CFG/tasks" "$TMP_CFG/docs/factory"
   cp "$PIPELINE" "$TMP_CFG/scripts/"; cp "$CHECKS_DIR/config-validation-check.sh" "$TMP_CFG/scripts/checks/"; cp "$DEFAULTS" "$TMP_CFG/"
   cp_pipeline_libs "$TMP_CFG"
   echo "# ctx" > "$TMP_CFG/docs/factory/PROJECT-CONTEXT.md"; echo "# Task 1: x" > "$TMP_CFG/tasks/task-1-x.md"
@@ -116,7 +116,7 @@ if [ "$HAS_YQ" = 1 ]; then
   # nothra/tch-gastro-services#91 Turn-Budget-Dry-Run: review + security-review zeigen max 30 turns im Output (AC Lücke 2).
   # Bestehender mock review-2.md (APPROVED) sorgt dafür, dass Review-Loop sofort endet und
   # die Pipeline bis Phase 5 (security-review) läuft – beide "Starte:"-Zeilen erscheinen.
-  TMP_DRY91="$(mktemp -d)"; mkdir -p "$TMP_DRY91/scripts/checks" "$TMP_DRY91/scripts/lib" "$TMP_DRY91/tasks" "$TMP_DRY91/docs/factory"
+  TMP_DRY91="$(mktemp -d "$TMP_CS/blk.XXXXXX")"; mkdir -p "$TMP_DRY91/scripts/checks" "$TMP_DRY91/scripts/lib" "$TMP_DRY91/tasks" "$TMP_DRY91/docs/factory"
   cp "$PIPELINE" "$TMP_DRY91/scripts/"; cp "$CHECKS_DIR/config-validation-check.sh" "$TMP_DRY91/scripts/checks/"; cp "$DEFAULTS" "$TMP_DRY91/"
   cp_pipeline_libs "$TMP_DRY91"
   echo "# ctx" > "$TMP_DRY91/docs/factory/PROJECT-CONTEXT.md"
@@ -153,7 +153,7 @@ fi
 echo ""
 echo "#431 AK-H3/H4: run-pipeline.sh – Gate-Kommandos aus factory.config.yml, fail-closed:"
 if [ "$HAS_YQ" = 1 ]; then
-  TMP_H431="$(mktemp -d)"
+  TMP_H431="$(mktemp -d "$TMP_CS/blk.XXXXXX")"
   mkdir -p "$TMP_H431/scripts/checks" "$TMP_H431/scripts/lib" "$TMP_H431/tasks" \
            "$TMP_H431/docs/factory" "$TMP_H431/.claude/commands" "$TMP_H431/bin"
   cp "$PIPELINE" "$TMP_H431/scripts/"
@@ -439,7 +439,7 @@ run_gate_431() {
   RC_431=$?
 }
 
-TMP_G431="$(mktemp -d)"
+TMP_G431="$(mktemp -d "$TMP_CS/blk.XXXXXX")"
 mk_gate_root_431 "$TMP_G431"
 for gate_431 in pre-push pre-commit; do
   d_431="$TMP_G431/scripts/project/checks/$gate_431.d"
@@ -480,7 +480,7 @@ rm -rf "$TMP_G431"
 
 # AK-G4 (Mechanik, neutral): ein Check im Erweiterungspunkt pre-push.d blockiert den Push, solange er rot ist;
 # pre-push.sh selbst kennt keinen Projekt-Check namentlich. Die Prüfung am echten Routen-Check steht in der Projekt-Suite.
-TMP_G4_431="$(mktemp -d)"
+TMP_G4_431="$(mktemp -d "$TMP_CS/blk.XXXXXX")"
 mk_gate_root_431 "$TMP_G4_431"
 mkdir -p "$TMP_G4_431/scripts/project/checks/pre-push.d"
 printf '#!/usr/bin/env bash\n[ -e "%s/drift" ] && { echo "drift-gefunden"; exit 1; }\nexit 0\n' "$TMP_G4_431" > "$TMP_G4_431/scripts/project/checks/pre-push.d/10-drift-check.sh"
@@ -504,7 +504,7 @@ if [ "$HAS_YQ" = 1 ]; then
   assert_true "$(! grep_in "$(yq '.commands' "$FACTORY_ROOT/factory.defaults.yml")" -q pnpm; echo $?)" "#431 AK-H2: kein pnpm im commands-Block der Defaults"
 
   # AK-H3: die Gates lesen aus der Konfiguration; Env hat Vorrang.
-  TMP_H3="$(mktemp -d)"
+  TMP_H3="$(mktemp -d "$TMP_CS/blk.XXXXXX")"
   mk_gate_root_431 "$TMP_H3"
   cat > "$TMP_H3/factory.config.yml" <<CFG
 commands:
@@ -538,7 +538,7 @@ CFG
   rm -rf "$TMP_H3"
 
   # AK-H4/F-6: Pflicht-Kommando fehlt in Config und Env → Gate bricht mit Schlüsselnamen ab (kein pnpm-Fallback).
-  TMP_H4="$(mktemp -d)"
+  TMP_H4="$(mktemp -d "$TMP_CS/blk.XXXXXX")"
   mk_gate_root_431 "$TMP_H4"
   for k_431 in test typecheck; do
     args_431=(FACTORY_FORMAT_COMMAND=true)
@@ -556,7 +556,7 @@ CFG
   rm -rf "$TMP_H4"
 
   # AK-H5: config-validation lehnt ungültigen Typ in commands.* ab (Positiv- und Negativtest).
-  TMP_H5="$(mktemp -d)"
+  TMP_H5="$(mktemp -d "$TMP_CS/blk.XXXXXX")"
   CVC_431="$CHECKS_DIR/config-validation-check.sh"
   printf 'commands:\n  lint: "pnpm lint"\n  install: ""\nstart_work:\n  hint: "x"\n' > "$TMP_H5/ok.yml"
   bash "$CVC_431" "$FACTORY_ROOT/factory.defaults.yml" "$TMP_H5/ok.yml" >/dev/null 2>&1
@@ -608,7 +608,7 @@ fi
 
 # AK-H6: start-work: Install-Schritt + Seed-Hinweis aus der Config; ohne Eintrag entfällt der Schritt still.
 if [ "$HAS_YQ" = 1 ]; then
-  TMP_H6="$(mktemp -d)"
+  TMP_H6="$(mktemp -d "$TMP_CS/blk.XXXXXX")"
   REPO_H6="$(mk_start_work_fixture_431 "$TMP_H6" $'commands:\n  install: "touch install-ran.marker"\nstart_work:\n  hint: "Eigener Hinweis aus der Config"')"
   OUT_H6="$(run_start_work_431 "$TMP_H6" "$REPO_H6" wt 931 hint-test)"
   assert_true "$([ -f "$TMP_H6/wt/feature-931-hint-test/install-ran.marker" ]; echo $?)" "#431 AK-H6: start-work führt commands.install im Worktree aus"
@@ -629,7 +629,7 @@ fi
 echo ""
 echo "#431 /test: yq defekt → Gate fail-closed; fehlgeschlagener Install-Schritt → Warnung:"
 unset FACTORY_LINT_COMMAND FACTORY_TEST_COMMAND FACTORY_COVERAGE_COMMAND
-TMP_T431="$(mktemp -d)"
+TMP_T431="$(mktemp -d "$TMP_CS/blk.XXXXXX")"
 mk_gate_root_431 "$TMP_T431"
 printf 'commands:\n  test: "true"\n  typecheck: "true"\n  format: "true"\n  lint: "true"\n' > "$TMP_T431/factory.config.yml"
 mkdir -p "$TMP_T431/bin"
@@ -651,7 +651,7 @@ assert_exit 0 "$?" "#431 /test: gesetzte Env-Kommandos brauchen die Config nicht
 rm -rf "$TMP_T431"
 
 if [ "$HAS_YQ" = 1 ]; then
-  TMP_T2_431="$(mktemp -d)"
+  TMP_T2_431="$(mktemp -d "$TMP_CS/blk.XXXXXX")"
   REPO_T2_431="$(mk_start_work_fixture_431 "$TMP_T2_431" $'commands:\n  install: "false"')"
   out_t431="$(run_start_work_431 "$TMP_T2_431" "$REPO_T2_431" wt 933 install-fehlt)"; rc_t431=$?
   assert_exit 0 "$rc_t431" "#431 /test AK-H6: fehlgeschlagenes commands.install bricht start-work nicht ab (exit 0)"
@@ -667,7 +667,7 @@ fi
 # GIT_INDEX_FILE – ohne Neutralisierung ändern die Wegwerf-Repos der Tests den echten Worktree (Branch, Remote, Dateien).
 echo ""
 echo "Hook-Umgebung (Factory-Issue #6): Suite-Helfer neutralisieren repo-lokale Git-Variablen:"
-TMP_ENV_6="$(mktemp -d)"
+TMP_ENV_6="$(mktemp -d "$TMP_CS/blk.XXXXXX")"
 git init -q "$TMP_ENV_6/decoy"
 git init -q "$TMP_ENV_6/probe"
 env_toplevel_6="$(GIT_DIR="$TMP_ENV_6/decoy/.git" GIT_WORK_TREE="$TMP_ENV_6/decoy" GIT_INDEX_FILE="$TMP_ENV_6/decoy/.git/index" \
