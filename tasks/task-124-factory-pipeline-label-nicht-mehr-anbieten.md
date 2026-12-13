@@ -37,8 +37,8 @@ von `labels.aspects ∪ labels.aspects_extra` hart ab (Seam bleibt fail-open, En
 - Der Guard `#431 AK-I3` verbot bisher jede Label-Prüfung in `start-work.sh` und im Seam; er prüft jetzt nur noch den
   Seam (bleibt fail-open), die Prüfung in `start-work.sh` belegen die #124-Tests.
 - Patch-Erzeugung: geänderte Kopien im Scratchpad, Hunks wörtlich aus `git diff --no-index`, nur die Pfad-Kopfzeilen
-  auf `a/.claude/commands/… b/.claude/commands/…` umgeschrieben. In dieser Session war `git apply --check` nicht
-  freigegeben, die Prüfung steht deshalb noch aus.
+  auf `a/.claude/commands/… b/.claude/commands/…` umgeschrieben. `git apply --check` und Apply liefen danach mit
+  Freigabe des Menschen durch; Patch-Datei entfernt.
 
 Blocker 2026-12-13 (erledigt, Patch mit Freigabe angewendet, Gate 0 rot): `.claude/commands/{review,codify,security-review}.md` sind für Agenten gesperrt – Mensch prüft
 und wendet an: `git apply --check tasks/patch-124.diff && git apply tasks/patch-124.diff`, danach
