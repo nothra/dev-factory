@@ -28,7 +28,10 @@
 #   FACTORY_ISSUE_LABEL=…     Art-Label für ein neu angelegtes Issue erzwingen
 #                             (Default aus dem Branch-Typ abgeleitet)
 #   FACTORY_ASPECT_LABELS=…   optionale Aspekt-Labels (CSV, z. B. security,tech-debt,test)
-#                             für ein neu angelegtes Issue; via --labels a,b übersteuerbar
+#                             für ein neu angelegtes Issue; via --labels a,b übersteuerbar.
+#                             Jedes Label muss in labels.aspects ∪ labels.aspects_extra stehen, sonst
+#                             bricht das Skript vor jeder Aktion ab – in beiden Modi, fail-closed bei
+#                             unlesbarer Config (Factory-ADR-063 Nachtrag 2026-12-13, E73)
 
 set -euo pipefail
 
@@ -162,6 +165,29 @@ usage() {
   exit 1
 }
 
+# validate_aspect_labels <csv>: jedes nicht leere Feld muss in labels.aspects ∪ labels.aspects_extra stehen
+# (Factory-ADR-063 E73). Leere Felder überspringt es wie der Seam; Groß-/Kleinschreibung zählt (GitHub-Labels der
+# Config sind klein geschrieben). Unbekanntes Label oder unlesbare Menge → Abbruch, bevor etwas angelegt wird.
+validate_aspect_labels() {
+  local remaining="$1" allowed token
+  local -a unknown=()
+  if ! allowed="$(factory_cfg_list labels.aspects 2>/dev/null && factory_cfg_list labels.aspects_extra 2>/dev/null)"; then
+    echo -e "${RED}Fehler:${NC} Aspekt-Labels nicht prüfbar – labels.aspects/labels.aspects_extra nicht lesbar (yq? factory.config.yml?)."
+    exit 1
+  fi
+  while [ -n "$remaining" ]; do
+    token="${remaining%%,*}"
+    if [ -n "$token" ] && ! grep -qxF -- "$token" <<< "$allowed"; then unknown+=("$token"); fi
+    [ "$token" = "$remaining" ] && break
+    remaining="${remaining#*,}"
+  done
+  [ "${#unknown[@]}" -eq 0 ] && return 0
+  echo -e "${RED}Fehler:${NC} Unbekannte Aspekt-Labels: ${unknown[*]}"
+  echo "  Erlaubt (labels.aspects + labels.aspects_extra): $(printf '%s' "$allowed" | paste -sd ' ' -)"
+  echo "  Ein projekteigenes Label gehört nach labels.aspects_extra in factory.config.yml."
+  exit 1
+}
+
 # Optionale Aspekt-Labels (CSV) vor der Positions-Auswertung herauslösen. --labels a,b
 # oder --labels=a,b; Default aus FACTORY_ASPECT_LABELS. Der Rest bleibt positional.
 ASPECT_LABELS="${FACTORY_ASPECT_LABELS:-}"
@@ -175,6 +201,10 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 set -- ${_args[@]+"${_args[@]}"}
+
+# Aspekt-Labels sofort prüfen – vor Preflight, Fetch, Issue und Worktree, in beiden Modi (E73). Ohne Labels
+# wird die Config dafür nicht gelesen.
+[ -z "$ASPECT_LABELS" ] || validate_aspect_labels "$ASPECT_LABELS"
 
 [[ $# -ge 1 ]] || usage "Beschreibung (oder Issue-ID + Beschreibung) erforderlich"
 

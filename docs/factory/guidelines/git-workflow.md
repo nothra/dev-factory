@@ -168,7 +168,9 @@ Neue Labels nur bei echtem Bedarf – kein Wildwuchs.
 (`fix`/`hotfix` → `bug`, `docs` → `documentation`, sonst `enhancement`; Override via
 `FACTORY_ISSUE_LABEL`). **Aspekt-Labels** (`labels.aspects` + `labels.aspects_extra`, z. B. `security`/`tech-debt`/`test`) gibt
 man ihm optional mit (`--labels security,test` oder `FACTORY_ASPECT_LABELS`) – sie hängen vom
-Inhalt ab, nicht vom Branch-Typ.
+Inhalt ab, nicht vom Branch-Typ. `start-work.sh` prüft sie vor jeder Aktion gegen diese Vereinigung: ein unbekanntes
+Label (auch abweichende Groß-/Kleinschreibung) oder eine unlesbare Config bricht ab, bevor Issue, Branch oder Worktree
+entstehen (Factory-ADR-063 Nachtrag 2026-12-13). Der Seam selbst bleibt fail-open (ADR-018 §3).
 
 **Zentraler Anlage-Weg (ADR-018): `scripts/lib/create-issue.sh`.** Jede automatisierte
 Issue-Anlage läuft durch den Seam `create_issue <title> <body> <art-label> [aspekt-csv]` –

@@ -82,8 +82,8 @@ create_issue_idempotent "<Titel im Imperativ>" "<Kontext: warum, woraus>" enhanc
 
 Konvention (kanonisch in `docs/factory/guidelines/git-workflow.md` → „GitHub-Labels"):
 **genau ein Art-Label** (`bug`/`enhancement`/`documentation`) + passende **Aspekt-Labels**
-(`security`/`tech-debt`/`test`/`factory-pipeline`). Die Issue-Nummer erscheint auf stdout; im
-Report verlinken (ein Factory-Issue qualifiziert: `<upstream.repo>#<nr>`).
+(generisch `security`/`tech-debt`/`test`, dazu die projekteigenen aus `labels.aspects_extra`). Die Issue-Nummer
+erscheint auf stdout; im Report verlinken (ein Factory-Issue qualifiziert: `<upstream.repo>#<nr>`).
 
 **B – unterhalb der Schwelle:** als Kleinfund ablegen – Ziel (Sammeldatei wie
 [`docs/factory/kleinfunde.md`](../../docs/factory/kleinfunde.md) oder Issue `kleinfund`) nach „Fund-Ablage:

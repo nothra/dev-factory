@@ -84,8 +84,8 @@ create_issue_idempotent "<Titel im Imperativ>" "<Kontext: Datei:Zeile, warum eig
 ```
 
 **Genau ein Art-Label** (`bug`/`enhancement`/`documentation`) + passende **Aspekt-Labels**
-(`security`/`tech-debt`/`test`/`factory-pipeline`) – Konvention kanonisch in
-`docs/factory/guidelines/git-workflow.md` → „GitHub-Labels". Die Issue-Nummer erscheint auf
+(generisch `security`/`tech-debt`/`test`, dazu die projekteigenen aus `labels.aspects_extra`) – Konvention
+kanonisch in `docs/factory/guidelines/git-workflow.md` → „GitHub-Labels". Die Issue-Nummer erscheint auf
 stdout; im Review-Report referenzieren (ein Factory-Issue qualifiziert: `<upstream.repo>#<nr>`).
 
 **B – unterhalb der Schwelle:** als Kleinfund ablegen – Ziel (Sammeldatei wie
