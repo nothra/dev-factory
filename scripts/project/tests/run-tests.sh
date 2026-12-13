@@ -1699,12 +1699,14 @@ for ea_109 in E-A1 E-A2 E-A3; do
 done
 assert_true "$(! grep -rqF 'bis die Entfernung gemergt ist' "$adr_dir_109"; echo $?)" "#109 AK109.5: Vorab-Hinweise „bis die Entfernung gemergt ist“ sind ersetzt"
 
-# AK109.7: CHANGELOG „Unreleased“ trägt den Konsumenten-Hinweis, der #103-Einrichtungseintrag ist weg
-unrel_109="$(sed -n '/^## Unreleased/,/^## [^U]/p' "$FACTORY_ROOT/CHANGELOG.md" | tr '\n' ' ' | tr -s ' ')"
-assert_contains_286 "$unrel_109" "$t_poll_109 und \`$t_tok_109\` entfallen" "#109 AK109.7: Unreleased nennt die Entfernung von ${t_poll_109} und Token"
-assert_contains_286 "$unrel_109" 'Factory-ADR-068, #109' "#109 AK109.7: Unreleased verweist auf ADR-068 und #109"
-assert_contains_286 "$unrel_109" 'factory-sync.sh' "#109 AK109.7: Unreleased nennt das Löschen per factory-sync.sh"
-assert_contains_286 "$unrel_109" 'F8' "#109 AK109.7: Unreleased nennt F8 als Ablage für Funde aus CI"
+# AK109.7: der CHANGELOG-Abschnitt des Releases mit #109 (v0.11.0) trägt den Konsumenten-Hinweis. Bis zum Release stand
+# er unter „Unreleased“; der Abschnitt kommt aus derselben Extraktion wie die Release Notes (factory-release-check.sh
+# --notes), damit der Test beim Umbenennen nicht wieder an einer Überschrift hängt (#126).
+rel_109="$(FACTORY_DIR="$FACTORY_ROOT" bash "$FACTORY_ROOT/scripts/factory-release-check.sh" --notes v0.11.0 2>/dev/null | tr '\n' ' ' | tr -s ' ')"
+assert_contains_286 "$rel_109" "$t_poll_109 und \`$t_tok_109\` entfallen" "#109 AK109.7: v0.11.0 nennt die Entfernung von ${t_poll_109} und Token"
+assert_contains_286 "$rel_109" 'Factory-ADR-068, #109' "#109 AK109.7: v0.11.0 verweist auf ADR-068 und #109"
+assert_contains_286 "$rel_109" 'factory-sync.sh' "#109 AK109.7: v0.11.0 nennt das Löschen per factory-sync.sh"
+assert_contains_286 "$rel_109" 'F8' "#109 AK109.7: v0.11.0 nennt F8 als Ablage für Funde aus CI"
 
 # ─── Ergebnis ────────────────────────────────────────────────────────────────
 print_summary
