@@ -33,7 +33,9 @@ Release-PR nach Factory-ADR-063 Q1: Versionszeile in `docs/factory/FACTORY.md` a
 -
 
 ## Review-Findings
--
+- Pre-Push rot (4×, `scripts/project/tests/run-tests.sh` #109 AK109.7): der Test las den Abschnitt `## Unreleased`, den das
+  Release in `## v0.11.0` umbenennt. Jetzt liest er den Abschnitt über `factory-release-check.sh --notes v0.11.0`
+  (dieselbe Extraktion wie die Release Notes); Projekt-Suite 517 grün, 0 rot.
 
 ## Codify-Notizen
 Keine neuen Regeln.
