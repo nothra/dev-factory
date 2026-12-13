@@ -38,9 +38,11 @@ yq eval '.skills.implement.max_turns_by_size' factory.defaults.yml
 ```
 
 **Turn-Budget von `/implement`:** gestaffelt nach der AK-Zahl der Spec (Factory-ADR-065).
-`max_turns` ist die Basis für die kleinsten Specs, ab `max_turns_by_size.mid.from` AK gilt
-`mid.max_turns`, ab `high.from` AK gilt `high.max_turns` – aktuelle Werte aus den Defaults
-zeigen, nicht von hier übernehmen. Jede Grenze und jedes Budget ist ein eigener Knopf (z. B.
+`max_turns` ist das Grundbudget für die kleinsten Specs und die Untergrenze jeder Stufe: ab
+`max_turns_by_size.mid.from` AK gilt `max(max_turns, mid.max_turns)`, ab `high.from` AK
+`max(max_turns, high.max_turns)` – keine Obergrenze (die ist 80, Gate). Ein festes Budget für alle
+Größen setzt `MAX_TURNS`, niedrigere Kosten für große Tasks setzen `max_turns_by_size.*.max_turns`.
+Aktuelle Werte aus den Defaults zeigen, nicht von hier übernehmen. Jede Grenze und jedes Budget ist ein eigener Knopf (z. B.
 `skills.implement.max_turns_by_size.high.max_turns`). Das Gate verlangt Budgets in `[1, 80]`,
 `mid.from >= 2` und `high.from > mid.from`. Eine weitere Stufe oder eine Staffelung an einem
 anderen Skill ist kein Knopf.
