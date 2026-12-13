@@ -8715,6 +8715,24 @@ adr_wiring_123="$(sed -n '/adr-number-collision-check.sh"/,/Check 6b/p' "$CHECKS
 assert_contains_286 "$adr_wiring_123" 'bash "$ADR_COLLISION_CHECK"' "Factory-Issue #123: pre-push.sh ruft adr-number-collision-check.sh auf"
 assert_contains_286 "$adr_wiring_123" 'FAILED=1' "Factory-Issue #123: pre-push.sh blockiert bei Rot (FAILED=1)"
 
+# AK2: Verweise auf den Issue-Seam zeigen auf 069, die Endzustands-Verifikation bleibt 040
+ADR_DIR_123="$FACTORY_ROOT/docs/factory/adr"
+assert_true "$([ -f "$ADR_DIR_123/069-idempotenter-issue-seam-fuer-pipeline-retries.md" ] && [ ! -e "$ADR_DIR_123/040-idempotenter-issue-seam-fuer-pipeline-retries.md" ]; echo $?)" \
+  "Factory-Issue #123 AK2: Issue-Seam-ADR liegt unter 069, die alte 040-Datei ist weg"
+assert_true "$([ -f "$ADR_DIR_123/040-pipeline-endzustands-verifikation.md" ]; echo $?)" \
+  "Factory-Issue #123 AK2: die Endzustands-Verifikation bleibt ADR-040"
+seam_header_123="$(sed -n '1,30p' "$FACTORY_ROOT/scripts/lib/create-issue.sh")"
+assert_contains_286 "$seam_header_123" "create_issue_idempotent <title> <body> <art-label> [aspekt-csv]   (ADR-069" \
+  "Factory-Issue #123 AK2: create-issue.sh nennt für den idempotenten Seam ADR-069"
+assert_true "$(grep -q 'ADR-040' "$FACTORY_ROOT/scripts/lib/create-issue.sh"; echo $(( $? == 0 )))" \
+  "Factory-Issue #123 AK2: create-issue.sh verweist nicht mehr auf ADR-040"
+
+# AK5: ADR-README nennt Regel samt Gate; die umnummerierte ADR trägt den Hinweis auf die alte Nummer
+adr_readme_123="$(cat "$ADR_DIR_123/README.md")"
+assert_contains_286 "$adr_readme_123" "adr-number-collision-check.sh" "Factory-Issue #123 AK5: ADR-README nennt das Kollisions-Gate"
+adr_069_123="$(cat "$ADR_DIR_123/069-idempotenter-issue-seam-fuer-pipeline-retries.md")"
+assert_contains_286 "$adr_069_123" "bis Factory v0.11.0 als ADR-040 geführt" "Factory-Issue #123 AK5: ADR-069 nennt ihre alte Nummer 040"
+
 # ── Factory-Issue #27 · keine Zuordnungsregel über die Tabelle in ausgelieferten Dateien (AK5–AK7, F1–F3) ────────────
 # Die Tabelle gehört dem Repo (Factory-ADR-064 D5) und fehlt im Konsumenten. Die Dateimenge der Seite `factory` kommt aus
 # demselben Kommando, das die Dateien als Bezugsquelle nennen – modus-neutral (Tabelle hier, factory.lock im Konsumenten).
