@@ -234,3 +234,28 @@ lassen sich die Stufen später an Messwerten ausrichten.
 **Vorgehen:** Laut Turn-Limit-Lesson (> 10 AK) in getrennten Skill-Läufen fahren, nicht über
 `run-pipeline.sh`. Sinnvolle Reihenfolge: (1) Fixtures + Helfer, Suite grün; (2) Lib + Gate;
 (3) Preflight + `get_max_turns`; (4) Doku/ADR-Pflege.
+
+## Nachtrag 2026-12-13 – Grundbudget ist Untergrenze jeder Stufe (#112)
+
+**Befund:** §2 lieferte ab `mid.from` pauschal das Stufen-Budget. Ein Konsument mit `skills.implement.max_turns: 80`
+ohne eigenes `max_turns_by_size` bekam bei 1–5 AK 80, bei 6–11 AK nur 40 und ab 12 AK nur 60 Turns. Das Budget sank
+genau bei den großen Tasks, für die der Override gesetzt wurde.
+
+**Entscheidung (Entwickler, Variante 1):** Eine Stufe senkt das Budget nie unter `max_turns`. Geänderte Regel in §2:
+
+```
+  size leer/nicht-numerisch → max(base, high_turns)   (Fail-Safe)
+  size >= high_from         → max(base, high_turns)
+  size >= mid_from          → max(base, mid_turns)
+  sonst                     → base
+```
+
+Ist `base` nicht numerisch (das Gate, Regel 4b, verhindert das für die effektive Config), gilt das Stufen-Budget wie
+bisher, ohne Fehlerausgabe. Mit den Defaults (20 / 6:40 / 12:60) ändert sich nichts. Ein `max_turns` über allen Stufen
+ist gültig: Die Staffelung wirkt dann nicht, jede Größe bekommt `max_turns`. `max_turns` ist Grundbudget und
+Untergrenze, keine Obergrenze; die harte Obergrenze bleibt `MAX_TURNS_CEILING = 80` (ADR-051), ein festes Budget für
+alle Größen setzt `MAX_TURNS`.
+
+**Abgelehnt (Variante 2):** Ein Projekt-Override von `max_turns` schaltet die Staffelung ab. Dafür müsste das Skript die
+Override-Datei getrennt von der effektiven Config lesen, und ein Override für kleine Tasks würde die Staffelung für
+große verlieren.

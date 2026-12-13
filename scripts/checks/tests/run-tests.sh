@@ -3323,6 +3323,32 @@ SPF49="$(mktemp -d)"; mk_spec_fixture "$SPF49" 7 4
 assert_true "$([[ "$(msize proxy 7 "$SPF49")" = "4" ]]; echo $?)" "#49: mk_spec_fixture legt genau die verlangte AK-Zahl an (4)"
 rm -rf "$SPF49"
 
+# ─── #112: Stufen-Budget senkt das Grundbudget nie (max(Grundbudget, Stufe), Factory-ADR-065 Nachtrag) ─
+echo ""
+echo "#112 select_max_turns: Grundbudget ist Untergrenze jeder Stufe:"
+for sz_112 in 1 5 6 11 12 18; do
+  assert_true "$([[ "$(tturns "$sz_112" 80 6 40 12 60)" = "80" ]]; echo $?)" \
+    "#112 AK1: Grundbudget 80, $sz_112 AK → 80 (Stufen 6:40/12:60 senken nicht)"
+done
+for case_112 in "1:20" "5:20" "6:40" "11:40" "12:60" "18:60"; do
+  assert_true "$([[ "$(tturns "${case_112%%:*}" 20 6 40 12 60)" = "${case_112#*:}" ]]; echo $?)" \
+    "#112 AK2: Defaults 20/6:40/12:60, ${case_112%%:*} AK → ${case_112#*:} unverändert"
+done
+for case_112 in "3:50" "8:50" "15:70"; do
+  assert_true "$([[ "$(tturns "${case_112%%:*}" 50 6 40 12 70)" = "${case_112#*:}" ]]; echo $?)" \
+    "#112 AK3: Grundbudget 50, Stufen 6:40/12:70, ${case_112%%:*} AK → ${case_112#*:} (Maximum je Stufe)"
+done
+assert_true "$([[ "$(tturns 8 40 6 40 12 60)" = "40" ]]; echo $?)" "#112 AK4: Grundbudget = Stufen-Budget (40) → 40"
+assert_true "$([[ "$(tturns '' 80 6 40 12 60)" = "80" ]]; echo $?)" "#112 AK5: leere Größe, Grundbudget 80 → max(80, 60) = 80"
+assert_true "$([[ "$(tturns abc 80 6 40 12 60)" = "80" ]]; echo $?)" "#112 AK5: nicht-numerische Größe, Grundbudget 80 → 80"
+assert_true "$([[ "$(tturns '' 20 6 40 12 60)" = "60" ]]; echo $?)" "#112 AK5: leere Größe, Grundbudget 20 → weiterhin 60"
+# F1: nicht-numerisches Grundbudget → Stufen-Budget, kein stderr, Exit 0 (kein [ -gt ] mit Text).
+for case_112 in "8:40" "15:60" "x:60"; do
+  res_112="$( ( source "$TIER_LIB"; select_max_turns "${case_112%%:*}" viele 6 40 12 60 ) 2>&1; echo "rc=$?" )"
+  assert_true "$([[ "$res_112" = "${case_112#*:}rc=0" ]]; echo $?)" \
+    "#112 F1: nicht-numerisches Grundbudget, '${case_112%%:*}' AK → ${case_112#*:}, kein stderr, Exit 0"
+done
+
 # measure_size diff: added+deleted gegen origin/main; misst NUR die Branch-eigenen Änderungen.
 DFR="$(mktemp -d)"
 git init -q --bare "$DFR/origin.git"
@@ -3482,6 +3508,32 @@ if [ "$HAS_YQ" = 1 ]; then
   assert_contains_286 "$OUT_49" "Starte: /implement 49 (model: claude-opus-5-5, max 70 turns)" \
     "#49 AK14: Stufen-Override high.max_turns=70 → /implement mit max 70 turns"
   rm -rf "$R49"
+
+  # ─── #112 E2E: Grundbudget ist Untergrenze jeder Stufe, gegen die ECHTE factory.defaults.yml ───
+  echo ""
+  echo "#112 E2E: max_turns-Override senkt das Budget großer Tasks nicht (Factory-ADR-065 Nachtrag):"
+  for case_112 in "6:AK6" "12:AK7" "18:AK7 (18 AK)"; do
+    ak_112="${case_112%%:*}"
+    R49="$(mktemp -d)"; mk_repo_49 "$R49" "$ak_112"
+    printf 'skills:\n  implement: { max_turns: 80 }\n' > "$R49/factory.config.yml"
+    git -C "$R49" add .; git -C "$R49" -c user.email=t@t -c user.name=t commit -q -m override
+    run_dry_49 "$R49"
+    grep_in "$OUT_49" -qE "Starte: /implement 49 \(model: [^,]+, max 80 turns\)"
+    assert_true "$?" "#112 ${case_112#*:}: Override max_turns=80, $ak_112 AK → max 80 turns"
+    if [ "$ak_112" = "18" ]; then
+      run_dry_49 "$R49" MAX_TURNS=10
+      grep_in "$OUT_49" -qE "Starte: /implement 49 \(model: [^,]+, max 10 turns\)"
+      assert_true "$?" "#112 AK9: Override 80 + MAX_TURNS=10, 18 AK → max 10 turns (Umgebungsvariable hat Vorrang)"
+    fi
+    rm -rf "$R49"
+  done
+  for case_112 in "3:20" "8:40" "18:60"; do
+    R49="$(mktemp -d)"; mk_repo_49 "$R49" "${case_112%%:*}"
+    run_dry_49 "$R49"
+    grep_in "$OUT_49" -qE "Starte: /implement 49 \(model: [^,]+, max ${case_112#*:} turns\)"
+    assert_true "$?" "#112 AK8: ohne Override, ${case_112%%:*} AK → max ${case_112#*:} turns (Defaults unverändert)"
+    rm -rf "$R49"
+  done
 
   # ─── #49 AK8–AK12: Preflight stoppt ohne Spec mit AK – in jedem Modus ───────────────────────
   # assert_stop_49 <label> <ursache> – Exit ≠ 0, Ursache + Task-ID + /requirements-Hinweis, kein /implement.

@@ -23,6 +23,16 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
   040 weiter existiert. `factory-sync.sh` löscht die alte Datei `040-idempotenter-issue-seam-fuer-pipeline-retries.md` als
   „entfallen“.
 
+### Behoben
+
+- **Turn-Staffelung senkt ein erhöhtes `max_turns` nicht mehr (#112, Factory-ADR-065 Nachtrag 2026-12-13):**
+  `select_max_turns` lieferte ab `max_turns_by_size.mid.from` pauschal das Stufen-Budget. Wer `skills.implement.max_turns`
+  über die Stufen angehoben hatte (etwa 80), bekam bei 6–11 AK nur 40 und ab 12 AK nur 60 Turns, also bei den großen
+  Tasks weniger als bei kleinen. Jetzt gilt je Stufe `max(max_turns, Stufen-Budget)`, auch im Fail-Safe. Mit den Defaults
+  (20 / 6:40 / 12:60) ändert sich nichts. **Für Konsumenten zu tun:** nichts. Wer ein Budget nur für kleine Tasks deckeln
+  will, setzt `max_turns` niedrig; ein festes Budget für alle Größen setzt `MAX_TURNS`, niedrigere Kosten für große
+  Tasks setzen `max_turns_by_size.*.max_turns`. `max_turns` ist Grundbudget und Untergrenze, keine Obergrenze (die ist 80).
+
 ## v0.11.0 – 2026-12-13
 
 Bündelt alles seit v0.10.0 (#46, #83, #95, #103, #104, #109, #124). Der Start der Pipeline über `factory-poll` entfällt,

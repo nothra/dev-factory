@@ -335,7 +335,10 @@ PR-Lifecycle bis zum (Auto-)Merge. **Eigenschaften:**
   Override), `MAX_TURNS`. Tier/Turns pro Skill aus `factory.defaults.yml` (optional
   `factory.config.yml`, ADR-009). Das Turn-Budget von `/implement` ist nach der AK-Zahl der Spec
   gestaffelt (`skills.implement.max_turns_by_size`, Factory-ADR-065) – auch für die
-  Rework-Iterationen nach `/review`; `MAX_TURNS` sticht die Staffelung.
+  Rework-Iterationen nach `/review`; `MAX_TURNS` sticht die Staffelung. `skills.implement.max_turns`
+  ist das Grundbudget und die Untergrenze jeder Stufe (Budget = `max(max_turns, Stufe)`, #112), keine
+  Obergrenze: die harte Obergrenze ist 80 (Gate). Ein festes Budget für alle Größen setzt `MAX_TURNS`,
+  niedrigere Kosten für große Tasks setzen `max_turns_by_size.*.max_turns`.
 - **Spec ist Vorbedingung (Factory-ADR-065):** Fehlt `docs/specs/spec-<id>-*.md`, fehlt dort der
   Abschnitt `## Akzeptanzkriterien` oder enthält er keine Checkbox-Zeile, bricht der Lauf im
   Preflight ab (Exit ≠ 0, auch mit `--dry-run` und `MAX_TURNS`) – vorher `/requirements <id>`.

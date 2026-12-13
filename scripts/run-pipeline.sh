@@ -270,7 +270,8 @@ cfg_skill_field() {
 
 # get_max_turns <skill> [task_id]
 # Statisches max_turns; trägt der Skill max_turns_by_size (Factory-ADR-065), wählt select_max_turns
-# die Stufe nach derselben Messung wie tier_by_size. MAX_TURNS aus der Umgebung sticht beim Aufrufer.
+# die Stufe nach derselben Messung wie tier_by_size. max_turns ist dabei Grundbudget und Untergrenze
+# jeder Stufe (max(Grundbudget, Stufe), #112), keine Obergrenze. MAX_TURNS aus der Umgebung sticht beim Aufrufer.
 get_max_turns() {
   local skill="$1" task_id="${2:-}"
   local base signal

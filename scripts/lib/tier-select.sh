@@ -25,11 +25,15 @@
 #     → Exit immer 0; der Aufrufer entscheidet am (nicht-)leeren stdout.
 #
 #   select_max_turns <size> <base> <mid_from> <mid_turns> <high_from> <high_turns>
-#     → druckt das Turn-Budget der Stufe (Factory-ADR-065 §2):
-#         - size leer/nicht-numerisch → high_turns (Fail-Safe: kein stilles Downgrade)
-#         - size >= high_from         → high_turns
-#         - size >= mid_from          → mid_turns
+#     → druckt das Turn-Budget der Stufe (Factory-ADR-065 §2, Nachtrag #112). <base> ist das
+#       Grundbudget (skills.<name>.max_turns) und die UNTERGRENZE jeder Stufe – keine Obergrenze
+#       (die harte Obergrenze 80 setzt das Gate; ein festes Budget für alle Größen die Umgebungs-
+#       variable MAX_TURNS):
+#         - size leer/nicht-numerisch → max(base, high_turns) (Fail-Safe: kein stilles Downgrade)
+#         - size >= high_from         → max(base, high_turns)
+#         - size >= mid_from          → max(base, mid_turns)
 #         - sonst                     → base
+#       Ist base nicht numerisch, gilt das Stufen-Budget (ohne Fehlerausgabe, Exit 0).
 #
 #   spec_file_for <task_id> [repo_dir]
 #     → druckt den Pfad der Spec docs/specs/spec-<id>-*.md, sonst NICHTS. Einzige
@@ -79,15 +83,34 @@ _measure_diff() {
 # Reine Entscheidung: size + Stufen → Turn-Budget, mit Fail-Safe auf die oberste Stufe.
 select_max_turns() {
   local size="$1" base="$2" mid_from="$3" mid_turns="$4" high_from="$5" high_turns="$6"
+  local tier_turns
   case "$size" in
-    ''|*[!0-9]*) printf '%s' "$high_turns"; return 0 ;;
+    ''|*[!0-9]*) _max_turns_floor "$base" "$high_turns"; return 0 ;;
   esac
   if [ "$size" -ge "$high_from" ]; then
-    printf '%s' "$high_turns"
+    tier_turns="$high_turns"
   elif [ "$size" -ge "$mid_from" ]; then
-    printf '%s' "$mid_turns"
+    tier_turns="$mid_turns"
   else
     printf '%s' "$base"
+    return 0
+  fi
+  _max_turns_floor "$base" "$tier_turns"
+  return 0
+}
+
+# Stufen-Budget mit Untergrenze: druckt max(base, tier_turns). Ist base leer/nicht-numerisch
+# (das Gate, Regel 4b, verhindert das für die effektive Config), gilt das Stufen-Budget wie bisher
+# – ohne [ -gt ]-Vergleich mit Text, also ohne stderr-Ausgabe.
+_max_turns_floor() {
+  local base="$1" tier_turns="$2"
+  case "$base" in
+    ''|*[!0-9]*) printf '%s' "$tier_turns"; return 0 ;;
+  esac
+  if [ "$base" -gt "$tier_turns" ]; then
+    printf '%s' "$base"
+  else
+    printf '%s' "$tier_turns"
   fi
   return 0
 }
