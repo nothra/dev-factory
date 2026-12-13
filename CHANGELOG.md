@@ -32,6 +32,15 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
   durchließ; bereits getrackte Zeilen melden sich erst bei ihrer nächsten Änderung. Abhilfe: den Wert durch eine
   Variable oder einen Platzhalter (`$TOKEN`, `<token>`) ersetzen oder bei einer bloßen Erwähnung das Präfix ohne Wert
   nennen.
+- **`start-work.sh` lehnt unbekannte Aspekt-Labels ab (#124, Factory-ADR-063 Nachtrag 2026-12-13 E73/E74):** Labels aus
+  `--labels`/`--labels=`/`FACTORY_ASPECT_LABELS` müssen in `labels.aspects ∪ labels.aspects_extra` stehen
+  (Groß-/Kleinschreibung zählt), sonst bricht das Skript vor Issue, Branch und Worktree ab – in beiden Modi und auch,
+  wenn die Config nicht lesbar ist. Bisher fiel ein unbekanntes Label bei der Issue-Anlage still weg. Der Issue-Seam
+  (`create_issue`, `create_factory_issue`) bleibt fail-open. Die Skill-Texte `review.md`, `codify.md`,
+  `security-review.md` und `OPERATING.md` bieten `factory-pipeline` nicht mehr als Aspekt-Label an; sie nennen die
+  generischen Aspekte plus `labels.aspects_extra`, Harness-Funde gehen über `create_factory_issue` (Fund-Ablage).
+  **Für Konsumenten:** wer `--labels` mit einem Label außerhalb der eigenen Config aufruft (etwa `factory-pipeline`),
+  trägt es unter `labels.aspects_extra` in `factory.config.yml` ein oder lässt es weg.
 
 ## v0.10.0 – 2026-12-06
 

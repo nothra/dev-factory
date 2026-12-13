@@ -452,3 +452,10 @@
 - **Was:** Das Rückfall-Muster trifft nur `task-$ARGUMENTS.md`/`task-<id>.md` (und `spec-…`), nicht `task-${ARGUMENTS}.md` oder `task-$1.md`. Keine dieser Schreibweisen kommt derzeit unter `.claude/commands/` vor; der Umfang entspricht der Spec zu Task 83.
 - **Fix:** Muster um `[{]?ARGUMENTS[}]?` und `[$][0-9]` erweitern plus je ein Mutationsfall. Unter zehn Zeilen.
 - **Herkunft:** `/security-review` zu Task 83 (Hinweis, out-of-scope Härtung).
+
+### Aspekt-Label-Prüfung in start-work.sh: Zeilenumbruch im Token umgeht den Abgleich
+
+- **Wo:** `scripts/start-work.sh:180` (`grep -qxF -- "$token" <<< "$allowed"` in `validate_aspect_labels`), verifiziert am 2026-12-13.
+- **Was:** grep liest einen Zeilenumbruch im Muster als zweites Muster. Ein Token wie `foo` + Zeilenumbruch + `security` (etwa aus `FACTORY_ASPECT_LABELS`) passiert daher die Prüfung. Einen Ausnutzungspfad gibt es nicht: Die Eingabe stammt von der Person, die das Skript startet, und vor #124 gab es gar keine Prüfung. Die Härtung ist also reine Robustheit.
+- **Fix:** In `validate_aspect_labels` ein Token mit Steuerzeichen (`[[:cntrl:]]`) als unbekannt werten, bevor grep läuft, dazu ein Testfall im #124-Block von `run-tests.sh`. Etwa fünf Zeilen.
+- **Herkunft:** `/security-review` zu Task 124, Hinweis 1 (im PR eingeführt, Defense-in-depth ohne Ausnutzungspfad).

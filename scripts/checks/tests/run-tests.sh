@@ -1608,7 +1608,8 @@ cat > "$TMP_SW/bin/gh" << 'GHSTUB'
 #!/usr/bin/env bash
 # issue create: Argumente (v. a. --label) protokollieren + Fake-URL liefern, damit
 # die Task-ID extrahierbar ist. ID-Modus ruft "issue create" nie auf → bestehende
-# Worktree-Isolationstests bleiben unberührt.
+# Worktree-Isolationstests bleiben unberührt. GH_ALL_LOG protokolliert jeden Aufruf (Factory-Issue #124: „kein gh-Aufruf").
+[ -n "${GH_ALL_LOG:-}" ] && printf '%s\n' "$*" >> "$GH_ALL_LOG"
 case "$1 $2" in
   "issue create")
     [ -n "${GH_LOG:-}" ] && printf '%s\n' "$*" >> "$GH_LOG"
@@ -1730,6 +1731,84 @@ asp_err=$( cd "$REPO_SW" && PATH="$TMP_SW/bin:$PATH" FACTORY_DIR="$REPO_SW" FACT
 assert_exit 1 "$asp_rc" "#82: start-work --labels ohne Wert → exit 1 (kein wortloser set-e-Abbruch)"
 grep_in "$asp_err" -q -- '--labels erwartet einen Wert'
 assert_true "$?" "#82: start-work --labels ohne Wert nennt die usage()-Ursache"
+
+# ─── Factory-Issue #124: start-work.sh lehnt Aspekt-Labels außerhalb labels.aspects ∪ labels.aspects_extra ab ─────────
+# Factory-ADR-063 Nachtrag 2026-12-13 (E73). Eigene Config der Fixture (uncommittet, am Blockende zurückgesetzt):
+# aspects aus den Defaults (security, tech-debt, test) plus ein projekteigenes Label.
+echo ""
+echo "Factory-Issue #124: start-work.sh prüft Aspekt-Labels gegen die Config:"
+printf 'labels:\n  aspects_extra: [build-pipeline]\n' > "$REPO_SW/factory.config.yml"
+
+# sw_labels_124 <skript> <wt-basis> <extra-env (VAR=val oder "")> <arg…> – start-work gegen REPO_SW;
+# gh-Aufrufe landen in $TMP_SW/gh-all-124.log (vorher geleert), Ausgabe auf stdout, rc als Rückgabe.
+sw_labels_124() {
+  local script="$1" base="$2" extra="$3"; shift 3
+  : > "$TMP_SW/gh-all-124.log"
+  ( cd "$REPO_SW" && env $extra GH_ALL_LOG="$TMP_SW/gh-all-124.log" PATH="$TMP_SW/bin:$PATH" \
+      FACTORY_DIR="$REPO_SW" FACTORY_REPO="acme/demo" \
+      FACTORY_WORKTREE_BASE="$base" FACTORY_WT_SKIP_INSTALL=1 \
+      bash "$script" "$@" ) 2>&1
+}
+
+# AK124.4: erlaubte Labels (generisch + aspects_extra) passieren, die Labels gehen unverändert an den Seam.
+out_124="$(sw_labels_124 "$SW" "$TMP_SW/wt-124-ok" "" ggg feature --labels security,build-pipeline)"; rc_124=$?
+assert_exit 0 "$rc_124" "Factory-Issue #124 AK124.4: --labels security,build-pipeline (aspects + aspects_extra) → exit 0"
+{ grep -qF -- '--label security' "$TMP_SW/gh-all-124.log" && grep -qF -- '--label build-pipeline' "$TMP_SW/gh-all-124.log"; }
+assert_true "$?" "Factory-Issue #124 AK124.4: die erlaubten Labels gehen unverändert an den Seam"
+
+# FS124.1: leere CSV-Felder (doppeltes, führendes, abschließendes Komma) sind kein unbekanntes Label.
+sw_labels_124 "$SW" "$TMP_SW/wt-124-csv" "" hhh feature --labels ,security,,test, >/dev/null
+assert_exit 0 "$?" "Factory-Issue #124 FS124.1: leere CSV-Felder werden übersprungen (exit 0)"
+
+# AK124.5: unbekanntes Label in drei Spielarten → Abbruch vor jeder Aktion (kein gh, kein Branch, kein Worktree).
+# assert_rejected_124 <bezeichnung> <desc> <extra-env> <arg…> – prüft Exit, Meldung und Unberührtheit
+# (<desc> = Kurzbeschreibung des Laufs; Branch und Worktree-Basis tragen sie).
+assert_rejected_124() {
+  local what="$1" desc="$2" extra="$3" base="$TMP_SW/wt-124-rej-$2" out rc; shift 3
+  out="$(sw_labels_124 "$SW" "$base" "$extra" "$@")"; rc=$?
+  assert_true "$([ "$rc" -ne 0 ]; echo $?)" "Factory-Issue #124 AK124.5 ($what): Exit ≠ 0"
+  assert_contains_286 "$out" "factory-pipeline" "Factory-Issue #124 AK124.5 ($what): Meldung nennt das unbekannte Label"
+  assert_contains_286 "$out" "build-pipeline" "Factory-Issue #124 AK124.5 ($what): Meldung nennt die erlaubte Menge (aspects_extra)"
+  assert_contains_286 "$out" "tech-debt" "Factory-Issue #124 AK124.5 ($what): Meldung nennt die erlaubte Menge (aspects)"
+  assert_true "$([ ! -s "$TMP_SW/gh-all-124.log" ]; echo $?)" "Factory-Issue #124 AK124.5 ($what): kein gh-Aufruf"
+  assert_true "$([ ! -e "$base" ]; echo $?)" "Factory-Issue #124 AK124.5 ($what): kein Worktree angelegt"
+  assert_true "$([ -z "$(git -C "$REPO_SW" branch --list "*-$desc")" ]; echo $?)" \
+    "Factory-Issue #124 AK124.5 ($what): kein Branch angelegt"
+}
+assert_rejected_124 "--labels" "iii" "" iii feature --labels factory-pipeline
+assert_rejected_124 "FACTORY_ASPECT_LABELS" "jjj" "FACTORY_ASPECT_LABELS=factory-pipeline" jjj feature
+assert_rejected_124 "--labels=" "kkk" "" kkk feature --labels=security,factory-pipeline
+# FS124.3: auch im ID-Modus (bestehendes Issue), wo das Label gar nicht gesetzt würde.
+assert_rejected_124 "ID-Modus" "lll" "" 124 lll --labels factory-pipeline
+
+# FS124.4: keine Case-Normalisierung – 'Security' ist unbekannt.
+out_124="$(sw_labels_124 "$SW" "$TMP_SW/wt-124-case" "" mmm feature --labels Security)"; rc_124=$?
+assert_true "$([ "$rc_124" -ne 0 ]; echo $?)" "Factory-Issue #124 FS124.4: 'Security' (Großschreibung) wird abgelehnt"
+assert_contains_286 "$out_124" "Security" "Factory-Issue #124 FS124.4: Meldung nennt das abgelehnte Label wörtlich"
+
+# AK124.5 Mutationsbeleg (Lesson Factory-Task #23): Mutante ohne den Prüfaufruf lässt das Label durch.
+SW_CHECK_LINE_124='[ -z "$ASPECT_LABELS" ] || validate_aspect_labels "$ASPECT_LABELS"'
+mkdir -p "$TMP_SW/mut124/scripts/lib"
+cp "$CHECKS_DIR/../lib/"*.sh "$TMP_SW/mut124/scripts/lib/"
+SW_MUT_124="$TMP_SW/mut124/scripts/start-work.sh"
+awk -v g="$SW_CHECK_LINE_124" '$0 == g { print ":"; next } { print }' "$SW" > "$SW_MUT_124"
+assert_true "$([ "$(grep -cxF -- "$SW_CHECK_LINE_124" "$SW")" -eq 1 ] && ! grep -qxF -- "$SW_CHECK_LINE_124" "$SW_MUT_124"; echo $?)" \
+  "Factory-Issue #124 AK124.5 (Mutation): der Prüfaufruf steht genau einmal im Skript und fehlt in der Mutante"
+sw_labels_124 "$SW_MUT_124" "$TMP_SW/wt-124-mut" "" nnn feature --labels factory-pipeline >/dev/null
+assert_exit 0 "$?" "Factory-Issue #124 AK124.5 (Mutation): die Mutante lässt factory-pipeline durch (der Test oben wäre rot)"
+
+# FS124.2: Label-Menge nicht lesbar (kaputte Config) → fail-closed mit klarer Meldung.
+printf 'labels: [kaputt\n' > "$REPO_SW/factory.config.yml"
+out_124="$(sw_labels_124 "$SW" "$TMP_SW/wt-124-broken" "" ooo feature --labels security)"; rc_124=$?
+assert_true "$([ "$rc_124" -ne 0 ]; echo $?)" "Factory-Issue #124 FS124.2: Config unlesbar + Label angegeben → Exit ≠ 0 (fail-closed)"
+assert_contains_286 "$out_124" "nicht lesbar" "Factory-Issue #124 FS124.2: Meldung sagt, dass die Label-Menge nicht lesbar ist"
+assert_true "$([ ! -s "$TMP_SW/gh-all-124.log" ]; echo $?)" "Factory-Issue #124 FS124.2: kein gh-Aufruf"
+# AK124.6 / FS124.2: ohne Aspekt-Labels greift die Prüfung nicht ein – auch nicht bei unlesbarer Config.
+out_124="$(sw_labels_124 "$SW" "$TMP_SW/wt-124-none" "" ppp feature)"; rc_124=$?
+assert_exit 0 "$rc_124" "Factory-Issue #124 AK124.6: ohne Aspekt-Labels läuft start-work wie bisher (exit 0)"
+assert_true "$(! grep_in "$out_124" -q 'Aspekt-Label'; echo $?)" \
+  "Factory-Issue #124 AK124.6: ohne Aspekt-Labels keine Meldung der Label-Prüfung"
+git -C "$REPO_SW" checkout -q -- factory.config.yml
 
 # ─── Worktree-Dateispiegelung über start_work.copy_files (#47, Ursprung nothra/tch-gastro-services#236) ─────────
 # Gitignorete lokale Dateien wandern beim 'worktree add' nicht mit; start-work.sh spiegelt die in
@@ -6629,9 +6708,24 @@ assert_contains_286 "$operating_flat_314" 'Läuft automatisch (ADR-045' \
 assert_contains_286 "$operating_flat_314" 'nur noch aus lokalen Pipeline-Läufen' \
   "Factory-Issue #109 AK109.6: OPERATING.md §5.2 sagt, dass die Messung nur noch aus lokalen Pipeline-Läufen entsteht"
 
-# ─── nothra/tch-gastro-services#315: Aspekt-Label factory-pipeline ─────────────────────────────────────
-# Entfällt im Factory-Repo: das Label trennt in adoptierenden Projekten „Werkzeug vs. Produkt"; im
-# Factory-Repo ist alles Factory-Arbeit (labels.aspects_extra ist leer, siehe PROJECT-CONTEXT.md).
+# ─── Factory-Issue #124: kein ausgelieferter Anweisungstext bietet factory-pipeline als Aspekt-Label an ────────────────
+# factory-pipeline war ein Projekt-Label des Ursprungs-Repos (nothra/tch-gastro-services#315, dort seit T3 durch
+# build-pipeline in labels.aspects_extra ersetzt). Generisch sind nur labels.aspects; projekteigene Aspekte stehen
+# in labels.aspects_extra, Factory-Funde gehen über create_factory_issue (Fund-Ablage), nicht über ein Label.
+echo ""
+echo "Factory-Issue #124: Skill-Texte ohne factory-pipeline:"
+fp_hits_124="$(cd "$FACTORY_ROOT" && grep -l 'factory-pipeline' .claude/commands/*.md docs/factory/OPERATING.md \
+  docs/factory/guidelines/*.md docs/factory/agents/*.md 2>/dev/null)"
+assert_true "$([ -z "$fp_hits_124" ]; echo $?)" \
+  "Factory-Issue #124 AK124.1: kein ausgelieferter Anweisungstext nennt factory-pipeline${fp_hits_124:+ (Treffer: $(echo $fp_hits_124))}"
+for f_124 in .claude/commands/review.md .claude/commands/codify.md docs/factory/OPERATING.md; do
+  flat_124="$(flat_286 "$FACTORY_ROOT/$f_124")"
+  assert_contains_286 "$flat_124" '`security`' "Factory-Issue #124 AK124.2: $f_124 nennt den generischen Aspekt security"
+  assert_contains_286 "$flat_124" '`labels.aspects_extra`' "Factory-Issue #124 AK124.2: $f_124 verweist auf labels.aspects_extra"
+done
+sr_flat_124="$(flat_286 "$FACTORY_ROOT/.claude/commands/security-review.md")"
+assert_contains_286 "$sr_flat_124" 'Factory-Harness trifft, geht über `create_factory_issue`' \
+  "Factory-Issue #124 AK124.3: security-review.md leitet Harness-Funde über create_factory_issue (Fund-Ablage) statt über ein Label"
 
 # ─── nothra/tch-gastro-services#319: Deckel für den @import-Dauerkontext (ADR-047 §4) ──────────────────
 echo ""
@@ -9276,10 +9370,11 @@ assert_true "$([ -z "$(project_reads_28 "$(indirect_28 'FACTORY_DIR="$TMP_FX" ba
 assert_contains_286 "$(project_reads_28 "$TMP_28/gibt-es-nicht.sh")" "UNLESBAR:$TMP_28/gibt-es-nicht.sh" "#28 AK6 (fail-closed): unlesbare Quelle → Guard rot statt still grün"
 rm -rf "$TMP_28"
 
-# AK-I3: Verhalten unverändert (Q5) – weder start-work.sh noch der Seam lesen die Label-Listen oder lehnen ab;
-# die fail-open-Verhaltenstests ('Seam: fehlendes Aspekt-Label → Issue trotzdem angelegt') laufen oben unverändert.
-grep -qE 'factory_cfg[[:space:]]+labels|labels\.(kinds|aspects)' "$SW" "$SCRIPTS_DIR/lib/create-issue.sh"
-assert_exit 1 "$?" "#431 AK-I3: start-work.sh und Issue-Seam validieren nicht gegen labels.* (nur die Datenquelle wandert)"
+# AK-I3: Verhalten unverändert (Q5) – der Seam liest die Label-Listen nicht und lehnt nicht ab; die fail-open-
+# Verhaltenstests ('Seam: fehlendes Aspekt-Label → Issue trotzdem angelegt') laufen oben unverändert. start-work.sh
+# prüft seit Factory-Issue #124 hart (Factory-ADR-063 Nachtrag 2026-12-13, E73/E74) – Tests im #124-Block oben.
+grep -qE 'factory_cfg[[:space:]]+labels|labels\.(kinds|aspects)' "$SCRIPTS_DIR/lib/create-issue.sh"
+assert_exit 1 "$?" "#431 AK-I3: der Issue-Seam validiert nicht gegen labels.* (fail-open, ADR-018 §3; start-work.sh prüft seit #124)"
 
 
 # ─── nothra/tch-gastro-services#431 /test-Ergänzungen: Fail-closed bei unlesbarer Config, Fail-open beim Install-Schritt ───

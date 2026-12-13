@@ -83,8 +83,9 @@ create_issue_idempotent "<Titel im Imperativ>" "<Kontext: Kategorie, Angriffsfl�
 ```
 
 **Genau ein Art-Label** (`bug` bei aktivem Defekt, sonst `enhancement`) + Aspekt-Label
-`security` – dazu `factory-pipeline`, wenn der Fund den Factory-Harness und nicht die App
-trifft (Konvention kanonisch in `docs/factory/guidelines/git-workflow.md` → „GitHub-Labels").
+`security` (Konvention kanonisch in `docs/factory/guidelines/git-workflow.md` → „GitHub-Labels"). Ein Fund, der den
+Factory-Harness trifft, geht über `create_factory_issue` ins Factory-Repo, nicht über ein Aspekt-Label
+(`git-workflow.md` → „Fund-Ablage: Factory oder Projekt").
 Die Issue-Nummer erscheint auf stdout; im Security-Report referenzieren (ein Factory-Issue qualifiziert:
 `<upstream.repo>#<nr>`).
 

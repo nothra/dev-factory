@@ -301,7 +301,7 @@ wechseln, dann:
 3. **Beschreibende Labels** ans Issue hängen – zwei Achsen, nicht eine Liste (kanonisch in
    [`git-workflow.md`](guidelines/git-workflow.md) → „GitHub-Labels"): **genau ein Art-Label**
    (`bug` · `enhancement` · `documentation`) plus **null bis mehrere Aspekt-Labels**
-   (`security` · `tech-debt` · `test` · `factory-pipeline`).
+   (generisch `security` · `tech-debt` · `test`, dazu die projekteigenen aus `labels.aspects_extra`).
 
 > Faustregel: Alles, was menschliches Urteil braucht (was gebaut wird, welche Architektur), gehört
 > vor die Automatik. Alles, was Fleißarbeit ist (wie es gebaut/getestet/reviewt wird), übernimmt sie.
