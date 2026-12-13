@@ -26,7 +26,7 @@ von `labels.aspects ∪ labels.aspects_extra` hart ab (Seam bleibt fail-open, En
 - [x] AK124.6 Ohne Aspekt-Labels verhält sich `start-work.sh` wie bisher
 - [x] AK124.7 ADR-063 Q5 trägt datierten Nachtrag (start-work.sh hart, Seam fail-open + Begründung)
 - [x] AK124.8 CHANGELOG „Unreleased“ nennt Ablehnung und Text-Korrektur
-- [ ] AK124.9 `pre-commit.sh` und `pre-push.sh` grün – Suite 3574 grün / 4 rot; rot sind nur AK124.1–3, die erst nach dem Patch grün werden
+- [x] AK124.9 `pre-commit.sh` und `pre-push.sh` grün – Suite-Gate 3578 grün, 0 rot
 - [x] FS124.1–FS124.4 (leere CSV-Felder, Config unlesbar → fail-closed, beide Modi, keine Case-Normalisierung) mit Test belegt
 
 ## Technische Notizen

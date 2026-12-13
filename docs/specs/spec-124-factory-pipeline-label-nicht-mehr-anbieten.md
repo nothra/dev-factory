@@ -55,7 +55,7 @@ vorgesehen.
 - Löschen oder Umbenennen des Labels `factory-pipeline` im Factory-Repo (es bleibt für die übertragenen Issues).
 - Historische Erwähnungen in `tasks/`, `docs/specs/`, `docs/factory/adr/`, `docs/factory/lessons/`, `CHANGELOG.md`.
 - `user.email="factory-pipeline@localhost"` in `scripts/run-pipeline.sh` (Commit-Identität, kein Label).
-- Das Konsumenten-Update und der Endnachweis für AK3.7 des Epics (TCH-Update-PR nach v0.11.0).
+- Das Konsumenten-Update und der Endnachweis für AK3.7 des Epics (Update-PR des Konsumenten-Projekts nach v0.11.0).
 
 ## Akzeptanzkriterien
 
