@@ -11,6 +11,11 @@
   - Mutationsbeleg am Strom.
   - Anlass: Der 403-Ursachentest war grün, obwohl das Skript stderr verworfen hätte (Review-Runde 2, N1).
 
+- `docs/factory/lessons/INDEX.md`, Zeile zur Git-Identität (nothra/tch-gastro-services#265): **Rezidiv** samt lokalem
+  Nachstell-Rezept (`user.useConfigOnly` + leeres `HOME`).
+  - Die Herkunftstests committeten selbst in ein Fixture von `mk_feature_repo`. Das war lokal und im Container grün, in
+    CI rot.
+
 ### Keine Änderungen nötig
 - Die strenge yq-Pin-Prüfung in der vollen Suite brach den macOS-Hinweisjob (Review-Runde 1). Das ist ein Einzelfall der
   Ausnahme ADR-067 §6 und steht jetzt in ADR-068 E-B2. Die Lösung „streng nur beim Konsumenten, sonst Hinweis“ steckt in

@@ -160,6 +160,8 @@ runs_110() { local f="$1" sep=""; shift; { printf '{"total_count":%s,"check_runs
 
 REL_110="$TMP_110/release"; mkdir -p "$REL_110"
 mk_feature_repo "$REL_110" main >/dev/null 2>&1
+# lokale Identität: die Herkunftstests unten committen selbst – ein CI-Runner hat keine globale (Lesson testing.md, nothra/tch-gastro-services#265)
+git -C "$REL_110" config user.email t@t.com; git -C "$REL_110" config user.name t
 git -C "$REL_110" tag v1.2.3
 TAG_SHA_110="$(git -C "$REL_110" rev-parse 'v1.2.3^{commit}')"
 G_110="$TMP_110/gh"; mk_fake_gh_110 "$G_110"
