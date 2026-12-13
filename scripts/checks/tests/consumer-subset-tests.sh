@@ -38,7 +38,7 @@ export FACTORY_LINT_COMMAND=true FACTORY_TEST_COMMAND=true FACTORY_COVERAGE_COMM
 # Streng nur beim Konsumenten (factory.lock, derselbe Maßstab wie factory-self-test.sh): Dort installiert der Job yq über
 # install-yq.sh, ein fehlendes oder abweichendes yq ist rot (F2). In der vollen Suite des Factory-Repos bleibt es ein Hinweis –
 # der Hinweis-Job factory-self-test-macos nimmt yq bewusst ungepinnt (Factory-ADR-067 §6), und ohne yq gilt skip_yq.
-[ -f "$FACTORY_ROOT/factory.lock" ] && CONSUMER_RUN_CS=1 || CONSUMER_RUN_CS=0
+CONSUMER_RUN_CS="$(consumer_run "$FACTORY_ROOT")"
 
 # ─── Konsumenten-Teilmenge: Runner-Versionen (Factory-ADR-068 E-B2) ───────────────────────────────
 echo ""

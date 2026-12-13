@@ -119,7 +119,8 @@ assert_true "$(grep_in "$JOB_110" -qxE '        run: bash scripts/checks/factory
 assert_absent "$JOB_110" 'run: bash scripts/checks/tests/run-tests.sh' "#110 AK7: der Job ruft die volle Suite nicht mehr direkt auf"
 
 # ── AK8–AK11, F3–F6: Release-Bedingung ──────────────────────────────────────────────────────────────────────────────
-# Fake-gh: jede Zeile von <dir>/plan ist eine Antwort (`<exit> <datei>`); Aufruf n nimmt Zeile n, danach die letzte.
+# Fake-gh: jede Zeile von <dir>/plan ist eine Antwort (`<exit> <datei> [warnung]`); Aufruf n nimmt Zeile n, danach die letzte.
+# Wie das echte gh: bei Exit 0 geht die Datei nach stdout, sonst nach stderr; eine Warnung geht immer nach stderr.
 # argv je Aufruf nach <dir>/argv. Nur Builtins (Lesson testing.md #66).
 mk_fake_gh_110() {
   mkdir -p "$1/bin"
@@ -129,9 +130,16 @@ dir="${FAKE_GH_110:?}"; n=0
 [ -f "$dir/count" ] && read -r n < "$dir/count"
 n=$((n + 1)); printf '%s\n' "$n" > "$dir/count"
 printf '%s\n' "$*" >> "$dir/argv"
-i=0; code=1; file=""
-while read -r c f; do i=$((i + 1)); code="$c"; file="$f"; [ "$i" -ge "$n" ] && break; done < "$dir/plan"
-[ -n "$file" ] && [ -f "$dir/$file" ] && while IFS= read -r line || [ -n "$line" ]; do printf '%s\n' "$line"; done < "$dir/$file"
+i=0; code=1; file=""; warn=""
+while read -r c f w; do i=$((i + 1)); code="$c"; file="$f"; warn="$w"; [ "$i" -ge "$n" ] && break; done < "$dir/plan"
+[ -z "$warn" ] || printf 'Warnung: %s\n' "$warn" >&2
+if [ -n "$file" ] && [ -f "$dir/$file" ]; then
+  if [ "$code" = 0 ]; then
+    while IFS= read -r line || [ -n "$line" ]; do printf '%s\n' "$line"; done < "$dir/$file"
+  else
+    while IFS= read -r line || [ -n "$line" ]; do printf '%s\n' "$line" >&2; done < "$dir/$file"
+  fi
+fi
 exit "$code"
 GH
   chmod +x "$1/bin/gh"
@@ -189,7 +197,8 @@ assert_true "$([ "$REL_RC_110" = 0 ] && [ "$REL_CALLS_110" = 3 ]; echo $?)" "#11
 printf 'HTTP 403: Resource not accessible by integration\n' > "$G_110/fehler.txt"; printf '1 fehler.txt\n' > "$G_110/plan"
 release_wait_110 3
 assert_exit 1 "$REL_RC_110" "#110 F3: gh scheitert durchgehend → Exit 1 nach dem Timeout"
-assert_contains_286 "$REL_OUT_110" 'zuletzt: gh api fehlgeschlagen: HTTP 403' "#110 F3: die Abschlussmeldung nennt die letzte Ursache"
+assert_contains_286 "$REL_OUT_110" 'HTTP 403: Resource not accessible by integration' "#110 F3: die Abschlussmeldung nennt die letzte Ursache (stderr von gh)"
+assert_contains_286 "$REL_OUT_110" 'zuletzt: gh api fehlgeschlagen (Exit 1)' "#110 F3: die Abschlussmeldung nennt den Exit-Code von gh"
 assert_contains_286 "$REL_OUT_110" 'Versuch 3/3' "#110 F3: je Versuch eine Fortschrittszeile"
 printf '0 kaputt.json\n' > "$G_110/plan"
 release_wait_110 2
@@ -227,6 +236,9 @@ PATH="$G_110/bin:$PATH" FAKE_GH_110="$G_110" FACTORY_DIR="$REL_110" GITHUB_REPOS
   FACTORY_RELEASE_WAIT_TRIES=2 FACTORY_RELEASE_WAIT_INTERVAL=x bash "$RELEASE_CHECK_110" --self-test v1.2.3 >/dev/null 2>&1
 assert_exit 2 "$?" "#110 F6: ungültiges FACTORY_RELEASE_WAIT_INTERVAL → Exit 2"
 # Leer gilt wie nicht gesetzt (Default 60 Versuche), wie bei pr-check-wait.sh: ein grüner Lauf gibt sofort frei
+printf '0 ok.json stderr-hinweis\n' > "$G_110/plan"
+release_wait_110 2
+assert_exit 0 "$REL_RC_110" "#110 F3: eine Warnung von gh auf stderr bei Exit 0 stört das JSON nicht"
 printf '0 ok.json\n' > "$G_110/plan"
 release_wait_110 ''
 assert_exit 0 "$REL_RC_110" "#110 F6: leeres FACTORY_RELEASE_WAIT_TRIES gilt wie nicht gesetzt (Default)"
@@ -284,6 +296,15 @@ if [ "$HAS_YQ" = 1 ]; then
 else
   skip_yq "#110 AK4: Mutationsbelege der Config-Auflösung"
 fi
+
+# consumer_run: Maßstab „Konsument" = factory.lock im Wurzelverzeichnis; die Teilmenge leitet daraus die Strenge ab (N2 Runde 2)
+mkdir -p "$TMP_110/cr"
+assert_true "$([ "$(consumer_run "$TMP_110/cr")" = 0 ]; echo $?)" "#110 F2: ohne factory.lock ist der Lauf nicht streng"
+: > "$TMP_110/cr/factory.lock"
+assert_true "$([ "$(consumer_run "$TMP_110/cr")" = 1 ]; echo $?)" "#110 F2: mit factory.lock ist der Lauf streng"
+assert_true "$(grep -qxF 'CONSUMER_RUN_CS="$(consumer_run "$FACTORY_ROOT")"' "$SUBSET_110" &&
+  grep -qF 'smoke_report "$CONSUMER_RUN_CS" "$(yq_pin_problem' "$SUBSET_110"; echo $?)" \
+  "#110 F2: die Teilmenge leitet die Strenge der yq-Prüfung aus consumer_run des echten Repos ab"
 
 # smoke_report: streng = Assertion (rot bei Fund, grün ohne), sonst nur Hinweis – die Zähler laufen in einer Subshell
 sr_110() { ( PASS=0; FAIL=0; smoke_report "$1" "$2" "Probe" >/dev/null; echo "$PASS/$FAIL" ); }

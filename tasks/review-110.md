@@ -82,5 +82,19 @@ Datei wird ohnehin angefasst, deshalb hier gleich mitbehoben (Kleinfund-Regel: m
   `§5.5a`, `test_group_finish; exit $?`, Modus 100755 für `factory-self-test.sh`, Variablen-Suffix `_CS` in der Teilmenge.
 - Volle Suite im Container 3669/0, Projekt-Suite 519/0.
 
+## Runde 2 (Nachprüfung, eine Persona-übergreifende Prüfung)
+
+Alle Findings aus Runde 1 sind laut Nachprüfung behoben, belegt mit Mutationsproben an einer Kopie. Neu gefunden und behoben:
+
+- [x] [scripts/checks/tests/factory-lock-110-tests.sh] (wichtig) Der Beleg „Abschlussmeldung nennt die Ursache" war nicht
+  diskriminierend: Das Fake-gh schrieb Fehler auf stdout, das echte gh schreibt sie auf stderr. Jetzt schreibt das Fake-gh
+  bei Exit ≠ 0 nach stderr. Mutationsprobe `2>"$err"` → `2>/dev/null`: 1 rot.
+- [x] [scripts/checks/tests/consumer-subset-tests.sh:41] Die Strenge „nur mit factory.lock" hatte keinen Beleg. Sie kommt jetzt
+  aus `consumer_run` (lib), mit Test für beide Zustände und Verdrahtungs-Assert in der Teilmenge.
+- [x] [scripts/factory-release-check.sh] `2>&1` mischte eine gh-Warnung auf dem Erfolgsweg ins JSON. stderr steht jetzt in
+  einer eigenen Temp-Datei, Test: Warnung bei Exit 0 → grün.
+- [x] [scripts/checks/tests/lib/consumer-smoke.sh] `commands`-Schlüssel mit Sonderzeichen wären als yq-Ausdruck gelesen
+  worden. Jetzt über `env(K)`.
+
 ## Empfehlung
-NEEDS_REWORK (Runde 1) → behoben, Nachprüfung in Runde 2
+APPROVED

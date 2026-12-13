@@ -5,7 +5,10 @@
 # scripts/checks/tests/factory-lock-110-tests.sh (Mutationsbelege mit Fake-yq und Fake-gate-config.sh). Jede Funktion gibt
 # ihre Funde zeilenweise auf stdout aus; leere Ausgabe = in Ordnung. So bleibt die Bewertung (rot oder Hinweis) beim Aufrufer.
 #
-# Stellt bereit: smoke_report, yq_pin_problem, commands_resolution_problems. Setzt assert_true (lib/assert-helpers.sh) voraus.
+# Stellt bereit: consumer_run, smoke_report, yq_pin_problem, commands_resolution_problems. Setzt assert_true (lib/assert-helpers.sh) voraus.
+
+# consumer_run <root> – 1 beim Konsumenten (factory.lock im Wurzelverzeichnis, derselbe Maßstab wie factory-self-test.sh), sonst 0
+consumer_run() { if [ -f "$1/factory.lock" ]; then echo 1; else echo 0; fi; }
 
 # smoke_report <streng 0|1> <funde> <beschreibung> – streng (Konsument, factory.lock): eine Assertion, rot bei Funden; sonst
 # nur ein Hinweis bei Funden (volle Suite im Factory-Repo: der macOS-Hinweis-Job nimmt yq ungepinnt, Factory-ADR-067 §6).
@@ -31,10 +34,11 @@ yq_pin_problem() {
 # _layer_command <root> <schlüssel> – Orakel: der Wert, den die Schichtung für commands.<schlüssel> ergeben muss. Die
 # Schichten werden einzeln gelesen (der Override gewinnt, auch mit leerem Wert), unabhängig von gate-config.sh.
 _layer_command() {
-  if [ -f "$1/factory.config.yml" ] && [ "$(yq ".commands | has(\"$2\")" "$1/factory.config.yml" 2>/dev/null)" = true ]; then
-    yq ".commands.$2 // \"\"" "$1/factory.config.yml"
+  # Schlüssel über env(K): ein Bindestrich oder Sonderzeichen im Schlüssel einer Konsumenten-Config wird kein yq-Ausdruck
+  if [ -f "$1/factory.config.yml" ] && [ "$(K="$2" yq '.commands | has(env(K))' "$1/factory.config.yml" 2>/dev/null)" = true ]; then
+    K="$2" yq '.commands[env(K)] // ""' "$1/factory.config.yml"
   else
-    yq ".commands.$2 // \"\"" "$1/factory.defaults.yml"
+    K="$2" yq '.commands[env(K)] // ""' "$1/factory.defaults.yml"
   fi
 }
 

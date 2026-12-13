@@ -45,10 +45,14 @@ SELF_TEST_CHECK=factory-self-test
 # "pending" solange er läuft, leer ohne Lauf. Rückgabe 1 mit der Ursache auf stdout, wenn gh scheitert oder die Antwort
 # kein JSON ist – der Aufrufer nennt sie in der Fortschritts- und Abschlusszeile.
 self_test_state() {
-  local json
-  if ! json="$(gh api "repos/$1/commits/$2/check-runs?check_name=$SELF_TEST_CHECK&filter=all&per_page=100" 2>&1)"; then
-    printf 'gh api fehlgeschlagen: %s' "$(printf '%s\n' "$json" | tail -1)"; return 1
+  local json err rc=0
+  # stderr getrennt fangen: auf dem Erfolgsweg darf eine Warnung von gh nicht ins JSON geraten, im Fehlerfall ist sie die Ursache
+  err="$(mktemp "${TMPDIR:-/tmp}/factory-release-check.XXXXXX")" || { printf 'kein Temp-Verzeichnis'; return 1; }
+  json="$(gh api "repos/$1/commits/$2/check-runs?check_name=$SELF_TEST_CHECK&filter=all&per_page=100" 2>"$err")" || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    printf 'gh api fehlgeschlagen (Exit %s): %s' "$rc" "$(tail -1 "$err")"; rm -f "$err"; return 1
   fi
+  rm -f "$err"
   CHECK="$SELF_TEST_CHECK" jq -r '[.check_runs[]? | select(.name == env.CHECK and .app.slug == "github-actions")]
     | max_by(.id) // empty | if .status == "completed" then .conclusion else "pending" end' <<< "$json" 2>/dev/null ||
     { printf 'Antwort ist kein Check-Run-JSON'; return 1; }
