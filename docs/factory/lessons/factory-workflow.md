@@ -2025,3 +2025,18 @@ Zustände, die den Lauf abschwächen (hier eine `factory.lock`, die die Suite au
 ausgeschlossen. Beides wird vor der ersten Abfrage geprüft und mit einem Fixture-Commit außerhalb von `main` getestet.
 
 → `/architecture`, `/implement`, `/security-review` – bei Gates/Releases, die Check-Runs oder Workflow-Ergebnisse als Freigabe auswerten
+
+## Semantik eines Config-Schlüssels geändert: jede Stelle, die ihn erklärt, im ersten Wurf mitziehen (aus Factory-Task #112, Circuit Breaker nach Review-Runde 3)
+
+Task #112 machte `max_turns` zur Untergrenze der Turn-Staffelung. Code, Tests, `factory.defaults.yml`, `OPERATING.md` und ADR
+waren früh angeglichen; die Kommentare in `factory.config.yml.example` (Z. 40–50) nannten `max_turns` weiter nur als Basis.
+Die Spec führte diese Stelle (AK12), der Review meldete sie in Runde 1, 2 und 3 unverändert, bis der Circuit Breaker griff.
+Ursache: Die Doku-Stellen wurden aus dem Gedächtnis aufgezählt statt per Suche, und ein Rework behob den Code-Teil des Findings,
+nicht den Doku-Teil.
+
+**Regel:** Ändert sich die Semantik eines Config-Schlüssels, sucht `/implement` vor der ersten Checkbox per
+`git grep -n '<schlüssel>'` über Beispiel-Config, Defaults, Handbuch, Skills/Patch, ADR und Kommentare im Code und hakt jede
+Fundstelle einzeln ab. Ein Review-Finding mit Zeilenangabe wird im Rework an genau dieser Zeile behoben und per `git diff` belegt,
+bevor die nächste Runde startet.
+
+→ `/implement`, `/review` – bei Semantik- oder Default-Änderung eines Config-Schlüssels mit Doku an mehreren Orten
