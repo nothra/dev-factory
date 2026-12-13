@@ -111,6 +111,15 @@ assert_contains_286 "$out_110" 'consumer-subset-tests.sh' "#110 F1: die Meldung 
 rm "$R2_110/factory.lock" "$R2_110/scripts/checks/tests/run-tests.sh"
 FACTORY_DIR="$R2_110" bash "$R2_110/scripts/checks/factory-self-test.sh" >/dev/null 2>&1
 assert_exit 2 "$?" "#110 F1: ohne factory.lock und fehlende volle Suite → Exit 2"
+# Vorhanden, aber nicht lesbar (Rand von F1); als root umgeht der Prozess die Dateirechte → dann übersprungen
+mk_select_root_110 "$TMP_110/select-unlesbar" 0 0; chmod 000 "$TMP_110/select-unlesbar/scripts/checks/tests/run-tests.sh"
+if [ ! -r "$TMP_110/select-unlesbar/scripts/checks/tests/run-tests.sh" ]; then
+  FACTORY_DIR="$TMP_110/select-unlesbar" bash "$TMP_110/select-unlesbar/scripts/checks/factory-self-test.sh" >/dev/null 2>&1
+  assert_exit 2 "$?" "#110 F1: nicht lesbare Suite → Exit 2 (fail-closed)"
+else
+  echo "  • #110 F1: nicht lesbare Suite – übersprungen (Prozess umgeht Dateirechte, z. B. root)"
+fi
+chmod 644 "$TMP_110/select-unlesbar/scripts/checks/tests/run-tests.sh"
 
 # ── AK7: Verdrahtung im Job factory-self-test ────────────────────────────────────────────────────────────────────────
 JOB_110="$(ci_job_block factory-self-test "$FCI_110")"
@@ -190,6 +199,11 @@ assert_true "$([ "$REL_RC_110" = 1 ] && [ "$REL_CALLS_110" = 1 ]; echo $?)" "#11
 runs_110 cancel.json "$(run_json_110 20 github-actions completed '"cancelled"')"; printf '0 cancel.json\n' > "$G_110/plan"
 release_wait_110 5
 assert_exit 1 "$REL_RC_110" "#110 AK10: abgebrochener Check → Exit 1"
+for concl_110 in neutral skipped timed_out; do
+  runs_110 concl.json "$(run_json_110 20 github-actions completed "\"$concl_110\"")"; printf '0 concl.json\n' > "$G_110/plan"
+  release_wait_110 5
+  assert_true "$([ "$REL_RC_110" = 1 ] && [ "$REL_CALLS_110" = 1 ]; echo $?)" "#110 AK10: Conclusion '$concl_110' zählt nicht als grün → sofort Exit 1 (Ist: rc=$REL_RC_110, Aufrufe=$REL_CALLS_110)"
+done
 
 printf '1 nichts\n0 kaputt.json\n0 ok.json\n' > "$G_110/plan"; printf 'kein json\n' > "$G_110/kaputt.json"
 release_wait_110 5
@@ -211,6 +225,12 @@ nojq_out_110="$(PATH="$G_110/ohne-jq" FAKE_GH_110="$G_110" FACTORY_DIR="$REL_110
   FACTORY_RELEASE_WAIT_TRIES=2 FACTORY_RELEASE_WAIT_INTERVAL=0 "$(command -v bash)" "$RELEASE_CHECK_110" --self-test v1.2.3 2>&1)"
 assert_true "$([ $? -eq 2 ] && grep_in "$nojq_out_110" -qF 'jq nicht gefunden'; echo $?)" \
   "#110 F3: ohne jq → sofort Exit 2 mit Ursache, kein Warten bis zum Timeout (Ist: $nojq_out_110)"
+mkdir -p "$G_110/ohne-gh"
+for tool_110 in bash git grep dirname jq; do ln -sf "$(command -v "$tool_110")" "$G_110/ohne-gh/$tool_110"; done
+nogh_out_110="$(PATH="$G_110/ohne-gh" FACTORY_DIR="$REL_110" GITHUB_REPOSITORY=acme/factory \
+  FACTORY_RELEASE_WAIT_TRIES=2 FACTORY_RELEASE_WAIT_INTERVAL=0 "$(command -v bash)" "$RELEASE_CHECK_110" --self-test v1.2.3 2>&1)"
+assert_true "$([ $? -eq 2 ] && grep_in "$nogh_out_110" -qF 'gh nicht gefunden'; echo $?)" \
+  "#110 F3: ohne gh → sofort Exit 2 mit Ursache (Ist: $nogh_out_110)"
 
 runs_110 fremd.json "$(run_json_110 40 andere-app completed '"success"')"; printf '0 fremd.json\n' > "$G_110/plan"
 release_wait_110 2
@@ -262,6 +282,8 @@ assert_true "$(grep_in "$pin_out_110" -qF "Soll: $PIN_110" && grep_in "$pin_out_
 fake_yq_110 "$TMP_110/yq-fremd" "yq 3.1.0"
 pin_out_110="$(PATH="$TMP_110/yq-fremd:$PATH" yq_pin_problem "$INSTALL_YQ_110")"
 assert_contains_286 "$pin_out_110" 'yq 3.1.0' "#110 AK5: ein yq ohne v-Präfix wird mit seiner rohen Ausgabe gemeldet"
+mkdir -p "$TMP_110/yq-stumm"; printf '#!/usr/bin/env bash\nexit 1\n' > "$TMP_110/yq-stumm/yq"; chmod +x "$TMP_110/yq-stumm/yq"
+assert_contains_286 "$(PATH="$TMP_110/yq-stumm:$PATH" yq_pin_problem "$INSTALL_YQ_110")" 'keine Ausgabe' "#110 AK5: ein yq ohne Versionsausgabe ist ein Fund"
 mkdir -p "$TMP_110/leer"
 if PATH="$TMP_110/leer:/usr/bin:/bin" command -v yq >/dev/null 2>&1; then
   echo "  • #110 F2: yq fehlt – übersprungen (yq liegt in /usr/bin oder /bin)"

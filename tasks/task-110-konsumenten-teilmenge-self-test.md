@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -62,6 +62,15 @@ Notizen aus `/implement`:
 - `mk_start_work_fixture_431`/`run_start_work_431` (vorher Ende von Gruppe G) nutzen Suite (#55 F) und Teilmenge (Gruppe H,
   /test) – deshalb in `lib/assert-helpers.sh`. `DEFAULTS` (Stufe-2.6) und `GATE_LIB_431` (#55 F) sind dort neu gesetzt.
 - Leeres `FACTORY_RELEASE_WAIT_TRIES` gilt wie nicht gesetzt (Default), wie bei `pr-check-wait.sh`.
+
+Notizen aus `/test` (kein Coverage-Werkzeug für Bash; Abdeckung je Kriterium):
+- AK2–AK14 und F1–F6 haben je mindestens einen Positiv- und einen Negativtest in `factory-lock-110-tests.sh`, `release.yml`
+  (AK11) in der Projekt-Suite. Ergänzt: weitere Conclusions (`neutral`, `skipped`, `timed_out`) brechen sofort ab, ohne gh
+  bzw. ohne jq gibt es sofort Exit 2, eine nicht lesbare Suite ergibt Exit 2, ein yq ohne Versionsausgabe ist ein Fund.
+- AK1 (Teilmenge allein startbar, Exit nur ohne Rot) prüft kein eigener Test: Der Abschluss läuft über `test_group_finish`
+  (Vertrag aus #52/ADR-066, dort getestet). Den Einzellauf belegt der CI-Job beim Konsumenten und `/review` (201 bzw.
+  185 grün). Ein Einzellauf in der Testgruppe würde die Suite um ~30 s verlängern.
+- Alle Tests sind deterministisch: Wartestufe mit `FACTORY_RELEASE_WAIT_INTERVAL=0`, Fake-gh/-yq nur mit Builtins, kein Netz.
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
