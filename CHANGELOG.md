@@ -10,8 +10,8 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 - **`factory-self-test` beim Konsumenten nur als Teilmenge (#110, Factory-ADR-068 Nachtrag 2026-12-13):** Der Job behält
   Namen und Required-Check-Status, ruft aber `scripts/checks/factory-self-test.sh` auf. Ohne `factory.lock` (Factory-Repo)
   läuft die volle Suite, mit `factory.lock` nur `scripts/checks/tests/consumer-subset-tests.sh`. Die Teilmenge prüft
-  Config-Schichtung, `commands.*`, `pre-*.d`, Hook-Installation und Runner-Versionen (bash ≥ 3.2, gepinntes `yq`,
-  `git worktree`) unter der eigenen Config. Fehler im übrigen Factory-Testcode blockieren den Konsumenten-Merge nicht
+  Config-Schichtung, `commands.*`, `pre-*.d`, Hook-Installation und Runner (gepinntes `yq`, `git worktree`) unter der
+  eigenen Config. Fehler im übrigen Factory-Testcode blockieren den Konsumenten-Merge nicht
   mehr. Ein Release entsteht nur noch, wenn `factory-self-test` auf dem Tag-Commit grün ist
   (`factory-release-check.sh --self-test`). **Für Konsumenten zu tun:** nichts am Ruleset. `commands.test` bleibt die
   eigene Produkt-Suite. Wer dort die Factory-Suite eingetragen hat, ersetzt sie durch die Projekt-Tests.

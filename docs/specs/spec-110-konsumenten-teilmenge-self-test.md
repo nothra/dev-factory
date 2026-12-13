@@ -29,11 +29,11 @@ volle Suite bleibt im Factory-Repo, und ein Release entsteht nur von einem Commi
   in der vollen Suite als Gruppe mitgestartet
 - Umzug dieser Abschnitte aus `scripts/checks/tests/run-tests.sh` in die Teilmengen-Datei:
   1. `Stufe-2.5: Factory-Config Phase 1b – run-pipeline liest die Config` (Config-Schichtung mit `factory.defaults.yml`)
-  2. `#431 AK-H3/H4/F-6: run-pipeline.sh liest die Gate-Kommandos aus der Config`
-  3. `#431 T1a-2 · Gruppe G: Erweiterungspunkte in den Git-Gates` (`pre-commit.d`/`pre-push.d`)
-  4. `#431 T1a-2 · Gruppe H: Gate-Kommandos aus der Konfiguration` (`commands.*`)
-  5. `#431 /test-Ergänzungen: Fail-closed bei unlesbarer Config, Fail-open beim Install-Schritt`
-  6. die Teile `#262 install-hooks.sh (idempotente Hook-Installation)` und `#262 commit-msg-Hook end-to-end` (beide hängen am
+  2. `nothra/tch-gastro-services#431 AK-H3/H4/F-6: run-pipeline.sh liest die Gate-Kommandos aus der Config`
+  3. `nothra/tch-gastro-services#431 T1a-2 · Gruppe G: Erweiterungspunkte in den Git-Gates` (`pre-commit.d`/`pre-push.d`)
+  4. `nothra/tch-gastro-services#431 T1a-2 · Gruppe H: Gate-Kommandos aus der Konfiguration` (`commands.*`)
+  5. `nothra/tch-gastro-services#431 /test-Ergänzungen: Fail-closed bei unlesbarer Config, Fail-open beim Install-Schritt`
+  6. die Teile `nothra/tch-gastro-services#262 install-hooks.sh (idempotente Hook-Installation)` und `nothra/tch-gastro-services#262 commit-msg-Hook end-to-end` (beide hängen am
      Git des Runners und teilen den Helfer `ih_repo`); der Flag-Guard `commit-msg-check.sh` bleibt in der Suite
   7. `Hook-Umgebung: GIT_DIR & Co. schlagen nicht in Wegwerf-Repos durch` (Factory-Issue #6)
 - neue Smoke-Tests in der Teilmengen-Datei:
@@ -72,8 +72,10 @@ volle Suite bleibt im Factory-Repo, und ein Release entsteht nur von einem Commi
   `run-tests.sh` steht THEN wird die volle Suite rot (Mutationsbeleg)
 - [ ] **AK4** GIVEN die Smoke-Tests WHEN die echte `factory.config.yml` ein `commands.<k>` setzt THEN prüft die Teilmenge,
   dass die Gates genau diesen Wert auflösen. Ohne `factory.config.yml` gelten die Defaults, und die Prüfung bleibt grün.
-- [ ] **AK5** GIVEN die Smoke-Tests WHEN das installierte `yq` nicht die in `install-yq.sh` gepinnte Version hat oder bash
-  unter der Mindestversion liegt THEN ist die Teilmenge rot und nennt Soll und Ist
+- [ ] **AK5** GIVEN die Smoke-Tests beim Konsumenten (`factory.lock`) WHEN das installierte `yq` nicht die in `install-yq.sh`
+  gepinnte Version hat THEN ist die Teilmenge rot und nennt Soll und Ist. In der vollen Suite des Factory-Repos ist es nur
+  ein Hinweis, weil der macOS-Hinweis-Job yq nach Factory-ADR-067 §6 bewusst ungepinnt nimmt. Die bash-Version wird nur
+  protokolliert: Unter bash < 3.2 scheitern die Factory-Skripte vorher. *(geschärft in Review-Runde 1)*
 - [ ] **AK6** GIVEN `scripts/checks/factory-self-test.sh` WHEN im Repo-Wurzelverzeichnis kein `factory.lock` liegt THEN
   läuft die volle Suite; WHEN ein `factory.lock` liegt THEN läuft nur die Teilmenge. Der Exit-Code ist der des gewählten Laufs.
 - [ ] **AK7** GIVEN `factory-ci.yml` WHEN der Job `factory-self-test` läuft THEN ruft er `scripts/checks/factory-self-test.sh`
@@ -99,14 +101,15 @@ volle Suite bleibt im Factory-Repo, und ein Release entsteht nur von einem Commi
 - [ ] **F1** Die Teilmengen-Datei fehlt oder ist nicht lesbar: `factory-self-test.sh` endet fail-closed mit Exit ≠ 0 und
   fällt nicht auf „grün" zurück
 - [ ] **F2** `yq` fehlt beim Konsumenten: Die Teilmenge ist rot (der Job installiert `yq` vorher über `install-yq.sh`),
-  sie überspringt nicht still wie die volle Suite ohne yq
+  sie überspringt nicht still. In der vollen Suite des Factory-Repos bleibt es beim bisherigen `skip_yq` und einem Hinweis.
 - [ ] **F3** `gh api` scheitert oder antwortet ungültig (Netz, Rechte, kein JSON): Der Release-Check versucht es bis zum
   Timeout weiter und endet dann mit Exit 1; ein Fehler gilt nie als grün
 - [ ] **F4** Check-Runs gleichen Namens von einer anderen App als `github-actions` zählen nicht (Schutz gegen einen
   vorgetäuschten grünen Check)
 - [ ] **F5** Mehrere Läufe auf dem Tag-Commit (Re-run): Es zählt der neueste. Ein roter Lauf nach einem grünen bricht
   ab, ein grüner Re-run nach einem roten Lauf gibt frei.
-- [ ] **F6** Ungültige Werte für Timeout oder Intervall (keine positive ganze Zahl): Exit 2, fail-closed
+- [ ] **F6** Ungültige Werte (Versuche keine positive ganze Zahl, Intervall keine ganze Zahl ≥ 0): Exit 2, fail-closed;
+  ein leerer Wert gilt wie nicht gesetzt (Default), wie bei `pr-check-wait.sh`
 
 ## Offene Fragen
 

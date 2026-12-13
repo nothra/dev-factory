@@ -10,7 +10,7 @@
 set -uo pipefail
 
 TESTS_DIR_110="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-for lib_110 in assert-helpers test-groups; do
+for lib_110 in assert-helpers test-groups consumer-smoke; do
   # shellcheck source=/dev/null
   source "$TESTS_DIR_110/lib/$lib_110.sh" || { echo "$(basename "$0"): Helfer-Lib nicht ladbar: lib/$lib_110.sh (fail-closed)" >&2; exit 2; }
 done
@@ -138,7 +138,7 @@ GH
 }
 # run_json_110 <id> <app> <status> <conclusion> – ein Check-Run-Objekt
 run_json_110() { printf '{"id":%s,"name":"factory-self-test","status":"%s","conclusion":%s,"app":{"slug":"%s"}}' "$1" "$3" "$4" "$2"; }
-# runs_110 <datei> <objekt>… – Antwortdatei mit den Check-Runs
+# runs_110 <datei> <objekt>… – Antwortdatei mit den Check-Runs im Fake-gh-Verzeichnis (G_110, unten gesetzt)
 runs_110() { local f="$1" sep=""; shift; { printf '{"total_count":%s,"check_runs":[' "$#"; for o in "$@"; do printf '%s%s' "$sep" "$o"; sep=,; done; printf ']}\n'; } > "$G_110/$f"; }
 
 REL_110="$TMP_110/release"; mkdir -p "$REL_110"
@@ -186,12 +186,22 @@ assert_exit 1 "$REL_RC_110" "#110 AK10: abgebrochener Check → Exit 1"
 printf '1 nichts\n0 kaputt.json\n0 ok.json\n' > "$G_110/plan"; printf 'kein json\n' > "$G_110/kaputt.json"
 release_wait_110 5
 assert_true "$([ "$REL_RC_110" = 0 ] && [ "$REL_CALLS_110" = 3 ]; echo $?)" "#110 F3: gh scheitert oder liefert kein JSON → weiter versuchen, nie grün (Ist: rc=$REL_RC_110, Aufrufe=$REL_CALLS_110)"
-printf '1 nichts\n' > "$G_110/plan"
+printf 'HTTP 403: Resource not accessible by integration\n' > "$G_110/fehler.txt"; printf '1 fehler.txt\n' > "$G_110/plan"
 release_wait_110 3
 assert_exit 1 "$REL_RC_110" "#110 F3: gh scheitert durchgehend → Exit 1 nach dem Timeout"
+assert_contains_286 "$REL_OUT_110" 'zuletzt: gh api fehlgeschlagen: HTTP 403' "#110 F3: die Abschlussmeldung nennt die letzte Ursache"
+assert_contains_286 "$REL_OUT_110" 'Versuch 3/3' "#110 F3: je Versuch eine Fortschrittszeile"
 printf '0 kaputt.json\n' > "$G_110/plan"
 release_wait_110 2
 assert_exit 1 "$REL_RC_110" "#110 F3: ungültiges JSON durchgehend → Exit 1"
+assert_contains_286 "$REL_OUT_110" 'kein Check-Run-JSON' "#110 F3: ungültiges JSON wird als Ursache genannt"
+# Ohne jq: PATH nur mit den Werkzeugen, die das Skript bis zur jq-Prüfung braucht (Fake-gh, bash, git, grep, dirname)
+mkdir -p "$G_110/ohne-jq"; ln -sf "$G_110/bin/gh" "$G_110/ohne-jq/gh"
+for tool_110 in bash git grep dirname; do ln -sf "$(command -v "$tool_110")" "$G_110/ohne-jq/$tool_110"; done
+nojq_out_110="$(PATH="$G_110/ohne-jq" FAKE_GH_110="$G_110" FACTORY_DIR="$REL_110" GITHUB_REPOSITORY=acme/factory \
+  FACTORY_RELEASE_WAIT_TRIES=2 FACTORY_RELEASE_WAIT_INTERVAL=0 "$(command -v bash)" "$RELEASE_CHECK_110" --self-test v1.2.3 2>&1)"
+assert_true "$([ $? -eq 2 ] && grep_in "$nojq_out_110" -qF 'jq nicht gefunden'; echo $?)" \
+  "#110 F3: ohne jq → sofort Exit 2 mit Ursache, kein Warten bis zum Timeout (Ist: $nojq_out_110)"
 
 runs_110 fremd.json "$(run_json_110 40 andere-app completed '"success"')"; printf '0 fremd.json\n' > "$G_110/plan"
 release_wait_110 2
@@ -208,7 +218,6 @@ release_wait_110 2
 assert_exit 0 "$REL_RC_110" "#110 F5: grüner Re-run nach rotem Lauf → Exit 0 (es zählt die höchste ID)"
 
 printf '0 ok.json\n' > "$G_110/plan"
-# Leer gilt wie nicht gesetzt (Default), wie bei pr-check-wait.sh
 for bad_110 in 0 abc -1 1.5; do
   PATH="$G_110/bin:$PATH" FAKE_GH_110="$G_110" FACTORY_DIR="$REL_110" GITHUB_REPOSITORY=acme/factory \
     FACTORY_RELEASE_WAIT_TRIES="$bad_110" FACTORY_RELEASE_WAIT_INTERVAL=0 bash "$RELEASE_CHECK_110" --self-test v1.2.3 >/dev/null 2>&1
@@ -217,12 +226,71 @@ done
 PATH="$G_110/bin:$PATH" FAKE_GH_110="$G_110" FACTORY_DIR="$REL_110" GITHUB_REPOSITORY=acme/factory \
   FACTORY_RELEASE_WAIT_TRIES=2 FACTORY_RELEASE_WAIT_INTERVAL=x bash "$RELEASE_CHECK_110" --self-test v1.2.3 >/dev/null 2>&1
 assert_exit 2 "$?" "#110 F6: ungültiges FACTORY_RELEASE_WAIT_INTERVAL → Exit 2"
+# Leer gilt wie nicht gesetzt (Default 60 Versuche), wie bei pr-check-wait.sh: ein grüner Lauf gibt sofort frei
+printf '0 ok.json\n' > "$G_110/plan"
+release_wait_110 ''
+assert_exit 0 "$REL_RC_110" "#110 F6: leeres FACTORY_RELEASE_WAIT_TRIES gilt wie nicht gesetzt (Default)"
 PATH="$G_110/bin:$PATH" FAKE_GH_110="$G_110" FACTORY_DIR="$REL_110" GITHUB_REPOSITORY= \
   bash "$RELEASE_CHECK_110" --self-test v1.2.3 >/dev/null 2>&1
 assert_exit 2 "$?" "#110: ohne GITHUB_REPOSITORY → Exit 2"
 PATH="$G_110/bin:$PATH" FAKE_GH_110="$G_110" FACTORY_DIR="$REL_110" GITHUB_REPOSITORY=acme/factory \
   bash "$RELEASE_CHECK_110" --self-test v9.9.9 >/dev/null 2>&1
 assert_exit 2 "$?" "#110: Tag ohne Commit im Repo → Exit 2"
+
+# ── AK4/AK5/F2: Smoke-Prüfungen der Teilmenge (lib/consumer-smoke.sh) – Mutationsbelege ─────────────────────────────
+INSTALL_YQ_110="$FACTORY_ROOT_110/scripts/install-yq.sh"
+PIN_110="$(sed -nE 's/^YQ_VERSION="(v[0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' "$INSTALL_YQ_110")"
+# fake_yq_110 <dir> <ausgabe von --version> – Fake-yq nur aus Builtins
+fake_yq_110() { mkdir -p "$1"; printf '#!/usr/bin/env bash\nprintf "%%s\\n" "%s"\n' "$2" > "$1/yq"; chmod +x "$1/yq"; }
+fake_yq_110 "$TMP_110/yq-pin" "yq (https://github.com/mikefarah/yq/) version $PIN_110"
+assert_true "$([ -z "$(PATH="$TMP_110/yq-pin:$PATH" yq_pin_problem "$INSTALL_YQ_110")" ]; echo $?)" "#110 AK5 (Kontrolle): yq in der gepinnten Version → kein Fund"
+fake_yq_110 "$TMP_110/yq-alt" "yq (https://github.com/mikefarah/yq/) version v4.40.0"
+pin_out_110="$(PATH="$TMP_110/yq-alt:$PATH" yq_pin_problem "$INSTALL_YQ_110")"
+assert_true "$(grep_in "$pin_out_110" -qF "Soll: $PIN_110" && grep_in "$pin_out_110" -qF 'v4.40.0'; echo $?)" "#110 AK5: abweichende yq-Version → Fund mit Soll und Ist (Ist: $pin_out_110)"
+fake_yq_110 "$TMP_110/yq-fremd" "yq 3.1.0"
+pin_out_110="$(PATH="$TMP_110/yq-fremd:$PATH" yq_pin_problem "$INSTALL_YQ_110")"
+assert_contains_286 "$pin_out_110" 'yq 3.1.0' "#110 AK5: ein yq ohne v-Präfix wird mit seiner rohen Ausgabe gemeldet"
+mkdir -p "$TMP_110/leer"
+if PATH="$TMP_110/leer:/usr/bin:/bin" command -v yq >/dev/null 2>&1; then
+  echo "  • #110 F2: yq fehlt – übersprungen (yq liegt in /usr/bin oder /bin)"
+else
+  pin_out_110="$(PATH="$TMP_110/leer:/usr/bin:/bin" yq_pin_problem "$INSTALL_YQ_110")"
+  assert_contains_286 "$pin_out_110" 'yq fehlt' "#110 F2: fehlendes yq → Fund"
+fi
+printf 'kein pin\n' > "$TMP_110/install-yq-ohne-pin.sh"
+assert_contains_286 "$(yq_pin_problem "$TMP_110/install-yq-ohne-pin.sh")" 'kein Versions-Pin' "#110 AK5: fehlender Pin → Fund (fail-closed)"
+
+if [ "$HAS_YQ" = 1 ]; then
+  SCRIPTS_110="$FACTORY_ROOT_110/scripts"
+  # mk_cfg_root_110 <dir> <defaults-commands> [<config-inhalt>] – Wegwerf-Wurzel mit eigenen Defaults (schemaVersion + commands)
+  mk_cfg_root_110() {
+    mkdir -p "$1"; printf 'schemaVersion: 1\ncommands:\n%s\n' "$2" > "$1/factory.defaults.yml"
+    [ -z "${3:-}" ] || printf '%s\n' "$3" > "$1/factory.config.yml"
+  }
+  # Override mit leerem Wert gegen einen NICHT leeren Default: diskriminiert den has()-Zweig des Orakels.
+  mk_cfg_root_110 "$TMP_110/cfg-leer" '  install: "echo default"' $'commands:\n  install: ""\n  extra: "echo extra"'
+  assert_true "$([ -z "$(commands_resolution_problems "$TMP_110/cfg-leer" "$SCRIPTS_110")" ]; echo $?)" \
+    "#110 AK4 (Kontrolle): leerer Override und zusätzlicher Schlüssel lösen mit echtem gate-config.sh wie konfiguriert auf"
+  # Fake-gate-config.sh, das die Config ignoriert und immer den Default liefert → Abweichung muss gemeldet werden
+  mkdir -p "$TMP_110/fake-scripts/lib"
+  printf 'factory_cfg() { echo 1; }\ngate_command() { echo "echo default"; }\n' > "$TMP_110/fake-scripts/lib/gate-config.sh"
+  res_out_110="$(commands_resolution_problems "$TMP_110/cfg-leer" "$TMP_110/fake-scripts")"
+  assert_true "$(grep_in "$res_out_110" -qF "commands.install: Soll '', Ist 'echo default'"; echo $?)" \
+    "#110 AK4: löst das Gate anders auf als die Schichtung, ist das ein Fund (Ist: $res_out_110)"
+  assert_contains_286 "$res_out_110" 'commands.extra:' "#110 AK4: auch ein nur in der Config gesetzter Schlüssel wird geprüft"
+  printf 'factory_cfg() { :; }\ngate_command() { :; }\n' > "$TMP_110/fake-scripts/lib/gate-config.sh"
+  assert_contains_286 "$(commands_resolution_problems "$TMP_110/cfg-leer" "$TMP_110/fake-scripts")" 'lädt nicht' \
+    "#110 AK4: lädt die geschichtete Config nicht, ist das ein Fund"
+else
+  skip_yq "#110 AK4: Mutationsbelege der Config-Auflösung"
+fi
+
+# smoke_report: streng = Assertion (rot bei Fund, grün ohne), sonst nur Hinweis – die Zähler laufen in einer Subshell
+sr_110() { ( PASS=0; FAIL=0; smoke_report "$1" "$2" "Probe" >/dev/null; echo "$PASS/$FAIL" ); }
+assert_true "$([ "$(sr_110 1 'Fund')" = 0/1 ]; echo $?)" "#110 F2: beim Konsumenten (streng) ist ein Fund rot"
+assert_true "$([ "$(sr_110 1 '')" = 1/0 ]; echo $?)" "#110 F2: beim Konsumenten ohne Fund grün"
+assert_true "$([ "$(sr_110 0 'Fund')" = 0/0 ]; echo $?)" "#110 F2: in der vollen Suite (nicht streng) ist ein Fund nur ein Hinweis"
+assert_contains_286 "$(smoke_report 0 'Fund-X' 'Probe')" 'Hinweis (nur beim Konsumenten rot): Fund-X' "#110 F2: der Hinweis nennt den Fund"
 
 # ── AK12/AK13: Doku ──────────────────────────────────────────────────────────────────────────────────────────────────
 for doc_110 in docs/factory/OPERATING.md .claude/commands/setup-project.md; do
@@ -238,4 +306,4 @@ assert_contains_286 "$(flat_286 "$FACTORY_ROOT_110/docs/factory/adr/029-branch-p
 assert_contains_286 "$(flat_286 "$FACTORY_ROOT_110/docs/factory/OPERATING.md")" 'factory-release-check.sh --self-test' \
   "#110 AK11: OPERATING.md beschreibt die Wartestufe des Release-Ablaufs"
 
-test_group_finish
+test_group_finish; exit $?

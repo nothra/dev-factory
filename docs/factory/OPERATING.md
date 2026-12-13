@@ -640,7 +640,7 @@ Die Git-Gates und die Pipeline kennen **keinen Paketmanager** (Factory-ADR-063 D
   (`commands.format: ""` oder `FACTORY_FORMAT_COMMAND=""`) überspringt das Format-Gate.
   `config-validation-check.sh` lehnt Werte ab, die keine Strings sind.
 - **`commands.test` ist beim Konsumenten seine Produkt-Suite**, nicht die Factory-Suite: Die Factory-Dateien prüft dort der
-  Required Check `factory-self-test` (Teilmenge, 5.5a), und `ci.yml` (Job `test`) führt dasselbe Kommando aus. Nur das
+  Required Check `factory-self-test` (Teilmenge, §5.5a), und `ci.yml` (Job `test`) führt dasselbe Kommando aus. Nur das
   Factory-Repo selbst trägt hier die Self-Test-Suite ein.
 - **Projekt-Checks:** ausführbare Skripte in `scripts/project/checks/pre-commit.d/` bzw.
   `pre-push.d/` laufen lexikalisch nach den Factory-Checks (Beispiel: `routes-doc-check.sh`).

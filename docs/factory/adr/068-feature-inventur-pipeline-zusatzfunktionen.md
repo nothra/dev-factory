@@ -208,11 +208,15 @@ Die in §5 offen gelassenen Punkte hat der Maintainer für Folge-Task B entschie
 - **E-B2 · Schnitt = Umzug vorhandener Abschnitte + neue Smoke-Tests.** Die Teilmengen-Datei
   `scripts/checks/tests/consumer-subset-tests.sh` ist eine Testgruppe nach [ADR-066](066-self-test-gruppen-parallel.md).
   Sie ist allein startbar, die volle Suite startet sie als Gruppe mit. Sie übernimmt unverändert sieben Abschnitte aus
-  `run-tests.sh`: Config-Schichtung (#25-Phase 1b), Gate-Kommandos in `run-pipeline.sh` (#431 AK-H3/H4), `pre-*.d`
-  (#431 Gruppe G), `commands.*` (#431 Gruppe H), Fail-closed bei unlesbarer Config (#431 /test), Hook-Installation (#262)
-  und Hook-Umgebung (#6). Neu kommen Smoke-Tests hinzu: die Runner-Versionen (bash ≥ 3.2, `git worktree`, `yq` =
-  gepinnte Version aus `install-yq.sh`) und die echte Config. Ein Drift-Guard in der vollen Suite hält die Abschnittsliste
-  fest. *Verworfen:* nur umziehen. Das fängt beim Konsumenten nur Abweichungen der Runner-Versionen, nicht seine Config.
+  `run-tests.sh`: Config-Schichtung (nothra/tch-gastro-services#25, Phase 1b), Gate-Kommandos in `run-pipeline.sh`
+  (nothra/tch-gastro-services#431 AK-H3/H4), `pre-*.d` (nothra/tch-gastro-services#431 Gruppe G), `commands.*`
+  (nothra/tch-gastro-services#431 Gruppe H), Fail-closed bei unlesbarer Config (nothra/tch-gastro-services#431 /test),
+  Hook-Installation (nothra/tch-gastro-services#262) und Hook-Umgebung (#6). Neu kommen Smoke-Tests hinzu
+  (`scripts/checks/tests/lib/consumer-smoke.sh`): `git worktree`, `yq` = gepinnte Version aus `install-yq.sh` und die echte
+  Config; die bash-Version wird protokolliert. Die yq-Prüfung ist nur beim Konsumenten (`factory.lock`) eine Assertion. In der
+  vollen Suite des Factory-Repos ist sie ein Hinweis, weil der Hinweis-Job `factory-self-test-macos` yq nach
+  [ADR-067](067-preflight-erweiterungspunkt-nur-warnend.md) §6 bewusst ungepinnt nimmt und die Suite ohne yq weiter mit
+  `skip_yq` läuft. Ein Drift-Guard in der vollen Suite hält die Abschnittsliste fest. *Verworfen:* nur umziehen. Das fängt beim Konsumenten nur Abweichungen der Runner-Versionen, nicht seine Config.
   *Verworfen:* nur neue Smoke-Tests. Dann wären `pre-*.d` und die Hook-Installation beim Konsumenten kaum abgedeckt.
 - **E-B3 · Die Teilmenge liest die echte Config.** Gelesen werden nur `factory.defaults.yml` (Factory-Datei) und
   `factory.config.yml` (Anpassungsstelle, die jedes Repo hat). Das ist dieselbe Ausnahme, die der Neutralitäts-Guard #28

@@ -15,12 +15,12 @@
 
 set -uo pipefail
 
-TESTS_DIR_110="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-for lib_110 in assert-helpers test-groups; do
+TESTS_DIR_CS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+for lib_cs in assert-helpers test-groups consumer-smoke; do
   # shellcheck source=/dev/null
-  source "$TESTS_DIR_110/lib/$lib_110.sh" || { echo "$(basename "$0"): Helfer-Lib nicht ladbar: lib/$lib_110.sh (fail-closed)" >&2; exit 2; }
+  source "$TESTS_DIR_CS/lib/$lib_cs.sh" || { echo "$(basename "$0"): Helfer-Lib nicht ladbar: lib/$lib_cs.sh (fail-closed)" >&2; exit 2; }
 done
-CHECKS_DIR="$(cd "$TESTS_DIR_110/.." && pwd)"
+CHECKS_DIR="$(cd "$TESTS_DIR_CS/.." && pwd)"
 SCRIPTS_DIR="$(cd "$CHECKS_DIR/.." && pwd)"
 FACTORY_ROOT="$(cd "$SCRIPTS_DIR/.." && pwd)"
 PIPELINE="$FACTORY_ROOT/scripts/run-pipeline.sh"
@@ -29,65 +29,39 @@ DEFAULTS_YML="$FACTORY_ROOT/factory.defaults.yml"
 CMCHECK="$CHECKS_DIR/commit-msg-check.sh"
 INSTALL_HOOKS="$SCRIPTS_DIR/install-hooks.sh"
 TMP_CM="$(mktemp -d)"
+TMP_CS="$(mktemp -d)"
+trap 'rm -rf "$TMP_CM" "$TMP_CS"' EXIT
 # Dieselbe Vorgabe wie in run-tests.sh: Pipeline-Läufe in Wegwerf-Repos brauchen lint/test/coverage (nothra/tch-gastro-services#431);
 # Gruppe G unten nimmt sie wieder zurück, damit deren Fehlend-Tests und alle späteren Abschnitte nichts erben.
 export FACTORY_LINT_COMMAND=true FACTORY_TEST_COMMAND=true FACTORY_COVERAGE_COMMAND=true
-TMP_110="$(mktemp -d)"
-trap 'rm -rf "$TMP_CM" "$TMP_110"' EXIT
+
+# Streng nur beim Konsumenten (factory.lock, derselbe Maßstab wie factory-self-test.sh): Dort installiert der Job yq über
+# install-yq.sh, ein fehlendes oder abweichendes yq ist rot (F2). In der vollen Suite des Factory-Repos bleibt es ein Hinweis –
+# der Hinweis-Job factory-self-test-macos nimmt yq bewusst ungepinnt (Factory-ADR-067 §6), und ohne yq gilt skip_yq.
+[ -f "$FACTORY_ROOT/factory.lock" ] && CONSUMER_RUN_CS=1 || CONSUMER_RUN_CS=0
 
 # ─── Konsumenten-Teilmenge: Runner-Versionen (Factory-ADR-068 E-B2) ───────────────────────────────
 echo ""
 echo "Konsumenten-Teilmenge: Runner-Versionen:"
-# Ohne yq liefe die Teilmenge über die yq-Zweige still grün – beim Konsumenten installiert der Job yq vorher, ein Fehlen ist rot (F2).
-assert_true "$([ "$HAS_YQ" = 1 ]; echo $?)" "Teilmenge: yq ist installiert (Voraussetzung, kein stilles Überspringen)"
-{ [ "${BASH_VERSINFO[0]}" -gt 3 ] || { [ "${BASH_VERSINFO[0]}" -eq 3 ] && [ "${BASH_VERSINFO[1]}" -ge 2 ]; }; }
-assert_true "$?" "Teilmenge: bash ≥ 3.2 (Ist: ${BASH_VERSION})"
-YQ_PIN_110="$(sed -nE 's/^YQ_VERSION="(v[0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' "$SCRIPTS_DIR/install-yq.sh")"
-YQ_IST_110="$(yq --version 2>/dev/null | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
-assert_true "$([ -n "$YQ_PIN_110" ] && [ "$YQ_IST_110" = "$YQ_PIN_110" ]; echo $?)" \
-  "Teilmenge: yq hat die in install-yq.sh gepinnte Version (Soll: ${YQ_PIN_110:-?}, Ist: ${YQ_IST_110:-keins})"
-mkdir -p "$TMP_110/wt-probe"; mk_feature_repo "$TMP_110/wt-probe" feature/110-probe >/dev/null 2>&1
-git -C "$TMP_110/wt-probe" worktree add -q -b feature/110-probe-wt "$TMP_110/wt-probe-wt" >/dev/null 2>&1
-assert_true "$([ -d "$TMP_110/wt-probe-wt" ]; echo $?)" "Teilmenge: git worktree add funktioniert (Ist: $(git --version))"
+echo "  • Runner: bash ${BASH_VERSION}, $(git --version 2>/dev/null), $(yq --version 2>/dev/null || echo 'yq fehlt')"
+smoke_report "$CONSUMER_RUN_CS" "$(yq_pin_problem "$SCRIPTS_DIR/install-yq.sh")" "Teilmenge: yq vorhanden und in der Version aus install-yq.sh"
+mkdir -p "$TMP_CS/wt-probe"; mk_feature_repo "$TMP_CS/wt-probe" feature/110-probe >/dev/null 2>&1
+git -C "$TMP_CS/wt-probe" worktree add -q -b feature/110-probe-wt "$TMP_CS/wt-probe-wt" >/dev/null 2>&1
+assert_true "$([ -d "$TMP_CS/wt-probe-wt" ]; echo $?)" "Teilmenge: git worktree add funktioniert (Ist: $(git --version))"
 
 # ─── Konsumenten-Teilmenge: echte Config des Repos (Factory-ADR-068 E-B3) ───────────────────────────
 # Prüft, wie die Gates die geschichtete Config verwenden – nicht, ob sie gültig ist (das ist config-validation, ADR-041).
-# Das Orakel liest die Schichten einzeln (Override gewinnt, auch mit leerem Wert), gate_command die gemergte Config.
 echo ""
 echo "Konsumenten-Teilmenge: echte Config (factory.defaults.yml × factory.config.yml):"
-# expected_command_110 <root> <schlüssel> – der Wert, den die Schichtung für commands.<schlüssel> ergeben muss
-expected_command_110() {
-  if [ -f "$1/factory.config.yml" ] && [ "$(yq ".commands | has(\"$2\")" "$1/factory.config.yml" 2>/dev/null)" = true ]; then
-    yq ".commands.$2 // \"\"" "$1/factory.config.yml"
-  else
-    yq ".commands.$2 // \"\"" "$1/factory.defaults.yml"
-  fi
-}
-# resolved_command_110 <root> <schlüssel> – was die Gates auflösen (ohne Env-Override)
-resolved_command_110() {
-  env -u "FACTORY_$(printf '%s' "$2" | tr '[:lower:]' '[:upper:]')_COMMAND" bash -c \
-    'FACTORY_DIR="$1"; source "$2/lib/gate-config.sh"; gate_command "$3" optional' _ "$1" "$SCRIPTS_DIR" "$2"
-}
-# check_real_config_110 <root> <etikett> – je commands-Schlüssel Orakel gegen Gate
-check_real_config_110() {
-  local root="$1" label="$2" key want got
-  [ -n "$(cd "$root" && FACTORY_DIR="$root" bash -c 'source "$1/lib/gate-config.sh"; factory_cfg schemaVersion' _ "$SCRIPTS_DIR")" ]
-  assert_true "$?" "Teilmenge ($label): die geschichtete Config lädt (schemaVersion gesetzt)"
-  for key in lint test typecheck format coverage install; do
-    want="$(expected_command_110 "$root" "$key")"; got="$(resolved_command_110 "$root" "$key")"
-    assert_true "$([ "$want" = "$got" ]; echo $?)" "Teilmenge ($label): commands.$key löst wie konfiguriert auf (Soll: '$want', Ist: '$got')"
-  done
-}
 if [ "$HAS_YQ" = 1 ]; then
-  check_real_config_110 "$FACTORY_ROOT" "echtes Repo"
+  problems_cs="$(commands_resolution_problems "$FACTORY_ROOT" "$SCRIPTS_DIR")"
+  assert_true "$([ -z "$problems_cs" ]; echo $?)" "Teilmenge (echtes Repo): Config lädt, jedes commands.* löst wie konfiguriert auf${problems_cs:+ – $problems_cs}"
   # Gegenprobe ohne factory.config.yml: dann gelten die Defaults (AK4) – an einer Kopie der Defaults, nicht am echten Repo.
-  mkdir -p "$TMP_110/ohne-config"; cp "$DEFAULTS_YML" "$TMP_110/ohne-config/"
-  check_real_config_110 "$TMP_110/ohne-config" "ohne factory.config.yml"
-  # Gegenprobe mit widersprechenden Schichten: der Override gewinnt, auch mit leerem Wert.
-  mkdir -p "$TMP_110/override"; cp "$DEFAULTS_YML" "$TMP_110/override/"
-  printf 'commands:\n  lint: "echo lint-110"\n  install: ""\n' > "$TMP_110/override/factory.config.yml"
-  assert_true "$([ "$(resolved_command_110 "$TMP_110/override" lint)" = 'echo lint-110' ]; echo $?)" \
-    "Teilmenge (Gegenprobe): ein gesetztes commands.lint wird genau so aufgelöst"
+  mkdir -p "$TMP_CS/ohne-config"; cp "$DEFAULTS_YML" "$TMP_CS/ohne-config/"
+  problems_cs="$(commands_resolution_problems "$TMP_CS/ohne-config" "$SCRIPTS_DIR")"
+  assert_true "$([ -z "$problems_cs" ]; echo $?)" "Teilmenge (ohne factory.config.yml): es gelten die Defaults${problems_cs:+ – $problems_cs}"
+else
+  skip_yq "Teilmenge: echte Config"
 fi
 
 # ─── Stufe-2.5: Factory-Config Phase 1b – run-pipeline liest die Config (nothra/tch-gastro-services#25) ─
@@ -706,4 +680,4 @@ for var_env_6 in GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_PREFIX 
 done
 rm -rf "$TMP_ENV_6"
 
-test_group_finish
+test_group_finish; exit $?

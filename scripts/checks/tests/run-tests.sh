@@ -4247,7 +4247,7 @@ TMP_HI="$(mktemp -d)"
 
 # hi_repo <name> → Wegwerf-git-Repo (nur git init, kein Factory-Setup nötig – der Check
 # selbst hat keine Laufzeit-Abhängigkeiten außer git). Lokale Identität setzen (wie
-# ih_repo() im nothra/tch-gastro-services#262-Abschnitt) – ohne globale Git-Identität in der Ausführungsumgebung
+# ih_repo() im nothra/tch-gastro-services#262-Abschnitt, seit Factory-ADR-068 E-B2 in consumer-subset-tests.sh) – ohne globale Git-Identität in der Ausführungsumgebung
 # schlägt der Worktree-Test-Commit sonst mit "empty ident name" fehl (Review-Finding nothra/tch-gastro-services#265).
 hi_repo() {
   local wt="$TMP_HI/$1"

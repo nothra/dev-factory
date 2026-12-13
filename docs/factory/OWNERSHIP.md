@@ -103,7 +103,7 @@ Parser und liest nichts anderes:
 | project | `.claude/settings.json` | Ergebnis von `factory-sync.sh --compose` aus Factory- + Projekt-Fragment; nicht von Hand ändern |
 | project | `.claude/settings.project.json` | Projekt-Fragment der Settings |
 | project | `.github/workflows/release.yml` | Release des Factory-Repos: Tag `v*` → Prüfung, Manifest, GitHub Release (nur dieses Repo) |
-| project | `.github/workflows/ci.yml` | CI des Repos: Job `lint` (`bash -n` über alle Shell-Skripte) |
+| project | `.github/workflows/ci.yml` | CI des Repos: Jobs `lint` (`bash -n` über alle Shell-Skripte), `project-self-test` (Projekt-Suite), `shell-changes` und `factory-self-test-macos` (Hinweis-Job, Factory-ADR-067 §6) |
 | project | `.gitignore` | Ergebnis von `factory-sync.sh --compose`; nicht von Hand ändern |
 | project | `.gitignore.project` | Projekt-Fragment der `.gitignore` |
 | project | `CHANGELOG.md` | Versionshistorie (Release-PR, Factory-ADR-063 D6) |

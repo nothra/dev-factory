@@ -42,33 +42,40 @@ printf '%s' "$TAG" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$' || die 2 "Tag muss die
 SELF_TEST_CHECK=factory-self-test
 
 # self_test_state <repo> <sha> – Zustand des neuesten Check-Runs factory-self-test der App github-actions: dessen Conclusion,
-# "pending" solange er läuft, leer ohne Lauf. Rückgabe 1, wenn gh scheitert oder die Antwort kein JSON ist.
+# "pending" solange er läuft, leer ohne Lauf. Rückgabe 1 mit der Ursache auf stdout, wenn gh scheitert oder die Antwort
+# kein JSON ist – der Aufrufer nennt sie in der Fortschritts- und Abschlusszeile.
 self_test_state() {
   local json
-  json="$(gh api "repos/$1/commits/$2/check-runs?check_name=$SELF_TEST_CHECK&filter=all&per_page=100" 2>/dev/null)" || return 1
+  if ! json="$(gh api "repos/$1/commits/$2/check-runs?check_name=$SELF_TEST_CHECK&filter=all&per_page=100" 2>&1)"; then
+    printf 'gh api fehlgeschlagen: %s' "$(printf '%s\n' "$json" | tail -1)"; return 1
+  fi
   CHECK="$SELF_TEST_CHECK" jq -r '[.check_runs[]? | select(.name == env.CHECK and .app.slug == "github-actions")]
-    | max_by(.id) // empty | if .status == "completed" then .conclusion else "pending" end' <<< "$json" 2>/dev/null
+    | max_by(.id) // empty | if .status == "completed" then .conclusion else "pending" end' <<< "$json" 2>/dev/null ||
+    { printf 'Antwort ist kein Check-Run-JSON'; return 1; }
 }
 
-# wait_for_self_test <tag> – wartet auf einen grünen Lauf (Exit 0); rot oder Zeit abgelaufen → Exit 1
+# wait_for_self_test <tag> – wartet auf einen grünen Lauf (Exit 0); rot oder Zeit abgelaufen → Exit 1. Je Versuch eine Zeile
+# auf stderr (Zustand oder Ursache), damit ein Rechte- oder Netzfehler nicht 30 Minuten still bleibt.
 wait_for_self_test() {
-  local tries="${FACTORY_RELEASE_WAIT_TRIES:-60}" interval="${FACTORY_RELEASE_WAIT_INTERVAL:-30}" sha state attempt=1
+  local tries="${FACTORY_RELEASE_WAIT_TRIES:-60}" interval="${FACTORY_RELEASE_WAIT_INTERVAL:-30}" sha out state attempt=1 last=""
   [[ "$tries" =~ ^[1-9][0-9]*$ ]] || die 2 "FACTORY_RELEASE_WAIT_TRIES muss eine positive ganze Zahl sein: '$tries'"
   [[ "$interval" =~ ^[0-9]+$ ]] || die 2 "FACTORY_RELEASE_WAIT_INTERVAL muss eine ganze Zahl ≥ 0 sein: '$interval'"
   [ -n "${GITHUB_REPOSITORY:-}" ] || die 2 "GITHUB_REPOSITORY (owner/repo) nicht gesetzt"
+  command -v gh >/dev/null 2>&1 || die 2 "gh nicht gefunden"
+  command -v jq >/dev/null 2>&1 || die 2 "jq nicht gefunden"
   sha="$(git -C "$FACTORY_DIR" rev-parse -q --verify "$1^{commit}" 2>/dev/null)" || die 2 "kein Commit zum Tag $1 im Repo"
   while :; do
-    state="$(self_test_state "$GITHUB_REPOSITORY" "$sha")" || state=""
+    if out="$(self_test_state "$GITHUB_REPOSITORY" "$sha")"; then state="$out"; last="${out:-kein Lauf}"; else state=""; last="$out"; fi
     case "$state" in
       success) echo "factory-release-check: $SELF_TEST_CHECK auf $1 ($sha) ist grün"; return 0 ;;
-      ''|pending) ;;
+      ''|pending) echo "factory-release-check: Versuch $attempt/$tries – $SELF_TEST_CHECK: $last" >&2 ;;
       *) die 1 "$SELF_TEST_CHECK auf $1 ($sha) endete mit '$state' – kein Release" ;;
     esac
     [ "$attempt" -lt "$tries" ] || break
     sleep "$interval"
     attempt=$((attempt + 1))
   done
-  die 1 "$SELF_TEST_CHECK auf $1 ($sha) nach $tries Versuchen nicht grün – kein Release; nach grünem Lauf den Release-Job erneut starten"
+  die 1 "$SELF_TEST_CHECK auf $1 ($sha) nach $tries Versuchen nicht grün (zuletzt: $last) – kein Release; nach grünem Lauf den Release-Job erneut starten"
 }
 
 if [ "$MODE" = self-test ]; then
