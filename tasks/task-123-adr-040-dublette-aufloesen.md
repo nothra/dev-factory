@@ -66,3 +66,5 @@ Details: `tasks/codify-123.md`.
 ---
 Branch: `fix/123-adr-040-dublette-aufloesen`
 Erstellt: 2026-12-13 15:56
+
+PR-Shepherd 2026-12-13: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
