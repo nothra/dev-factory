@@ -2010,3 +2010,18 @@ Historie ab; die Aufzählung ist nicht abschließend“) und nur die Stellen mit
 behaltenen Teil des Features prüfen, welche Konsequenz die Entfernung für ihn hat (hier: Prozess-Metriken nur noch lokal).
 
 → `/architecture`, `/requirements`, `/review` – bei ADR/Spec, das ein Feature entfernt, ablöst oder abschaltet
+
+## Gate, das einen CI-Lauf als Freigabe liest: Name und App genügen nicht, die Herkunft des Commits zählt (aus Factory-Task #110, `/security-review`)
+
+Die Release-Bedingung „`factory-self-test` grün auf dem Tag-Commit“ filterte die Check-Runs nach Name und App
+(`github-actions`), um fremde Apps auszuschließen. Implementierung und zwei Review-Runden hielten das für ausreichend. Erst
+`/security-review` sah das Problem: Derselbe Workflow läuft auch bei `pull_request`. Dort stammt die Workflow-Definition aus
+dem PR, auch aus einem Fork, und der grüne Lauf hängt am PR-Head-SHA. Ein Tag auf diesen SHA hätte ohne die volle Suite
+von `main` freigegeben.
+
+**Regel:** Ein Gate, das ein CI-Ergebnis als Freigabe liest, bindet es an die Herkunft. Der geprüfte Commit liegt auf dem
+geschützten Branch (`git merge-base --is-ancestor <sha> origin/main`, Checkout mit `fetch-depth: 0`, fehlender Ref → Exit 2).
+Zustände, die den Lauf abschwächen (hier eine `factory.lock`, die die Suite auf die Teilmenge umschaltet), sind am Commit
+ausgeschlossen. Beides wird vor der ersten Abfrage geprüft und mit einem Fixture-Commit außerhalb von `main` getestet.
+
+→ `/architecture`, `/implement`, `/security-review` – bei Gates/Releases, die Check-Runs oder Workflow-Ergebnisse als Freigabe auswerten

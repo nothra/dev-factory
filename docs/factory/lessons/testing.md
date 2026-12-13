@@ -1035,3 +1035,15 @@ vollem Repo-Pfad als Literal, sondern relativ zu einer Fixture-Variablen (`git -
 
 → `/implement`, `/review`, `/test` – beim Neubau eines Gates über `git ls-files` und bei Testblöcken, die ADR-/Doku-Pfade als Fixtures anlegen
 
+### Fake-CLI muss die Ausgabeströme des echten Werkzeugs trennen (aus Factory-Task #110, Review-Runde 2)
+
+Die Wartestufe der Release-Prüfung sollte die Ursache eines `gh`-Fehlers (etwa `HTTP 403`) aus dessen stderr melden. Der
+Fake-`gh` schrieb bei jedem Exit-Code auf stdout. Deshalb blieb der Test „Meldung nennt die Ursache“ auch dann grün, als
+das Skript stderr nach `/dev/null` warf. Er prüfte nicht den behaupteten Pfad, sondern ein Artefakt des Fakes. Erst die
+zweite Review-Runde fand das.
+
+**Regel:** Ein Fake für ein externes CLI bildet dessen Strom-Vertrag nach: Nutzdaten bei Exit 0 auf stdout, Fehlertext bei
+Exit ≠ 0 auf stderr, eine Warnung bei Exit 0 auf stderr als eigener Planfall. Jede Assertion auf eine weitergereichte
+Ursache bekommt einen Mutationsbeleg am Strom (`2>"$err"` → `2>/dev/null` muss rot werden).
+
+→ `/implement`, `/test`, `/review` – beim Bau eines Fakes für `gh`/`git`/`docker` u. ä. und bei Tests auf weitergereichte Fehlerursachen
