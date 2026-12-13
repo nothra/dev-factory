@@ -3,7 +3,23 @@
 Format: ein Abschnitt je Version (`## vX.Y.Z – <Datum>`), neueste oben. Ein Abschnitt zum Tag ist
 Voraussetzung für das Release (Factory-ADR-063 D6).
 
-## Unreleased
+## v0.11.0 – 2026-12-13
+
+Bündelt alles seit v0.10.0 (#46, #83, #95, #103, #104, #109, #124). Der Start der Pipeline über `factory-poll` entfällt,
+die Skills finden Task- und Spec-Dateien direkt, die Inhaltsprüfung erkennt präzise Token-Formate, und `start-work.sh`
+lehnt unbekannte Aspekt-Labels ab. **Für Konsumenten zu tun:** `factory-sync.sh` löscht `scripts/factory-poll.sh` und
+`.github/workflows/factory-poll.yml` als „entfallen“. Danach im eigenen Repo das Environment `factory-poll` samt Secret
+`FACTORY_CREATE_ISSUE_TOKEN` und die Labels `factory::*` löschen (falls vorhanden) und den PAT hinter dem Secret bei
+GitHub widerrufen. Wer `start-work.sh --labels` mit einem Label außerhalb der eigenen Config nutzt (etwa
+`factory-pipeline`), trägt es unter `labels.aspects_extra` ein oder lässt es weg. **Breaking** nur für Konsumenten, die
+die Pipeline über das Label `factory::run` gestartet haben.
+
+### Neu
+
+- **Feature-Inventur der Pipeline-Zusatzfunktionen (#46, Factory-ADR-068):** Je Zusatzfunktion stehen Beleg,
+  Testkosten und Entscheidung in ADR-068: `factory-poll` entfällt (umgesetzt in #109), Post-Merge-Verify bleibt
+  optional, die übrigen sechs bleiben. Dazu der Grundsatz, dass Konsumenten die Self-Test-Suite nur als Teilmenge
+  brauchen. **Für Konsumenten:** nichts zu tun.
 
 ### Entfernt
 
@@ -19,6 +35,9 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ### Geändert
 
+- **Skills finden Task- und Spec-Dateien mit Namenszusatz (#83):** Die Skills unter `.claude/commands/` verweisen auf
+  `tasks/task-<id>-*.md` und `docs/specs/spec-<id>-*.md` statt auf Pfade ohne Zusatz, die `start-work.sh` nie anlegt.
+  Agenten mussten die Dateien bisher suchen; das kostete Turns. **Für Konsumenten:** nichts zu tun.
 - **Inhaltsprüfung erkennt präzise Credential-Formate (#104, #95, Factory-ADR-063 Nachtrag 2026-12-07 E60–E66):**
   `scripts/lib/content-guard.sh` erkennt jetzt GitHub-, Anthropic-, OpenAI- (`sk-`, auch `sk-proj-`/`sk-svcacct-`), AWS-
   und Slack-Token, die Kopfzeile eines privaten Schlüssels und `Bearer` mit Literalwert (≥ 20 Zeichen mit Ziffer, Prosa
@@ -41,6 +60,13 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
   generischen Aspekte plus `labels.aspects_extra`, Harness-Funde gehen über `create_factory_issue` (Fund-Ablage).
   **Für Konsumenten:** wer `--labels` mit einem Label außerhalb der eigenen Config aufruft (etwa `factory-pipeline`),
   trägt es unter `labels.aspects_extra` in `factory.config.yml` ein oder lässt es weg.
+
+### Behoben
+
+- **`pr-check-wait.sh` wertet den richtigen Check-Lauf aus (#103):** Der Helfer für `/pr-shepherd` liest den
+  `statusCheckRollup` des PR-Heads statt `gh pr checks`. Dort konnte der übersprungene Draft-Lauf den bestandenen Lauf
+  nach `gh pr ready` verdecken. Das in #103 eingeführte Token `FACTORY_CREATE_ISSUE_TOKEN` ist mit #109 wieder
+  entfallen (siehe „Entfernt“). **Für Konsumenten:** nichts zu tun.
 
 ## v0.10.0 – 2026-12-06
 
