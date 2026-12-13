@@ -3,6 +3,18 @@
 Format: ein Abschnitt je Version (`## vX.Y.Z – <Datum>`), neueste oben. Ein Abschnitt zum Tag ist
 Voraussetzung für das Release (Factory-ADR-063 D6).
 
+## Unreleased
+
+### Geändert
+
+- **ADR-Nummer 040 nicht mehr doppelt, neues Push-Gate (#123):** Die ADR „Idempotenter Issue-Seam“ trägt jetzt die Nummer
+  069 (vorher 040; die Endzustands-Verifikation bleibt Factory-ADR-040). Neues Gate
+  `scripts/checks/adr-number-collision-check.sh` im pre-push-Hook (Check 6a2) und über die Self-Test-Suite in CI blockiert
+  jede künftige doppelte Nummer in `docs/factory/adr/`. **Für Konsumenten zu tun:** eigene Verweise `Factory-ADR-040`, die den
+  Issue-Seam (`create_issue_idempotent`) meinen, auf `Factory-ADR-069` umstellen; `adr-links-check.sh` findet sie nicht, weil
+  040 weiter existiert. `factory-sync.sh` löscht die alte Datei `040-idempotenter-issue-seam-fuer-pipeline-retries.md` als
+  „entfallen“.
+
 ## v0.11.0 – 2026-12-13
 
 Bündelt alles seit v0.10.0 (#46, #83, #95, #103, #104, #109, #124). Der Start der Pipeline über `factory-poll` entfällt,

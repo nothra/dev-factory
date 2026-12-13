@@ -10,7 +10,7 @@
 #       ausschließlich die reine Nummer erhält (stdout-Hygiene, ADR-018 §2)
 #     → Exit ≠ 0 nur, wenn gar kein Issue entsteht (fail-closed auf die Anlage)
 #
-#   create_issue_idempotent <title> <body> <art-label> [aspekt-csv]   (ADR-040, nothra/tch-gastro-services#207)
+#   create_issue_idempotent <title> <body> <art-label> [aspekt-csv]   (ADR-069, nothra/tch-gastro-services#207)
 #     → opt-in-Idempotenz-Variante NUR für die autonomen Pipeline-Aufrufer (`/codify`,
 #       `/review`, `/security-review`): findet ein OFFENES Issue mit exakt gleichem Titel →
 #       dessen Nummer auf stdout (keine Anlage), sonst DELEGATION an das unveränderte
@@ -142,7 +142,7 @@ create_issue() {
 #   2 → Lookup nicht durchführbar (kein gh / gh-Fehler) → Aufrufer geht fail-open
 #
 # Die `--search "in:title …"`-Abfrage ist eine Volltext-/Teilstring-Suche und verengt nur die
-# Kandidatenmenge (ADR-040 §3); der EXAKTE Abgleich erfolgt clientseitig in der Shell. Genutzt
+# Kandidatenmenge (ADR-069 §3); der EXAKTE Abgleich erfolgt clientseitig in der Shell. Genutzt
 # wird die in `gh` eingebettete JSON-Projektion (`-q '.[] | .number, .title'`, je Kandidat
 # Nummer- und Titel-Zeile) – keine externe `jq`-Abhängigkeit.
 _cri_find_open_issue_by_title() {
@@ -183,7 +183,7 @@ _cri_find_open_issue_by_title() {
 }
 
 # create_issue_idempotent <title> <body> <art-label> [aspekt-csv]
-# Idempotente Variante des Seams (ADR-040) – nur für die autonomen Pipeline-Aufrufer
+# Idempotente Variante des Seams (ADR-069) – nur für die autonomen Pipeline-Aufrufer
 # (`/codify`, `/review`, `/security-review`), damit ein Retry ohne Gedächtnis denselben
 # Out-of-Scope-Fund nicht doppelt als Issue anlegt. Findet ein OFFENES Issue mit exakt gleichem
 # Titel → dessen Nummer auf stdout (Exit 0, keine Anlage); sonst DELEGIERT sie unverändert an
@@ -199,7 +199,7 @@ create_issue_idempotent() {
     return 0
   fi
   if [ "$rc" -eq 2 ]; then
-    # fail-open (ADR-040 §4, konsistent mit der Label-Degradation): ein seltenes Duplikat
+    # fail-open (ADR-069 §4, konsistent mit der Label-Degradation): ein seltenes Duplikat
     # ist akzeptabler als ein verlorener Fund. Die Anlage selbst bleibt fail-closed.
     echo "create_issue_idempotent: Duplikat-Prüfung nicht durchführbar (gh-Lookup fehlgeschlagen) – lege regulär an (fail-open)." >&2
   fi
