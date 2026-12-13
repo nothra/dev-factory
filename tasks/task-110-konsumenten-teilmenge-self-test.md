@@ -25,7 +25,7 @@ Konsumenten-Teilmenge der Self-Test-Suite (ADR-068 §5, Folge-Task B). Spec: `do
 - [x] AK9
 - [x] AK10
 - [x] AK11
-- [ ] AK12
+- [x] AK12
 - [x] AK13
 - [x] AK14
 - [x] F1
@@ -55,8 +55,6 @@ Entscheidungen: ADR-068 Nachtrag 2026-12-13 (E-B1–E-B4), ADR-029 Nachtrag 2026
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
-- Offen: AK12 für `.claude/commands/setup-project.md` – der Satz zu `commands.test` steht noch aus (Freigabe für die
-  Skill-Datei nötig); `OPERATING.md` ist erledigt.
 
 Notizen aus `/implement`:
 - Die Vorgabe `FACTORY_{LINT,TEST,COVERAGE}_COMMAND` vom Kopf der Suite nahm bisher Gruppe G zurück. Nach dem Umzug steht das

@@ -49,6 +49,9 @@ Factory-Dateien (`factory.lock`): **nicht ändern** – das Integritäts-Gate sc
    Worktree) und dieselben Kommandos gleichlautend in `.github/workflows/ci.yml` (Jobs `lint`, `test`, samt nötiger
    Setup-Schritte) eintragen. `scripts/checks/pre-commit.sh` und `scripts/checks/pre-push.sh` sind übernommene
    Factory-Dateien und lesen die Kommandos aus der Config – sie werden **nicht** geändert.
+   `commands.test` ist beim Konsumenten seine Produkt-Suite – die Tests des Projekts, **nicht** die Factory-Suite
+   (`scripts/checks/tests/run-tests.sh`). Die Factory-Dateien prüft der Required Check `factory-self-test` mit der
+   Konsumenten-Teilmenge (Factory-ADR-068, Nachtrag 2026-12-13).
 
 6. **Erste ADR anlegen** (optional) – falls bereits Architekturentscheidungen
    dokumentiert oder erkennbar sind.
