@@ -163,11 +163,12 @@ mk_feature_repo "$REL_110" main >/dev/null 2>&1
 git -C "$REL_110" tag v1.2.3
 TAG_SHA_110="$(git -C "$REL_110" rev-parse 'v1.2.3^{commit}')"
 G_110="$TMP_110/gh"; mk_fake_gh_110 "$G_110"
-# release_wait_110 <tries> – Wartestufe mit Fake-gh; Ausgabe in REL_OUT_110, Exit in REL_RC_110, Aufrufzahl in REL_CALLS_110
+# release_wait_110 <versuche> [intervall=0] [repo=acme/factory] [tag=v1.2.3] – Wartestufe mit Fake-gh; Ausgabe in REL_OUT_110,
+# Exit in REL_RC_110, Aufrufzahl in REL_CALLS_110. Ein ausdrücklich leeres Argument bleibt leer (`${n-…}`, nicht `${n:-…}`).
 release_wait_110() {
   rm -f "$G_110/count" "$G_110/argv"
-  REL_OUT_110="$(PATH="$G_110/bin:$PATH" FAKE_GH_110="$G_110" FACTORY_DIR="$REL_110" GITHUB_REPOSITORY=acme/factory \
-      FACTORY_RELEASE_WAIT_TRIES="$1" FACTORY_RELEASE_WAIT_INTERVAL=0 bash "$RELEASE_CHECK_110" --self-test v1.2.3 2>&1)"
+  REL_OUT_110="$(PATH="$G_110/bin:$PATH" FAKE_GH_110="$G_110" FACTORY_DIR="$REL_110" GITHUB_REPOSITORY="${3-acme/factory}" \
+      FACTORY_RELEASE_WAIT_TRIES="$1" FACTORY_RELEASE_WAIT_INTERVAL="${2-0}" bash "$RELEASE_CHECK_110" --self-test "${4-v1.2.3}" 2>&1)"
   REL_RC_110=$?
   REL_CALLS_110=0; [ -f "$G_110/count" ] && read -r REL_CALLS_110 < "$G_110/count"
 }
@@ -248,26 +249,22 @@ assert_exit 0 "$REL_RC_110" "#110 F5: grüner Re-run nach rotem Lauf → Exit 0 
 
 printf '0 ok.json\n' > "$G_110/plan"
 for bad_110 in 0 abc -1 1.5; do
-  PATH="$G_110/bin:$PATH" FAKE_GH_110="$G_110" FACTORY_DIR="$REL_110" GITHUB_REPOSITORY=acme/factory \
-    FACTORY_RELEASE_WAIT_TRIES="$bad_110" FACTORY_RELEASE_WAIT_INTERVAL=0 bash "$RELEASE_CHECK_110" --self-test v1.2.3 >/dev/null 2>&1
-  assert_exit 2 "$?" "#110 F6: FACTORY_RELEASE_WAIT_TRIES='$bad_110' → Exit 2"
+  release_wait_110 "$bad_110"
+  assert_exit 2 "$REL_RC_110" "#110 F6: FACTORY_RELEASE_WAIT_TRIES='$bad_110' → Exit 2"
 done
-PATH="$G_110/bin:$PATH" FAKE_GH_110="$G_110" FACTORY_DIR="$REL_110" GITHUB_REPOSITORY=acme/factory \
-  FACTORY_RELEASE_WAIT_TRIES=2 FACTORY_RELEASE_WAIT_INTERVAL=x bash "$RELEASE_CHECK_110" --self-test v1.2.3 >/dev/null 2>&1
-assert_exit 2 "$?" "#110 F6: ungültiges FACTORY_RELEASE_WAIT_INTERVAL → Exit 2"
-# Leer gilt wie nicht gesetzt (Default 60 Versuche), wie bei pr-check-wait.sh: ein grüner Lauf gibt sofort frei
+release_wait_110 2 x
+assert_exit 2 "$REL_RC_110" "#110 F6: ungültiges FACTORY_RELEASE_WAIT_INTERVAL → Exit 2"
 printf '0 ok.json stderr-hinweis\n' > "$G_110/plan"
 release_wait_110 2
 assert_exit 0 "$REL_RC_110" "#110 F3: eine Warnung von gh auf stderr bei Exit 0 stört das JSON nicht"
+# Leer gilt wie nicht gesetzt (Default 60 Versuche), wie bei pr-check-wait.sh: ein grüner Lauf gibt sofort frei
 printf '0 ok.json\n' > "$G_110/plan"
 release_wait_110 ''
 assert_exit 0 "$REL_RC_110" "#110 F6: leeres FACTORY_RELEASE_WAIT_TRIES gilt wie nicht gesetzt (Default)"
-PATH="$G_110/bin:$PATH" FAKE_GH_110="$G_110" FACTORY_DIR="$REL_110" GITHUB_REPOSITORY= \
-  bash "$RELEASE_CHECK_110" --self-test v1.2.3 >/dev/null 2>&1
-assert_exit 2 "$?" "#110: ohne GITHUB_REPOSITORY → Exit 2"
-PATH="$G_110/bin:$PATH" FAKE_GH_110="$G_110" FACTORY_DIR="$REL_110" GITHUB_REPOSITORY=acme/factory \
-  bash "$RELEASE_CHECK_110" --self-test v9.9.9 >/dev/null 2>&1
-assert_exit 2 "$?" "#110: Tag ohne Commit im Repo → Exit 2"
+release_wait_110 2 0 ''
+assert_true "$([ "$REL_RC_110" = 2 ] && grep_in "$REL_OUT_110" -qF 'GITHUB_REPOSITORY'; echo $?)" "#110: ohne GITHUB_REPOSITORY → Exit 2 mit Ursache"
+release_wait_110 2 0 acme/factory v9.9.9
+assert_true "$([ "$REL_RC_110" = 2 ] && grep_in "$REL_OUT_110" -qF 'kein Commit zum Tag v9.9.9'; echo $?)" "#110: Tag ohne Commit im Repo → Exit 2 mit Ursache"
 
 # ── AK4/AK5/F2: Smoke-Prüfungen der Teilmenge (lib/consumer-smoke.sh) – Mutationsbelege ─────────────────────────────
 INSTALL_YQ_110="$FACTORY_ROOT_110/scripts/install-yq.sh"

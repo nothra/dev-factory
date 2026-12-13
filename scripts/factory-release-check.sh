@@ -40,8 +40,9 @@ TAG="${1:-}"
 printf '%s' "$TAG" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$' || die 2 "Tag muss die Form vX.Y.Z haben: $TAG"
 
 SELF_TEST_CHECK=factory-self-test
+SELF_TEST_APP=github-actions   # nur Läufe aus GitHub Actions zählen – ein gleichnamiger Check einer anderen App gibt nie frei
 
-# self_test_state <repo> <sha> – Zustand des neuesten Check-Runs factory-self-test der App github-actions: dessen Conclusion,
+# self_test_state <repo> <sha> – Zustand des neuesten Check-Runs SELF_TEST_CHECK der App SELF_TEST_APP: dessen Conclusion,
 # "pending" solange er läuft, leer ohne Lauf. Rückgabe 1 mit der Ursache auf stdout, wenn gh scheitert oder die Antwort
 # kein JSON ist – der Aufrufer nennt sie in der Fortschritts- und Abschlusszeile.
 self_test_state() {
@@ -53,21 +54,29 @@ self_test_state() {
     printf 'gh api fehlgeschlagen (Exit %s): %s' "$rc" "$(tail -1 "$err")"; rm -f "$err"; return 1
   fi
   rm -f "$err"
-  CHECK="$SELF_TEST_CHECK" jq -r '[.check_runs[]? | select(.name == env.CHECK and .app.slug == "github-actions")]
+  CHECK="$SELF_TEST_CHECK" APP="$SELF_TEST_APP" jq -r '[.check_runs[]? | select(.name == env.CHECK and .app.slug == env.APP)]
     | max_by(.id) // empty | if .status == "completed" then .conclusion else "pending" end' <<< "$json" 2>/dev/null ||
     { printf 'Antwort ist kein Check-Run-JSON'; return 1; }
 }
+
+# require_wait_environment <versuche> <intervall> – Einstellungen und Werkzeuge der Wartestufe; jeder Mangel ist Exit 2
+require_wait_environment() {
+  [[ "$1" =~ ^[1-9][0-9]*$ ]] || die 2 "FACTORY_RELEASE_WAIT_TRIES muss eine positive ganze Zahl sein: '$1'"
+  [[ "$2" =~ ^[0-9]+$ ]] || die 2 "FACTORY_RELEASE_WAIT_INTERVAL muss eine ganze Zahl ≥ 0 sein: '$2'"
+  [ -n "${GITHUB_REPOSITORY:-}" ] || die 2 "GITHUB_REPOSITORY (owner/repo) nicht gesetzt"
+  command -v gh >/dev/null 2>&1 || die 2 "gh nicht gefunden"
+  command -v jq >/dev/null 2>&1 || die 2 "jq nicht gefunden"
+}
+
+# tag_commit <tag> – SHA des Commits, auf den der Tag zeigt (Exit 2, wenn es ihn im Repo nicht gibt)
+tag_commit() { git -C "$FACTORY_DIR" rev-parse -q --verify "$1^{commit}" 2>/dev/null || die 2 "kein Commit zum Tag $1 im Repo"; }
 
 # wait_for_self_test <tag> – wartet auf einen grünen Lauf (Exit 0); rot oder Zeit abgelaufen → Exit 1. Je Versuch eine Zeile
 # auf stderr (Zustand oder Ursache), damit ein Rechte- oder Netzfehler nicht 30 Minuten still bleibt.
 wait_for_self_test() {
   local tries="${FACTORY_RELEASE_WAIT_TRIES:-60}" interval="${FACTORY_RELEASE_WAIT_INTERVAL:-30}" sha out state attempt=1 last=""
-  [[ "$tries" =~ ^[1-9][0-9]*$ ]] || die 2 "FACTORY_RELEASE_WAIT_TRIES muss eine positive ganze Zahl sein: '$tries'"
-  [[ "$interval" =~ ^[0-9]+$ ]] || die 2 "FACTORY_RELEASE_WAIT_INTERVAL muss eine ganze Zahl ≥ 0 sein: '$interval'"
-  [ -n "${GITHUB_REPOSITORY:-}" ] || die 2 "GITHUB_REPOSITORY (owner/repo) nicht gesetzt"
-  command -v gh >/dev/null 2>&1 || die 2 "gh nicht gefunden"
-  command -v jq >/dev/null 2>&1 || die 2 "jq nicht gefunden"
-  sha="$(git -C "$FACTORY_DIR" rev-parse -q --verify "$1^{commit}" 2>/dev/null)" || die 2 "kein Commit zum Tag $1 im Repo"
+  require_wait_environment "$tries" "$interval"
+  sha="$(tag_commit "$1")"
   while :; do
     if out="$(self_test_state "$GITHUB_REPOSITORY" "$sha")"; then state="$out"; last="${out:-kein Lauf}"; else state=""; last="$out"; fi
     case "$state" in

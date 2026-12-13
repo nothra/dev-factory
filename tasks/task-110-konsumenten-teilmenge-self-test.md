@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -71,6 +71,13 @@ Notizen aus `/test` (kein Coverage-Werkzeug für Bash; Abdeckung je Kriterium):
   (Vertrag aus #52/ADR-066, dort getestet). Den Einzellauf belegt der CI-Job beim Konsumenten und `/review` (201 bzw.
   185 grün). Ein Einzellauf in der Testgruppe würde die Suite um ~30 s verlängern.
 - Alle Tests sind deterministisch: Wartestufe mit `FACTORY_RELEASE_WAIT_INTERVAL=0`, Fake-gh/-yq nur mit Builtins, kein Netz.
+
+Notizen aus `/refactor` (kein neues Verhalten, Testgruppe vorher und nachher 78/0):
+- `factory-release-check.sh`: `wait_for_self_test` aufgeteilt in `require_wait_environment` (Einstellungen und Werkzeuge,
+  Exit 2), `tag_commit` und die Warteschleife. Die App ist als Konstante `SELF_TEST_APP` benannt, statt als Literal im jq-Filter.
+- `factory-lock-110-tests.sh`: Die vier rohen Aufrufe der Wartestufe laufen jetzt über `release_wait_110` mit optionalen
+  Argumenten. Die Fälle „ohne GITHUB_REPOSITORY" und „Tag ohne Commit" prüfen nun auch die Ursache. Ein falsch platzierter
+  Kommentar steht wieder am richtigen Testfall.
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
