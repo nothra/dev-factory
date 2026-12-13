@@ -271,3 +271,12 @@ gh api repos/nothra/tch-gastro-services/rulesets/19162920 --jq \
   - **Zeitfenster beim Draft-Wechsel:** Solange der PR Draft ist, wird der Job übersprungen (zählt als grün). Direkt nach
     `gh pr ready` kann GitHub den neuen Lauf noch nicht angelegt haben; `/pr-shepherd` wartet daher vor dem Merge-Befehl mit
     `scripts/checks/pr-check-wait.sh task-checkboxes` auf einen erfolgreichen Lauf.
+- **Umfang von `factory-self-test` beim Konsumenten** (Nachtrag 2026-12-13, #110, [Factory-ADR-068](068-feature-inventur-pipeline-zusatzfunktionen.md) E-B1):
+  - **Entscheidung:** Name, Trigger und Required-Check-Status von `factory-self-test` bleiben gleich. Nur der Umfang hängt
+    vom Repo ab: im Factory-Repo (kein `factory.lock`) die volle Suite, beim Konsumenten (`factory.lock` vorhanden) die
+    Teilmenge `scripts/checks/tests/consumer-subset-tests.sh`. Die Wahl trifft `scripts/checks/factory-self-test.sh`.
+  - **Keine Ruleset-Migration:** Die Check-Liste der Konsumenten ändert sich nicht. Der Soll-Ist-Abgleich mit dem
+    `gh api`-Aufruf oben erwartet `checks` unverändert.
+  - **Absicherung des gesenkten Umfangs:** `factory-integrity` (die Factory-Dateien sind hash-gleich zum Release) und die
+    Release-Bedingung. Ein Release-Tag wird nur veröffentlicht, wenn `factory-self-test` auf dem Tag-Commit grün ist
+    (`release.yml` → `factory-release-check.sh --self-test`, ADR-068 E-B4).
