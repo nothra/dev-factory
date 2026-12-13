@@ -6,8 +6,8 @@
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Codify ausgeführt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Spec: [`docs/specs/spec-124-factory-pipeline-label-nicht-mehr-anbieten.md`](../docs/specs/spec-124-factory-pipeline-label-nicht-mehr-anbieten.md)
@@ -57,7 +57,11 @@ Refactoring 2026-12-13: Diff geprüft (Naming, Funktionslänge, Duplikation, Ver
 kein Code geändert; `validate_aspect_labels` (~20 Zeilen, eine Aufgabe) bleibt. Keine Funde außerhalb des Diffs.
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Codify 2026-12-13: keine neue Regel nötig, Details in `tasks/codify-124.md`; der Kleinfund (Zeilenumbruch im Token)
+liegt in `docs/factory/kleinfunde.md`.
+
+## PR-Shepherd-Notizen
+PR-Shepherd 2026-12-13: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `feature/124-factory-pipeline-label-nicht-mehr-anbieten`
