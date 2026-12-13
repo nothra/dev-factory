@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Konsumenten-Teilmenge der Self-Test-Suite (ADR-068 §5, Folge-Task B). Spec: `docs/specs/spec-110-konsumenten-teilmenge-self-test.md`.
@@ -89,3 +89,5 @@ Notizen aus `/refactor` (kein neues Verhalten, Testgruppe vorher und nachher 78/
 ---
 Branch: `feature/110-konsumenten-teilmenge-self-test`
 Erstellt: 2026-12-13 17:51
+
+PR-Shepherd 2026-12-13: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
