@@ -33,7 +33,8 @@ volle Suite bleibt im Factory-Repo, und ein Release entsteht nur von einem Commi
   3. `#431 T1a-2 · Gruppe G: Erweiterungspunkte in den Git-Gates` (`pre-commit.d`/`pre-push.d`)
   4. `#431 T1a-2 · Gruppe H: Gate-Kommandos aus der Konfiguration` (`commands.*`)
   5. `#431 /test-Ergänzungen: Fail-closed bei unlesbarer Config, Fail-open beim Install-Schritt`
-  6. der Teil `#262 install-hooks.sh (idempotente Hook-Installation)`; der Flag-Guard `commit-msg-check.sh` bleibt in der Suite
+  6. die Teile `#262 install-hooks.sh (idempotente Hook-Installation)` und `#262 commit-msg-Hook end-to-end` (beide hängen am
+     Git des Runners und teilen den Helfer `ih_repo`); der Flag-Guard `commit-msg-check.sh` bleibt in der Suite
   7. `Hook-Umgebung: GIT_DIR & Co. schlagen nicht in Wegwerf-Repos durch` (Factory-Issue #6)
 - neue Smoke-Tests in der Teilmengen-Datei:
   - **Runner-Versionen:** bash ≥ 3.2 (Mindestversion der Factory-Skripte), `git worktree` ist verfügbar, `yq --version`

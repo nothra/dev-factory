@@ -4,6 +4,9 @@
 # Tag. Ein Bot kann nach dem Taggen nicht auf `main` schreiben (Ruleset protect-main), deshalb wird hier nur
 # geprüft und veröffentlicht. Passt etwas nicht, entsteht kein Release – den Tag löschen und neu setzen.
 #   1. factory-release-check.sh: Version in FACTORY.md == Tag, CHANGELOG-Abschnitt zum Tag vorhanden
+#   1a. factory-release-check.sh --self-test: wartet auf den grünen Check-Run factory-self-test des Tag-Commits (Factory-ADR-068
+#       E-B4). Darauf stützt sich die Teilmenge beim Konsumenten. Rot oder nach 60 × 30 s nicht grün → kein Release; ist der
+#       Lauf danach grün, den Job erneut starten.
 #   2. factory-release-manifest.sh: factory-release.json (Seite `factory` am Tag, Pfad + SHA-256)
 #   3. gh release create: Notes = CHANGELOG-Abschnitt, Asset = Manifest
 
@@ -15,6 +18,7 @@ on:
 
 permissions:
   contents: write
+  checks: read
 
 jobs:
   release:
@@ -26,6 +30,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: Version und CHANGELOG prüfen (fail-closed)
         run: bash scripts/factory-release-check.sh "$TAG"
+      - name: factory-self-test auf dem Tag-Commit abwarten (fail-closed)
+        run: bash scripts/factory-release-check.sh --self-test "$TAG"
       - name: Manifest erzeugen
         run: bash scripts/factory-release-manifest.sh "$TAG" > factory-release.json
       - name: Release Notes aus dem CHANGELOG

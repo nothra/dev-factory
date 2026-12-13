@@ -6,7 +6,8 @@
 # die Helfer gehören der Factory und kommen ab T2 mit Factory-Updates.
 #
 # Stellt bereit: die Zähler PASS/FAIL, die Farben, assert_exit/assert_true/assert_contains_286/
-# assert_absent, grep_in, pipe_grep_q_lines, flat_286, label_drift_431, mk_feature_repo, ls_mode_matches, HAS_YQ/skip_yq, ci_job_block, cp_pipeline_libs, bare_factory_adr_426,
+# assert_absent, grep_in, pipe_grep_q_lines, flat_286, label_drift_431, mk_feature_repo, mk_start_work_fixture_431,
+# run_start_work_431, ls_mode_matches, HAS_YQ/skip_yq, ci_job_block, cp_pipeline_libs, bare_factory_adr_426,
 # lessons_index_guard_44, node20_action_refs_43 und print_summary (Ergebnis-Fußzeile samt Exit-Code).
 GREEN='\033[0;32m'
 RED='\033[0;31m'
@@ -167,6 +168,28 @@ mk_spec_fixture() {
     done
     printf '\n## Fehlerszenarien\n\n- [ ] F1: nicht als AK zaehlen\n'
   } > "$root/docs/specs/spec-${task_id}-fixture.md"
+}
+
+# mk_start_work_fixture_431 <tmp-dir> <factory.config.yml-Inhalt> – Wegwerf-Repo mit Defaults + Config + .env.local und
+# gh-Stub (<tmp>/bin/gh); gibt den Repo-Pfad aus. Setzt FACTORY_ROOT des Aufrufers voraus. Geteilt zwischen der Suite (#55 Gruppe F)
+# und der Konsumenten-Teilmenge (#431 Gruppe H, Install-Schritt und Hinweis; Factory-ADR-068 E-B2).
+mk_start_work_fixture_431() {
+  local tmp="$1" repo="$1/repo"
+  mkdir -p "$tmp/bin" "$repo"
+  printf '#!/bin/sh\ncase "$1 $2" in "issue create") echo "https://github.com/acme/demo/issues/901";; *) exit 0;; esac\n' > "$tmp/bin/gh"
+  chmod +x "$tmp/bin/gh"
+  git -C "$repo" init -q -b main; git -C "$repo" config user.email t@t; git -C "$repo" config user.name t
+  cp "$FACTORY_ROOT/factory.defaults.yml" "$repo/"
+  printf '%s\n' "$2" > "$repo/factory.config.yml"
+  printf 'X=1\n' > "$repo/.env.local"
+  git -C "$repo" add factory.defaults.yml factory.config.yml; git -C "$repo" commit -q -m init
+  printf '%s' "$repo"
+}
+# run_start_work_431 <tmp-dir> <repo> <worktree-unterordner> <task-id> <beschreibung> – stdout+stderr; Exit-Code des Skripts.
+# Setzt SW (Pfad zu scripts/start-work.sh) des Aufrufers voraus.
+run_start_work_431() {
+  ( cd "$2" && PATH="$1/bin:$PATH" FACTORY_DIR="$2" FACTORY_REPO=acme/demo \
+      FACTORY_WORKTREE_BASE="$1/$3" bash "$SW" "$4" "$5" 2>&1 )
 }
 
 # ls_mode_matches <datei> <modus-präfix, z. B. '-rw-------'>

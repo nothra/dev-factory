@@ -1,7 +1,7 @@
 # Task 110: konsumenten-teilmenge-self-test
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -14,26 +14,26 @@ Konsumenten-Teilmenge der Self-Test-Suite (ADR-068 §5, Folge-Task B). Spec: `do
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] AK1
-- [ ] AK2
-- [ ] AK3
-- [ ] AK4
-- [ ] AK5
-- [ ] AK6
-- [ ] AK7
-- [ ] AK8
-- [ ] AK9
-- [ ] AK10
-- [ ] AK11
+- [x] AK1
+- [x] AK2
+- [x] AK3
+- [x] AK4
+- [x] AK5
+- [x] AK6
+- [x] AK7
+- [x] AK8
+- [x] AK9
+- [x] AK10
+- [x] AK11
 - [ ] AK12
-- [ ] AK13
-- [ ] AK14
-- [ ] F1
-- [ ] F2
-- [ ] F3
-- [ ] F4
-- [ ] F5
-- [ ] F6
+- [x] AK13
+- [x] AK14
+- [x] F1
+- [x] F2
+- [x] F3
+- [x] F4
+- [x] F5
+- [x] F6
 
 (Wortlaut je Kriterium in der Spec.)
 
@@ -55,6 +55,15 @@ Entscheidungen: ADR-068 Nachtrag 2026-12-13 (E-B1–E-B4), ADR-029 Nachtrag 2026
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
+- Offen: AK12 für `.claude/commands/setup-project.md` – der Satz zu `commands.test` steht noch aus (Freigabe für die
+  Skill-Datei nötig); `OPERATING.md` ist erledigt.
+
+Notizen aus `/implement`:
+- Die Vorgabe `FACTORY_{LINT,TEST,COVERAGE}_COMMAND` vom Kopf der Suite nahm bisher Gruppe G zurück. Nach dem Umzug steht das
+  `unset` in `run-tests.sh` an der alten Stelle (vor #55 Gruppe F); die Teilmenge setzt die Vorgabe selbst.
+- `mk_start_work_fixture_431`/`run_start_work_431` (vorher Ende von Gruppe G) nutzen Suite (#55 F) und Teilmenge (Gruppe H,
+  /test) – deshalb in `lib/assert-helpers.sh`. `DEFAULTS` (Stufe-2.6) und `GATE_LIB_431` (#55 F) sind dort neu gesetzt.
+- Leeres `FACTORY_RELEASE_WAIT_TRIES` gilt wie nicht gesetzt (Default), wie bei `pr-check-wait.sh`.
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->

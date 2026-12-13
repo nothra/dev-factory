@@ -67,6 +67,7 @@ Parser und liest nichts anderes:
 | factory | `scripts/checks/factory-integrity-check.sh` | Gate: übernommene Dateien unverändert, lokal und in CI (Factory-ADR-063 E8) |
 | factory | `scripts/checks/git-context-check.sh` | Hook: Git-Kontext |
 | factory | `scripts/checks/hooks-installed-check.sh` | Gate: Git-Hooks installiert (ADR-042) |
+| factory | `scripts/checks/factory-self-test.sh` | Umfang des Required Checks `factory-self-test`: volle Suite ohne, Konsumenten-Teilmenge mit `factory.lock` (Factory-ADR-068 E-B1) |
 | factory | `scripts/checks/import-context-limit-check.sh` | Gate: `@import`-Deckel (ADR-047) |
 | factory | `scripts/checks/interrupt-check.sh` | Hook: Interrupt-Sentinel |
 | factory | `scripts/checks/ownership-check.sh` | Gate: diese Tabelle |
@@ -83,7 +84,7 @@ Parser und liest nichts anderes:
 | factory | `docs/factory/gitignore.factory` | Factory-Anteil der `.gitignore` |
 | factory | `scripts/factory-commit.sh` | Commit/Push-Seam (ADR-019) |
 | factory | `scripts/factory-update.sh` | Erkennt eine neuere Factory-Version und pflegt den Update-PR (ADR-063 E11–E13) |
-| factory | `scripts/factory-release-check.sh` | Release-Prüfung: Version in `FACTORY.md` == Tag, CHANGELOG-Abschnitt (Factory-ADR-063 D6) |
+| factory | `scripts/factory-release-check.sh` | Release-Prüfung: Version in `FACTORY.md` == Tag, CHANGELOG-Abschnitt (Factory-ADR-063 D6), `--self-test`: grüner `factory-self-test` auf dem Tag-Commit (Factory-ADR-068 E-B4) |
 | factory | `scripts/factory-release-manifest.sh` | Release-Manifest `factory-release.json` (Factory-ADR-063 Q1) |
 | factory | `scripts/install-hooks.sh` | Hook-Installation (ADR-042) |
 | factory | `scripts/install-yq.sh` | gepinnter `yq`-Seam |

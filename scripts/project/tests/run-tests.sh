@@ -469,6 +469,17 @@ if [ -f "$RELEASE_YML_10" ]; then
   ln_create_10="$(grep -nF 'run: gh release create' "$RELEASE_YML_10" | head -1 | cut -d: -f1)"
   { [ -n "$ln_check_10" ] && [ -n "$ln_create_10" ] && [ "$ln_check_10" -lt "$ln_create_10" ]; }
   assert_true "$?" "release.yml: die Prüfung läuft vor dem Anlegen des Release (kein Release bei Abweichung)"
+  # Factory-Issue #110 AK11 (Factory-ADR-068 E-B4): die Wartestufe auf factory-self-test läuft vor Manifest und Release und darf
+  # Check-Runs lesen; ohne `checks: read` scheitert jede Abfrage, und der Release liefe bis zum Timeout ins Leere.
+  ln_wait_110="$(grep -nF 'run: bash scripts/factory-release-check.sh --self-test "$TAG"' "$RELEASE_YML_10" | head -1 | cut -d: -f1)"
+  ln_manifest_110="$(grep -nF 'run: bash scripts/factory-release-manifest.sh' "$RELEASE_YML_10" | head -1 | cut -d: -f1)"
+  { [ -n "$ln_wait_110" ] && [ -n "$ln_manifest_110" ] && [ "$ln_wait_110" -lt "$ln_manifest_110" ] && [ "$ln_wait_110" -lt "$ln_create_10" ]; }
+  assert_true "$?" "#110 AK11: release.yml wartet auf factory-self-test des Tag-Commits vor Manifest und Release"
+  if [ "$HAS_YQ" = 1 ]; then
+    assert_true "$([ "$(yq '.permissions.checks' "$RELEASE_YML_10")" = read ]; echo $?)" "#110 AK11: release.yml hat die Berechtigung checks: read"
+  else
+    skip_yq "#110 AK11: release.yml hat die Berechtigung checks: read"
+  fi
   if [ "$HAS_YQ" = 1 ]; then yq '.' "$RELEASE_YML_10" >/dev/null 2>&1; assert_exit 0 "$?" "release.yml ist valides YAML"; else skip_yq "release.yml ist valides YAML"; fi
 fi
 

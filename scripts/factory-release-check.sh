@@ -4,14 +4,23 @@
 # Verwendung:
 #   bash scripts/factory-release-check.sh <tag>          # Version in FACTORY.md == Tag und CHANGELOG-Abschnitt zum Tag
 #   bash scripts/factory-release-check.sh --notes <tag>  # den CHANGELOG-Abschnitt zum Tag ausgeben (Release Notes)
+#   bash scripts/factory-release-check.sh --self-test <tag>  # auf den grünen Check-Run factory-self-test des Tag-Commits warten
 #
 # Der Tag hat die Form vX.Y.Z. Die Versionsangabe steht in der ersten Zeile von docs/factory/FACTORY.md
 # (`# Development Factory · vX.Y.Z`); der CHANGELOG-Abschnitt beginnt mit `## vX.Y.Z` und endet vor der
 # nächsten `## `-Überschrift. release.yml ruft das Skript vor dem Anlegen des Release auf: weicht etwas ab,
 # entsteht kein Release (der Tag wird gelöscht und neu gesetzt).
 #
-# Umgebung: FACTORY_DIR (Repo-Wurzel, Default: eine Ebene über scripts/).
-# Exit: 0 = ok, 1 = Abweichung (Version oder CHANGELOG), 2 = Aufruf-/Umgebungsfehler (fail-closed).
+# --self-test (Release-Bedingung, Factory-ADR-068 Nachtrag 2026-12-13 E-B4): Ein Release entsteht nur von einem Commit, auf dem
+# die volle Suite grün war – darauf stützt sich die Teilmenge beim Konsumenten. Gelesen werden die Check-Runs
+# factory-self-test der App github-actions auf dem Tag-Commit; es zählt der neueste (höchste ID). success gibt frei, jede
+# andere Conclusion bricht sofort ab. Fehlt der Lauf, läuft er noch oder scheitert die Abfrage, fragt das Skript erneut,
+# bis die Versuche aufgebraucht sind – ein Fehler zählt nie als grün.
+#
+# Umgebung: FACTORY_DIR (Repo-Wurzel, Default: eine Ebene über scripts/); für --self-test GITHUB_REPOSITORY (owner/repo),
+#   FACTORY_RELEASE_WAIT_TRIES (Versuche, Default 60) und FACTORY_RELEASE_WAIT_INTERVAL (Sekunden, Default 30).
+# Exit: 0 = ok, 1 = Abweichung (Version, CHANGELOG, Self-Test rot oder nicht rechtzeitig grün), 2 = Aufruf-/Umgebungsfehler
+#   (fail-closed).
 
 set -euo pipefail
 
@@ -22,10 +31,50 @@ CHANGELOG="$FACTORY_DIR/CHANGELOG.md"
 die() { local code="$1"; shift; echo "factory-release-check: $*" >&2; exit "$code"; }
 
 MODE=check
-if [ "${1:-}" = "--notes" ]; then MODE=notes; shift; fi
+case "${1:-}" in
+  --notes) MODE=notes; shift ;;
+  --self-test) MODE=self-test; shift ;;
+esac
 TAG="${1:-}"
-[ -n "$TAG" ] || die 2 "Verwendung: factory-release-check.sh [--notes] <tag>"
+[ -n "$TAG" ] || die 2 "Verwendung: factory-release-check.sh [--notes|--self-test] <tag>"
 printf '%s' "$TAG" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$' || die 2 "Tag muss die Form vX.Y.Z haben: $TAG"
+
+SELF_TEST_CHECK=factory-self-test
+
+# self_test_state <repo> <sha> – Zustand des neuesten Check-Runs factory-self-test der App github-actions: dessen Conclusion,
+# "pending" solange er läuft, leer ohne Lauf. Rückgabe 1, wenn gh scheitert oder die Antwort kein JSON ist.
+self_test_state() {
+  local json
+  json="$(gh api "repos/$1/commits/$2/check-runs?check_name=$SELF_TEST_CHECK&filter=all&per_page=100" 2>/dev/null)" || return 1
+  CHECK="$SELF_TEST_CHECK" jq -r '[.check_runs[]? | select(.name == env.CHECK and .app.slug == "github-actions")]
+    | max_by(.id) // empty | if .status == "completed" then .conclusion else "pending" end' <<< "$json" 2>/dev/null
+}
+
+# wait_for_self_test <tag> – wartet auf einen grünen Lauf (Exit 0); rot oder Zeit abgelaufen → Exit 1
+wait_for_self_test() {
+  local tries="${FACTORY_RELEASE_WAIT_TRIES:-60}" interval="${FACTORY_RELEASE_WAIT_INTERVAL:-30}" sha state attempt=1
+  [[ "$tries" =~ ^[1-9][0-9]*$ ]] || die 2 "FACTORY_RELEASE_WAIT_TRIES muss eine positive ganze Zahl sein: '$tries'"
+  [[ "$interval" =~ ^[0-9]+$ ]] || die 2 "FACTORY_RELEASE_WAIT_INTERVAL muss eine ganze Zahl ≥ 0 sein: '$interval'"
+  [ -n "${GITHUB_REPOSITORY:-}" ] || die 2 "GITHUB_REPOSITORY (owner/repo) nicht gesetzt"
+  sha="$(git -C "$FACTORY_DIR" rev-parse -q --verify "$1^{commit}" 2>/dev/null)" || die 2 "kein Commit zum Tag $1 im Repo"
+  while :; do
+    state="$(self_test_state "$GITHUB_REPOSITORY" "$sha")" || state=""
+    case "$state" in
+      success) echo "factory-release-check: $SELF_TEST_CHECK auf $1 ($sha) ist grün"; return 0 ;;
+      ''|pending) ;;
+      *) die 1 "$SELF_TEST_CHECK auf $1 ($sha) endete mit '$state' – kein Release" ;;
+    esac
+    [ "$attempt" -lt "$tries" ] || break
+    sleep "$interval"
+    attempt=$((attempt + 1))
+  done
+  die 1 "$SELF_TEST_CHECK auf $1 ($sha) nach $tries Versuchen nicht grün – kein Release; nach grünem Lauf den Release-Job erneut starten"
+}
+
+if [ "$MODE" = self-test ]; then
+  wait_for_self_test "$TAG"
+  exit 0
+fi
 [ -r "$CHANGELOG" ] || die 2 "CHANGELOG.md nicht lesbar: $CHANGELOG"
 
 # changelog_section <tag> – Abschnittsinhalt ohne Überschrift; leer, wenn der Abschnitt fehlt.
