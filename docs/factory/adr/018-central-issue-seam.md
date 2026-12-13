@@ -7,7 +7,7 @@ Accepted
 > [ADR-068](068-feature-inventur-pipeline-zusatzfunktionen.md) (#109, E-A2):** Mit factory-poll entfällt der einzige Grund
 > der Denylist; der Seam behandelt `factory::`-Labels wie jedes andere Label.
 >
-> **Erweitert durch [ADR-040](040-idempotenter-issue-seam-fuer-pipeline-retries.md)** (nothra/tch-gastro-services#207): der
+> **Erweitert durch [ADR-069](069-idempotenter-issue-seam-fuer-pipeline-retries.md)** (nothra/tch-gastro-services#207): der
 > Seam bekommt eine opt-in-Idempotenz-Variante `create_issue_idempotent` daneben (offener
 > Titel-Treffer → keine Duplikat-Anlage bei Pipeline-Retries). `create_issue` selbst bleibt
 > unverändert.

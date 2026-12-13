@@ -102,7 +102,7 @@ plus Tests wäre neuer Factory-Apparat in einer Task, deren Zweck dessen Redukti
 
 ### Frage „ADR-Form": Option A – eigene ADR, die ADR-018 §5 einschränkt (gewählt)
 
-**Vorteile:** Folgt dem etablierten Muster des Repos – ADR-040 erweitert ADR-018 ebenfalls über
+**Vorteile:** Folgt dem etablierten Muster des Repos – ADR-069 erweitert ADR-018 ebenfalls über
 eine eigene ADR plus Hinweis im Status-Block von ADR-018. Die Begründung (Messung, nothra/tch-gastro-services#268-Kette)
 bekommt einen eigenen Ort, statt einen fremden ADR-Text zu überwuchern. Die ursprüngliche
 Entscheidung bleibt als Historie lesbar.
@@ -167,7 +167,7 @@ vorhandenen Einträge oder die Schwellen-Tabelle sich ändern müssten.
   Erinnerungszeile (nothra/tch-gastro-services#286 „Nicht inbegriffen"). Wächst die Datei ungelesen, ist das der
   vorhersehbare Preis; das Gegenmittel wäre neuer Apparat.
 - **Formale Drift der Datei ist möglich**, weil das Schema nicht erzwungen wird.
-- Der Statusblock von ADR-018 bekommt einen zweiten Erweiterungs-Hinweis (nach ADR-040) – wer
+- Der Statusblock von ADR-018 bekommt einen zweiten Erweiterungs-Hinweis (nach ADR-069) – wer
   ADR-018 isoliert liest, muss beiden folgen.
 
 **Betroffene Artefakte**

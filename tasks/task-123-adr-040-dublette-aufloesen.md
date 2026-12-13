@@ -1,7 +1,7 @@
 # Task 123: adr-040-dublette-aufloesen
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -10,14 +10,30 @@
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
-<!-- Was soll implementiert werden? -->
+Unter `docs/factory/adr/` war die Nummer 040 doppelt vergeben (Idempotenter Issue-Seam und
+Endzustands-Verifikation). Die Dublette wird aufgelöst, und ein Gate verhindert neue doppelte Nummern.
+Herkunft: nothra/tch-gastro-services#321 / nothra/tch-gastro-services#429 (E2).
 
 ## Akzeptanzkriterien
-<!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] GIVEN ... WHEN ... THEN ...
+- [x] AK1: GIVEN `docs/factory/adr/` WHEN die Dateien aufgelistet werden THEN trägt jede Nummer genau eine ADR;
+  der Idempotente Issue-Seam ist ADR-069, die Endzustands-Verifikation bleibt ADR-040.
+- [x] AK2: GIVEN ein Verweis `ADR-040`/`ADR-069` in einer übernommenen Datei WHEN man ihm folgt THEN zeigt er auf die
+  inhaltlich gemeinte ADR (Issue-Seam-Verweise umgestellt, Endzustands- und Coverage-Verweise bleiben 040).
+- [x] AK3: GIVEN zwei getrackte ADRs mit gleicher Nummer WHEN `adr-number-collision-check.sh` läuft THEN Exit 1 mit
+  Nummer und beiden Dateinamen; eindeutige Nummern → Exit 0; kein git-Repo → Exit 2 (fail-closed).
+- [x] AK4: GIVEN ein Push WHEN pre-push läuft THEN blockiert eine doppelte Nummer; in CI prüft die Self-Test-Suite
+  dasselbe am echten Baum.
+- [x] AK5: Das ADR-README nennt die Regel samt Gate; die umnummerierte ADR trägt einen Hinweis auf ihre alte Nummer.
 
 ## Technische Notizen
-<!-- Von /architecture befüllt oder eigene Notizen -->
+- Welche ADR umnummeriert wird: die Issue-Seam-ADR, weil auf die Endzustands-ADR die meisten Verweise zeigen –
+  darunter die unveränderliche Fixture `lessons-split-426.tsv` (Coverage-Regel aus dem #212-Fix, gleicher PR wie
+  die Endzustands-ADR). Neue Nummer 069 = nächste freie; Lücken (044, 046 …) sind historische Nummern der
+  gemeinsamen Folge und werden nicht wiederverwendet.
+- Gate prüft nur getrackte Dateien (ungetrackter Entwurf blockiert nicht); Verzeichnis nur `docs/factory/adr/`
+  (Projekt-ADRs `docs/adr/` löst jede Seite selbst, Factory-ADR-063 D8).
+- Konsumenten: Der neue Stand kommt per Release + Update-PR; dort zeigen eigene `Factory-ADR-040`-Verweise auf den
+  Issue-Seam ggf. noch auf 040 und sind beim Update auf 069 umzustellen.
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->

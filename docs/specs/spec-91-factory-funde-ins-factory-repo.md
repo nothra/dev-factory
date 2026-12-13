@@ -90,8 +90,8 @@ Factory-Repos den Lauf abbricht.
   Factory-Repo nicht gibt, lassen die Anlage nicht scheitern.
 - [ ] **AK91.3 · Idempotenz** GIVEN im Factory-Repo existiert ein offenes Issue mit exakt gleichem Titel WHEN
   derselbe Fund erneut über den Seam abgelegt wird THEN entsteht kein Duplikat, stdout trägt die vorhandene
-  Nummer (Verhalten wie `create_issue_idempotent`, ADR-040). Ein Duplikat-Lookup, der scheitert, führt zur
-  regulären Anlage (fail-open wie ADR-040 §4).
+  Nummer (Verhalten wie `create_issue_idempotent`, ADR-069). Ein Duplikat-Lookup, der scheitert, führt zur
+  regulären Anlage (fail-open wie ADR-069 §4).
 
 ### Inhaltsprüfung
 

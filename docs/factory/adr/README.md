@@ -85,7 +85,9 @@ YYYY-MM-DD
 ## Index
 
 Every ADR in this directory, in number order (the test suite checks that this list matches the
-directory). Duplicate numbers (040) are known, see nothra/tch-gastro-services#321.
+directory). No number occurs twice: `scripts/checks/adr-number-collision-check.sh` blocks a push
+that adds a second ADR with an existing number (pre-push, and in CI via the self-test suite). The
+former duplicate 040 was resolved in #123: the idempotent issue seam is now ADR-069.
 
 | Nr. | Titel | Status |
 |---|---|---|
@@ -108,7 +110,6 @@ directory). Duplicate numbers (040) are known, see nothra/tch-gastro-services#32
 | 030 | [pr-shepherd – Direct-Merge-Fallback bei bereits mergebarem PR](030-pr-shepherd-direct-merge-fallback.md) | Accepted |
 | 037 | [`/codify`-Learnings aus dem @import-Kontext in `docs/factory/lessons/` auslagern](037-lessons-auslagern-aus-import-kontext.md) | Accepted |
 | 038 | [Größenabhängige Modell-Tier-Wahl (dynamisches Tiering)](038-groessenabhaengige-modell-tier-wahl.md) | Accepted |
-| 040 | [Idempotenter Issue-Seam für Pipeline-Retries](040-idempotenter-issue-seam-fuer-pipeline-retries.md) | Accepted |
 | 040 | [Deterministische Endzustands-Verifikation der Pipeline (agenten-signal-unabhängiger Backstop)](040-pipeline-endzustands-verifikation.md) | Accepted |
 | 041 | [`config-validation-check.sh` als eigener CI-Required-Check](041-config-validation-ci-required-check.md) | Accepted |
 | 042 | [Hook-Installation über eine gemeinsame Quelle (`install-hooks.sh`)](042-hook-installation-single-source.md) | Accepted |
@@ -123,3 +124,4 @@ directory). Duplicate numbers (040) are known, see nothra/tch-gastro-services#32
 | 066 | [Testgruppen der ausgelieferten Suite als parallele Teilprozesse](066-self-test-gruppen-parallel.md) | Accepted |
 | 067 | [Projekt-Erweiterungspunkt `preflight.d/` beim Start – nur warnend](067-preflight-erweiterungspunkt-nur-warnend.md) | Accepted |
 | 068 | [Feature-Inventur der Pipeline-Zusatzfunktionen – was bleibt, was entfällt](068-feature-inventur-pipeline-zusatzfunktionen.md) | Accepted |
+| 069 | [Idempotenter Issue-Seam für Pipeline-Retries](069-idempotenter-issue-seam-fuer-pipeline-retries.md) | Accepted |

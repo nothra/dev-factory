@@ -1,7 +1,10 @@
-# ADR 040: Idempotenter Issue-Seam für Pipeline-Retries
+# ADR 069: Idempotenter Issue-Seam für Pipeline-Retries
 
 ## Status
 Accepted
+
+> **Umnummeriert (#123):** bis Factory v0.11.0 als ADR-040 geführt – dieselbe Nummer trug auch die
+> Endzustands-Verifikation (`040-pipeline-endzustands-verifikation.md`), die ADR-040 bleibt. Inhalt unverändert.
 
 ## Datum
 2026-07-23

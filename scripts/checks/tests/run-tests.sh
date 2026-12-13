@@ -663,9 +663,9 @@ assert_true "$(! grep -q 'reserviert' "$ERR"; echo $?)" "Seam #109 AK109.3: kein
 
 rm -rf "$TMP_SEAM"
 
-# ─── Idempotenz-Wrapper create_issue_idempotent (nothra/tch-gastro-services#207, ADR-040) ──────────────
+# ─── Idempotenz-Wrapper create_issue_idempotent (nothra/tch-gastro-services#207, ADR-069) ──────────────
 echo ""
-echo "Idempotenter Issue-Seam (#207, ADR-040):"
+echo "Idempotenter Issue-Seam (#207, ADR-069):"
 
 TMP_IDEM="$(mktemp -d)"; mkdir -p "$TMP_IDEM/bin"
 # gh-Stub: 'issue list' liefert die in FAKE_OPEN vorkonfigurierten OFFENEN Kandidaten
@@ -8484,8 +8484,47 @@ adr_links_rc_426=$?
 assert_exit 0 "$adr_links_rc_426" "#426 AK-B3: im ganzen Repo zeigt kein ADR-Link ins Leere"
 [ "$adr_links_rc_426" -eq 0 ] || echo "$out_426" | grep '^✗' | head -20 | sed 's/^/      /'
 
+# ── Factory-Issue #123 · Kollisions-Gate: keine ADR-Nummer doppelt in docs/factory/adr/ ─────────────────────────────
+echo "Factory-Issue #123 adr-number-collision-check.sh:"
+ADR_COLLISION_123="$CHECKS_DIR/adr-number-collision-check.sh"
+TMP_ADR_123="$(mktemp -d)"
+mkdir -p "$TMP_ADR_123/docs/factory/$ADR_DIR_426"
+git -C "$TMP_ADR_123" init -q
+: > "$TMP_ADR_123/docs/factory/$ADR_DIR_426/README.md"
+: > "$TMP_ADR_123/docs/factory/$ADR_DIR_426/039-eins.md"
+: > "$TMP_ADR_123/docs/factory/$ADR_DIR_426/040-zwei.md"
+git -C "$TMP_ADR_123" add -A
+out_123="$(FACTORY_DIR="$TMP_ADR_123" bash "$ADR_COLLISION_123" 2>&1)"
+assert_exit 0 $? "Factory-Issue #123: jede Nummer einmal (README ohne Nummer zählt nicht) → Exit 0"
+
+: > "$TMP_ADR_123/docs/factory/$ADR_DIR_426/040-drei.md"
+git -C "$TMP_ADR_123" add -A
+out_123="$(FACTORY_DIR="$TMP_ADR_123" bash "$ADR_COLLISION_123" 2>&1)"
+assert_exit 1 $? "Factory-Issue #123: zwei ADRs mit Nummer 040 → Exit 1"
+assert_contains_286 "$out_123" "ADR-Nummer 040 doppelt vergeben: 040-drei.md 040-zwei.md" \
+  "Factory-Issue #123: Meldung nennt die Nummer und beide Dateien"
+
+# Nur getrackte Dateien zählen: ein ungetrackter Entwurf blockiert den Push nicht
+git -C "$TMP_ADR_123" rm -q --cached "docs/factory/$ADR_DIR_426/040-drei.md"
+FACTORY_DIR="$TMP_ADR_123" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 0 $? "Factory-Issue #123: ungetrackte Datei mit gleicher Nummer zählt nicht → Exit 0"
+rm -rf "$TMP_ADR_123"
+
+FACTORY_DIR="$TMP_ADR_123/nicht-vorhanden" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 2 $? "Factory-Issue #123 fail-closed: kein git-Repo → Exit 2 (nicht still grün)"
+
+# Gegen den echten Baum: die Dublette 040 ist aufgelöst
+out_123="$(bash "$ADR_COLLISION_123" 2>&1)"
+adr_collision_rc_123=$?
+assert_exit 0 "$adr_collision_rc_123" "Factory-Issue #123: in docs/factory/adr/ ist keine Nummer doppelt vergeben"
+[ "$adr_collision_rc_123" -eq 0 ] || echo "$out_123" | grep '^✗' | sed 's/^/      /'
+
+# Verdrahtung: pre-push.sh ruft das Gate auf und blockiert bei Rot
+assert_true "$(grep -qF 'scripts/checks/adr-number-collision-check.sh' "$CHECKS_DIR/pre-push.sh"; echo $?)" \
+  "Factory-Issue #123: pre-push.sh ruft adr-number-collision-check.sh auf"
+
 # AK-B1/B2: Zuordnung der ADR-Dateien (Anhang 1 der Spec, final in ADR-063 Nachtrag Q3)
-FACTORY_ADR_NUMS_426="001 002 003 004 005 006 007 008 009 010 011 012 013 018 019 029 030 037 038 040 041 042 043 045 047 049 051 063 064 065 066 067 068"
+FACTORY_ADR_NUMS_426="001 002 003 004 005 006 007 008 009 010 011 012 013 018 019 029 030 037 038 040 041 042 043 045 047 049 051 063 064 065 066 067 068 069"
 adr_nums_426() { # $1 = Verzeichnis → Nummern der ADR-Dateien, eindeutig sortiert
   local f; for f in "$1"/[0-9][0-9][0-9]-*.md; do [ -e "$f" ] && basename "$f" | cut -c1-3; done | sort -u
 }

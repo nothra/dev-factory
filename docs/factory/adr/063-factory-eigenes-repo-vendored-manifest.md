@@ -1156,7 +1156,7 @@ Ursprungs-Projekt (nothra/tch-gastro-services#441: Update-PR, Token-Recht, Ende-
   (E46) auf Titel und Body (Herkunftsfelder je Feld, E45), (2) Eigenbetrieb → unverändert `create_issue_idempotent` im eigenen Repo,
   (3) Konsument → Ziel aus `upstream.repo` (`fl_upstream_repo`, Default `nothra/dev-factory` aus
   `factory.defaults.yml`; ungültiger Slug → F8), Herkunftsblock voranstellen, dann `create_issue_idempotent` mit
-  `FACTORY_REPO=<upstream>` nur für diesen Aufruf. Idempotenz (ADR-040), Label-Degradation und `factory::`-Guard
+  `FACTORY_REPO=<upstream>` nur für diesen Aufruf. Idempotenz (ADR-069), Label-Degradation und `factory::`-Guard
   kommen damit aus dem vorhandenen Code, nicht aus einer Kopie. Immer idempotent: alle Aufrufer sind autonome Skills.
 - **E45 · Herkunftsblock.** Erste Zeilen des Bodys, danach eine Trennlinie:
   `Herkunft: <projekt-slug> · Task <id> · <pr-url>`. Quellen in dieser Reihenfolge, jede fail-open auf `unbekannt`:
