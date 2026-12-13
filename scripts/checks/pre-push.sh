@@ -146,15 +146,16 @@ else
   echo -e "  ${YELLOW}⚠${NC}  Zuordnungs-Check fehlt ($OWNERSHIP_CHECK) – übersprungen"
 fi
 
-# ─── Check 6a': ADR-Nummern eindeutig ────────────────────────────────────────
+# ─── Check 6a2: ADR-Nummern eindeutig ────────────────────────────────────────
 # Zwei parallel entstandene ADRs griffen dieselbe Nummer (040, Factory-Issue #123) – ein Verweis `ADR-NNN`
 # löst dann nicht mehr eindeutig auf. In CI prüft dasselbe die Self-Test-Suite am echten Baum.
 ADR_COLLISION_CHECK="$FACTORY_DIR/scripts/checks/adr-number-collision-check.sh"
 if [ -f "$ADR_COLLISION_CHECK" ]; then
+  echo -e "  ${YELLOW}→${NC} ADR-Nummern: jede Nummer in docs/factory/adr/ nur einmal vergeben?"
   if ADR_COLLISION_OUTPUT="$(FACTORY_DIR="$FACTORY_DIR" bash "$ADR_COLLISION_CHECK" 2>&1)"; then
     echo "$ADR_COLLISION_OUTPUT" | sed 's/^/  /'
   else
-    echo -e "  ${RED}✗${NC} ADR-Nummer doppelt vergeben – push blockiert"
+    echo -e "  ${RED}✗${NC} ADR-Nummern-Check rot (doppelte Nummer oder Prüfung nicht möglich) – push blockiert"
     echo "$ADR_COLLISION_OUTPUT" | sed 's/^/     /'
     FAILED=1
   fi

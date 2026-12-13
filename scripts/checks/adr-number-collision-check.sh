@@ -20,16 +20,21 @@ if ! git -C "$FACTORY_DIR" rev-parse --git-dir > /dev/null 2>&1; then
   exit 2
 fi
 
-# list_numbered_adrs – Dateinamen der getrackten ADRs mit dreistelliger Nummer, sortiert
+# list_numbered_adrs – Dateinamen der getrackten ADRs mit dreistelliger Nummer, sortiert.
+# core.quotePath=false: sonst quotet git Nicht-ASCII-Namen (`"040-pr\303\274fung.md"`) und der Filter übersähe sie.
 list_numbered_adrs() {
-  git -C "$FACTORY_DIR" ls-files -- "$ADR_DIR" \
-    | sed 's|.*/||' \
-    | grep -E '^[0-9]{3}-.*\.md$' \
-    | sort
+  local tracked
+  tracked="$(git -C "$FACTORY_DIR" -c core.quotePath=false ls-files -- "$ADR_DIR")" || return 1
+  printf '%s\n' "$tracked" | sed 's|.*/||' | grep -E '^[0-9]{3}-.*\.md$' | sort
+  return 0
 }
 
-ADRS="$(list_numbered_adrs)"
-DUPLICATE_NUMBERS="$(printf '%s\n' "$ADRS" | cut -c1-3 | grep -E '^[0-9]{3}$' | uniq -d)"
+# Ein gescheiterter git-Aufruf (kaputter Index) darf nicht als „0 ADRs, alles gut“ enden → Exit 2.
+if ! ADRS="$(list_numbered_adrs)"; then
+  echo "adr-number-collision-check: git ls-files in $FACTORY_DIR gescheitert – Prüfung nicht möglich" >&2
+  exit 2
+fi
+DUPLICATE_NUMBERS="$(printf '%s\n' "$ADRS" | cut -c1-3 | uniq -d)"
 
 if [ -n "$DUPLICATE_NUMBERS" ]; then
   while IFS= read -r number; do

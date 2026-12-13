@@ -27,7 +27,8 @@ Format: `NNN-short-title.md` (e.g. `001-database-selection.md`)
 Numbers are sequential and never reused. The factory and the project keep **separate** number
 sequences (ADR-063 D8): a plain `ADR-NNN` in a factory file means this directory, a project file
 writes `Factory-ADR-NNN` for a decision recorded here. The numbers below are the historical ones
-from the shared sequence and stay unchanged.
+from the shared sequence and stay unchanged. The one exception is 040, which was assigned twice
+and resolved in #123 (the idempotent issue seam moved to 069); the collision gate keeps it from recurring.
 
 ## Status values
 

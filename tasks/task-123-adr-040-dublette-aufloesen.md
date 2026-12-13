@@ -2,7 +2,7 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
+- [x] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
@@ -39,7 +39,17 @@ Herkunft: nothra/tch-gastro-services#321 / nothra/tch-gastro-services#429 (E2).
 <!-- Fragen, die noch geklärt werden müssen -->
 
 ## Review-Findings
-<!-- Wird durch /review befüllt -->
+Runde 1 (3 Personas: Logik, Code-Qualität, Architektur) – Empfehlung NEEDS_REWORK, danach behoben; Details: `tasks/review-123.md`.
+- Wichtig, behoben: Gate übersah Nicht-ASCII-Dateinamen (`core.quotePath`) → `-c core.quotePath=false` + Test.
+- Wichtig, behoben: Gate war fail-open bei scheiterndem `git ls-files` (kaputter Index) → Exit 2 + Test.
+- Wichtig, behoben: CHANGELOG-Eintrag fehlte (Repo-Konvention: Feature-PRs tragen sich unter `## Unreleased` ein; die
+  Technische Notiz „erst im Release-PR“ war falsch) → Abschnitt samt „Für Konsumenten zu tun“ ergänzt.
+- Wichtig, behoben: Testblock stand mitten im #426-Block und nutzte dessen Variable `ADR_DIR_426` → hinter den
+  #426-Block verschoben, eigene Fixture-Variable.
+- Nitpicks, behoben: Verdrahtungstest prüft `FAILED=1`; Exit-2-Test mit echtem Verzeichnis ohne git; Test für drei
+  Dateien gleicher Nummer; überflüssiges `grep` entfernt; pre-push mit Ankündigungszeile, neutraler Rot-Meldung und
+  Nummer „6a2“; README „Numbering“ nennt die Ausnahme 040.
+- Nitpick, bewusst offen: Klammerhinweis in ADR-063 Q3 zur aufgelösten 040 (historischer Entscheidungstext bleibt unverändert).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
