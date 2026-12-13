@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -50,6 +50,11 @@ Runde 1 (3 Personas: Logik, Code-Qualität, Architektur) – Empfehlung NEEDS_RE
   Dateien gleicher Nummer; überflüssiges `grep` entfernt; pre-push mit Ankündigungszeile, neutraler Rot-Meldung und
   Nummer „6a2“; README „Numbering“ nennt die Ausnahme 040.
 - Nitpick, bewusst offen: Klammerhinweis in ADR-063 Q3 zur aufgelösten 040 (historischer Entscheidungstext bleibt unverändert).
+
+## Refactoring
+Clean-Code-Pass über den Diff: Gate-Skript (eine Funktion `list_numbered_adrs`, Hauptteil ~15 Zeilen, keine Magic Strings
+außer dem einmaligen `ADR_DIR`), Check 6a2 in `pre-push.sh` (gleiche Form wie Nachbar-Checks), Testblock (eigene
+Fixture-Variable, keine Fremdkopplung, nach Review-Runde 1). Kein weiterer Bedarf – keine Änderung, kein neues Verhalten.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
