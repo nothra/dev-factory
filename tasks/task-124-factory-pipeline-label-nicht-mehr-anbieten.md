@@ -2,8 +2,8 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
-- [ ] Tests vollständig
+- [x] Review bestanden
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -49,6 +49,8 @@ _Keine._ Entscheidung 2026-12-13: harte Ablehnung nur in `start-work.sh`, Seam b
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+Review 2026-12-13: APPROVED, 0 kritisch, 0 wichtig, 3 Nitpicks (Quotierung der Labels in der Fehlermeldung, leere
+erlaubte Menge, verworfene yq-Fehlermeldung) – Details in `tasks/review-124.md`.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
