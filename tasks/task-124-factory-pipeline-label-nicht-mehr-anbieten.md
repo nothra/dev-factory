@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -51,6 +51,10 @@ _Keine._ Entscheidung 2026-12-13: harte Ablehnung nur in `start-work.sh`, Seam b
 <!-- Wird durch /review befüllt -->
 Review 2026-12-13: APPROVED, 0 kritisch, 0 wichtig, 3 Nitpicks (Quotierung der Labels in der Fehlermeldung, leere
 erlaubte Menge, verworfene yq-Fehlermeldung) – Details in `tasks/review-124.md`.
+
+## Refactoring-Notizen
+Refactoring 2026-12-13: Diff geprüft (Naming, Funktionslänge, Duplikation, Verschachtelung, Kommentare) – kein Bedarf,
+kein Code geändert; `validate_aspect_labels` (~20 Zeilen, eine Aufgabe) bleibt. Keine Funde außerhalb des Diffs.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
