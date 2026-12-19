@@ -22,6 +22,12 @@ if [ -n "${FACTORY_SELF_TEST_RUN:-}" ]; then
   exit 0
 fi
 
+# Reiner Tag-Push (Signal von pre-push.sh, Factory-ADR-070 §3): kein neuer Code, also keine Suite – vor der Container-Weiche.
+if [ "${FACTORY_PUSH_TAGS_ONLY:-}" = "1" ]; then
+  echo "Projekt-Suite übersprungen: reiner Tag-Push (FACTORY_PUSH_TAGS_ONLY=1)"
+  exit 0
+fi
+
 # Absolut: die Bibliothek kopiert aus "$ROOT" heraus; ein relatives FACTORY_DIR ergäbe sonst ein leeres Archiv.
 ROOT="$(cd "${FACTORY_DIR:-$(dirname "${BASH_SOURCE[0]}")/../../../..}" && pwd)"
 

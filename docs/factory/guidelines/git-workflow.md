@@ -41,7 +41,8 @@ Branch-Konvention (aligned mit Conventional Commits):
 
 `branch-name-check.sh` erzwingt diese Konvention automatisch.
 
-Der pre-push Hook blockiert direkte Pushes auf `main`/`master` hart. Dieser Hook ist jedoch
+Der pre-push Hook blockiert direkte Pushes auf `main`/`master` hart – maßgeblich ist der Ziel-Ref des Pushs, nicht der
+aktuelle Branch: `HEAD:main` ist rot, ein reiner Tag-Push vom Checkout auf `main` grün (Factory-ADR-070). Dieser Hook ist jedoch
 nur **lokales** Feedback und umgehbar (`--no-verify`, zweiter Clone, CI-Token). Die
 kanonische, **server-seitige** Durchsetzung liefert das GitHub-Ruleset `protect-main`
 (ADR-029): es unterbindet Direkt- und
@@ -69,7 +70,7 @@ Installiert werden die Factory-Hooks – neben `pre-commit` und `pre-push` auch 
 | Hook | Ruft auf | Zweck (Stand der Check-Skripte) |
 |------|----------|---------------------------------|
 | `pre-commit` | `scripts/checks/pre-commit.sh` | Merge-Konflikte, Debug-Statements, TODO-ohne-Ticket (Warnung), hardkodierte Credentials, Lint |
-| `pre-push` | `scripts/checks/pre-push.sh` | Tests, Typecheck, Format, projekteigene Checks aus `pre-push.d/`, Git-Hooks-Installiert-Check (inkl. `core.hooksPath`, nothra/tch-gastro-services#265/#268), @import-Kontext-Deckel (ADR-047 §4, nothra/tch-gastro-services#319), Schutz gegen Push auf `main`/`master` |
+| `pre-push` | `scripts/checks/pre-push.sh` | Tests, Typecheck, Format, projekteigene Checks aus `pre-push.d/`, Git-Hooks-Installiert-Check (inkl. `core.hooksPath`, nothra/tch-gastro-services#265/#268), @import-Kontext-Deckel (ADR-047 §4, nothra/tch-gastro-services#319), Schutz gegen Push auf `main`/`master` (Ziel-Refs; reiner Tag-Push ohne Suiten, Factory-ADR-070) |
 | `commit-msg` | `scripts/checks/commit-msg-check.sh` | Flag-Guard: lehnt `--help`/`-h` als Commit-Message ab (nothra/tch-gastro-services#262) |
 
 - **Neue Projekte:** `factory-sync.sh --init <version>` ruft als letzten Schritt `install-hooks.sh` des

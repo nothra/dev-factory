@@ -1047,3 +1047,20 @@ Exit ≠ 0 auf stderr, eine Warnung bei Exit 0 auf stderr als eigener Planfall. 
 Ursache bekommt einen Mutationsbeleg am Strom (`2>"$err"` → `2>/dev/null` muss rot werden).
 
 → `/implement`, `/test`, `/review` – beim Bau eines Fakes für `gh`/`git`/`docker` u. ä. und bei Tests auf weitergereichte Fehlerursachen
+
+## Skip-Meldung eines Hooks darf nur behaupten, was der Hook selbst garantiert – Signal und Wirkung trennen (aus Factory-Task #101, Review-Runde 2)
+
+`pre-push.sh` exportiert bei einem reinen Tag-Push `FACTORY_PUSH_TAGS_ONLY=1` an `pre-push.d/*` und meldete dazu „Projekt-Suiten
+(pre-push.d): übersprungen". Ob eine Suite übersprungen wird, entscheidet aber das jeweilige Skript: Im Factory-Repo wertet
+`10-project-tests.sh` das Signal aus, ein bestehendes Konsumenten-Skript kennt es nicht und läuft weiter. Die Meldung sagte dort das
+Gegenteil der Wirklichkeit, und die Fixture zementierte den Widerspruch: `10-protokoll.sh` ignorierte das Signal und lief, die
+Assertion erwartete trotzdem „übersprungen". Zusätzlich war eine Assertion („nennt den gelöschten Haupt-Branch") zu schwach: Ihr
+Suchtext stand auch in der Grün-Meldung („kein main/master"); erst der Mutationsbeleg (Mutante „Löschen nicht gezählt") deckte das auf.
+
+**Regel:** (1) Eine Meldung beschreibt nur, was der Absender selbst tut („Projekt-Checks erhalten `FACTORY_PUSH_TAGS_ONLY=1`"), nie,
+was ein fremdes Skript daraus macht („übersprungen"). (2) Der Test belegt beides getrennt: das Signal kommt an (Stub protokolliert
+den Wert) und die Wirkung beim auswertenden Skript (eigener Test dort). Eine Fixture, die das Signal ignoriert, darf keine
+Wirkungs-Meldung zementieren. (3) Das Suchmuster einer Fehler-Assertion muss in der Grün-Ausgabe desselben Skripts fehlen; der
+Mutationsbeleg belegt das.
+
+→ `/implement`, `/test`, `/review` – bei Signalen oder Umgebungsvariablen, die ein Gate an `pre-push.d/`- oder andere Fremd-Skripte weitergibt, und bei Skip-Meldungen dazu

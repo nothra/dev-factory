@@ -631,6 +631,10 @@ Release-Bedingung ab: Im Factory-Repo wartet `release.yml` mit `factory-release-
 `factory-self-test` des Tag-Commits (Default 60 Versuche × 30 s). Ist der Lauf rot oder kommt er nicht rechtzeitig, entsteht
 kein Release; ist er danach grün, den Release-Job erneut starten.
 
+Den Release-Tag pushst du direkt vom Checkout auf `main` (`git tag vX.Y.Z && git push origin vX.Y.Z`), ohne
+Hilfs-Worktree. Der pre-push-Hook erkennt den reinen Tag-Push und überspringt dann die Suiten, den getaggten Stand prüft
+`release.yml` (Factory-ADR-070). Dafür braucht der Clone den aktuellen Hook-Rumpf (`bash scripts/install-hooks.sh`).
+
 ### 5.6 Gate-Kommandos und Projekt-Erweiterungspunkte
 
 Die Git-Gates und die Pipeline kennen **keinen Paketmanager** (Factory-ADR-063 D3, nothra/tch-gastro-services#431):
@@ -649,7 +653,10 @@ Die Git-Gates und die Pipeline kennen **keinen Paketmanager** (Factory-ADR-063 D
   `pre-push.d/` laufen lexikalisch nach den Factory-Checks (Beispiel: `routes-doc-check.sh`).
   Scheitert eines, ist das Gate rot und nennt den Skriptnamen; eine nicht ausführbare Datei ist
   ebenfalls rot (`chmod +x`). Fehlt das Verzeichnis oder ist es leer, läuft das Gate normal weiter;
-  Punkt-Dateien (`.gitkeep`) zählen nicht.
+  Punkt-Dateien (`.gitkeep`) zählen nicht. Bei einem reinen Tag-Push (nur `refs/tags/*`) erhalten die Skripte aus
+  `pre-push.d/` `FACTORY_PUSH_TAGS_ONLY=1`. Ein Skript, das eine Suite startet, darf dann mit Exit 0 enden; alle anderen
+  ignorieren die Variable. In jedem anderen Fall entfernt `pre-push.sh` die Variable, auch einen geerbten Wert
+  (Factory-ADR-070 §3).
 - **Preflight-Checks (nur warnend, Factory-ADR-067):** ausführbare Skripte in `scripts/project/checks/preflight.d/`
   laufen lexikalisch beim Start von `start-work.sh` (vor Issue-Anlage und Worktree) und im Preflight von
   `run-pipeline.sh` (nach den blockierenden Prüfungen, vor dem ersten Agenten-Schritt, auch bei `--dry-run`).
