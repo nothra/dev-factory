@@ -10,26 +10,25 @@
 - Keine.
 
 ## Hinweise
-- [ ] [Authorization / Least Privilege] Die vier Agent-Definitionen `.claude/agents/factory-*.md` führen
-  `tools: Read, Grep, Glob, Bash`. Über `Bash` gilt für sie die ganze Allow-Liste aus `.claude/settings.factory.json`:
-  neben `bash scripts/*` (das ADR-071 D2 nennt) auch Befehle mit Wirkung nach außen wie `gh pr merge:*`,
-  `gh pr update-branch:*`, `gh pr ready:*` und `gh run rerun:*`. Die Agenten lesen fremd steuerbaren Inhalt (den Diff);
-  eine Prompt-Injection dort könnte einen Reviewer zum Mergen eines PRs oder zum Start verändernder Skripte
-  (`raise-interrupt.sh`, `create-issue.sh`) bringen. Keine neue Lücke: vorher lief der Review in der Session mit
-  denselben Rechten plus `Edit`; ADR-071 nennt die Restlücke unter Konsequenzen. **Empfehlung:** in ADR-071 D2 und bei
-  der Restlücke die freigegebenen `gh pr`-/`gh run`-Befehle mitnennen, nicht nur `bash scripts/*`.
-- [ ] [Process] (out of scope) Harte `Bash`-Grenze für `factory-*`-Agenten (z. B. PreToolUse-Hook, der nur `git diff`,
-  `git log`, `git status` und Testläufe in `mktemp -d` zulässt) und Gate-Nachweis für `## Isolation` (ADR-071 D4) stehen
-  nur als „Folgearbeit"; ein Issue dazu existiert noch nicht. Schwelle: Schritt A (`enhancement` + `security`).
-  **Issue noch nicht angelegt** – wie in den Vorrunden legt der Mensch es an oder gibt die Anlage frei.
-- [ ] [Command Injection, gering] (out of scope, Muster älter als dieser Diff) `review.md` und `security-review.md`
-  lassen den Agenten `raise-interrupt.sh` mit Freitext in doppelten Anführungszeichen aufrufen
-  (`"<welcher Sub-Agent, was fehlte>"`). Übernimmt der Agent Harness-Fehlertext mit `$(...)` oder Backticks wörtlich,
-  wertet die Shell das aus; `raise-interrupt.sh` selbst escapt seine Argumente sauber für JSON. Empfehlung: einfache
-  Anführungszeichen oder nur selbst formulierte Kurzbeschreibung ohne zitierten Fehlertext.
-- [ ] [Input-Validierung] `scripts/checks/tests/factory-lock-134-tests.sh` ohne Befund: Werte für `awk`/`grep -E`
-  stammen nur aus festen Listen im Skript, Pfade gequotet. Keine Secrets, keine neuen Dependencies, keine Ausgaben mit
-  Interna; die Sperre `Read(.env*)` gilt auch für die Sub-Agenten.
+- [ ] [Authorization / Least Privilege] (out of scope) Die vier Agent-Definitionen `.claude/agents/factory-*.md`
+  führen `tools: Read, Grep, Glob, Bash`. Für `Bash` gilt die Allow-Liste aus `.claude/settings.json`. Sie gibt ohne
+  Rückfrage `bash scripts/*` frei, dazu `gh pr merge:*`, `gh pr ready:*`, `gh pr update-branch:*` und `gh run rerun:*`.
+  Die Sub-Agenten lesen fremd steuerbaren Inhalt (den Diff). Eine Prompt-Injection darin könnte sie zu einem Merge oder
+  zu einem verändernden Skript bringen. Abhalten würde sie davon nur die Anweisung im Text. Keine neue Lücke: Vorher lief
+  der Review in der Session mit denselben Rechten und zusätzlich mit `Edit`. ADR-071 nennt die Restlücke unter D2 und
+  unter „Konsequenzen“. Gegenprobe vom Koordinator selbst gefahren: Die Allow-Liste und die `tools:`-Zeilen sind
+  bestätigt. Schwelle: Schritt A (`enhancement` + `security`), z. B. ein PreToolUse-Hook, der für `factory-*`-Agenten
+  nur lesende `git`-Befehle zulässt. Ein offenes Issue dazu gibt es nicht (geprüft per `gh issue list`).
+  **Issue noch nicht angelegt.** Die Anlage wirkt nach außen und wartet wie in den Vorrunden auf die Freigabe des Menschen.
+- [ ] [Input-Validierung] `scripts/checks/tests/factory-lock-134-tests.sh` ohne Befund: kein `eval`, Suche mit festen
+  Zeichenketten (`grep -F`), `awk`-Variablen per `-v` aus festen Werten. Keine Schreib-, Lösch- oder Netzwerkpfade.
+- [ ] [Input-Validierung] Die Ersetzung von `$ARGUMENTS` per `sed` in `run-pipeline.sh` ist unverändert. Die
+  zusätzlichen Fundstellen in den Skill-Texten öffnen keinen neuen Injektionspfad.
+- [ ] [Sensitive Data / Dependencies] In den hinzugefügten Zeilen stehen keine Secrets (Muster-Scan über den Diff). Die
+  Sperre `Read(.env*)` gilt auch für die Sub-Agenten. Der Diff bringt keine neuen Abhängigkeiten oder Fremd-Binaries.
+- [ ] [Supply Chain] `.claude/agents/factory-*.md` wird über `OWNERSHIP.md` ausgeliefert. Das Präfix `factory-` trennt
+  diese Dateien von den eigenen Definitionen der Konsumenten. Die Vertrauensstellung ist dieselbe wie bei
+  `.claude/commands/**`.
 
 ## Ergebnis
 PASSED
