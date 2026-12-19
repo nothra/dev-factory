@@ -206,6 +206,8 @@ Menschen.
 Guards: 20 neue Assertions, vor der Änderung 12 rot (die Gleichlauf-Guards waren auf dem gleichen Stand schon grün).
 Mutationsbeleg: 16 Mutationen, jede rot (`mutation134r3.log` im Scratchpad). `.claude/`-Anteil als
 `tasks/patch-134-rework3.diff` (6 Dateien, `git apply --check` grün).
+Erledigt 2026-12-19: Patch mit Freigabe des Menschen angewendet und im selben Commit entfernt; im Worktree
+Gruppe 134 153 grün / 0 rot, Projekt-Suite 533 grün / 0 rot.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

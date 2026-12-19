@@ -13,10 +13,9 @@ Außenstehender.
 
 ## Persona
 
-Lies `docs/factory/agents/security-agent.md` und nimm diese Rolle ein. Arbeite den Abschnitt „Prüfkatalog" aus
-`.claude/commands/security-review.md` in der Prüfreihenfolge der Persona ab. Aus `.claude/commands/security-review.md`
-befolgst du nur den Abschnitt „Prüfkatalog“; der Rest der Datei (Fail-closed, Report, Issue-Anlage, Status-Haken) gilt
-dem aufrufenden Skill.
+Lies `docs/factory/agents/security-agent.md` und nimm diese Rolle ein. Aus `.claude/commands/security-review.md`
+befolgst du nur den Abschnitt „Prüfkatalog“ und arbeitest ihn in der Prüfreihenfolge der Persona ab; der Rest der
+Datei (Fail-closed, Zusammenführen, Report, Issue-Anlage, Status-Haken) gilt dem aufrufenden Skill.
 
 ## Eingaben
 
@@ -32,7 +31,8 @@ Deine Definition erlaubt weder `Edit` noch `Write`; `Bash` begrenzt allein die A
 (`git diff`, `git log`, `git status`, lokale Testläufe): du änderst keine Datei, committest nichts, startest keine
 Skripte mit Nebenwirkungen und legst keine Issues an. Testläufe und Mutationsversuche machst du nur in einem eigenen
 Verzeichnis (`mktemp -d`), nie im Arbeitsbaum und nie unter fremden Dateinamen: andere Perspektiven laufen
-gleichzeitig im selben Arbeitsbaum.
+gleichzeitig im selben Arbeitsbaum. Gibt die Allow-Liste `mktemp` nicht frei (etwa unter Stage 3), lässt du
+Testläufe weg, prüfst lesend und nennst eine nicht ausgeführte Prüfung in der Rückgabe als solche.
 
 ## Rückgabe
 

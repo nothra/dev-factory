@@ -36,10 +36,20 @@ Prüfung im Sitzungskontext, auch nicht bei knappem Turn-Budget.
 
 Einen vorhandenen älteren Report gibst du nicht als Ergebnis dieses Laufs aus; er stammt aus einer früheren Runde.
 
+## Zusammenführen
+
+Übertrage die Rückgabe von `factory-security` in das Report-Format unten:
+- **Nachprüfen:** Jede Kritisch-/Wichtig-Behauptung über Shell- oder Sprachverhalten prüfst du nach der Rückgabe selbst
+  mit einem minimalen Repro nach; bestätigt sie sich nicht, kommt sie nicht in den Report. Die Gegenprobe für die
+  Angriffsfläche dieser Task fährst du selbst, auch wenn der Sub-Agent sie als nicht betroffen meldet
+  (Lesson „Review-Sub-Agent kann eine falsche Bash-/Shell-Verhaltensbehauptung als ‚empirisch geprüft‘ ausgeben“).
+- **Ergebnis:** keine Kritischen und keine Wichtigen Findings → PASSED, sonst NEEDS_FIXES.
+
+Vor dem Start bildest du dir keine eigene Einschätzung; die Nachprüfung folgt erst nach der Rückgabe.
+
 ## Prüfkatalog (OWASP Top 10 + Basics)
 
-Den Katalog arbeitet der Sub-Agent ab; du übernimmst seine Rückgabe in das Report-Format. **Ergebnis:** keine
-Kritischen und keine Wichtigen Findings → PASSED, sonst NEEDS_FIXES.
+Diesen Abschnitt arbeitet der Sub-Agent `factory-security` ab.
 
 ### Input-Validierung & Injection
 - [ ] Alle User-Inputs validiert und sanitized?

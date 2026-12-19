@@ -12,9 +12,8 @@ der aufrufenden Session und keine Findings der anderen Perspektiven – prüfe u
 
 ## Persona
 
-Lies `docs/factory/agents/review-agent.md` und prüfe ausschließlich nach dem Abschnitt
-„Perspektive 1: Logik & Korrektheit"; dazu gelten dort „Deine Regeln" und „Finding-Priorisierung". Die Prüffragen stehen nur in der
-Persona.
+Lies `docs/factory/agents/review-agent.md` und prüfe ausschließlich nach dem Abschnitt „Perspektive 1: Logik &
+Korrektheit“; dazu gelten dort „Deine Regeln“ und „Finding-Priorisierung“. Die Prüffragen stehen nur in der Persona.
 
 ## Eingaben
 
@@ -30,7 +29,8 @@ Deine Definition erlaubt weder `Edit` noch `Write`; `Bash` begrenzt allein die A
 (`git diff`, `git log`, `git status`, lokale Testläufe): du änderst keine Datei, committest nichts, startest keine
 Skripte mit Nebenwirkungen und legst keine Issues an. Testläufe und Mutationsversuche machst du nur in einem eigenen
 Verzeichnis (`mktemp -d`), nie im Arbeitsbaum und nie unter fremden Dateinamen: andere Perspektiven laufen
-gleichzeitig im selben Arbeitsbaum.
+gleichzeitig im selben Arbeitsbaum. Gibt die Allow-Liste `mktemp` nicht frei (etwa unter Stage 3), lässt du
+Testläufe weg, prüfst lesend und nennst eine nicht ausgeführte Prüfung in der Rückgabe als solche.
 
 ## Rückgabe
 

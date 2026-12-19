@@ -13,7 +13,8 @@ Personas: `docs/factory/agents/review-agent.md` (je Perspektive ein Abschnitt; d
 - `tasks/task-$ARGUMENTS-*.md` und `docs/specs/spec-$ARGUMENTS-*.md` – nur um ihre Pfade festzustellen
 - `git fetch origin` (best-effort), damit der Diff gegen `origin/main` aktuell ist
 
-Den Diff selbst prüfst du nicht: das tun die Perspektiven. Eine eigene Vorab-Einschätzung würde sie nur färben.
+Den Diff prüfst du vor dem Start nicht selbst: das tun die Perspektiven. Eine eigene Vorab-Einschätzung würde sie nur
+färben. Einzelne Behauptungen prüfst du erst nach der Rückgabe nach (Zusammenführen).
 
 ## Perspektiven starten (parallel, isoliert)
 
@@ -57,6 +58,9 @@ Einen vorhandenen älteren Report gibst du nicht als Ergebnis dieses Laufs aus; 
   ein, gilt die höhere Stufe, mit Begründung.
 - **Format übersetzen:** weicht eine Rückgabe vom erwarteten Gerüst ab, überträgst du sie – die Überschriften des
   Reports bleiben unverändert.
+- **Nachprüfen:** Jede Kritisch-/Wichtig-Behauptung über Shell- oder Sprachverhalten prüfst du nach der Rückgabe selbst
+  mit einem minimalen Repro nach; bestätigt sie sich nicht, kommt sie nicht in den Report
+  (Lesson „Review-Sub-Agent kann eine falsche Bash-/Shell-Verhaltensbehauptung als ‚empirisch geprüft‘ ausgeben“).
 - **Empfehlung:** keine Kritischen und keine Wichtigen Findings → APPROVED, sonst NEEDS_REWORK.
 
 ## Output-Format
@@ -91,8 +95,8 @@ Schreibe Findings in `tasks/review-$ARGUMENTS.md`.
 APPROVED | NEEDS_REWORK
 ```
 
-`## Isolation` ist der Nachweis (Factory-ADR-071 D4): je Perspektive eine Zeile, und nur für eine Perspektive, die
-tatsächlich in ihrem Sub-Agenten gelaufen ist. Der Abschnitt steht vor den ausgewerteten Überschriften.
+`## Isolation` ist der Nachweis (Factory-ADR-071 D4): immer genau drei Zeilen, eine je Perspektive, die tatsächlich in
+ihrem Sub-Agenten gelaufen ist. Fehlt eine Perspektive, gibt es keinen Report (Fail-closed). Der Abschnitt steht vor den ausgewerteten Überschriften.
 
 ## Out-of-Scope-Findings: Schwelle klassifizieren (ADR-018/ADR-043)
 
