@@ -195,7 +195,7 @@ for name_134 in factory-review-logik factory-review-qualitaet factory-review-arc
   def_flat_134="$(flat_or_empty_134 "$AGENTS_134/$name_134.md")"
   assert_contains_286 "$def_flat_134" 'Einen vorhandenen Report `tasks/review-<id>.md` oder `tasks/security-<id>.md` liest du nicht' \
     "#134 R1: $name_134 liest keinen Report einer Vorrunde (kein Anchoring)"
-  assert_absent "$def_flat_134" '`git show`' "#134 R1: $name_134 nennt nur git-Befehle, die die Allow-Liste freigibt (kein git show)"
+  assert_absent "$def_flat_134" '`git show`' "#134 R1: $name_134 nennt kein git show (nicht in der Allow-Liste)"
 done
 assert_contains_286 "$adr_flat_134" 'Report der Vorrunde' "#134 R1: ADR-071 D3 schließt den Report der Vorrunde als Eingabe aus"
 
@@ -221,5 +221,36 @@ while IFS=: read -r skill_134 _; do
   assert_contains_286 "$skill_flat_134" 'mit der Antwort und dem bisherigen Stand' \
     "#134 R1: $skill_134.md startet den Sub-Agenten nach einer Rückfrage mit dem bisherigen Stand neu"
 done <<< "$DELEGATED_134"
+
+# ── Review-Runde 2 (#134): Anchoring auch über Diff und Task-Datei schließen, Testläufe nur im eigenen Verzeichnis ─────
+# Committete Reports stehen im Diff; der Diff-Befehl schließt sie deshalb aus. Die Task-Datei fasst Findings der Vorrunde
+# im Abschnitt `## Review-Findings` zusammen; den lesen die Perspektiven nicht.
+DIFF_CMD_134="git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md'"
+for doc_134 in "$REVIEW_134" "$SECURITY_134" "$ADR_071_134" \
+               "$AGENTS_134/factory-review-logik.md" "$AGENTS_134/factory-review-qualitaet.md" \
+               "$AGENTS_134/factory-review-architektur.md" "$AGENTS_134/factory-security.md"; do
+  assert_contains_286 "$(flat_or_empty_134 "$doc_134")" "$DIFF_CMD_134" \
+    "#134 R2: ${doc_134#"$ROOT_134"/} gibt den Diff ohne Reports der Vorrunde vor"
+done
+assert_contains_286 "$adr_flat_134" '## Review-Findings' "#134 R2: ADR-071 D3 schließt den Abschnitt Review-Findings der Task-Datei als Eingabe aus"
+for name_134 in factory-review-logik factory-review-qualitaet factory-review-architektur factory-security; do
+  def_flat_134="$(flat_or_empty_134 "$AGENTS_134/$name_134.md")"
+  assert_contains_286 "$def_flat_134" 'Den Abschnitt `## Review-Findings` der Task-Datei liest du nicht' \
+    "#134 R2: $name_134 liest die Findings-Zusammenfassung der Task-Datei nicht (kein Anchoring)"
+  assert_contains_286 "$def_flat_134" 'nur in einem eigenen Verzeichnis (`mktemp -d`)' \
+    "#134 R2: $name_134 führt Testläufe nur in einem eigenen Verzeichnis aus (parallele Perspektiven)"
+done
+assert_contains_286 "$(flat_or_empty_134 "$AGENTS_134/factory-security.md")" 'Aus `.claude/commands/security-review.md` befolgst du nur den Abschnitt „Prüfkatalog“' \
+  "#134 R2: factory-security befolgt aus dem Skill nur den Prüfkatalog"
+for doc_134 in "$REVIEW_134" "$SECURITY_134"; do
+  assert_contains_286 "$(flat_or_empty_134 "$doc_134")" 'Einen vorhandenen älteren Report gibst du nicht als Ergebnis dieses Laufs aus' \
+    "#134 R2: ${doc_134#"$ROOT_134"/} gibt im Fehlerfall keinen alten Report als aktuell aus"
+done
+security_persona_flat_134="$(flat_or_empty_134 "$PERSONAS_134/security-agent.md")"
+assert_absent "$security_persona_flat_134" 'Pipeline sofort stoppen' "#134 R2: security-agent.md stoppt die Pipeline nicht selbst"
+assert_contains_286 "$security_persona_flat_134" 'als Blocker an den aufrufenden Skill zurück' \
+  "#134 R2: security-agent.md gibt Kritisches als Blocker an den Skill zurück"
+grep -qE '^\| `SUBAGENT_UNAVAILABLE` \|' "$ROOT_134/docs/factory/OPERATING.md" 2>/dev/null
+assert_exit 0 "$?" "#134 R2: OPERATING.md → Interrupts kennt SUBAGENT_UNAVAILABLE"
 
 test_group_finish; exit $?

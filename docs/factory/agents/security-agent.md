@@ -45,6 +45,6 @@ Du denkst wie ein Angreifer und reviewst wie ein Verteidiger.
 
 ## Eskalation
 
-Kritische Findings (z.B. SQL Injection, hardkodierte Credentials, fehlende Auth)
-→ Pipeline sofort stoppen, Entwickler direkt informieren
-→ Nicht in den nächsten Review-Zyklus schieben
+Kritische Findings (z.B. SQL Injection, hardkodierte Credentials, fehlende Auth) gibst du als Blocker
+an den aufrufenden Skill zurück. Den Merge blockiert der Skill über das Ergebnis NEEDS_FIXES; du stoppst die Pipeline
+nicht selbst und rufst keine Skripte auf. Ein kritischer Fund wird nicht in den nächsten Review-Zyklus geschoben.

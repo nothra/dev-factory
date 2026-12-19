@@ -41,7 +41,7 @@ weil er dem Menschen keine Rückfragen stellen kann. Dort ist der Skill-Text sch
   `release-notes`, `setup-project`, `configure-factory`).
 - Neue Review-Perspektiven oder ein geänderter Prüfkatalog.
 - Änderung der verbindlichen Abschnitts-Überschriften in `tasks/review-<id>.md` und
-  `tasks/security-review-<id>.md`, die `run-pipeline.sh` auswertet (Pipeline Summary, Verdict).
+  `tasks/security-<id>.md`, die `run-pipeline.sh` auswertet (Pipeline Summary, Verdict).
 - Eine Auswertung des Isolations-Nachweises durch `run-pipeline.sh` (Offene Frage 2).
 
 ## Akzeptanzkriterien

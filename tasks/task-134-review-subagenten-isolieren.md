@@ -96,6 +96,15 @@ geändert (`git status` zeigte nur die zwei Reports). Die Turns der Sub-Agenten 
 aufrufenden Skills, `max_turns: 30` bleibt. Die Reports selbst: `/review` NEEDS_REWORK, `/security-review`
 NEEDS_FIXES – Rework folgt über `/implement`.
 
+## Offene Fragen
+<!-- Fragen, die noch geklärt werden müssen -->
+- [x] ADR-Trigger → Factory-ADR-071
+- [x] Gate für den Isolations-Nachweis → nicht in dieser Task (ADR-071 D4), Folgearbeit
+- [x] Parallel oder nacheinander → parallel (ADR-071 D3)
+
+## Review-Findings
+<!-- Wird durch /review befüllt -->
+
 ### Rework Runde 1 (/implement, 2026-12-19) – auf `tasks/review-134.md` und `tasks/security-134.md`
 
 Behoben (Wichtig):
@@ -128,14 +137,35 @@ Blocker 2026-12-19: Der Mensch wendet `git apply tasks/patch-134-rework.diff` an
 Erledigt 2026-12-19: Patch auf Anweisung des Menschen angewendet (Gruppe 134: 111 grün / 0 rot), mit dem
 `.claude/`-Anteil committet und gepusht; `tasks/patch-134-rework.diff` im selben Commit entfernt.
 
-## Offene Fragen
-<!-- Fragen, die noch geklärt werden müssen -->
-- [x] ADR-Trigger → Factory-ADR-071
-- [x] Gate für den Isolations-Nachweis → nicht in dieser Task (ADR-071 D4), Folgearbeit
-- [x] Parallel oder nacheinander → parallel (ADR-071 D3)
 
-## Review-Findings
-<!-- Wird durch /review befüllt -->
+### Rework Runde 2 (/implement, 2026-12-19) – auf `tasks/review-134.md` Runde 2 (Security: PASSED)
+
+Behoben (Wichtig):
+- **Anchoring über den Diff:** `review.md`, `security-review.md`, die vier Agent-Definitionen und ADR-071 D3 geben den
+  Diff-Befehl mit Ausschluss vor: `git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md'
+  ':(exclude)tasks/security-*.md'` (im Worktree geprüft: beide Reports fehlen im Diff).
+- **Anchoring über die Task-Datei:** Die Agent-Definitionen lesen den Abschnitt `## Review-Findings` nicht; die
+  Rework-Notizen stehen jetzt dort (Runde 1 aus „Technische Notizen" verschoben). ADR-071 D3 nennt das.
+- **CHANGELOG:** Eintrag unter `## Unreleased` mit „Für Konsumenten zu tun".
+- **OPERATING.md:** Zeile `SUBAGENT_UNAVAILABLE` in der Interrupt-Tabelle.
+- **Eigenes Verzeichnis für Testläufe:** Agent-Definitionen verlangen `mktemp -d` (Lesson aus Factory-Task #87).
+
+Behoben (Nitpicks): `security-agent.md` → Eskalation gibt Kritisches als Blocker an den Skill zurück, statt die
+Pipeline selbst zu stoppen; `factory-security` befolgt aus dem Skill nur den Prüfkatalog; beide Skills geben im
+Fehlerfall keinen älteren Report als aktuell aus; Spec-Dateiname `tasks/security-<id>.md` korrigiert; Testname
+„nennt kein git show".
+
+Bewusst nicht umgesetzt: Wortgleichheit der vier Agent-Definitionen bzw. der vier Delegations-Absätze per Guard
+erzwingen, Assertion-Stile vereinheitlichen, Testnamen nach Verhalten statt Runde benennen, ADR-Schreibweise
+vereinheitlichen (Stil/Wartung). Security-Hinweis „harte Grenze für `Bash`" ist out of scope und bleibt Folgearbeit
+(ADR-071 Konsequenzen); ein Issue legt der Mensch an oder gibt die Anlage frei.
+
+Guards: 22 neue Assertions (`#134 R2`), vor der Änderung rot. Mutationsbeleg: 13 Mutationen, jede rot
+(`mutation134r2.log` im Scratchpad). `.claude/`-Anteil als `tasks/patch-134-rework2.diff` (6 Dateien,
+`git apply --check` grün).
+
+Blocker 2026-12-19: Der Mensch wendet `git apply tasks/patch-134-rework2.diff` an (oder lässt es anwenden) und
+committet; bis dahin sind 17 der `#134 R2`-Guards im Branch rot. Danach die Patch-Datei vor dem Merge entfernen.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

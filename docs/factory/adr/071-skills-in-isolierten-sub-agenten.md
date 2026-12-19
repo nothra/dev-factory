@@ -71,10 +71,15 @@ brauchen den vollen Werkzeugsatz; eine eigene Definition brächte keine Grenze, 
 
 **D3 · Perspektiven parallel.** `/review` startet die drei Perspektiven in **einer** Nachricht. Sie hängen nicht
 voneinander ab, keine sieht das Ergebnis einer anderen (Spec AK1), und der Lauf ist so schneller. Jede bekommt als
-Eingabe nur: Task-ID, den Befehl für den Diff (`git diff origin/main...HEAD`), Pfade von Spec, Task-Datei und
-`PROJECT-CONTEXT.md`. Findings oder Einschätzungen der Session gibt der Skill nicht mit. Den Report der Vorrunde
-(`tasks/review-<id>.md` bzw. `tasks/security-<id>.md`), der in einer Rework-Runde im Repo liegt, lesen die
-Sub-Agenten nicht: er enthielte die Findings aller Perspektiven und brächte das Anchoring zurück.
+Eingabe nur: Task-ID, den Befehl für den Diff, Pfade von Spec, Task-Datei und `PROJECT-CONTEXT.md`. Findings oder
+Einschätzungen der Session gibt der Skill nicht mit. Den Report der Vorrunde (`tasks/review-<id>.md` bzw.
+`tasks/security-<id>.md`), der in einer Rework-Runde im Repo liegt, lesen die Sub-Agenten nicht: er enthielte die
+Findings aller Perspektiven und brächte das Anchoring zurück. Weil ein committeter Report auch im Diff stünde, schließt
+der Diff-Befehl die Reports aus:
+`git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md'`. Aus demselben Grund
+lesen die Sub-Agenten den Abschnitt `## Review-Findings` der Task-Datei nicht, in dem Rework-Runden die Findings der
+Vorrunde zusammenfassen. Testläufe führen sie nur in einem eigenen Verzeichnis aus, weil die drei Perspektiven
+gleichzeitig im selben Arbeitsbaum laufen (Lesson „Review-Sub-Agenten bekommen eigene Arbeitsverzeichnisse").
 
 **D4 · Zusammenführung und Nachweis im Report.** Der aufrufende Agent führt die Rückgaben zusammen (Dubletten
 zusammengelegt, Priorität je Finding begründet) und schreibt allein den Report. Direkt unter der Titelzeile steht ein

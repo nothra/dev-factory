@@ -1,0 +1,171 @@
+diff --git a/.claude/agents/factory-review-architektur.md b/.claude/agents/factory-review-architektur.md
+index bf37975..84b97fe 100644
+--- a/.claude/agents/factory-review-architektur.md
++++ b/.claude/agents/factory-review-architektur.md
+@@ -18,14 +18,19 @@ Persona.
+ 
+ ## Eingaben
+ 
+-Aus dem Prompt: die Task-ID, der Befehl für den Diff (`git diff origin/main...HEAD`) und die Pfade von Spec, Task-Datei
+-und `docs/factory/PROJECT-CONTEXT.md`. Weitere Dateien des Repos darfst du lesen, um Fundstellen im Zusammenhang zu
+-verstehen. Einen vorhandenen Report `tasks/review-<id>.md` oder `tasks/security-<id>.md` liest du nicht: er stammt
+-aus einer Vorrunde und würde dich an deren Findings binden.
++Aus dem Prompt: die Task-ID, der Befehl für den Diff und die Pfade von Spec, Task-Datei und
++`docs/factory/PROJECT-CONTEXT.md`. Der Diff-Befehl lautet
++`git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md'`;
++er lässt die Reports früherer Runden weg. Weitere Dateien des Repos darfst du lesen, um Fundstellen im Zusammenhang zu
++verstehen. Einen vorhandenen Report `tasks/review-<id>.md` oder `tasks/security-<id>.md` liest du nicht: er stammt aus
++einer Vorrunde und würde dich an deren Findings binden. Den Abschnitt `## Review-Findings` der Task-Datei liest du
++nicht – dort fassen Rework-Runden dieselben Findings zusammen.
+ 
+ Deine Definition erlaubt weder `Edit` noch `Write`; `Bash` begrenzt allein die Anweisung. Nutze es nur lesend
+ (`git diff`, `git log`, `git status`, lokale Testläufe): du änderst keine Datei, committest nichts, startest keine
+-Skripte mit Nebenwirkungen und legst keine Issues an.
++Skripte mit Nebenwirkungen und legst keine Issues an. Testläufe und Mutationsversuche machst du nur in einem eigenen
++Verzeichnis (`mktemp -d`), nie im Arbeitsbaum und nie unter fremden Dateinamen: andere Perspektiven laufen
++gleichzeitig im selben Arbeitsbaum.
+ 
+ ## Rückgabe
+ 
+diff --git a/.claude/agents/factory-review-logik.md b/.claude/agents/factory-review-logik.md
+index 96f5904..2ccf3ff 100644
+--- a/.claude/agents/factory-review-logik.md
++++ b/.claude/agents/factory-review-logik.md
+@@ -18,14 +18,19 @@ Persona.
+ 
+ ## Eingaben
+ 
+-Aus dem Prompt: die Task-ID, der Befehl für den Diff (`git diff origin/main...HEAD`) und die Pfade von Spec, Task-Datei
+-und `docs/factory/PROJECT-CONTEXT.md`. Weitere Dateien des Repos darfst du lesen, um Fundstellen im Zusammenhang zu
+-verstehen. Einen vorhandenen Report `tasks/review-<id>.md` oder `tasks/security-<id>.md` liest du nicht: er stammt
+-aus einer Vorrunde und würde dich an deren Findings binden.
++Aus dem Prompt: die Task-ID, der Befehl für den Diff und die Pfade von Spec, Task-Datei und
++`docs/factory/PROJECT-CONTEXT.md`. Der Diff-Befehl lautet
++`git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md'`;
++er lässt die Reports früherer Runden weg. Weitere Dateien des Repos darfst du lesen, um Fundstellen im Zusammenhang zu
++verstehen. Einen vorhandenen Report `tasks/review-<id>.md` oder `tasks/security-<id>.md` liest du nicht: er stammt aus
++einer Vorrunde und würde dich an deren Findings binden. Den Abschnitt `## Review-Findings` der Task-Datei liest du
++nicht – dort fassen Rework-Runden dieselben Findings zusammen.
+ 
+ Deine Definition erlaubt weder `Edit` noch `Write`; `Bash` begrenzt allein die Anweisung. Nutze es nur lesend
+ (`git diff`, `git log`, `git status`, lokale Testläufe): du änderst keine Datei, committest nichts, startest keine
+-Skripte mit Nebenwirkungen und legst keine Issues an.
++Skripte mit Nebenwirkungen und legst keine Issues an. Testläufe und Mutationsversuche machst du nur in einem eigenen
++Verzeichnis (`mktemp -d`), nie im Arbeitsbaum und nie unter fremden Dateinamen: andere Perspektiven laufen
++gleichzeitig im selben Arbeitsbaum.
+ 
+ ## Rückgabe
+ 
+diff --git a/.claude/agents/factory-review-qualitaet.md b/.claude/agents/factory-review-qualitaet.md
+index dce3aea..469f846 100644
+--- a/.claude/agents/factory-review-qualitaet.md
++++ b/.claude/agents/factory-review-qualitaet.md
+@@ -18,14 +18,19 @@ Persona.
+ 
+ ## Eingaben
+ 
+-Aus dem Prompt: die Task-ID, der Befehl für den Diff (`git diff origin/main...HEAD`) und die Pfade von Spec, Task-Datei
+-und `docs/factory/PROJECT-CONTEXT.md`. Weitere Dateien des Repos darfst du lesen, um Fundstellen im Zusammenhang zu
+-verstehen. Einen vorhandenen Report `tasks/review-<id>.md` oder `tasks/security-<id>.md` liest du nicht: er stammt
+-aus einer Vorrunde und würde dich an deren Findings binden.
++Aus dem Prompt: die Task-ID, der Befehl für den Diff und die Pfade von Spec, Task-Datei und
++`docs/factory/PROJECT-CONTEXT.md`. Der Diff-Befehl lautet
++`git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md'`;
++er lässt die Reports früherer Runden weg. Weitere Dateien des Repos darfst du lesen, um Fundstellen im Zusammenhang zu
++verstehen. Einen vorhandenen Report `tasks/review-<id>.md` oder `tasks/security-<id>.md` liest du nicht: er stammt aus
++einer Vorrunde und würde dich an deren Findings binden. Den Abschnitt `## Review-Findings` der Task-Datei liest du
++nicht – dort fassen Rework-Runden dieselben Findings zusammen.
+ 
+ Deine Definition erlaubt weder `Edit` noch `Write`; `Bash` begrenzt allein die Anweisung. Nutze es nur lesend
+ (`git diff`, `git log`, `git status`, lokale Testläufe): du änderst keine Datei, committest nichts, startest keine
+-Skripte mit Nebenwirkungen und legst keine Issues an.
++Skripte mit Nebenwirkungen und legst keine Issues an. Testläufe und Mutationsversuche machst du nur in einem eigenen
++Verzeichnis (`mktemp -d`), nie im Arbeitsbaum und nie unter fremden Dateinamen: andere Perspektiven laufen
++gleichzeitig im selben Arbeitsbaum.
+ 
+ ## Rückgabe
+ 
+diff --git a/.claude/agents/factory-security.md b/.claude/agents/factory-security.md
+index 386abfa..32bb628 100644
+--- a/.claude/agents/factory-security.md
++++ b/.claude/agents/factory-security.md
+@@ -14,18 +14,25 @@ Außenstehender.
+ ## Persona
+ 
+ Lies `docs/factory/agents/security-agent.md` und nimm diese Rolle ein. Arbeite den Abschnitt „Prüfkatalog" aus
+-`.claude/commands/security-review.md` in der Prüfreihenfolge der Persona ab.
++`.claude/commands/security-review.md` in der Prüfreihenfolge der Persona ab. Aus `.claude/commands/security-review.md`
++befolgst du nur den Abschnitt „Prüfkatalog“; der Rest der Datei (Fail-closed, Report, Issue-Anlage, Status-Haken) gilt
++dem aufrufenden Skill.
+ 
+ ## Eingaben
+ 
+-Aus dem Prompt: die Task-ID, der Befehl für den Diff (`git diff origin/main...HEAD`) und die Pfade von Spec, Task-Datei
+-und `docs/factory/PROJECT-CONTEXT.md`. Weitere Dateien des Repos darfst du lesen, um Fundstellen im Zusammenhang zu
+-verstehen. Einen vorhandenen Report `tasks/review-<id>.md` oder `tasks/security-<id>.md` liest du nicht: er stammt
+-aus einer Vorrunde und würde dich an deren Findings binden.
++Aus dem Prompt: die Task-ID, der Befehl für den Diff und die Pfade von Spec, Task-Datei und
++`docs/factory/PROJECT-CONTEXT.md`. Der Diff-Befehl lautet
++`git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md'`;
++er lässt die Reports früherer Runden weg. Weitere Dateien des Repos darfst du lesen, um Fundstellen im Zusammenhang zu
++verstehen. Einen vorhandenen Report `tasks/review-<id>.md` oder `tasks/security-<id>.md` liest du nicht: er stammt aus
++einer Vorrunde und würde dich an deren Findings binden. Den Abschnitt `## Review-Findings` der Task-Datei liest du
++nicht – dort fassen Rework-Runden dieselben Findings zusammen.
+ 
+ Deine Definition erlaubt weder `Edit` noch `Write`; `Bash` begrenzt allein die Anweisung. Nutze es nur lesend
+ (`git diff`, `git log`, `git status`, lokale Testläufe): du änderst keine Datei, committest nichts, startest keine
+-Skripte mit Nebenwirkungen und legst keine Issues an.
++Skripte mit Nebenwirkungen und legst keine Issues an. Testläufe und Mutationsversuche machst du nur in einem eigenen
++Verzeichnis (`mktemp -d`), nie im Arbeitsbaum und nie unter fremden Dateinamen: andere Perspektiven laufen
++gleichzeitig im selben Arbeitsbaum.
+ 
+ ## Rückgabe
+ 
+diff --git a/.claude/commands/review.md b/.claude/commands/review.md
+index 43ff0fc..a5c7563 100644
+--- a/.claude/commands/review.md
++++ b/.claude/commands/review.md
+@@ -27,7 +27,9 @@ Starte die drei Sub-Agenten in einer einzigen Nachricht (drei Agent-Aufrufe nebe
+ 
+ Jeder Prompt enthält **nur**:
+ - die Task-ID `$ARGUMENTS`,
+-- den Befehl für den Diff: `git diff origin/main...HEAD`,
++- den Befehl für den Diff:
++  `git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md'`
++  (ohne die Reports früherer Runden, die sonst im Diff stünden),
+ - die Pfade von Spec (falls vorhanden), Task-Datei und `docs/factory/PROJECT-CONTEXT.md`.
+ 
+ Gib keine Findings oder Einschätzungen einer anderen Perspektive mit, keine eigene Bewertung und keinen Gesprächsverlauf
+@@ -45,6 +47,8 @@ keinen ohne Empfehlung. Kein Rückfall auf einen Review im Sitzungskontext, auch
+   danach endet der Schritt, die Pipeline stoppt (ADR-004).
+ - **Interaktiv:** Melde dem Menschen, welcher Sub-Agent fehlte oder scheiterte, und beende den Schritt.
+ 
++Einen vorhandenen älteren Report gibst du nicht als Ergebnis dieses Laufs aus; er stammt aus einer früheren Runde.
++
+ ## Zusammenführen
+ 
+ Übersetze die drei Rückgaben in das Report-Format unten:
+diff --git a/.claude/commands/security-review.md b/.claude/commands/security-review.md
+index 575215f..fe98d4e 100644
+--- a/.claude/commands/security-review.md
++++ b/.claude/commands/security-review.md
+@@ -15,7 +15,9 @@ In Stage 2 ist das oft die Session, die vorher implementiert hat; die Prüfung d
+ 
+ Starte `factory-security` mit einem Prompt, der **nur** enthält:
+ - die Task-ID `$ARGUMENTS`,
+-- den Befehl für den Diff: `git diff origin/main...HEAD`,
++- den Befehl für den Diff:
++  `git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md'`
++  (ohne die Reports früherer Runden, die sonst im Diff stünden),
+ - die Pfade von Task-Datei, Spec (falls vorhanden) und `docs/factory/PROJECT-CONTEXT.md`,
+ - den Verweis auf den Abschnitt „Prüfkatalog" in `.claude/commands/security-review.md`.
+ 
+@@ -32,6 +34,8 @@ Prüfung im Sitzungskontext, auch nicht bei knappem Turn-Budget.
+   danach endet der Schritt, die Pipeline stoppt (ADR-004).
+ - **Interaktiv:** Melde dem Menschen, dass `factory-security` fehlte oder scheiterte, und beende den Schritt.
+ 
++Einen vorhandenen älteren Report gibst du nicht als Ergebnis dieses Laufs aus; er stammt aus einer früheren Runde.
++
+ ## Prüfkatalog (OWASP Top 10 + Basics)
+ 
+ Den Katalog arbeitet der Sub-Agent ab; du übernimmst seine Rückgabe in das Report-Format. **Ergebnis:** keine
