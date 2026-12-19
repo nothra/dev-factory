@@ -6,6 +6,16 @@
 #
 # Gate-Kommandos: factory.config.yml → commands.* (Env FACTORY_*_COMMAND hat Vorrang).
 # Projekteigene Checks: ausführbare Skripte in scripts/project/checks/pre-push.d/.
+#
+# Aufrufvertrag (Factory-ADR-070):
+#   bash scripts/checks/pre-push.sh --hook [remote] [url]   – aus dem Hook-Rumpf (install-hooks.sh). Liest die Ziel-Refs
+#       von stdin, eine Zeile je Ref: <local ref> <local sha> <remote ref> <remote sha>. Check 7 bewertet die Ziele;
+#       eine fehlerhafte Zeile ist rot. Kommt keine Zeile, gilt der Handaufruf.
+#   bash scripts/checks/pre-push.sh                         – Handaufruf (Gate). Liest stdin nie; Check 7 bewertet den
+#       aktuellen Branch.
+# Signal an pre-push.d/: Bei einem reinen Tag-Push (nur refs/tags/*) entfällt Check 1, und die Projekt-Checks erhalten
+# FACTORY_PUSH_TAGS_ONLY=1. Ein Skript, das eine Suite startet, darf dann mit Exit 0 enden. In jedem anderen Fall ist die
+# Variable entfernt, auch wenn sie von außen geerbt war.
 
 set -euo pipefail
 
@@ -18,6 +28,48 @@ NC='\033[0m'
 # shellcheck source=../lib/gate-config.sh
 source "$FACTORY_DIR/scripts/lib/gate-config.sh"
 
+# ─── Ziel-Refs des Pushs (Factory-ADR-070 §1, §2) ────────────────────────────
+PUSH_REFS_GIVEN=0     # 1 = git hat mindestens eine Ziel-Zeile übergeben
+PUSH_REFS_INVALID=0   # 1 = mindestens eine Zeile ist nicht auswertbar
+PUSH_TAGS_ONLY=0      # 1 = alle Ziele sind Tags (und alle Zeilen auswertbar)
+PUSH_MAIN_TARGETS=""  # Haupt-Branches unter den Zielen, durch Leerzeichen getrennt
+
+# classify_remote_ref <remote-ref> → main | tag | other | invalid
+classify_remote_ref() {
+  case "$1" in
+    refs/heads/main | refs/heads/master) echo main ;;
+    refs/tags/*) echo tag ;;
+    refs/*) echo other ;;
+    *) echo invalid ;;
+  esac
+}
+
+# read_push_targets – liest die Ref-Zeilen von stdin vollständig und setzt die PUSH_*-Variablen oben.
+read_push_targets() {
+  local line local_ref local_sha remote_ref remote_sha extra non_tag=0
+  while IFS= read -r line || [ -n "$line" ]; do
+    PUSH_REFS_GIVEN=1
+    read -r local_ref local_sha remote_ref remote_sha extra <<< "$line" || true
+    if [ -z "$remote_sha" ] || [ -n "$extra" ]; then
+      PUSH_REFS_INVALID=1
+      continue
+    fi
+    case "$(classify_remote_ref "$remote_ref")" in
+      main) PUSH_MAIN_TARGETS="${PUSH_MAIN_TARGETS:+$PUSH_MAIN_TARGETS }${remote_ref#refs/heads/}"; non_tag=1 ;;
+      tag) ;;
+      other) non_tag=1 ;;
+      *) PUSH_REFS_INVALID=1 ;;
+    esac
+  done
+  if [ "$PUSH_REFS_GIVEN" -eq 1 ] && [ "$PUSH_REFS_INVALID" -eq 0 ] && [ "$non_tag" -eq 0 ]; then
+    PUSH_TAGS_ONLY=1
+  fi
+}
+
+if [ "${1:-}" = "--hook" ]; then
+  read_push_targets
+fi
+
 echo ""
 echo -e "${YELLOW}Pre-Push Checks...${NC}"
 
@@ -25,7 +77,10 @@ FAILED=0
 
 # ─── Check 1: Test-Suite ausführen ───────────────────────────────────────────
 # Kommando aus commands.test bzw. FACTORY_TEST_COMMAND – kein stiller Default.
-if TEST_COMMAND="$(gate_command test required)"; then
+# Bei einem reinen Tag-Push entfällt die Suite: ein Tag bringt keinen neuen Code, den getaggten Stand prüft der Server.
+if [ "$PUSH_TAGS_ONLY" -eq 1 ]; then
+  echo -e "  ${YELLOW}⚠${NC}  Tests: übersprungen – reiner Tag-Push (nur refs/tags/*), kein neuer Code (Factory-ADR-070)"
+elif TEST_COMMAND="$(gate_command test required)"; then
   echo -e "  ${YELLOW}→${NC} Tests: $TEST_COMMAND"
   if eval "$TEST_COMMAND"; then
     echo -e "  ${GREEN}✓${NC} Alle Tests grün"
@@ -86,6 +141,12 @@ fi
 # Ausführbare Skripte aus scripts/project/checks/pre-push.d/ (lexikalisch) – die projekteigenen
 # Checks des Konsumenten. Fehlendes oder leeres Verzeichnis ist kein Fehler;
 # Fehlschlag oder fehlendes Ausführbar-Bit blockiert den Push (Skriptname in der Meldung).
+# FACTORY_PUSH_TAGS_ONLY nur bei reinem Tag-Push; ein geerbter Wert darf keine Suite abschalten (ADR-070 §3).
+if [ "$PUSH_TAGS_ONLY" -eq 1 ]; then
+  export FACTORY_PUSH_TAGS_ONLY=1
+else
+  unset FACTORY_PUSH_TAGS_ONLY
+fi
 run_project_checks "$FACTORY_DIR/scripts/project/checks/pre-push.d" || FAILED=1
 
 # ─── Check 5: Git-Hooks installiert ──────────────────────────────────────────
@@ -180,13 +241,26 @@ else
 fi
 
 # ─── Check 7: Nicht auf main/master pushen ohne PR ───────────────────────────
-CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
-if [ "$CURRENT_BRANCH" = "main" ] || [ "$CURRENT_BRANCH" = "master" ]; then
-  echo -e "  ${RED}✗${NC} Direkter Push auf $CURRENT_BRANCH nicht erlaubt"
+# Mit Ref-Angaben (Hook) zählen die Ziele des Pushs, ohne sie (Handaufruf) der aktuelle Branch (ADR-070 §2, §4).
+if [ "$PUSH_REFS_INVALID" -eq 1 ]; then
+  echo -e "  ${RED}✗${NC} Ref-Angaben nicht auswertbar – push blockiert (unerwartetes Zeilenformat auf stdin)"
+  FAILED=1
+fi
+if [ -n "$PUSH_MAIN_TARGETS" ]; then
+  echo -e "  ${RED}✗${NC} Direkter Push auf $PUSH_MAIN_TARGETS nicht erlaubt (Ziel-Ref des Pushs)"
   echo -e "     Bitte einen Pull Request erstellen (gh pr create)"
   FAILED=1
+elif [ "$PUSH_REFS_GIVEN" -eq 1 ]; then
+  [ "$PUSH_REFS_INVALID" -eq 1 ] || echo -e "  ${GREEN}✓${NC} Ziele: kein main/master"
 else
-  echo -e "  ${GREEN}✓${NC} Branch: $CURRENT_BRANCH (nicht main/master)"
+  CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
+  if [ "$CURRENT_BRANCH" = "main" ] || [ "$CURRENT_BRANCH" = "master" ]; then
+    echo -e "  ${RED}✗${NC} Direkter Push auf $CURRENT_BRANCH nicht erlaubt"
+    echo -e "     Bitte einen Pull Request erstellen (gh pr create)"
+    FAILED=1
+  else
+    echo -e "  ${GREEN}✓${NC} Branch: $CURRENT_BRANCH (nicht main/master)"
+  fi
 fi
 
 # ─── Ergebnis ────────────────────────────────────────────────────────────────

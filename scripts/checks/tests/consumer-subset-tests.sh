@@ -239,8 +239,8 @@ for hook in pre-commit pre-push commit-msg; do
 done
 grep -qF 'bash scripts/checks/pre-commit.sh' "$WT/.git/hooks/pre-commit"
 assert_true "$?" "#262 AK7: pre-commit-Hook ruft pre-commit.sh auf"
-grep -qF 'bash scripts/checks/pre-push.sh' "$WT/.git/hooks/pre-push"
-assert_true "$?" "#262 AK7: pre-push-Hook ruft pre-push.sh auf (veralteter Stand überschrieben)"
+grep -qxF 'bash scripts/checks/pre-push.sh --hook "$@"' "$WT/.git/hooks/pre-push"
+assert_true "$?" "#262 AK7: pre-push-Hook ruft pre-push.sh mit --hook und den git-Argumenten auf (veralteter Stand überschrieben, Factory-ADR-070 §1)"
 grep -qF 'veraltet' "$WT/.git/hooks/pre-push"
 assert_true "$([ $? -ne 0 ]; echo $?)" "#262 AK7: veralteter Hook-Inhalt bleibt nicht stehen"
 { grep -qF 'scripts/checks/commit-msg-check.sh' "$WT/.git/hooks/commit-msg" &&

@@ -79,7 +79,8 @@ install_hook() {
 # Die Hooks laufen mit dem Repo-Wurzelverzeichnis als Arbeitsverzeichnis (Git-Kontrakt),
 # deshalb genügen relative Pfade auf die Check-Skripte.
 install_hook pre-commit 'bash scripts/checks/pre-commit.sh'
-install_hook pre-push 'bash scripts/checks/pre-push.sh'
+# pre-push: `--hook` kennzeichnet den Aufruf durch git; nur dann liest pre-push.sh die Ziel-Refs von stdin (ADR-070 §1).
+install_hook pre-push 'bash scripts/checks/pre-push.sh --hook "$@"'
 # Der Hook gilt dank gemeinsamem Git-Verzeichnis sofort für ALLE Worktrees und Branches –
 # auch für solche, die `commit-msg-check.sh` noch nicht enthalten (vor dem Merge von nothra/tch-gastro-services#262
 # angelegte Worktrees, ältere Feature-Branches, `git bisect`). Dort würde ein harter Aufruf

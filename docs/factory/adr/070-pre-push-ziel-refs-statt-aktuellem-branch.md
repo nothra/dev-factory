@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (2026-12-19, Spec #101). Wird mit der Umsetzung auf Accepted gesetzt. Ergänzt Factory-ADR-042 (Hook-Rumpf aus
+Accepted (2026-12-19, Spec #101, umgesetzt in #101). Ergänzt Factory-ADR-042 (Hook-Rumpf aus
 `install-hooks.sh`) und das `pre-*.d`-Muster aus Factory-ADR-063/-064. Factory-ADR-029 bleibt unverändert: fail-closed
 schützt `main` allein das Ruleset `protect-main`.
 

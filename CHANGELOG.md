@@ -25,6 +25,13 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ### Behoben
 
+- **pre-push bewertet die Ziel-Refs statt des aktuellen Branches (#101, Factory-ADR-070):** Check 7 liest die Ziele, die
+  git dem Hook übergibt. Ein reiner Tag-Push vom Checkout auf `main` ist erlaubt und überspringt die Suiten
+  (`commands.test`; Skripte in `pre-push.d/` erhalten `FACTORY_PUSH_TAGS_ONLY=1`). `git push origin HEAD:main` und das
+  Löschen von `main`/`master` blockiert der Hook jetzt schon lokal. Ein Handaufruf von `pre-push.sh` ohne `--hook` verhält
+  sich wie bisher. **Für Konsumenten zu tun:** `bash scripts/install-hooks.sh` erneut ausführen. Bis dahin ruft der alte
+  Hook-Rumpf `pre-push.sh` ohne `--hook` auf, und es gilt das bisherige Verhalten. Ein eigenes Suiten-Skript in
+  `pre-push.d/` darf bei `FACTORY_PUSH_TAGS_ONLY=1` mit Exit 0 enden.
 - **Turn-Staffelung senkt ein erhöhtes `max_turns` nicht mehr (#112, Factory-ADR-065 Nachtrag 2026-12-13):**
   `select_max_turns` lieferte ab `max_turns_by_size.mid.from` pauschal das Stufen-Budget. Wer `skills.implement.max_turns`
   über die Stufen angehoben hatte (etwa 80), bekam bei 6–11 AK nur 40 und ab 12 AK nur 60 Turns, also bei den großen

@@ -1,7 +1,7 @@
 # Task 101: pre-push-tag-push-erlauben
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -22,18 +22,18 @@ Entscheidungen aus `/requirements` (2026-12-19):
 
 ## Akzeptanzkriterien
 <!-- Wortlaut in der Spec -->
-- [ ] AK1 Checkout auf `main`, Push nur eines Tags → Check 7 ohne Fehler
-- [ ] AK2 Ziel `refs/heads/main`/`master` (auch `<lokal>:main`) → Check 7 rot, nennt den Ziel-Branch
-- [ ] AK3 Checkout auf `main`, Ziel ist ein anderer Branch → Check 7 grün
-- [ ] AK4 Mehrere Ziele, eines davon `main`/`master` → Check 7 rot
-- [ ] AK5 Löschen von `main`/`master` auf dem Remote → Check 7 rot
-- [ ] AK6 Nur Tag-Ziele (Anlegen/Löschen) → Test- und Projekt-Suite übersprungen, mit Begründung in der Ausgabe; übrige Checks laufen
-- [ ] AK7 Mindestens ein Branch-Ziel (auch gemischt) → Suiten laufen wie bisher
-- [ ] AK8 Handaufruf ohne Ref-Angaben → Check 7 wie heute (aktueller Branch), Suiten wie bisher
-- [ ] AK9 Handaufruf aus interaktivem Terminal wartet nicht auf Eingabe
-- [ ] AK10 Tests in der ausgelieferten Suite mit Mutationsbeleg
-- [ ] AK11 Release-Doku geprüft: Tag-Push vom Checkout auf `main` genannt oder Fehlanzeige vermerkt
-- [ ] AK12 Ausgelieferte Suite, Projekt-Suite und `pre-push.sh` grün
+- [x] AK1 Checkout auf `main`, Push nur eines Tags → Check 7 ohne Fehler
+- [x] AK2 Ziel `refs/heads/main`/`master` (auch `<lokal>:main`) → Check 7 rot, nennt den Ziel-Branch
+- [x] AK3 Checkout auf `main`, Ziel ist ein anderer Branch → Check 7 grün
+- [x] AK4 Mehrere Ziele, eines davon `main`/`master` → Check 7 rot
+- [x] AK5 Löschen von `main`/`master` auf dem Remote → Check 7 rot
+- [x] AK6 Nur Tag-Ziele (Anlegen/Löschen) → Test- und Projekt-Suite übersprungen, mit Begründung in der Ausgabe; übrige Checks laufen
+- [x] AK7 Mindestens ein Branch-Ziel (auch gemischt) → Suiten laufen wie bisher
+- [x] AK8 Handaufruf ohne Ref-Angaben → Check 7 wie heute (aktueller Branch), Suiten wie bisher
+- [x] AK9 Handaufruf aus interaktivem Terminal wartet nicht auf Eingabe
+- [x] AK10 Tests in der ausgelieferten Suite mit Mutationsbeleg
+- [x] AK11 Release-Doku geprüft: Tag-Push vom Checkout auf `main` genannt oder Fehlanzeige vermerkt
+- [x] AK12 Ausgelieferte Suite, Projekt-Suite und `pre-push.sh` grün
 
 ## Technische Notizen
 Entscheidung: [Factory-ADR-070](../docs/factory/adr/070-pre-push-ziel-refs-statt-aktuellem-branch.md) (Proposed, bei
@@ -60,6 +60,39 @@ Implementierungs-Hinweise für `/implement`:
    Tag-Push bisher nicht (Suche in `docs/factory/*.md`, `README.md`, `release.yml` ohne Treffer). Für AK11 also die Fehlanzeige
    vermerken oder in `OPERATING.md` beim Release-Ablauf einen Satz ergänzen.
 6. Lessons laden: `docs/factory/lessons/testing.md` (Gate-Tests, Mutationsbelege, Fixtures), `guidelines/bash-gotchas.md`.
+
+### Implementierungs-Notizen (`/implement`, 2026-12-19)
+- ADR-Trigger-Check: keine neue Entscheidung, Factory-ADR-070 deckt alles ab. Status jetzt Accepted (ADR und Index).
+- Tests: neue Testgruppe `scripts/checks/tests/factory-lock-101-tests.sh` (58 Tests, läuft über den Glob in `run-tests.sh`
+  mit, OWNERSHIP über `scripts/checks/tests/**`). Fixture-Wurzel mit Gate-Kopie, protokollierende Stubs für
+  `commands.test`, Typecheck und `pre-push.d`. Fälle: AK1–AK9, fehlerhafte Zeilen (3/5 Felder, ohne `refs/`, Leerzeile),
+  `refs/notes/*`, `--hook` ohne Zeilen, geerbtes `FACTORY_PUSH_TAGS_ONLY=1`. Dazu ein E2E über echtes `git push` an ein
+  Bare-Remote mit dem von `install-hooks.sh` installierten Rumpf (Tag-Push von `main` geht, `HEAD:main` kommt nicht an).
+  AK9: stdin ist ein FIFO mit offenem Schreibende, Zeitgrenze 30 s.
+- Projekt-Suite: drei `hook_22`-Fälle für `FACTORY_PUSH_TAGS_ONLY` im Hook `10-project-tests.sh`, davon einer mit
+  docker-Stub als Beleg, dass der Skip vor der Container-Weiche greift.
+- `consumer-subset-tests.sh`: der Hook-Rumpf-Test vergleicht jetzt die ganze Zeile `bash scripts/checks/pre-push.sh --hook "$@"`.
+- Fehlerhafte Zeile **und** main-Ziel: Check 7 meldet beides (zwei ✗-Zeilen), kein Fallback auf den aktuellen Branch.
+- **Mutationsbeleg (AK10)**, je Mutante an der echten Datei, danach zurückgesetzt:
+
+  | # | Mutante | Ergebnis |
+  |---|---|---|
+  | M1 | Check 7 ignoriert die Ziel-Refs (`if false`) | 10 rot (AK2, AK4, AK5, E2E AK2) |
+  | M2 | reiner Tag-Push nie erkannt (`PUSH_TAGS_ONLY=0`) | 5 rot (AK1, AK6, E2E AK6) |
+  | M3 | geerbtes Signal nicht entfernt (`unset` → `:`) | 2 rot (geerbtes `FACTORY_PUSH_TAGS_ONLY`) |
+  | M4 | fehlerhafte Zeilen ignoriert | 13 rot (Fehlerszenarien) |
+  | M5 | stdin auch ohne `--hook` gelesen | 5 rot (AK8, AK9) |
+  | M6 | Tag zählt als sonstiges Ziel | 5 rot (AK1, AK6, E2E AK6) |
+  | M7 | Löschen von main/master nicht als Ziel gezählt | 2 rot (AK5) |
+  | M8 | Projekt-Hook ohne Tag-Skip | 3 rot in der Projekt-Suite (#101 AK6) |
+
+  M7 deckte eine schwache Assertion auf: „nennt den gelöschten Haupt-Branch" prüfte nur `master`, und das steht auch in
+  der Grün-Meldung „kein main/master". Sie prüft jetzt `Direkter Push auf master`.
+- **AK11:** Die Release-Doku nannte den Tag-Push bisher nicht (Fehlanzeige in `docs/factory/*.md`, `README.md`,
+  `release.yml`). Ergänzt: `OPERATING.md` §5.5a (Absatz zur Release-Bedingung) nennt den Tag-Push vom Checkout auf `main` ohne Hilfs-Worktree und den
+  nötigen `install-hooks.sh`-Lauf. Dazu `git-workflow.md` (Hook-Absatz und Hook-Tabelle) und ein CHANGELOG-Eintrag.
+- **AK12:** ausgelieferte Suite über `factory-suite-gate.sh` 3771 grün / 0 rot, Projekt-Suite 526 grün / 0 rot,
+  `pre-push.sh` beim Push über `factory-commit.sh`.
 
 ## Offene Fragen
 - [x] Wie erfährt die Projekt-Suite in `pre-push.d/` konsumenten-neutral, dass ein reiner Tag-Push vorliegt?

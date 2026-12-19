@@ -672,6 +672,18 @@ hook_22 1; assert_exit 1 $? "#22 AK2.16b-2: rote Projekt-Suite → Hook rot (Pus
 # unbeteiligte Gate-Tests der ausgelieferten Suite falsch rot. Die ausgelieferte Suite markiert sich mit FACTORY_SELF_TEST_RUN.
 hook_22 1 FACTORY_SELF_TEST_RUN=1; assert_exit 0 $? "#22 AK2.16b-2: innerhalb der ausgelieferten Suite (FACTORY_SELF_TEST_RUN) startet der Hook die Projekt-Suite nicht"
 FACTORY_SELF_TEST_RUN=1 hook_22 1; assert_exit 1 $? "#22 AK2.16b-2: eine von außen exportierte Markierung verfälscht den Hook-Test nicht (hook_22 isoliert die Umgebung)"
+# Factory-ADR-070 §3 (#101): bei reinem Tag-Push meldet pre-push.sh FACTORY_PUSH_TAGS_ONLY=1 – der Hook startet keine Suite,
+# und zwar vor der Container-Weiche (kein docker-Aufruf). Nur der Wert 1 schaltet ab.
+hook_22 1 FACTORY_PUSH_TAGS_ONLY=1; assert_exit 0 $? "#101 AK6: reiner Tag-Push (FACTORY_PUSH_TAGS_ONLY=1) → Hook startet die Projekt-Suite nicht"
+hook_22 1 FACTORY_PUSH_TAGS_ONLY=0; assert_exit 1 $? "#101 AK6: FACTORY_PUSH_TAGS_ONLY≠1 → Projekt-Suite läuft (rot bleibt rot)"
+tags_dir_101="$(mktemp -d)"
+printf '#!/usr/bin/env bash\necho "$*" >> "%s/docker.log"\nexit 1\n' "$tags_dir_101" > "$tags_dir_101/docker"; chmod +x "$tags_dir_101/docker"
+tags_out_101="$(env -u FACTORY_SELF_TEST_RUN -u FACTORY_IN_SELFTEST_CONTAINER -u FACTORY_FORCE_FULL_SUITE -u CI \
+  FACTORY_DOCKER_CMD="$tags_dir_101/docker" FACTORY_PUSH_TAGS_ONLY=1 bash "$HOOK_22" 2>&1)"; tags_rc_101=$?
+assert_exit 0 "$tags_rc_101" "#101 AK6: Hook mit FACTORY_PUSH_TAGS_ONLY=1 außerhalb des Containers → Exit 0"
+assert_true "$([ ! -e "$tags_dir_101/docker.log" ]; echo $?)" "#101 AK6: Skip greift vor der Container-Weiche (kein docker-Aufruf)"
+assert_contains_286 "$tags_out_101" "reiner Tag-Push" "#101 AK6: der Hook nennt den Grund des Überspringens"
+rm -rf "$tags_dir_101"
 assert_true "$(grep -qxF 'export FACTORY_SELF_TEST_RUN=1' "$CHECKS_DIR/tests/run-tests.sh"; echo $?)" "#22 AK2.16b-2: die ausgelieferte Suite setzt die Markierung FACTORY_SELF_TEST_RUN selbst"
 # CI: ein Job führt die Suite aus, nachdem yq bereitgestellt ist (ohne yq würden die Config-Prüfungen nur überspringen)
 JOB_22="$(ci_job_block project-self-test "$PCI_431")"
