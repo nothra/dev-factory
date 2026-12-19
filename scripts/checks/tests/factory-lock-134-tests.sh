@@ -327,4 +327,48 @@ done
 assert_contains_286 "$adr_flat_134" 'nicht nachgeprüft' "#134 Nachprüfung: ADR-071 D4 nennt die Regel für nicht nachprüfbare Funde"
 assert_absent "$adr_flat_134" 'validiert an Task 241' "#134 Doku: ADR-071 verweist qualifiziert auf das Ursprungs-Repo"
 
+# ── Eingaben (AK1/AK6), Zusammenführen (AK2, Fehlerszenario Format), Abbruch (AK4/AK8, Fehlerszenarien) ───────────────
+# Die Eingaben jeder isolierten Rolle: Diff (oben), dazu genau die Pfade von Spec, Task-Datei und PROJECT-CONTEXT.md.
+assert_contains_286 "$review_flat_134" 'die Pfade von Spec (falls vorhanden), Task-Datei und `docs/factory/PROJECT-CONTEXT.md`' \
+  "#134 AK1: review.md gibt den Perspektiven die Pfade von Spec, Task-Datei und PROJECT-CONTEXT.md mit"
+assert_contains_286 "$review_flat_134" 'keine eigene Bewertung' "#134 AK1: review.md gibt den Perspektiven keine eigene Bewertung mit"
+assert_contains_286 "$security_flat_134" 'die Pfade von Task-Datei, Spec (falls vorhanden) und `docs/factory/PROJECT-CONTEXT.md`' \
+  "#134 AK6: security-review.md gibt dem Sub-Agenten die Pfade von Task-Datei, Spec und PROJECT-CONTEXT.md mit"
+assert_contains_286 "$security_flat_134" 'Gib ihm keine eigene Einschätzung' "#134 AK6: security-review.md gibt dem Sub-Agenten keine eigene Einschätzung mit"
+# Der Abschnitt Eingaben ist in allen vier Definitionen gleich (Gleichlauf oben); hier sein Inhalt.
+assert_contains_286 "$inputs_ref_134" 'die Pfade von Spec, Task-Datei und `docs/factory/PROJECT-CONTEXT.md`' \
+  "#134 AK1/AK6: die Agent-Definitionen erwarten die Pfade von Spec, Task-Datei und PROJECT-CONTEXT.md als Eingabe"
+
+# AK2: der aufrufende Agent legt Dubletten zusammen und begründet die Priorität; Fehlerszenario „fremdes Format“.
+assert_contains_286 "$review_merge_134" 'Dubletten zusammenlegen:** jede Fundstelle steht einmal' \
+  "#134 AK2: review.md legt Dubletten beim Zusammenführen zusammen (jede Fundstelle einmal)"
+assert_contains_286 "$review_merge_134" 'Priorität je Finding begründen' "#134 AK2: review.md begründet die Priorität je Finding"
+assert_contains_286 "$review_merge_134" 'gilt die höhere Stufe' "#134 AK2: review.md nimmt bei abweichender Einstufung die höhere Stufe"
+assert_contains_286 "$review_merge_134" 'die Überschriften des Reports bleiben unverändert' \
+  "#134 Fehlerszenario Format: review.md übersetzt abweichende Rückgaben, die Report-Überschriften bleiben"
+assert_contains_286 "$security_merge_134" 'Übertrage die Rückgabe von `factory-security` in das Report-Format unten' \
+  "#134 Fehlerszenario Format: security-review.md überträgt die Rückgabe in das Report-Format"
+
+# Fehlerszenario „Perspektive liefert nichts“: kein Report, auch keiner aus den übrigen Perspektiven.
+assert_contains_286 "$review_flat_134" 'liefert eine Perspektive nichts Verwertbares' \
+  "#134 Fehlerszenario: review.md behandelt eine leere Rückgabe einer Perspektive wie einen Startfehler"
+assert_contains_286 "$review_flat_134" 'auch keinen aus den übrigen Perspektiven' \
+  "#134 Fehlerszenario: review.md schreibt keinen Report aus nur zwei Perspektiven"
+assert_contains_286 "$security_flat_134" 'liefert er nichts Verwertbares' \
+  "#134 Fehlerszenario: security-review.md behandelt eine leere Rückgabe wie einen Startfehler"
+# AK4/AK8 interaktiv: klare Meldung statt Report.
+for doc_134 in "$REVIEW_134" "$SECURITY_134"; do
+  assert_contains_286 "$(flat_or_empty_134 "$doc_134")" '**Interaktiv:** Melde dem Menschen' \
+    "#134 AK4/AK8: ${doc_134#"$ROOT_134"/} meldet interaktiv dem Menschen, welcher Sub-Agent fehlte"
+  # AK14/Fehlerszenario Turn-Budget: ein Engpass ersetzt den isolierten Review nicht.
+  assert_contains_286 "$(flat_or_empty_134 "$doc_134")" 'auch nicht bei knappem Turn-Budget' \
+    "#134 AK14: ${doc_134#"$ROOT_134"/} fällt auch bei knappem Turn-Budget nicht auf eine nicht isolierte Prüfung zurück"
+done
+
+# Fehlerszenario „Sub-Agent will Dateien ändern“: die Rückgabe ist eine Antwort, kein Datei-Schreiben.
+for name_134 in factory-review-logik factory-security; do
+  assert_contains_286 "$(flat_or_empty_134 "$AGENTS_134/$name_134.md")" 'nicht als Datei (den Report schreibt der Skill)' \
+    "#134 Fehlerszenario: $name_134 gibt Findings als Antwort zurück, den Report schreibt der Skill"
+done
+
 test_group_finish; exit $?

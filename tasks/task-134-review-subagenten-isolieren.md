@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [ ] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [x] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -237,6 +237,16 @@ Guards: 21 Assertions neu oder geschärft, vor der Änderung 21 rot. Mutationsbe
 `git apply --check` grün).
 Erledigt 2026-12-19: Patch mit Freigabe des Menschen angewendet und im selben Commit entfernt; im Worktree
 Gruppe 134 163 grün / 0 rot, Projekt-Suite 533 grün / 0 rot.
+
+### /test (2026-12-19)
+
+Delegiert an einen Sub-Agenten mit `testing-agent.md` (Factory-ADR-071, Klasse „delegiert"). Abgleich aller AKs und
+Fehlerszenarien der Spec gegen `factory-lock-134-tests.sh`: Lücken bei AK2 (Zusammenführen) und beim Fehlerszenario
+„Rückgabe im falschen Format", dazu nur indirekt abgedeckte Fälle (Eingaben-Pfade, leere Rückgabe einer Perspektive,
+interaktive Meldung, Turn-Budget-Satz, Rückgabe „nicht als Datei"). 19 neue Assertions, je mit Mutationsbeleg in einem
+eigenen `mktemp -d`-Verzeichnis (19/19 rot; zwei davon vom Koordinator nachgeprüft). Gruppe 134: 182 grün / 0 rot.
+Coverage im Sinn von „jedes AK und Fehlerszenario hat einen Guard" erreicht; das Laufzeitverhalten von AK14 belegt der
+Stage-3-Lauf oben, nicht ein Text-Guard. Keine Produktions-Texte geändert.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
