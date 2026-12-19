@@ -74,7 +74,9 @@ gestartet.
 
 ## Offene Fragen
 
-- [ ] Für `/architecture` bzw. `/implement`: Wie erfährt die Projekt-Suite in `pre-push.d/` (bzw. allgemein ein
+- [x] Für `/architecture` bzw. `/implement`: Wie erfährt die Projekt-Suite in `pre-push.d/` (bzw. allgemein ein
   Konsumenten-Check), dass ein reiner Tag-Push vorliegt? Der Mechanismus muss für Konsumenten neutral sein.
-- [ ] Braucht die neue Hook-Semantik einen Nachtrag zu Factory-ADR-029 oder Factory-ADR-063 D6, oder reicht die Doku
+  → `FACTORY_PUSH_TAGS_ONLY=1` (Factory-ADR-070 §3)
+- [x] Braucht die neue Hook-Semantik einen Nachtrag zu Factory-ADR-029 oder Factory-ADR-063 D6, oder reicht die Doku
   im Skript und im Release-Ablauf?
+  → eigenes Factory-ADR-070; ADR-029 und ADR-063 D6 bleiben unverändert

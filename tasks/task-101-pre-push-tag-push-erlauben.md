@@ -36,11 +36,36 @@ Entscheidungen aus `/requirements` (2026-12-19):
 - [ ] AK12 Ausgelieferte Suite, Projekt-Suite und `pre-push.sh` grün
 
 ## Technische Notizen
-<!-- Von /architecture befüllt oder eigene Notizen -->
+Entscheidung: [Factory-ADR-070](../docs/factory/adr/070-pre-push-ziel-refs-statt-aktuellem-branch.md) (Proposed, bei
+Umsetzung auf Accepted setzen, auch in der Index-Tabelle von `docs/factory/adr/README.md`).
+
+Implementierungs-Hinweise für `/implement`:
+1. **`scripts/install-hooks.sh`:** pre-push-Rumpf → `bash scripts/checks/pre-push.sh --hook "$@"`. Tests der Suite, die
+   den Rumpf vergleichen, mitziehen.
+2. **`scripts/checks/pre-push.sh`:** Ganz am Anfang `--hook` auswerten und stdin nur dann lesen (vollständig, vor Check 1).
+   Eine kleine Funktion klassifiziert die Zeilen nach dem `remote ref` (ADR §2: Haupt-Branch / Tag / sonstiges /
+   fehlerhaft). Ergebnis in wenigen Variablen, z. B. Liste der Haupt-Branch-Ziele, `TAGS_ONLY`, `REFS_INVALID`.
+   - Check 1: bei `TAGS_ONLY` überspringen, mit Begründung in der Ausgabe.
+   - Vor Check 4: `FACTORY_PUSH_TAGS_ONLY=1` exportieren, sonst `unset FACTORY_PUSH_TAGS_ONLY`.
+   - Check 7: mit Ref-Angaben nach Zielen, sonst wie heute über `git rev-parse --abbrev-ref HEAD`; fehlerhafte Zeilen → rot.
+   - Header-Kommentar: Aufrufvertrag (`--hook`, stdin) und das Signal für `pre-push.d/` dokumentieren.
+3. **`scripts/project/checks/pre-push.d/10-project-tests.sh`:** Bei `FACTORY_PUSH_TAGS_ONLY=1` Exit 0 mit Meldung, vor
+   der Container-Weiche. Test dafür in der Projekt-Suite `scripts/project/tests/run-tests.sh`.
+4. **Tests (ausgelieferte Suite):** `pre-push.sh` in einer Fixture-Wurzel (Gate-Kopie, nie das echte Repo, siehe Lesson
+   zu `#149`) mit `--hook` und vorbereiteten stdin-Zeilen. Ein Stub für `commands.test` und ein `pre-push.d`-Stub
+   protokollieren, ob sie liefen und welchen Wert `FACTORY_PUSH_TAGS_ONLY` hatte. Fälle: AK1–AK9, fehlerhafte Zeile, leeres
+   stdin mit `--hook`, geerbtes `FACTORY_PUSH_TAGS_ONLY=1` ohne Tag-Push. AK9: Handaufruf mit einem offen gehaltenen Pipe
+   als stdin endet ohne Lesen (Zeitgrenze im Test).
+5. **Doku:** CHANGELOG-Eintrag mit Hinweis „`bash scripts/install-hooks.sh` erneut ausführen". Die Release-Doku nennt den
+   Tag-Push bisher nicht (Suche in `docs/factory/*.md`, `README.md`, `release.yml` ohne Treffer). Für AK11 also die Fehlanzeige
+   vermerken oder in `OPERATING.md` beim Release-Ablauf einen Satz ergänzen.
+6. Lessons laden: `docs/factory/lessons/testing.md` (Gate-Tests, Mutationsbelege, Fixtures), `guidelines/bash-gotchas.md`.
 
 ## Offene Fragen
-- [ ] Wie erfährt die Projekt-Suite in `pre-push.d/` konsumenten-neutral, dass ein reiner Tag-Push vorliegt?
-- [ ] Nachtrag zu Factory-ADR-029 / Factory-ADR-063 D6 nötig, oder reicht die Doku im Skript und im Release-Ablauf?
+- [x] Wie erfährt die Projekt-Suite in `pre-push.d/` konsumenten-neutral, dass ein reiner Tag-Push vorliegt?
+  → `FACTORY_PUSH_TAGS_ONLY=1`, exportiert von `pre-push.sh` (ADR-070 §3)
+- [x] Nachtrag zu Factory-ADR-029 / Factory-ADR-063 D6 nötig? → Nein, eigenes ADR-070. ADR-029 bleibt unverändert, der
+  Hook-Rumpf läuft weiter über `install-hooks.sh` (ADR-042).
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
