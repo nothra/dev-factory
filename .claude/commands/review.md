@@ -27,7 +27,9 @@ Starte die drei Sub-Agenten in einer einzigen Nachricht (drei Agent-Aufrufe nebe
 
 Jeder Prompt enthält **nur**:
 - die Task-ID `$ARGUMENTS`,
-- den Befehl für den Diff: `git diff origin/main...HEAD`,
+- den Befehl für den Diff:
+  `git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md'`
+  (ohne die Reports früherer Runden, die sonst im Diff stünden),
 - die Pfade von Spec (falls vorhanden), Task-Datei und `docs/factory/PROJECT-CONTEXT.md`.
 
 Gib keine Findings oder Einschätzungen einer anderen Perspektive mit, keine eigene Bewertung und keinen Gesprächsverlauf
@@ -44,6 +46,8 @@ keinen ohne Empfehlung. Kein Rückfall auf einen Review im Sitzungskontext, auch
   was fehlte>" "<Aktion des Menschen, z. B. Agent-Definitionen per factory-sync.sh übernehmen und /review neu starten>"`;
   danach endet der Schritt, die Pipeline stoppt (ADR-004).
 - **Interaktiv:** Melde dem Menschen, welcher Sub-Agent fehlte oder scheiterte, und beende den Schritt.
+
+Einen vorhandenen älteren Report gibst du nicht als Ergebnis dieses Laufs aus; er stammt aus einer früheren Runde.
 
 ## Zusammenführen
 

@@ -18,14 +18,19 @@ Persona.
 
 ## Eingaben
 
-Aus dem Prompt: die Task-ID, der Befehl für den Diff (`git diff origin/main...HEAD`) und die Pfade von Spec, Task-Datei
-und `docs/factory/PROJECT-CONTEXT.md`. Weitere Dateien des Repos darfst du lesen, um Fundstellen im Zusammenhang zu
-verstehen. Einen vorhandenen Report `tasks/review-<id>.md` oder `tasks/security-<id>.md` liest du nicht: er stammt
-aus einer Vorrunde und würde dich an deren Findings binden.
+Aus dem Prompt: die Task-ID, der Befehl für den Diff und die Pfade von Spec, Task-Datei und
+`docs/factory/PROJECT-CONTEXT.md`. Der Diff-Befehl lautet
+`git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md'`;
+er lässt die Reports früherer Runden weg. Weitere Dateien des Repos darfst du lesen, um Fundstellen im Zusammenhang zu
+verstehen. Einen vorhandenen Report `tasks/review-<id>.md` oder `tasks/security-<id>.md` liest du nicht: er stammt aus
+einer Vorrunde und würde dich an deren Findings binden. Den Abschnitt `## Review-Findings` der Task-Datei liest du
+nicht – dort fassen Rework-Runden dieselben Findings zusammen.
 
 Deine Definition erlaubt weder `Edit` noch `Write`; `Bash` begrenzt allein die Anweisung. Nutze es nur lesend
 (`git diff`, `git log`, `git status`, lokale Testläufe): du änderst keine Datei, committest nichts, startest keine
-Skripte mit Nebenwirkungen und legst keine Issues an.
+Skripte mit Nebenwirkungen und legst keine Issues an. Testläufe und Mutationsversuche machst du nur in einem eigenen
+Verzeichnis (`mktemp -d`), nie im Arbeitsbaum und nie unter fremden Dateinamen: andere Perspektiven laufen
+gleichzeitig im selben Arbeitsbaum.
 
 ## Rückgabe
 

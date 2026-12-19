@@ -15,7 +15,9 @@ In Stage 2 ist das oft die Session, die vorher implementiert hat; die Prüfung d
 
 Starte `factory-security` mit einem Prompt, der **nur** enthält:
 - die Task-ID `$ARGUMENTS`,
-- den Befehl für den Diff: `git diff origin/main...HEAD`,
+- den Befehl für den Diff:
+  `git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md'`
+  (ohne die Reports früherer Runden, die sonst im Diff stünden),
 - die Pfade von Task-Datei, Spec (falls vorhanden) und `docs/factory/PROJECT-CONTEXT.md`,
 - den Verweis auf den Abschnitt „Prüfkatalog" in `.claude/commands/security-review.md`.
 
@@ -31,6 +33,8 @@ Prüfung im Sitzungskontext, auch nicht bei knappem Turn-Budget.
   "<Aktion des Menschen, z. B. Agent-Definitionen per factory-sync.sh übernehmen und /security-review neu starten>"`;
   danach endet der Schritt, die Pipeline stoppt (ADR-004).
 - **Interaktiv:** Melde dem Menschen, dass `factory-security` fehlte oder scheiterte, und beende den Schritt.
+
+Einen vorhandenen älteren Report gibst du nicht als Ergebnis dieses Laufs aus; er stammt aus einer früheren Runde.
 
 ## Prüfkatalog (OWASP Top 10 + Basics)
 

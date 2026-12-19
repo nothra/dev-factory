@@ -166,6 +166,8 @@ Guards: 22 neue Assertions (`#134 R2`), vor der Änderung rot. Mutationsbeleg: 1
 
 Blocker 2026-12-19: Der Mensch wendet `git apply tasks/patch-134-rework2.diff` an (oder lässt es anwenden) und
 committet; bis dahin sind 17 der `#134 R2`-Guards im Branch rot. Danach die Patch-Datei vor dem Merge entfernen.
+Erledigt 2026-12-19: Patch auf Anweisung des Menschen angewendet (Gruppe 134: 133 grün / 0 rot), mit dem
+`.claude/`-Anteil committet und gepusht; `tasks/patch-134-rework2.diff` im selben Commit entfernt.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
