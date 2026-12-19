@@ -102,6 +102,20 @@ Implementierungs-Hinweise für `/implement`:
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+Runde 1 (`tasks/review-101.md`, NEEDS_REWORK), umgesetzt per `/implement` am 2026-12-19:
+- [x] Kritisch – AK6 Skip der Projekt-Suite unsichtbar: `pre-push.sh` meldet vor Check 4 selbst
+  „Projekt-Suiten (pre-push.d): übersprungen – reiner Tag-Push …"; eigene Assertion (Mutation M9 → 1 rot).
+- [x] Wichtig – Tag auf nicht gepushtem Commit: in ADR-070 „Konsequenzen" als bewusster Trade-off aus Konsumentensicht
+  festgehalten (Vorlage `ci.yml` ohne Tag-Trigger). Die Einschränkung auf Tags mit erreichbarem Commit bleibt nachrüstbar.
+- [x] Wichtig – `OPERATING.md` §5.6 nennt `FACTORY_PUSH_TAGS_ONLY` jetzt im Vertrag für `pre-push.d/`.
+- [x] Wichtig – E2E AK2 prüft zusätzlich „Direkter Push auf main".
+- [x] Nits: AK5 main prüft die Meldung. Setzen/Entfernen des Signals direkt nach der Klassifikation, mit Test, dass
+  `commands.test` keinen geerbten Wert sieht (Mutation M10 → 1 rot). `hook_22` entfernt `FACTORY_PUSH_TAGS_ONLY`.
+  Check 7 hat einen Ausgabepfad (Handaufruf über `classify_remote_ref`). `read -r _ _ …`. Testnamen `#101 AK101.<n>` und
+  `#101 ADR-070 §<n>` statt `#101 AK<n>` und `#101:`. `run_gate_101` ersetzt die zwei fast gleichen Helfer, die
+  Stub-Schleife steht einmal (`gate_envs_101`). E2E-Repo über `mk_feature_repo`. Negativkontrolle für den docker-Stub in
+  der Projekt-Suite. ADR-070 nennt „`--hook` ohne Zeilen" als bekannte Grenze und das leergelesene stdin.
+- Offen (Out-of-Scope, braucht Freigabe): Issue „Hook-Rumpf-Drift nach Factory-Update erkennen" (`bug`, `tech-debt`).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

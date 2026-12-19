@@ -53,76 +53,79 @@ gate_env_101() {
     "FACTORY_TYPECHECK_COMMAND=echo typecheck >> '$LOG_101'" "FACTORY_FORMAT_COMMAND=true"
 }
 
-# run_hook_101 <branch> <ref-zeilen> [NAME=WERT …] – Hook-Aufruf (--hook, Ref-Zeilen auf stdin) auf <branch>.
-# Ergebnis in OUT_101 (stdout+stderr) und RC_101; das Protokoll steht in LOG_101.
-run_hook_101() {
-  local branch="$1" refs="$2" envs=(); shift 2
-  while IFS= read -r e; do envs+=("$e"); done < <(gate_env_101)
-  git -C "$ROOT_101" checkout -q -B "$branch"
-  rm -f "$LOG_101"
-  OUT_101="$(cd "$ROOT_101" && printf '%s' "$refs" | env -u FACTORY_PUSH_TAGS_ONLY "${envs[@]}" "$@" \
-    bash scripts/checks/pre-push.sh --hook origin git@example.invalid:o/r.git 2>&1)"
-  RC_101=$?
+# gate_envs_101 – füllt das Array GATE_ENVS_101 mit den Stub-Zuweisungen aus gate_env_101
+gate_envs_101() {
+  local e
+  GATE_ENVS_101=()
+  while IFS= read -r e; do GATE_ENVS_101+=("$e"); done < <(gate_env_101)
 }
 
-# run_manual_101 <branch> <stdin-text> [NAME=WERT …] – Handaufruf ohne --hook; stdin trägt bewusst Ref-Zeilen, die
-# pre-push.sh nicht lesen darf.
-run_manual_101() {
-  local branch="$1" input="$2" envs=(); shift 2
-  while IFS= read -r e; do envs+=("$e"); done < <(gate_env_101)
+# run_gate_101 <hook|manual> <branch> <stdin-text> [NAME=WERT …] – pre-push.sh auf <branch>: `hook` mit --hook und den
+# Argumenten aus dem Hook-Rumpf, `manual` als Handaufruf ohne Argumente (stdin trägt dann bewusst Ref-Zeilen, die
+# pre-push.sh nicht lesen darf). Ergebnis in OUT_101 (stdout+stderr) und RC_101; das Protokoll steht in LOG_101.
+run_gate_101() {
+  local mode="$1" branch="$2" input="$3" args=(); shift 3
+  if [ "$mode" = hook ]; then args=(--hook origin git@example.invalid:o/r.git); fi
+  gate_envs_101
   git -C "$ROOT_101" checkout -q -B "$branch"
   rm -f "$LOG_101"
-  OUT_101="$(cd "$ROOT_101" && printf '%s' "$input" | env -u FACTORY_PUSH_TAGS_ONLY "${envs[@]}" "$@" \
-    bash scripts/checks/pre-push.sh 2>&1)"
+  OUT_101="$(cd "$ROOT_101" && printf '%s' "$input" | env -u FACTORY_PUSH_TAGS_ONLY "${GATE_ENVS_101[@]}" "$@" \
+    bash scripts/checks/pre-push.sh ${args[@]+"${args[@]}"} 2>&1)"
   RC_101=$?
 }
+run_hook_101() { run_gate_101 hook "$@"; }
+run_manual_101() { run_gate_101 manual "$@"; }
 
 log_has_101() { grep -qxF -- "$1" "$LOG_101" 2>/dev/null; }
 suites_ran_101() { log_has_101 test-suite && log_has_101 projekt-check:unset; }
 
 # ── AK1 / AK6: reiner Tag-Push vom Checkout auf main ──────────────────────────────────────────────────────────────────
 run_hook_101 main "$TAG_NEW_101"$'\n'
-assert_exit 0 "$RC_101" "#101 AK1: Checkout auf main, Push nur eines Tags → kein Fehler (Exit 0)"
-assert_absent "$OUT_101" "Direkter Push" "#101 AK1: Check 7 meldet beim reinen Tag-Push keinen Direkt-Push"
-assert_true "$(! log_has_101 test-suite; echo $?)" "#101 AK6: reiner Tag-Push → Test-Suite (commands.test) läuft nicht"
-assert_true "$(log_has_101 projekt-check:1; echo $?)" "#101 AK6: reiner Tag-Push → pre-push.d erhält FACTORY_PUSH_TAGS_ONLY=1"
-assert_contains_286 "$OUT_101" "reiner Tag-Push" "#101 AK6: die Ausgabe nennt den Grund des Überspringens (reiner Tag-Push)"
-assert_true "$(log_has_101 typecheck; echo $?)" "#101 AK6: die übrigen Checks laufen beim reinen Tag-Push weiter (Typecheck)"
+assert_exit 0 "$RC_101" "#101 AK101.1: Checkout auf main, Push nur eines Tags → kein Fehler (Exit 0)"
+assert_absent "$OUT_101" "Direkter Push" "#101 AK101.1: Check 7 meldet beim reinen Tag-Push keinen Direkt-Push"
+assert_true "$(! log_has_101 test-suite; echo $?)" "#101 AK101.6: reiner Tag-Push → Test-Suite (commands.test) läuft nicht"
+assert_true "$(log_has_101 projekt-check:1; echo $?)" "#101 AK101.6: reiner Tag-Push → pre-push.d erhält FACTORY_PUSH_TAGS_ONLY=1"
+assert_contains_286 "$OUT_101" "Tests: übersprungen – reiner Tag-Push" "#101 AK101.6: die Ausgabe nennt den Skip der Test-Suite samt Grund"
+assert_contains_286 "$OUT_101" "Projekt-Suiten (pre-push.d): übersprungen – reiner Tag-Push" \
+  "#101 AK101.6: die Ausgabe nennt den Skip der Projekt-Suiten samt Grund (run_project_checks zeigt nur Fehlschläge)"
+assert_true "$(log_has_101 typecheck; echo $?)" "#101 AK101.6: die übrigen Checks laufen beim reinen Tag-Push weiter (Typecheck)"
 
 run_hook_101 main "$TAG_DEL_101"$'\n'"$TAG_NEW_101"$'\n'
-assert_exit 0 "$RC_101" "#101 AK6: Löschen und Anlegen von Tags → Exit 0"
+assert_exit 0 "$RC_101" "#101 AK101.6: Löschen und Anlegen von Tags → Exit 0"
 assert_true "$(! log_has_101 test-suite && log_has_101 projekt-check:1; echo $?)" \
-  "#101 AK6: Tag-Löschen zählt als reiner Tag-Push → Suiten übersprungen"
+  "#101 AK101.6: Tag-Löschen zählt als reiner Tag-Push → Suiten übersprungen"
 
 # ── AK2 / AK4 / AK5: Ziel main/master ist rot ─────────────────────────────────────────────────────────────────────────
 run_hook_101 fix/xyz "$HEAD_TO_MAIN_101"$'\n'
-assert_exit 1 "$RC_101" "#101 AK2: HEAD:main vom Feature-Branch → blockiert (Exit 1)"
-assert_contains_286 "$OUT_101" "Direkter Push auf main" "#101 AK2: Check 7 nennt den Ziel-Branch main"
+assert_exit 1 "$RC_101" "#101 AK101.2: HEAD:main vom Feature-Branch → blockiert (Exit 1)"
+assert_contains_286 "$OUT_101" "Direkter Push auf main" "#101 AK101.2: Check 7 nennt den Ziel-Branch main"
 run_hook_101 fix/xyz "$HEAD_TO_MASTER_101"$'\n'
-assert_exit 1 "$RC_101" "#101 AK2: Ziel refs/heads/master → blockiert (Exit 1)"
-assert_contains_286 "$OUT_101" "Direkter Push auf master" "#101 AK2: Check 7 nennt den Ziel-Branch master"
+assert_exit 1 "$RC_101" "#101 AK101.2: Ziel refs/heads/master → blockiert (Exit 1)"
+assert_contains_286 "$OUT_101" "Direkter Push auf master" "#101 AK101.2: Check 7 nennt den Ziel-Branch master"
 
 run_hook_101 fix/xyz "$TAG_NEW_101"$'\n'"$FEATURE_101"$'\n'"$HEAD_TO_MAIN_101"$'\n'
-assert_exit 1 "$RC_101" "#101 AK4: mehrere Ziele, eines davon main → blockiert"
-assert_contains_286 "$OUT_101" "Direkter Push auf main" "#101 AK4: Check 7 nennt main auch zwischen Tag- und Branch-Zielen"
-assert_true "$(suites_ran_101; echo $?)" "#101 AK7: gemischter Push mit Branch-Ziel → Suiten laufen"
+assert_exit 1 "$RC_101" "#101 AK101.4: mehrere Ziele, eines davon main → blockiert"
+assert_contains_286 "$OUT_101" "Direkter Push auf main" "#101 AK101.4: Check 7 nennt main auch zwischen Tag- und Branch-Zielen"
+assert_true "$(suites_ran_101; echo $?)" "#101 AK101.7: gemischter Push mit Branch-Ziel → Suiten laufen"
 
 run_hook_101 fix/xyz "$DEL_MAIN_101"$'\n'
-assert_exit 1 "$RC_101" "#101 AK5: Löschen von main auf dem Remote → blockiert"
+assert_exit 1 "$RC_101" "#101 AK101.5: Löschen von main auf dem Remote → blockiert"
+assert_contains_286 "$OUT_101" "Direkter Push auf main" "#101 AK101.5: Check 7 nennt den gelöschten Haupt-Branch main"
 run_hook_101 fix/xyz "$DEL_MASTER_101"$'\n'
-assert_exit 1 "$RC_101" "#101 AK5: Löschen von master auf dem Remote → blockiert"
-assert_contains_286 "$OUT_101" "Direkter Push auf master" "#101 AK5: Check 7 nennt den gelöschten Haupt-Branch"
+assert_exit 1 "$RC_101" "#101 AK101.5: Löschen von master auf dem Remote → blockiert"
+assert_contains_286 "$OUT_101" "Direkter Push auf master" "#101 AK101.5: Check 7 nennt den gelöschten Haupt-Branch"
 
 # ── AK3: Checkout auf main, Ziel ist ein anderer Branch ───────────────────────────────────────────────────────────────
 run_hook_101 main "$FEATURE_101"$'\n'
-assert_exit 0 "$RC_101" "#101 AK3: Checkout auf main, Ziel refs/heads/fix/xyz → Check 7 grün (Exit 0)"
-assert_absent "$OUT_101" "Direkter Push" "#101 AK3: kein Direkt-Push-Fehler für ein Feature-Ziel"
-assert_true "$(suites_ran_101; echo $?)" "#101 AK7: Branch-Ziel → Test-Suite und pre-push.d laufen wie bisher (ohne Signal)"
+assert_exit 0 "$RC_101" "#101 AK101.3: Checkout auf main, Ziel refs/heads/fix/xyz → Check 7 grün (Exit 0)"
+assert_absent "$OUT_101" "Direkter Push" "#101 AK101.3: kein Direkt-Push-Fehler für ein Feature-Ziel"
+assert_true "$(suites_ran_101; echo $?)" "#101 AK101.7: Branch-Ziel → Test-Suite und pre-push.d laufen wie bisher (ohne Signal)"
+assert_absent "$OUT_101" "übersprungen – reiner Tag-Push" "#101 AK101.7: Branch-Ziel → keine Skip-Meldung"
 
 # ── AK7: gemischt Tag + Branch ────────────────────────────────────────────────────────────────────────────────────────
 run_hook_101 fix/xyz "$TAG_NEW_101"$'\n'"$FEATURE_101"$'\n'
-assert_exit 0 "$RC_101" "#101 AK7: Tag + Feature-Branch → Exit 0"
-assert_true "$(suites_ran_101; echo $?)" "#101 AK7: Tag + Feature-Branch → Suiten laufen, kein FACTORY_PUSH_TAGS_ONLY"
+assert_exit 0 "$RC_101" "#101 AK101.7: Tag + Feature-Branch → Exit 0"
+assert_true "$(suites_ran_101; echo $?)" "#101 AK101.7: Tag + Feature-Branch → Suiten laufen, kein FACTORY_PUSH_TAGS_ONLY"
 
 # ── Fehlerszenario: Ziel weder Branch noch Tag ────────────────────────────────────────────────────────────────────────
 run_hook_101 fix/xyz "$NOTES_101"$'\n'
@@ -150,25 +153,27 @@ assert_absent "$OUT_101" "Direkter Push" "#101 Fehlerszenario: das Rot kommt aus
 
 # ── --hook ohne Zeilen: wie Handaufruf (ADR-070 §2) ───────────────────────────────────────────────────────────────────
 run_hook_101 main ""
-assert_exit 1 "$RC_101" "#101: --hook ohne Ref-Zeilen auf main → Check 7 wie Handaufruf rot"
-assert_contains_286 "$OUT_101" "Direkter Push auf main" "#101: --hook ohne Ref-Zeilen nennt den aktuellen Branch main"
+assert_exit 1 "$RC_101" "#101 ADR-070 §2: --hook ohne Ref-Zeilen auf main → Check 7 wie Handaufruf rot"
+assert_contains_286 "$OUT_101" "Direkter Push auf main" "#101 ADR-070 §2: --hook ohne Ref-Zeilen nennt den aktuellen Branch main"
 run_hook_101 fix/xyz ""
-assert_exit 0 "$RC_101" "#101: --hook ohne Ref-Zeilen auf Feature-Branch → grün"
-assert_true "$(suites_ran_101; echo $?)" "#101: --hook ohne Ref-Zeilen → Suiten laufen"
+assert_exit 0 "$RC_101" "#101 ADR-070 §2: --hook ohne Ref-Zeilen auf Feature-Branch → grün"
+assert_true "$(suites_ran_101; echo $?)" "#101 ADR-070 §2: --hook ohne Ref-Zeilen → Suiten laufen"
 
 # ── Geerbtes Signal schaltet keine Suite ab (ADR-070 §3) ──────────────────────────────────────────────────────────────
-run_hook_101 fix/xyz "$FEATURE_101"$'\n' FACTORY_PUSH_TAGS_ONLY=1
-assert_true "$(log_has_101 projekt-check:unset; echo $?)" "#101: geerbtes FACTORY_PUSH_TAGS_ONLY=1 bei Branch-Push → pre-push.d sieht es nicht"
+run_hook_101 fix/xyz "$FEATURE_101"$'\n' FACTORY_PUSH_TAGS_ONLY=1 \
+  "FACTORY_TEST_COMMAND=echo test-suite:\${FACTORY_PUSH_TAGS_ONLY:-unset} >> '$LOG_101'"
+assert_true "$(log_has_101 projekt-check:unset; echo $?)" "#101 ADR-070 §3: geerbtes FACTORY_PUSH_TAGS_ONLY=1 bei Branch-Push → pre-push.d sieht es nicht"
+assert_true "$(log_has_101 test-suite:unset; echo $?)" "#101 ADR-070 §3: geerbtes FACTORY_PUSH_TAGS_ONLY=1 ist schon für Check 1 (commands.test) entfernt"
 run_manual_101 fix/xyz "" FACTORY_PUSH_TAGS_ONLY=1
-assert_true "$(suites_ran_101; echo $?)" "#101: geerbtes FACTORY_PUSH_TAGS_ONLY=1 beim Handaufruf → Suiten laufen, Signal entfernt"
+assert_true "$(suites_ran_101; echo $?)" "#101 ADR-070 §3: geerbtes FACTORY_PUSH_TAGS_ONLY=1 beim Handaufruf → Suiten laufen, Signal entfernt"
 
 # ── AK8: Handaufruf ohne Ref-Angaben wie bisher (stdin wird ignoriert) ────────────────────────────────────────────────
 run_manual_101 main "$TAG_NEW_101"$'\n'
-assert_exit 1 "$RC_101" "#101 AK8: Handaufruf auf main → Check 7 rot, auch wenn stdin eine Tag-Zeile trägt"
-assert_contains_286 "$OUT_101" "Direkter Push auf main" "#101 AK8: Handaufruf nennt den aktuellen Branch"
-assert_true "$(suites_ran_101; echo $?)" "#101 AK8: Handaufruf → Suiten laufen wie bisher"
+assert_exit 1 "$RC_101" "#101 AK101.8: Handaufruf auf main → Check 7 rot, auch wenn stdin eine Tag-Zeile trägt"
+assert_contains_286 "$OUT_101" "Direkter Push auf main" "#101 AK101.8: Handaufruf nennt den aktuellen Branch"
+assert_true "$(suites_ran_101; echo $?)" "#101 AK101.8: Handaufruf → Suiten laufen wie bisher"
 run_manual_101 fix/xyz "$HEAD_TO_MAIN_101"$'\n'
-assert_exit 0 "$RC_101" "#101 AK8: Handaufruf auf Feature-Branch → grün (stdin mit main-Ziel wird nicht gelesen)"
+assert_exit 0 "$RC_101" "#101 AK101.8: Handaufruf auf Feature-Branch → grün (stdin mit main-Ziel wird nicht gelesen)"
 
 # ── AK9: Handaufruf wartet nicht auf Eingabe ──────────────────────────────────────────────────────────────────────────
 # stdin ist ein FIFO, dessen Schreibende offen bleibt: wer es liest, blockiert. Die Zeitgrenze liegt weit über der Laufzeit
@@ -176,18 +181,18 @@ assert_exit 0 "$RC_101" "#101 AK8: Handaufruf auf Feature-Branch → grün (stdi
 FIFO_101="$TMP_101/stdin.fifo"
 mkfifo "$FIFO_101"
 exec 7<> "$FIFO_101"
-envs_101=(); while IFS= read -r e; do envs_101+=("$e"); done < <(gate_env_101)
+gate_envs_101
 git -C "$ROOT_101" checkout -q -B fix/xyz
-(cd "$ROOT_101" && exec env "${envs_101[@]}" bash scripts/checks/pre-push.sh < "$FIFO_101" > /dev/null 2>&1) &
+(cd "$ROOT_101" && exec env -u FACTORY_PUSH_TAGS_ONLY "${GATE_ENVS_101[@]}" bash scripts/checks/pre-push.sh < "$FIFO_101" > /dev/null 2>&1) &
 pid_101=$!
 waited_101=0
 while kill -0 "$pid_101" 2>/dev/null && [ "$waited_101" -lt 150 ]; do sleep 0.2; waited_101=$((waited_101 + 1)); done
 if kill -0 "$pid_101" 2>/dev/null; then
   kill "$pid_101" 2>/dev/null; wait "$pid_101" 2>/dev/null
-  assert_true 1 "#101 AK9: Handaufruf mit offenem stdin endet ohne auf Eingabe zu warten (hing > 30 s)"
+  assert_true 1 "#101 AK101.9: Handaufruf mit offenem stdin endet ohne auf Eingabe zu warten (hing > 30 s)"
 else
   wait "$pid_101"; rc_101=$?
-  assert_exit 0 "$rc_101" "#101 AK9: Handaufruf mit offenem stdin endet ohne auf Eingabe zu warten"
+  assert_exit 0 "$rc_101" "#101 AK101.9: Handaufruf mit offenem stdin endet ohne auf Eingabe zu warten"
 fi
 exec 7>&-
 
@@ -202,32 +207,30 @@ cp "$FACTORY_ROOT_101/scripts/lib/gate-config.sh" "$E2E_101/scripts/lib/"
 cp "$FACTORY_ROOT_101/factory.defaults.yml" "$E2E_101/"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 git init -q --bare "$REMOTE_101"
-git -C "$E2E_101" init -q
-git -C "$E2E_101" checkout -q -b main
-git -C "$E2E_101" -c user.email=t@t.com -c user.name=t commit -q --allow-empty -m init
+mk_feature_repo "$E2E_101" main
 git -C "$E2E_101" remote add origin "$REMOTE_101"
 bash "$E2E_101/scripts/install-hooks.sh" > /dev/null 2>&1
 assert_exit 0 "$?" "#101 E2E (Vorbedingung): install-hooks.sh installiert die Hooks in der Wegwerf-Wurzel"
 git -C "$E2E_101" tag v9.9.9
 # push_101 <git-push-argumente…> – echter Push über den installierten pre-push-Hook; Protokoll in LOG_101
 push_101() {
-  local envs=()
-  while IFS= read -r e; do envs+=("$e"); done < <(gate_env_101)
+  gate_envs_101
   rm -f "$LOG_101"
-  OUT_101="$(cd "$E2E_101" && env -u FACTORY_PUSH_TAGS_ONLY "${envs[@]}" git push -q origin "$@" 2>&1)"
+  OUT_101="$(cd "$E2E_101" && env -u FACTORY_PUSH_TAGS_ONLY "${GATE_ENVS_101[@]}" git push -q origin "$@" 2>&1)"
   RC_101=$?
 }
 push_101 v9.9.9
-assert_exit 0 "$RC_101" "#101 E2E AK1: git push origin <tag> vom Checkout auf main geht durch den Hook"
-assert_true "$(! log_has_101 test-suite && log_has_101 typecheck; echo $?)" "#101 E2E AK6: Tag-Push über den Hook überspringt nur die Test-Suite"
+assert_exit 0 "$RC_101" "#101 E2E AK101.1: git push origin <tag> vom Checkout auf main geht durch den Hook"
+assert_true "$(! log_has_101 test-suite && log_has_101 typecheck; echo $?)" "#101 E2E AK101.6: Tag-Push über den Hook überspringt nur die Test-Suite"
 git -C "$E2E_101" checkout -q -b fix/xyz
 push_101 HEAD:main
-assert_exit 1 "$RC_101" "#101 E2E AK2: git push origin HEAD:main vom Feature-Branch wird vom Hook blockiert"
+assert_exit 1 "$RC_101" "#101 E2E AK101.2: git push origin HEAD:main vom Feature-Branch wird vom Hook blockiert"
+assert_contains_286 "$OUT_101" "Direkter Push auf main" "#101 E2E AK101.2: der Block kommt aus Check 7 (Ziel-Ref main)"
 assert_true "$(! git -C "$REMOTE_101" rev-parse -q --verify refs/heads/main > /dev/null; echo $?)" \
-  "#101 E2E AK2: refs/heads/main kommt auf dem Remote nicht an"
+  "#101 E2E AK101.2: refs/heads/main kommt auf dem Remote nicht an"
 push_101 fix/xyz
-assert_exit 0 "$RC_101" "#101 E2E AK7: Feature-Branch-Push geht durch, Suiten laufen"
-assert_true "$(log_has_101 test-suite; echo $?)" "#101 E2E AK7: beim Feature-Branch-Push läuft die Test-Suite"
+assert_exit 0 "$RC_101" "#101 E2E AK101.7: Feature-Branch-Push geht durch, Suiten laufen"
+assert_true "$(log_has_101 test-suite; echo $?)" "#101 E2E AK101.7: beim Feature-Branch-Push läuft die Test-Suite"
 unset GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM
 
 test_group_finish; exit $?

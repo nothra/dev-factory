@@ -662,7 +662,7 @@ hook_22() { # $1 = Exit-Code der Attrappe, $2… = zusätzliche Umgebung (NAME=W
   printf '#!/usr/bin/env bash\nexit %s\n' "$code" > "$dir/scripts/project/tests/run-tests.sh"
   # Eine von außen exportierte Markierung zählt nicht. FACTORY_IN_SELFTEST_CONTAINER=1 = Direktmodus: geprüft wird die
   # Verdrahtung, nicht die Docker-Weiche des Hooks (die prüft Factory-Issue #55 unten).
-  env -u FACTORY_SELF_TEST_RUN FACTORY_IN_SELFTEST_CONTAINER=1 FACTORY_DIR="$dir" "$@" bash "$HOOK_22" > /dev/null 2>&1; rc=$?
+  env -u FACTORY_SELF_TEST_RUN -u FACTORY_PUSH_TAGS_ONLY FACTORY_IN_SELFTEST_CONTAINER=1 FACTORY_DIR="$dir" "$@" bash "$HOOK_22" > /dev/null 2>&1; rc=$?
   rm -rf "$dir"; return $rc
 }
 hook_22 0; assert_exit 0 $? "#22 AK2.16b-2: grüne Projekt-Suite → Hook grün"
@@ -683,6 +683,10 @@ tags_out_101="$(env -u FACTORY_SELF_TEST_RUN -u FACTORY_IN_SELFTEST_CONTAINER -u
 assert_exit 0 "$tags_rc_101" "#101 AK6: Hook mit FACTORY_PUSH_TAGS_ONLY=1 außerhalb des Containers → Exit 0"
 assert_true "$([ ! -e "$tags_dir_101/docker.log" ]; echo $?)" "#101 AK6: Skip greift vor der Container-Weiche (kein docker-Aufruf)"
 assert_contains_286 "$tags_out_101" "reiner Tag-Push" "#101 AK6: der Hook nennt den Grund des Überspringens"
+# Negativkontrolle: derselbe Aufbau ohne Signal erreicht die Container-Weiche – sonst belegte „kein docker-Aufruf" nichts.
+env -u FACTORY_SELF_TEST_RUN -u FACTORY_IN_SELFTEST_CONTAINER -u FACTORY_FORCE_FULL_SUITE -u CI -u FACTORY_PUSH_TAGS_ONLY \
+  FACTORY_DOCKER_CMD="$tags_dir_101/docker" bash "$HOOK_22" > /dev/null 2>&1
+assert_true "$([ -e "$tags_dir_101/docker.log" ]; echo $?)" "#101 AK6: ohne FACTORY_PUSH_TAGS_ONLY ruft der Hook die Container-Weiche auf (Negativkontrolle)"
 rm -rf "$tags_dir_101"
 assert_true "$(grep -qxF 'export FACTORY_SELF_TEST_RUN=1' "$CHECKS_DIR/tests/run-tests.sh"; echo $?)" "#22 AK2.16b-2: die ausgelieferte Suite setzt die Markierung FACTORY_SELF_TEST_RUN selbst"
 # CI: ein Job führt die Suite aus, nachdem yq bereitgestellt ist (ohne yq würden die Config-Prüfungen nur überspringen)

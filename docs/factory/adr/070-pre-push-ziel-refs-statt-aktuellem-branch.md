@@ -120,7 +120,18 @@ unbekannte Projekt-Checks unberührt.
 **Negativ / Trade-offs:**
 - Bestehende Clones brauchen ein erneutes `install-hooks.sh`, um die Neuerung zu nutzen. `hooks-installed-check.sh`
   vergleicht keinen Inhalt und meldet einen alten Rumpf deshalb nicht.
-- Ein reiner Tag-Push läuft lokal ohne Suiten. Die Prüfung des getaggten Stands liegt allein beim Server
-  (`release.yml`, CI auf `main`).
+- Ein reiner Tag-Push läuft lokal ohne Suiten. Die Annahme „ein Tag bringt keinen neuen Code" gilt nur, wenn der
+  getaggte Commit schon auf dem Remote liegt. Zeigt der Tag auf einen lokalen, noch nicht gepushten Commit, überträgt
+  `git push origin vX` diesen Commit, ohne dass lokal eine Suite lief. Im Factory-Repo fängt das `release.yml` ab: es
+  wartet auf einen grünen `factory-self-test` des Tag-Commits. Ein Konsument hat diese Absicherung nur, wenn seine CI
+  auch auf Tags läuft; die Vorlage `templates/.github/workflows/ci.yml` hat keinen Tag-Trigger. Bewusster Trade-off:
+  Der lokale Hook ist ohnehin nur Feedback (Factory-ADR-029), und ein Release-Tag entsteht im vorgesehenen Ablauf auf
+  dem gepushten `main`. Eine Einschränkung des Skips auf Tags, deren Commit auf dem Remote erreichbar ist, ist
+  nachrüstbar, ohne §3 zu ändern.
+- Bekannte Grenze: `--hook` ohne Zeilen fällt auf den aktuellen Branch zurück (§2). git ruft den Hook so auf, wenn es
+  nichts zu übertragen gibt, z. B. beim zweiten `git push origin vX` („Everything up-to-date"). Auf `main` ist Check 7
+  dann rot und die Suiten laufen. Das ist keine Regression gegenüber dem alten Verhalten.
+- `pre-push.sh` liest mit `--hook` stdin vollständig. `commands.test` und die Skripte aus `pre-push.d/` sehen danach
+  nur EOF, nicht die Ref-Zeilen. Bisher bekamen sie die Zeilen theoretisch mit; kein Skript der Factory nutzte sie.
 - Die Grenze aus `factory-suite-gate.sh` bleibt bestehen: Die Spec-/Task-Skip-Regel (#51) bewertet weiterhin HEAD, nicht
   die gepushten Refs.
