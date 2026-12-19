@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -52,6 +52,12 @@ Drift). Den Nitpick (Kommentarkopf des Testblocks) gleich mit angeglichen. Kein 
 geändert wurde. Ausgelieferte Suite 3785 grün / 0 rot (Container über `factory-suite-gate.sh`), Projekt-Suite 532 grün / 0 rot.
 Runde 3 (2026-12-19): APPROVED. Keine kritischen und keine wichtigen Findings. Offen ist nur ein Nitpick, der zur
 Kenntnis genommen wird (Spec-Checkboxen).
+
+## Refactoring-Notizen
+Refactoring-Pass 2026-12-19: keine Änderung nötig. Der Diff ist eine Ignore-Regel mit Kommentar plus zwei kurze
+Testblöcke ohne Duplikat innerhalb einer Suite. Die Ähnlichkeit der beiden Blöcke (Fragment in der ausgelieferten Suite,
+zusammengesetzte `.gitignore` in der Projekt-Suite) bleibt bewusst, weil ein gemeinsamer Helfer die Konsumenten-Neutralität
+der ausgelieferten Suite (Factory-ADR-064 D6) aufweichen würde. Kein neues Verhalten, Tests unverändert grün.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
