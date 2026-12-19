@@ -9871,7 +9871,7 @@ stage3_guard_81 "$TMP_81/gibt-es-nicht.sh" "$COMMANDS_81" >/dev/null
 assert_true "$([ $? -ne 0 ]; echo $?)" "#81: fehlende run-pipeline.sh → Guard rot (fail-closed)"
 rm -rf "$TMP_81"
 
-# ─── #122: Interrupt-Sentinel tasks/INTERRUPT-<id>.md im Factory-Anteil der .gitignore ─────────────────────────
+# ─── Factory-Issue #122: Interrupt-Sentinel tasks/INTERRUPT-<id>.md im Factory-Anteil der .gitignore ───────────
 # Das Sentinel ist ein transientes Signal (Factory-ADR-004); breites Staging trug es in einen Task-PR
 # (nothra/tch-gastro-services#351). Geprüft wird das ausgelieferte Fragment, die zusammengesetzte .gitignore dieses
 # Repos prüft die Projekt-Suite.

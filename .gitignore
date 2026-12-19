@@ -29,7 +29,7 @@ coverage-*-tmp/
 tasks/metrics-*.md
 
 # Interrupt-Sentinel (raise-interrupt.sh): transientes Signal an die laufende Pipeline, das
-# run-pipeline.sh im Pre-flight des nächsten Laufs selbst entfernt – nie committen (Factory-ADR-004, #122).
+# run-pipeline.sh im Pre-flight des nächsten Laufs selbst entfernt – nie committen (Factory-ADR-004, Factory-Issue #122).
 # Die Audit-Spur tasks/interrupt-log.jsonl ist davon getrennt und bleibt BEWUSST getrackt.
 tasks/INTERRUPT-*.md
 

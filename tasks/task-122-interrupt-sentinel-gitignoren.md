@@ -45,6 +45,11 @@ Keine.
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+Runde 2 (2026-12-19): NEEDS_REWORK. Kein kritisches Finding. Ein wichtiges: unqualifiziertes `#122` im ausgelieferten
+`gitignore.factory`, richtig wäre `Factory-Issue #122` (danach `--compose`). Details: [`review-122.md`](review-122.md).
+Behoben 2026-12-19: Fragment-Kommentar auf `Factory-Issue #122` qualifiziert, `--compose` nachgezogen (`--check` ohne
+Drift). Den Nitpick (Kommentarkopf des Testblocks) gleich mit angeglichen. Kein neuer Test, weil nur ein Kommentar
+geändert wurde. Ausgelieferte Suite 3785 grün / 0 rot (Container über `factory-suite-gate.sh`), Projekt-Suite 532 grün / 0 rot.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
