@@ -1,0 +1,175 @@
+#!/usr/bin/env bash
+# factory-lock-134-tests.sh – Testgruppe Factory-Issue #134: Skills führen ihre Agenten-Rollen in Sub-Agenten aus
+# (Factory-ADR-071). Guards an den Skill-, Persona- und Agent-Definitions-Texten:
+#   isoliert      – /review (drei Perspektiven) und /security-review in eigenen Agent-Definitionen, fail-closed, Nachweis
+#   delegiert     – /implement, /bug-fix, /test, /refactor geben die Arbeit an einen Persona-Sub-Agenten ab
+#   in der Session – /requirements, /architecture nehmen die Rolle selbst ein
+#
+# Läuft als eigener Teilprozess der Suite scripts/checks/tests/run-tests.sh (Factory-ADR-066) und ist allein startbar:
+#   bash scripts/checks/tests/factory-lock-134-tests.sh
+# Die Guards prüfen die Live-Dateien im Repo (beim Konsumenten: die per factory-sync.sh übernommenen Stände).
+
+set -uo pipefail
+
+TESTS_DIR_134="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+for lib_134 in assert-helpers test-groups; do
+  # shellcheck source=/dev/null
+  source "$TESTS_DIR_134/lib/$lib_134.sh" || { echo "$(basename "$0"): Helfer-Lib nicht ladbar: lib/$lib_134.sh (fail-closed)" >&2; exit 2; }
+done
+ROOT_134="$(cd "$TESTS_DIR_134/../../.." && pwd)"
+COMMANDS_134="$ROOT_134/.claude/commands"
+AGENTS_134="$ROOT_134/.claude/agents"
+PERSONAS_134="$ROOT_134/docs/factory/agents"
+
+# flat_or_empty_134 <datei> – geflachter Inhalt; eine fehlende Datei ergibt leeren Text (jede Präsenz-Prüfung wird rot)
+flat_or_empty_134() { [ -f "$1" ] && flat_286 "$1"; }
+
+# frontmatter_value_134 <datei> <schlüssel> – Wert eines Schlüssels aus dem YAML-Frontmatter (zwischen den ersten `---`)
+frontmatter_value_134() {
+  [ -f "$1" ] || return 1
+  awk -v key="$2" '
+    NR == 1 && $0 != "---" { exit }
+    NR > 1 && $0 == "---"  { exit }
+    NR > 1 && index($0, key ":") == 1 { sub("^" key ":[[:space:]]*", ""); print; exit }
+  ' "$1"
+}
+
+# line_of_134 <datei> <zeile> – Nummer der ersten Zeile, die exakt so lautet (leer, wenn keine)
+line_of_134() { [ -f "$1" ] && grep -nxF -- "$2" "$1" | head -1 | cut -d: -f1; }
+
+# section_before_134 <datei> <früher> <später> – 0, wenn beide Zeilen existieren und <früher> vor <später> steht
+section_before_134() {
+  local early late
+  early="$(line_of_134 "$1" "$2")"; late="$(line_of_134 "$1" "$3")"
+  [ -n "$early" ] && [ -n "$late" ] && [ "$early" -lt "$late" ]
+}
+
+# agent_tools_ok_134 <datei> – 0, wenn das Frontmatter eine Tool-Liste trägt, die lesen darf und weder schreibt noch
+# Agenten startet. Ohne `tools:` erbt ein Sub-Agent alle Werkzeuge – das zählt als Verstoß (Factory-ADR-071 D2).
+agent_tools_ok_134() {
+  local tools
+  tools="$(frontmatter_value_134 "$1" tools)" || return 1
+  [ -n "$tools" ] || return 1
+  grep -qE '(^|[ ,])Read([ ,]|$)' <<< "$tools" || return 1
+  ! grep -qE '(^|[ ,])(Edit|Write|MultiEdit|NotebookEdit|Agent|Task)([ ,(]|$)' <<< "$tools"
+}
+
+echo ""
+echo "Factory-Issue #134: Skills führen ihre Agenten-Rollen in Sub-Agenten aus (Factory-ADR-071):"
+
+# ── D2: Agent-Definitionen der Klasse „isoliert" ─────────────────────────────────────────────────────────────────────
+# name:persona-abschnitt – die Prüffragen stehen nur in der Persona; die Definition verweist auf ihren Abschnitt.
+ISOLATED_AGENTS_134='factory-review-logik:review-agent.md:Perspektive 1
+factory-review-qualitaet:review-agent.md:Perspektive 2
+factory-review-architektur:review-agent.md:Perspektive 3
+factory-security:security-agent.md:'
+while IFS=: read -r name_134 persona_134 section_134; do
+  def_134="$AGENTS_134/$name_134.md"
+  assert_true "$([ "$(frontmatter_value_134 "$def_134" name)" = "$name_134" ]; echo $?)" \
+    "#134 D2: .claude/agents/$name_134.md existiert und trägt name: $name_134"
+  assert_true "$([ -n "$(frontmatter_value_134 "$def_134" description)" ]; echo $?)" \
+    "#134 D2: $name_134 trägt eine description (der Harness wählt den Agenten danach aus)"
+  agent_tools_ok_134 "$def_134"
+  assert_exit 0 "$?" "#134 D2: $name_134 darf lesen, aber weder schreiben noch Agenten starten (tools: im Frontmatter)"
+  def_flat_134="$(flat_or_empty_134 "$def_134")"
+  assert_contains_286 "$def_flat_134" "docs/factory/agents/$persona_134" "#134 D2: $name_134 verweist auf die Persona $persona_134"
+  if [ -n "$section_134" ]; then
+    assert_contains_286 "$def_flat_134" "$section_134" "#134 D2: $name_134 verweist auf den Persona-Abschnitt „$section_134“"
+  fi
+  assert_contains_286 "$def_flat_134" 'keinen Gesprächsverlauf' \
+    "#134 D2: $name_134 hält fest, dass er keinen Gesprächsverlauf der aufrufenden Session kennt"
+done <<< "$ISOLATED_AGENTS_134"
+
+# ── AK1/AK3/AK4: /review ─────────────────────────────────────────────────────────────────────────────────────────────
+REVIEW_134="$COMMANDS_134/review.md"
+review_flat_134="$(flat_or_empty_134 "$REVIEW_134")"
+for name_134 in factory-review-logik factory-review-qualitaet factory-review-architektur; do
+  assert_contains_286 "$review_flat_134" "\`$name_134\`" "#134 AK1: review.md startet den Sub-Agenten $name_134"
+done
+assert_contains_286 "$review_flat_134" 'in einer einzigen Nachricht' "#134 AK1: review.md startet die drei Perspektiven parallel (D3)"
+assert_contains_286 "$review_flat_134" 'keine Findings oder Einschätzungen einer anderen Perspektive' \
+  "#134 AK1: review.md gibt keiner Perspektive die Findings einer anderen mit"
+assert_contains_286 "$review_flat_134" 'keinen Gesprächsverlauf' "#134 AK1: review.md gibt den Perspektiven keinen Gesprächsverlauf mit"
+assert_absent "$review_flat_134" 'sequenziell' "#134 AK1: review.md spricht nicht mehr von sequenziellen Review-Runden"
+
+for line_134 in '- Perspektive logik: Sub-Agent factory-review-logik' \
+                '- Perspektive qualitaet: Sub-Agent factory-review-qualitaet' \
+                '- Perspektive architektur: Sub-Agent factory-review-architektur'; do
+  assert_true "$([ -n "$(line_of_134 "$REVIEW_134" "$line_134")" ]; echo $?)" "#134 AK3: review.md-Report-Vorlage trägt die Nachweiszeile '$line_134'"
+done
+section_before_134 "$REVIEW_134" '## Isolation' '## Kritische Findings (müssen behoben werden)'
+assert_exit 0 "$?" "#134 AK3: review.md-Report-Vorlage hat ## Isolation vor den ausgewerteten Abschnitten (D4)"
+
+assert_contains_286 "$review_flat_134" 'raise-interrupt.sh $ARGUMENTS SUBAGENT_UNAVAILABLE' \
+  "#134 AK4: review.md eskaliert unter FACTORY_STAGE=3 über einen SUBAGENT_UNAVAILABLE-Interrupt"
+assert_contains_286 "$review_flat_134" 'schreibst du keinen Review-Report' "#134 AK4: review.md schreibt ohne Sub-Agenten keinen Report"
+assert_contains_286 "$review_flat_134" 'Kein Rückfall auf einen Review im Sitzungskontext' \
+  "#134 AK4/AK14: review.md schließt den Rückfall auf einen nicht isolierten Review aus"
+
+# ── AK5: Persona review-agent.md ─────────────────────────────────────────────────────────────────────────────────────
+persona_flat_134="$(flat_or_empty_134 "$PERSONAS_134/review-agent.md")"
+assert_absent "$persona_flat_134" 'drei Perspektiven einnimmt' "#134 AK5: review-agent.md beschreibt keinen Reviewer mehr, der alle drei Perspektiven einnimmt"
+assert_contains_286 "$persona_flat_134" 'Jede Perspektive läuft in einem eigenen Sub-Agenten' \
+  "#134 AK5: review-agent.md beschreibt drei getrennt einsetzbare Perspektiven"
+for p_134 in 'Perspektive 1: Logik & Korrektheit' 'Perspektive 2: Code-Qualität' 'Perspektive 3: Architektur & Konsistenz'; do
+  assert_true "$([ -n "$(line_of_134 "$PERSONAS_134/review-agent.md" "### $p_134")" ]; echo $?)" "#134 AK5: review-agent.md hat den Abschnitt '### $p_134'"
+done
+assert_absent "$persona_flat_134" 'Review-Datei schreiben' "#134 AK5: review-agent.md lässt die Perspektive keinen Report schreiben (das tut der Skill)"
+
+# ── AK6/AK7/AK8: /security-review ────────────────────────────────────────────────────────────────────────────────────
+SECURITY_134="$COMMANDS_134/security-review.md"
+security_flat_134="$(flat_or_empty_134 "$SECURITY_134")"
+assert_contains_286 "$security_flat_134" '`factory-security`' "#134 AK6: security-review.md startet den Sub-Agenten factory-security"
+assert_contains_286 "$security_flat_134" 'keinen Gesprächsverlauf' "#134 AK6: security-review.md gibt dem Sub-Agenten keinen Gesprächsverlauf mit"
+assert_true "$([ -n "$(line_of_134 "$SECURITY_134" '- Perspektive security: Sub-Agent factory-security')" ]; echo $?)" \
+  "#134 AK7: security-review.md-Report-Vorlage trägt die Nachweiszeile"
+section_before_134 "$SECURITY_134" '## Isolation' '## Kritische Findings (Blocker)'
+assert_exit 0 "$?" "#134 AK7: security-review.md-Report-Vorlage hat ## Isolation vor den ausgewerteten Abschnitten (D4)"
+assert_contains_286 "$security_flat_134" 'raise-interrupt.sh $ARGUMENTS SUBAGENT_UNAVAILABLE' \
+  "#134 AK8: security-review.md eskaliert unter FACTORY_STAGE=3 über einen SUBAGENT_UNAVAILABLE-Interrupt"
+assert_contains_286 "$security_flat_134" 'schreibst du keinen Security-Report' "#134 AK8: security-review.md schreibt ohne Sub-Agenten keinen Report"
+assert_contains_286 "$security_flat_134" 'Kein Rückfall auf eine Prüfung im Sitzungskontext' \
+  "#134 AK8/AK14: security-review.md schließt den Rückfall auf eine nicht isolierte Prüfung aus"
+
+# ── AK9/AK10: Klasse „delegiert" ─────────────────────────────────────────────────────────────────────────────────────
+DELEGATED_134='implement:coding-agent.md
+bug-fix:coding-agent.md
+test:testing-agent.md
+refactor:refactor-agent.md'
+while IFS=: read -r skill_134 persona_134; do
+  skill_flat_134="$(flat_or_empty_134 "$COMMANDS_134/$skill_134.md")"
+  assert_contains_286 "$skill_flat_134" "Delegiere die Arbeit an einen Sub-Agenten mit der Persona aus \`docs/factory/agents/$persona_134\`" \
+    "#134 AK9: $skill_134.md delegiert an einen Sub-Agenten mit der Persona $persona_134"
+  assert_contains_286 "$skill_flat_134" 'arbeitest du die Aufgabe selbst ab' \
+    "#134 AK10: $skill_134.md arbeitet ohne Sub-Agenten selbst weiter (kein Abbruch)"
+  assert_absent "$skill_flat_134" 'Spawne einen spezialisierten' "#134 AK9: $skill_134.md trägt nicht mehr den alten Spawne-Satz"
+done <<< "$DELEGATED_134"
+
+# ── AK11: Klasse „in der Session" ────────────────────────────────────────────────────────────────────────────────────
+IN_SESSION_134='requirements:requirements-agent.md
+architecture:architect-agent.md'
+while IFS=: read -r skill_134 persona_134; do
+  skill_flat_134="$(flat_or_empty_134 "$COMMANDS_134/$skill_134.md")"
+  assert_absent "$skill_flat_134" 'Spawne' "#134 AK11: $skill_134.md sagt nicht mehr „Spawne …“"
+  assert_contains_286 "$skill_flat_134" "Nimm die Rolle der Persona aus \`docs/factory/agents/$persona_134\` selbst ein" \
+    "#134 AK11: $skill_134.md lässt den Agenten der Session die Rolle selbst einnehmen"
+  assert_contains_286 "$skill_flat_134" 'Dialog mit dem Menschen' "#134 AK11: $skill_134.md begründet das mit dem Dialog mit dem Menschen"
+done <<< "$IN_SESSION_134"
+
+# ── AK12: FACTORY.md → „Agent-Rollen" nennt die Klasse je Rolle ──────────────────────────────────────────────────────
+FACTORY_MD_134="$ROOT_134/docs/factory/FACTORY.md"
+ROLE_CLASSES_134='Requirements:in der Session
+Architektur:in der Session
+Implementierung:delegiert
+Review:isoliert
+Security:isoliert
+Testing:delegiert
+Refactoring:delegiert'
+while IFS=: read -r role_134 class_134; do
+  grep -qE "^\| ${role_134} +\|.*\| ${class_134} +\|" "$FACTORY_MD_134" 2>/dev/null
+  assert_exit 0 "$?" "#134 AK12: FACTORY.md → Agent-Rollen führt $role_134 in der Klasse „$class_134“"
+done <<< "$ROLE_CLASSES_134"
+assert_contains_286 "$(flat_or_empty_134 "$FACTORY_MD_134")" 'adr/071-skills-in-isolierten-sub-agenten.md' \
+  "#134 AK12: FACTORY.md → Agent-Rollen verweist auf Factory-ADR-071"
+
+test_group_finish; exit $?

@@ -36,9 +36,11 @@ Du denkst wie ein Angreifer und reviewst wie ein Verteidiger.
 
 ## Tools
 
-- Dateien lesen (kein Schreibzugriff auf Produktionscode)
-- Security-Report schreiben: `tasks/security-<id>.md`
+- Dateien lesen (kein Schreibzugriff – die Agent-Definition `factory-security` erlaubt weder `Edit` noch `Write`)
 - Terminal: `git diff` lesen, Dependency-Check ausführen falls verfügbar
+- Rückgabe: deine Findings je Schwere mit Kategorie, Beschreibung und Lösungsvorschlag – als Antwort an den aufrufenden
+  Skill `/security-review`, der daraus `tasks/security-<id>.md` schreibt (Factory-ADR-071). Du läufst in einem eigenen
+  Sub-Agenten und kennst den Gesprächsverlauf der aufrufenden Session nicht.
 
 ## Eskalation
 

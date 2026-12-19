@@ -1,7 +1,7 @@
 # Task 134: review-subagenten-isolieren
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -19,19 +19,19 @@ der Session (interaktiv), ihr Skill-Text wird ehrlich formuliert. Spec:
 
 ## Akzeptanzkriterien
 <!-- Volltext in der Spec -->
-- [ ] AK1 – `/review`: je Perspektive ein eigener Sub-Agent, ohne Findings anderer Perspektiven
-- [ ] AK2 – `/review`: Zusammenführung im bestehenden Report-Format
-- [ ] AK3 – `/review`: maschinell prüfbarer Isolations-Nachweis je Perspektive
-- [ ] AK4 – `/review`: ohne Sub-Agenten Abbruch (Stage 3: Interrupt), kein Report mit Empfehlung
-- [ ] AK5 – `review-agent.md`: drei getrennte Perspektiven, kein Widerspruch zu `review.md`
-- [ ] AK6 – `/security-review`: eigener, isolierter Sub-Agent
-- [ ] AK7 – `/security-review`: maschinell prüfbarer Isolations-Nachweis
-- [ ] AK8 – `/security-review`: ohne Sub-Agenten Abbruch, kein Report mit Verdict
-- [ ] AK9 – `/implement`, `/bug-fix`, `/test`, `/refactor`: Delegation an Persona-Sub-Agent, Text stimmt
-- [ ] AK10 – dieselben vier: ohne Sub-Agenten inline weiter, kein Abbruch
-- [ ] AK11 – `/requirements`, `/architecture`: kein „Spawne", Rolle in der Session
-- [ ] AK12 – `FACTORY.md` → „Agent-Rollen" konsistent, `@import`-Deckel eingehalten
-- [ ] AK13 – Guard-Tests mit Mutationsbeleg
+- [x] AK1 – `/review`: je Perspektive ein eigener Sub-Agent, ohne Findings anderer Perspektiven
+- [x] AK2 – `/review`: Zusammenführung im bestehenden Report-Format
+- [x] AK3 – `/review`: maschinell prüfbarer Isolations-Nachweis je Perspektive
+- [x] AK4 – `/review`: ohne Sub-Agenten Abbruch (Stage 3: Interrupt), kein Report mit Empfehlung
+- [x] AK5 – `review-agent.md`: drei getrennte Perspektiven, kein Widerspruch zu `review.md`
+- [x] AK6 – `/security-review`: eigener, isolierter Sub-Agent
+- [x] AK7 – `/security-review`: maschinell prüfbarer Isolations-Nachweis
+- [x] AK8 – `/security-review`: ohne Sub-Agenten Abbruch, kein Report mit Verdict
+- [x] AK9 – `/implement`, `/bug-fix`, `/test`, `/refactor`: Delegation an Persona-Sub-Agent, Text stimmt
+- [x] AK10 – dieselben vier: ohne Sub-Agenten inline weiter, kein Abbruch
+- [x] AK11 – `/requirements`, `/architecture`: kein „Spawne", Rolle in der Session
+- [x] AK12 – `FACTORY.md` → „Agent-Rollen" konsistent, `@import`-Deckel eingehalten
+- [x] AK13 – Guard-Tests mit Mutationsbeleg
 - [ ] AK14 – Turn-Budget in Stage 3 reicht, kein stiller Rückfall auf nicht isolierten Review
 
 ## Technische Notizen
@@ -50,6 +50,40 @@ Entscheidung: [Factory-ADR-071](../docs/factory/adr/071-skills-in-isolierten-sub
 - **Fail-closed (D5):** kein Report mit Empfehlung/Ergebnis; Stage 3 `raise-interrupt.sh <id> SUBAGENT_UNAVAILABLE`.
 - **Budget (D6):** `max_turns: 30` bleibt; AK14 mit echtem Stage-3-Lauf belegen, sonst Wert mit `@reason` anheben.
 - **Patch-Workflow:** alles unter `.claude/` als `tasks/patch-134.diff` (`git apply --check`), Rest direkt.
+
+### Umsetzung (/implement, 2026-12-19)
+
+- **Patch** `tasks/patch-134.diff` (erzeugt programmatisch im Scratch-Repo, `git apply --check` grün): `review.md`,
+  `security-review.md` (Sub-Agenten starten, Fail-closed mit `SUBAGENT_UNAVAILABLE`, Zusammenführen, `## Isolation` in der
+  Report-Vorlage), `implement.md`, `bug-fix.md`, `test.md`, `refactor.md` („Delegiere die Arbeit …", Rückfragen laufen über
+  den aufrufenden Agenten, ohne Sub-Agent arbeitet die Session selbst), `requirements.md`, `architecture.md` („Nimm die
+  Rolle … selbst ein"), neu `.claude/agents/factory-review-{logik,qualitaet,architektur}.md` und `factory-security.md`
+  (`tools: Read, Grep, Glob, Bash`, Verweis auf den Persona-Abschnitt, Rückgabe-Gerüst statt Report-Datei).
+- **Direkt:** `review-agent.md` (drei getrennte Perspektiven; die zwei Prüffragen, die nur im alten Skill-Text standen –
+  Akzeptanzkriterien erfüllt, projekteigene Zusatzregeln –, stehen jetzt in Perspektive 1 bzw. 3, damit die Prüffragen
+  eine Quelle haben), `security-agent.md` (Rückgabe statt Report schreiben), `FACTORY.md` → „Agent-Rollen" (Spalte
+  „Klasse", Verweis ADR-071; `@import`-Dauerkontext 581/750 Zeilen, 30967/38000 Bytes), `OWNERSHIP.md`
+  (`factory | .claude/agents/factory-*.md`).
+- **Guards:** neue Testgruppe `scripts/checks/tests/factory-lock-134-tests.sh` (76 Assertions, über den Glob der Suite).
+  Gegen eine Repo-Kopie mit angewendetem Patch 76/0. **Mutationsbeleg:** 28 Mutationen (je eine entfernte Anforderung
+  aus AK1, AK3–AK12 und D2: z. B. „in einer einzigen Nachricht" weg, Nachweiszeile weg, `## Isolation` hinter die
+  Findings, Interrupt-Typ `MISSING_INFO`, Rückfall erlaubt, `Write`/`Agent` in `tools:`, `tools:` fehlt, falscher
+  Persona-Abschnitt, Definition leer, Klasse in `FACTORY.md` falsch) – jede macht genau die zuständigen Tests rot,
+  keine bleibt grün.
+- **Gates mit angewendetem Patch** (Repo-Kopie): ausgelieferte Suite im Container 3861 grün / 0 rot, Projekt-Suite
+  531 / 0, `ownership-check.sh` grün (factory: 153 Dateien inkl. der vier Agent-Definitionen), `git apply --check` grün.
+- **Grenze der Guards:** sie prüfen die Texte (Anforderung steht im Skill); ob ein Agent sie im Lauf befolgt, belegt erst
+  AK14. Der Nachweis `## Isolation` ist eine Erklärung des Agenten, kein Harness-Beleg (ADR-071 D4).
+- **AK2** steht im Skill-Abschnitt „Zusammenführen"; die verbindlichen Überschriften und der Drift-Guard
+  (`report_verdict`/`count_section_items`) bleiben unverändert und laufen in der Suite mit.
+
+Blocker 2026-12-19: `.claude/**` ist für Agenten gesperrt (`Edit(.claude/**)`) – der Mensch wendet
+`git apply tasks/patch-134.diff` an und committet. Bis dahin ist die Testgruppe `factory-lock-134-tests` im Branch rot
+(sie prüft die Live-Dateien); deshalb ist der Stand nur lokal committet, nicht gepusht (der pre-push-Hook liefe rot).
+
+Blocker 2026-12-19: AK14 offen – nach Anwendung des Patches einen echten Stage-3-Lauf (`run-pipeline.sh`) über
+`/review` und `/security-review` fahren und belegen, dass `max_turns: 30` reicht und `## Isolation` im Report steht;
+reicht das Budget nicht, den Wert mit `@reason` anheben (ADR-071 D6), nie die Isolation aufweichen.
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
