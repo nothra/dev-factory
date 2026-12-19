@@ -1,13 +1,85 @@
 # dev-factory
 
-Die **Development Factory**: Pipeline-Skripte, Claude-Code-Skills, Agent-Personas, Gates und
-Hooks, generische Guidelines und Betriebsdoku für deterministische, KI-gestützte
-Softwareentwicklung. Kernprinzip: *Deterministische Skripte orchestrieren nicht-deterministische
-Agenten-Schritte – nie umgekehrt.*
+Die **Development Factory** ist ein Baukasten für KI-gestützte Softwareentwicklung mit festen Regeln: Ein Issue
+wird in klaren Schritten zur fertigen, geprüften Änderung – Anforderung schärfen, testgetrieben umsetzen, reviewen,
+absichern, mergen. Die Schritte erledigt ein KI-Agent, den Ablauf steuern Shell-Skripte und Gates.
 
-Das Repo ist die **Quelle der Factory**. Projekte binden sie als übernommene Dateien ein (committete
-Kopie plus Release-Manifest, Factory-ADR-063); das Repo selbst nutzt dieselbe Factory für seine
-eigene Entwicklung.
+> **Kernprinzip:** *Deterministische Skripte orchestrieren nicht-deterministische Agenten-Schritte – nie umgekehrt.*
+
+**Schnellstart:** [`QUICKSTART.md`](QUICKSTART.md) – Voraussetzungen und Einbindung in ein eigenes Projekt in wenigen
+Schritten.
+
+## Für Claude Code entwickelt
+
+Die Factory ist für [Claude Code](https://claude.com/claude-code) gebaut: Die Pipeline-Schritte sind Claude-Code-Skills
+(`.claude/commands/`), Gates hängen als Claude-Code-Hooks in `.claude/settings.json`, und die automatisierte Pipeline
+ruft die `claude` CLI auf. Mit einem anderen Agenten-Harness läuft sie heute nicht ohne Anpassung.
+
+Die Prinzipien selbst – Skripte steuern, Agenten arbeiten zu, Gates entscheiden – hängen an keinem bestimmten Werkzeug.
+Eine **mögliche Weiterentwicklung** ist deshalb, die Factory vom Harness unabhängig zu machen, sodass sich die Skills und
+Agenten-Schritte auch mit anderen Werkzeugen ausführen lassen.
+
+## Was das Repo enthält
+
+| Bestandteil | Wozu | Pfad |
+|---|---|---|
+| **Skills** | die einzelnen Pipeline-Schritte als Slash-Commands (`/requirements`, `/implement`, `/review`, …) | `.claude/commands/` |
+| **Pipeline und Werkzeuge** | Task starten, Pipeline orchestrieren, Factory-Version einbinden und aktualisieren | `scripts/` (`start-work.sh`, `run-pipeline.sh`, `factory-sync.sh`) |
+| **Gates und Hooks** | Lint, Tests, Branch-/Secret-Prüfungen vor Commit und Push; Self-Test-Suite | `scripts/checks/` |
+| **Agenten-Regeln** | Prinzipien, Pipeline, Personas, Guidelines, ADRs, gesammelte Lessons | `docs/factory/` |
+| **Konfiguration** | Factory-Defaults und die eigene Anpassung je Projekt | `factory.defaults.yml`, `factory.config.yml` |
+| **Vorlagen** | Startdateien für ein neues Projekt (`CLAUDE.md`, `README.md`, Config, CI) | `templates/` |
+| **CI** | Workflows für Prüfung, Integrität und Release | `.github/workflows/` |
+
+## Wie man die Factory nutzt
+
+Jede Änderung beginnt mit einem Issue und läuft in zwei Phasen:
+
+```
+Phase 1 · interaktiv          Phase 2 · automatisierbar
+start-work.sh                 /implement → /review → /test → /refactor
+  → /requirements               → /security-review → /codify → (/pr-shepherd)
+  → /architecture (bei Bedarf)
+```
+
+- **Phase 1 – Anforderung schärfen:** `bash scripts/start-work.sh "<beschreibung>" feature` legt Issue, Branch,
+  eigenen Worktree, Task-Datei und Draft-PR an. Im Worktree klärst du mit Claude per `/requirements` (und bei
+  Architekturfragen `/architecture`) Spec und Akzeptanzkriterien.
+- **Phase 2 – Umsetzung:** entweder Skill für Skill in Claude Code oder vollautomatisch mit
+  `bash scripts/run-pipeline.sh <task-id>`. Statt `/implement` startet `/bug-fix` von einem Fehlerbild aus.
+
+Einstieg in die Details: [`docs/factory/FACTORY.md`](docs/factory/FACTORY.md) (Regeln und Pipeline) und
+[`docs/factory/OPERATING.md`](docs/factory/OPERATING.md) (Betrieb, Automatisierung, Interrupts).
+
+## Wie man die Factory einbindet
+
+Projekte binden die Factory als **übernommene Dateien** ein: eine committete Kopie einer Release-Version plus
+`factory.lock`, das jede übernommene Datei mit ihrem Hash festhält (Factory-ADR-063). Die übernommenen Dateien ändert
+das Projekt nicht – ein Integritäts-Gate prüft das. Eigenes steht in den **Anpassungsstellen** (`CLAUDE.md`,
+`factory.config.yml`, `docs/factory/PROJECT-CONTEXT.md`, `README.md`, CI-Workflow).
+
+- **Neues Projekt:** leeres Repo anlegen, `factory-sync.sh --init <version>` ausführen, danach `/setup-project` in
+  Claude Code – Kurzfassung in [`QUICKSTART.md`](QUICKSTART.md), vollständig in
+  [`docs/factory/NEW-PROJECT.md`](docs/factory/NEW-PROJECT.md).
+- **Bestehendes Projekt:** Factory-Dateien per `factory-sync.sh <version> --adopt` übernehmen
+  ([`OPERATING.md`](docs/factory/OPERATING.md) §5.5a).
+- **Aktualisieren:** ein täglicher Update-Workflow öffnet einen PR, sobald eine neue Version vorliegt
+  ([`OPERATING.md`](docs/factory/OPERATING.md) §0.6).
+
+Welche Datei der Factory und welche dem Projekt gehört: [`docs/factory/OWNERSHIP.md`](docs/factory/OWNERSHIP.md).
+
+## An der Factory selbst entwickeln
+
+Das Repo nutzt seine eigene Factory. Voraussetzungen: `git`, `gh`, `jq`, `yq` (`bash scripts/install-yq.sh`), lokal
+eine laufende Docker-Umgebung für die Self-Tests; kein Node, keine Datenbank.
+
+```bash
+bash scripts/install-hooks.sh                  # Git-Hooks (pre-commit, pre-push, commit-msg)
+bash scripts/checks/tests/run-tests.sh         # Self-Test-Suite
+```
+
+Neue Aufgaben starten mit `bash scripts/start-work.sh <beschreibung> [branch-typ]`. Details:
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Herkunft
 
@@ -16,39 +88,11 @@ Die Factory entstand im Projekt [`nothra/tch-gastro-services`](https://github.co
 und Daten sind unverändert, Verweise auf Issues und PRs des Ursprungs-Repos sind als
 `nothra/tch-gastro-services#<nr>` qualifiziert. Ein unqualifiziertes `#<nr>` meint dieses Repo.
 
-## Inhalt
-
-| Bereich | Pfad |
-|---|---|
-| Pipeline und Gates | `scripts/` (`run-pipeline.sh`, `start-work.sh`, `scripts/checks/`) |
-| Skills | `.claude/commands/` |
-| Agent-Regeln, Guidelines, ADRs, Lessons | `docs/factory/` |
-| Konfiguration | `factory.defaults.yml`, `factory.config.yml` (eigene Anpassung) |
-| CI | `.github/workflows/` |
-
-Einstieg: [`docs/factory/FACTORY.md`](docs/factory/FACTORY.md) (Regeln und Pipeline) und
-[`docs/factory/OPERATING.md`](docs/factory/OPERATING.md) (Betrieb). Die Dateizuordnung steht in
-[`docs/factory/OWNERSHIP.md`](docs/factory/OWNERSHIP.md). Ein neues Projekt mit der Factory aufsetzen:
-[`docs/factory/NEW-PROJECT.md`](docs/factory/NEW-PROJECT.md).
-
-## Lokales Setup
-
-Voraussetzungen: `git`, `gh`, `jq`, `yq` (`bash scripts/install-yq.sh`); kein pnpm, kein Node, keine
-Datenbank.
-
-```bash
-bash scripts/install-hooks.sh                  # Git-Hooks (pre-commit, pre-push, commit-msg)
-bash scripts/checks/tests/run-tests.sh         # Self-Test-Suite
-```
-
-Neue Aufgaben starten mit `bash scripts/start-work.sh <beschreibung> [branch-typ]` (eigener Worktree,
-Branch und Draft-PR). Details: [`CONTRIBUTING.md`](CONTRIBUTING.md).
-
-## Lizenz
-
-Apache License 2.0 – siehe [`LICENSE`](LICENSE).
-
 ## Versionen
 
 SemVer-Tags `vX.Y.Z` mit GitHub Release und Manifest `factory-release.json`; die Änderungen je
 Version stehen in [`CHANGELOG.md`](CHANGELOG.md).
+
+## Lizenz
+
+Apache License 2.0 – siehe [`LICENSE`](LICENSE).

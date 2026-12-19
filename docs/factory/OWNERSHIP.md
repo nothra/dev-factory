@@ -110,7 +110,8 @@ Parser und liest nichts anderes:
 | project | `CLAUDE.md` | Projekt-Regeln dieses Repos; importiert `FACTORY.md` und `PROJECT-CONTEXT.md` |
 | project | `CONTRIBUTING.md` | Beitragsleitfaden |
 | project | `LICENSE` | Lizenz des Repos (Apache-2.0, wie das Ursprungs-Projekt) |
-| project | `README.md` | Zweck, Herkunftshinweis, Verweis auf `CHANGELOG.md` |
+| project | `QUICKSTART.md` | Kurzanleitung: Voraussetzungen und Einbindung der Factory in ein eigenes Projekt (#99) |
+| project | `README.md` | Zweck, Inhalt, Nutzung und Einbindung, Herkunftshinweis, Verweis auf `CHANGELOG.md` |
 | project | `docs/factory/OWNERSHIP.md` | diese Tabelle; gehört dem Repo, nicht dem Release – ein Konsument bestimmt die Zuordnung über `factory.lock` (Factory-ADR-064 D5) |
 | project | `docs/factory/PROJECT-CONTEXT.md` | Projekt-Gedächtnis dieses Repos (Anpassungsstelle) |
 | project | `docs/specs/**` | Spec-Archiv des Repos |
