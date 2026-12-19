@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -116,6 +116,12 @@ Runde 1 (`tasks/review-101.md`, NEEDS_REWORK), umgesetzt per `/implement` am 202
   Stub-Schleife steht einmal (`gate_envs_101`). E2E-Repo über `mk_feature_repo`. Negativkontrolle für den docker-Stub in
   der Projekt-Suite. ADR-070 nennt „`--hook` ohne Zeilen" als bekannte Grenze und das leergelesene stdin.
 - Offen (Out-of-Scope, braucht Freigabe): Issue „Hook-Rumpf-Drift nach Factory-Update erkennen" (`bug`, `tech-debt`).
+
+## Refactoring-Notizen (`/refactor`, 2026-12-19)
+Diff gegen `origin/main` nach der Checkliste geprüft (Naming, Funktionsgröße, Duplikate, Verschachtelung, Kommentare):
+kein Änderungsbedarf. `classify_remote_ref` und `read_push_targets` sind klein und tragen eine Verantwortung, Check 7 hat
+einen Ausgabepfad, die Kommentare erklären das Warum (ADR-070-Verweise). Die Review-Nits waren bereits umgesetzt.
+Code unverändert, Testgruppe `factory-lock-101-tests` 63 grün / 0 rot. Funde außerhalb des Diffs: keine neuen.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
