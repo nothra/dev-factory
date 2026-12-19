@@ -80,6 +80,8 @@ Entscheidung: [Factory-ADR-071](../docs/factory/adr/071-skills-in-isolierten-sub
 Blocker 2026-12-19: `.claude/**` ist für Agenten gesperrt (`Edit(.claude/**)`) – der Mensch wendet
 `git apply tasks/patch-134.diff` an und committet. Bis dahin ist die Testgruppe `factory-lock-134-tests` im Branch rot
 (sie prüft die Live-Dateien); deshalb ist der Stand nur lokal committet, nicht gepusht (der pre-push-Hook liefe rot).
+Erledigt 2026-12-19: Patch vom Menschen angewendet, committet (`f8c4548`) und mit grünem pre-push gepusht
+(Gruppe 134: 76 grün / 0 rot; ausgelieferte Suite 3861 grün / 0 rot).
 
 Blocker 2026-12-19: AK14 offen – nach Anwendung des Patches einen echten Stage-3-Lauf (`run-pipeline.sh`) über
 `/review` und `/security-review` fahren und belegen, dass `max_turns: 30` reicht und `## Isolation` im Report steht;
