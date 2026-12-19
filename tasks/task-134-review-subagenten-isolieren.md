@@ -5,7 +5,7 @@
 - [ ] Review bestanden
 - [x] Tests vollständig
 - [x] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -247,6 +247,16 @@ interaktive Meldung, Turn-Budget-Satz, Rückgabe „nicht als Datei"). 19 neue A
 eigenen `mktemp -d`-Verzeichnis (19/19 rot; zwei davon vom Koordinator nachgeprüft). Gruppe 134: 182 grün / 0 rot.
 Coverage im Sinn von „jedes AK und Fehlerszenario hat einen Guard" erreicht; das Laufzeitverhalten von AK14 belegt der
 Stage-3-Lauf oben, nicht ein Text-Guard. Keine Produktions-Texte geändert.
+
+### /refactor (2026-12-19)
+
+Delegiert an einen Sub-Agenten mit `refactor-agent.md` (Factory-ADR-071, Klasse „delegiert"). Nur
+`factory-lock-134-tests.sh` umgebaut, kein neues Verhalten: alle Helfer oben (neu `has_line_134`, `rel_134`),
+ein Stil für Prüfungen mit Bedingung, Pfade und geprüfte Texte einmal berechnet, Gliederung nach Themen statt nach
+Review-Runden, gleiche Schleifen zusammengelegt. Beleg: sortierte Testnamen-Liste vor/nach identisch (182, vom
+Koordinator gegen HEAD nachgeprüft), Gruppe 182 grün / 0 rot, Projekt-Suite 533 grün / 0 rot; Mutationsproben
+werden weiter rot (Sub-Agent 4/4, Koordinator 3 Treffer bei 2 Mutationen). Keine Texte unter `.claude/`, Doku oder
+ADR geändert; keine Funde außerhalb des Codes.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
