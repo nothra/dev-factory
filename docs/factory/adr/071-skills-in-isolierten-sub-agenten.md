@@ -23,7 +23,7 @@ Randbedingungen:
 - **Interaktive Skills.** Ein Sub-Agent kann dem Menschen keine Rückfrage stellen. `/requirements` und
   `/architecture` brauchen aber genau diesen Dialog (Phase 1, immer interaktiv).
 - **Stage 3.** `run-pipeline.sh` ruft jeden Skill als `claude --print … --max-turns <n>` auf. `review` und
-  `security-review` haben je `max_turns: 30` (`factory.defaults.yml`), validiert an Task 241.
+  `security-review` haben je `max_turns: 30` (`factory.defaults.yml`), validiert an nothra/tch-gastro-services#241.
 - **Agent-Definitionen sind Harness-Dateien.** Claude Code lädt Projekt-Sub-Agenten aus `.claude/agents/*.md`;
   das Frontmatter legt Name, Beschreibung und erlaubte Tools fest. `.claude/**` ist für Agenten per
   `Edit(.claude/**)` gesperrt; Änderungen laufen über den Patch-Workflow (Lesson „`.claude/**`-Änderungen erfordern
@@ -77,11 +77,11 @@ voneinander ab, keine sieht das Ergebnis einer anderen (Spec AK1), und der Lauf 
 Eingabe nur: Task-ID, den Befehl für den Diff, Pfade von Spec, Task-Datei und `PROJECT-CONTEXT.md`. Findings oder
 Einschätzungen der Session gibt der Skill nicht mit. Den Report der Vorrunde (`tasks/review-<id>.md` bzw.
 `tasks/security-<id>.md`), der in einer Rework-Runde im Repo liegt, lesen die Sub-Agenten nicht: er enthielte die
-Findings aller Perspektiven und brächte das Anchoring zurück. Weil ein committeter Report auch im Diff stünde, schließt
-der Diff-Befehl die Reports aus:
-`git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md'`. Aus demselben Grund
-lesen die Sub-Agenten den Abschnitt `## Review-Findings` der Task-Datei nicht, in dem Rework-Runden die Findings der
-Vorrunde zusammenfassen. Testläufe führen sie nur in einem eigenen Verzeichnis aus, weil die drei Perspektiven
+Findings aller Perspektiven und brächte das Anchoring zurück. Aus demselben Grund lesen die Sub-Agenten den Abschnitt
+`## Review-Findings` der Task-Datei nicht, in dem Rework-Runden die Findings der Vorrunde zusammenfassen. Weil
+committete Reports und die Task-Datei sonst auch im Diff stünden, schließt der Diff-Befehl beide aus (die Task-Datei
+kommt als Pfad mit):
+`git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md' ':(exclude)tasks/task-*.md'`. Testläufe führen sie nur in einem eigenen Verzeichnis aus, weil die drei Perspektiven
 gleichzeitig im selben Arbeitsbaum laufen (Lesson „Review-Sub-Agenten bekommen eigene Arbeitsverzeichnisse").
 Gibt die Allow-Liste `mktemp` nicht frei (so unter Stage 3, `claude --print`), entfallen eigene Testläufe der
 Perspektiven; sie prüfen dann lesend und nennen eine nicht ausgeführte Prüfung als solche. Der Koordinator prüft
@@ -91,7 +91,9 @@ Kritisch-/Wichtig-Behauptungen nach der Rückgabe selbst nach (D4).
 zusammengelegt, Priorität je Finding begründet) und schreibt allein den Report. Vor dem Start bildet er sich keine
 eigene Einschätzung (kein Anchoring); **nach** der Rückgabe prüft er jede Kritisch-/Wichtig-Behauptung über Shell- oder
 Sprachverhalten mit einem eigenen Repro nach und fährt im Security-Review die Gegenprobe für die Angriffsfläche der
-Task selbst (Lesson „Review-Sub-Agent kann eine falsche Bash-/Shell-Verhaltensbehauptung als ‚empirisch geprüft'
+Task selbst. Gestrichen wird nur ein Fund, den der Repro widerlegt; lässt er sich nicht nachprüfen (unter Stage 3 oft
+mangels freigegebener Befehle), bleibt er in seiner Stufe mit dem Vermerk „nicht nachgeprüft“ – sonst kippte ein
+fehlender Repro das Ergebnis auf APPROVED bzw. PASSED (Lesson „Review-Sub-Agent kann eine falsche Bash-/Shell-Verhaltensbehauptung als ‚empirisch geprüft'
 ausgeben"). Direkt unter der Titelzeile steht ein
 fester Abschnitt:
 

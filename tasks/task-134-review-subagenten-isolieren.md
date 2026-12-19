@@ -216,6 +216,26 @@ PASSED auf `5e6d232`. Offene wichtige Findings: Diff-Befehl schließt die Task-D
 im Diff); Satz zu `$ARGUMENTS` wird in Stage 3 durch die `sed`-Ersetzung in `run_skill()` sinnlos; Regel für nicht
 nachprüfbare Funde fehlt (Streichen mangels Repro wäre fail-open). Entscheidung über das weitere Vorgehen beim Menschen.
 
+### Rework Runde 4 (/implement, 2026-12-19) – drei Fixes, danach Schluss (Entscheidung des Menschen)
+
+Behoben (Wichtig):
+- **Task-Datei aus dem Diff:** Diff-Befehl schließt zusätzlich `tasks/task-*.md` aus (die Task-Datei geht als Pfad
+  mit); Skills, Agent-Definitionen, ADR-071 D3 und Guard nachgezogen.
+- **Platzhalter Stage-3-fest erklärt:** Die vier delegierten Skills nennen `$ARGUMENTS` nicht mehr wörtlich
+  („Den Platzhalter für die Task-ID in der Skill-Datei ersetzt er durch diese Task-ID"), weil `run_skill()` ihn vorab
+  ersetzt.
+- **Nicht nachprüfbare Funde fail-closed:** Gestrichen wird nur ein widerlegter Fund; ein nicht nachprüfbarer bleibt in
+  seiner Stufe mit dem Vermerk „nicht nachgeprüft" (`review.md`, `security-review.md`, ADR-071 D4).
+
+Nebenbei: ADR-Verweis `nothra/tch-gastro-services#241` qualifiziert, Accepted-Guard ohne festes Datum. Übrige Nitpicks aus
+Runde 4 bewusst offen (Gliederung der Testdatei, Negativ-Guards, Helfer `assert_line_134`, Zeilenlänge, gemeinsamer
+Wortlaut der Persona-Tools-Abschnitte, ADR-Hinweis auf die in Stage 3 angehängte Task-Datei, `@reason` in
+`factory.defaults.yml`). Keine weitere Review-Runde.
+
+Guards: 21 Assertions neu oder geschärft, vor der Änderung 21 rot. Mutationsbeleg: 10 Mutationen, jede rot
+(`mutation134r4.log` im Scratchpad). `.claude/`-Anteil als `tasks/patch-134-rework4.diff` (10 Dateien,
+`git apply --check` grün).
+
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
 

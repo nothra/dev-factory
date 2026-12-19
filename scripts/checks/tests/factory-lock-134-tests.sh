@@ -200,7 +200,7 @@ done
 assert_contains_286 "$adr_flat_134" 'Report der Vorrunde' "#134 Anchoring: ADR-071 D3 schließt den Report der Vorrunde als Eingabe aus"
 
 # ADR-071 ist mit diesem PR umgesetzt; der erledigte Kleinfund zur Agenten-Anzahl ist entfernt.
-grep -qE '^Accepted \(2026-12-19' "$ADR_071_134" 2>/dev/null
+grep -qE '^Accepted ' "$ADR_071_134" 2>/dev/null
 assert_exit 0 "$?" "#134 Doku: ADR-071 steht auf Accepted"
 grep -qE '^\| 071 \|.*\| Accepted \|$' "$ROOT_134/docs/factory/adr/README.md" 2>/dev/null
 assert_exit 0 "$?" "#134 Doku: ADR-Index führt 071 als Accepted"
@@ -216,8 +216,10 @@ assert_contains_286 "$security_flat_134" 'keine Kritischen und keine Wichtigen F
 # Delegierte Skills: $ARGUMENTS erklärt, Neustart nach Rückfrage mit bisherigem Stand.
 while IFS=: read -r skill_134 _; do
   skill_flat_134="$(flat_or_empty_134 "$COMMANDS_134/$skill_134.md")"
-  assert_contains_286 "$skill_flat_134" 'In der Skill-Datei steht `$ARGUMENTS` für diese Task-ID' \
-    "#134 Delegation: $skill_134.md erklärt dem Sub-Agenten den Platzhalter \$ARGUMENTS"
+  # run_skill() ersetzt $ARGUMENTS vorab im Skill-Text – ein wörtlich genannter Platzhalter würde dort zur Task-ID.
+  assert_contains_286 "$skill_flat_134" 'Den Platzhalter für die Task-ID in der Skill-Datei ersetzt er durch diese Task-ID' \
+    "#134 Delegation: $skill_134.md erklärt den Platzhalter, ohne ihn wörtlich zu nennen (Stage-3-fest)"
+  assert_absent "$skill_flat_134" 'steht `$ARGUMENTS` für' "#134 Delegation: $skill_134.md nennt den Platzhalter nicht wörtlich in der Erklärung"
   assert_contains_286 "$skill_flat_134" 'mit der Antwort und dem bisherigen Stand' \
     "#134 Delegation: $skill_134.md startet den Sub-Agenten nach einer Rückfrage mit dem bisherigen Stand neu"
 done <<< "$DELEGATED_134"
@@ -225,12 +227,13 @@ done <<< "$DELEGATED_134"
 # ── Anchoring über Diff und Task-Datei, eigenes Arbeitsverzeichnis, Rollentrennung ──────────────────────────────────
 # Committete Reports stehen im Diff; der Diff-Befehl schließt sie deshalb aus. Die Task-Datei fasst Findings der Vorrunde
 # im Abschnitt `## Review-Findings` zusammen; den lesen die Perspektiven nicht.
-DIFF_CMD_134="git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md'"
+# Auch die Task-Datei bleibt draußen: ihr Abschnitt `## Review-Findings` fasst die Vorrunden zusammen (sie kommt als Pfad mit).
+DIFF_CMD_134="git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md' ':(exclude)tasks/task-*.md'"
 for doc_134 in "$REVIEW_134" "$SECURITY_134" "$ADR_071_134" \
                "$AGENTS_134/factory-review-logik.md" "$AGENTS_134/factory-review-qualitaet.md" \
                "$AGENTS_134/factory-review-architektur.md" "$AGENTS_134/factory-security.md"; do
   assert_contains_286 "$(flat_or_empty_134 "$doc_134")" "$DIFF_CMD_134" \
-    "#134 Anchoring: ${doc_134#"$ROOT_134"/} gibt den Diff ohne Reports der Vorrunde vor"
+    "#134 Anchoring: ${doc_134#"$ROOT_134"/} gibt den Diff ohne Reports der Vorrunde und ohne Task-Datei vor"
 done
 assert_contains_286 "$adr_flat_134" '## Review-Findings' "#134 Anchoring: ADR-071 D3 schließt den Abschnitt Review-Findings der Task-Datei als Eingabe aus"
 for name_134 in factory-review-logik factory-review-qualitaet factory-review-architektur factory-security; do
@@ -314,5 +317,14 @@ done
 assert_contains_286 "$review_flat_134" 'immer genau drei Zeilen' "#134 Ergebnis-Regel: review.md verlangt genau drei Nachweiszeilen"
 assert_absent "$adr_flat_134" '„Spawne …" steht nur noch dort' "#134 Doku: ADR-071 beschreibt den tatsächlichen Skill-Wortlaut"
 assert_contains_286 "$adr_flat_134" '`gh pr merge`' "#134 Tool-Grenze: ADR-071 nennt die freigegebenen gh-Befehle der Restlücke"
+
+# Nachprüfung fail-closed: gestrichen wird nur ein widerlegter Fund, ein nicht nachprüfbarer bleibt in seiner Stufe.
+for merge_134 in "review.md:$review_merge_134" "security-review.md:$security_merge_134"; do
+  assert_contains_286 "${merge_134#*:}" 'bleibt sie in ihrer Stufe mit dem Vermerk „nicht nachgeprüft“' \
+    "#134 Nachprüfung: ${merge_134%%:*} behält nicht nachprüfbare Funde (fail-closed)"
+  assert_absent "${merge_134#*:}" 'bestätigt sie sich nicht' "#134 Nachprüfung: ${merge_134%%:*} streicht Funde nicht schon mangels Bestätigung"
+done
+assert_contains_286 "$adr_flat_134" 'nicht nachgeprüft' "#134 Nachprüfung: ADR-071 D4 nennt die Regel für nicht nachprüfbare Funde"
+assert_absent "$adr_flat_134" 'validiert an Task 241' "#134 Doku: ADR-071 verweist qualifiziert auf das Ursprungs-Repo"
 
 test_group_finish; exit $?
