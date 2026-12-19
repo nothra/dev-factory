@@ -127,4 +127,4 @@ former duplicate 040 was resolved in #123: the idempotent issue seam is now ADR-
 | 068 | [Feature-Inventur der Pipeline-Zusatzfunktionen – was bleibt, was entfällt](068-feature-inventur-pipeline-zusatzfunktionen.md) | Accepted |
 | 069 | [Idempotenter Issue-Seam für Pipeline-Retries](069-idempotenter-issue-seam-fuer-pipeline-retries.md) | Accepted |
 | 070 | [pre-push bewertet die Ziel-Refs statt des aktuellen Branches](070-pre-push-ziel-refs-statt-aktuellem-branch.md) | Accepted |
-| 071 | [Skills führen ihre Agenten-Rollen in isolierten Sub-Agenten aus](071-skills-in-isolierten-sub-agenten.md) | Proposed |
+| 071 | [Skills führen ihre Agenten-Rollen in isolierten Sub-Agenten aus](071-skills-in-isolierten-sub-agenten.md) | Accepted |

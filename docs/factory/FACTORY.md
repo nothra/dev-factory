@@ -123,8 +123,8 @@ personenfrei nach `tasks/telemetry-<task-id>-<zeitstempel>.csv`. Details: `OPERA
 ## Agent-Rollen
 
 Jede Rolle hat eine Persona in `docs/factory/agents/` und eine Ausführungsklasse ([Factory-ADR-071](adr/071-skills-in-isolierten-sub-agenten.md)):
-**isoliert** = eigene Agent-Definition `.claude/agents/factory-*.md` ohne Schreib-Tools und ohne Sitzungsverlauf, ohne
-Sub-Agent kein Report; **delegiert** = Sub-Agent mit der Persona, ohne Sub-Agent arbeitet die Session selbst;
+**isoliert** = eigene Agent-Definition `.claude/agents/factory-*.md` ohne `Edit`/`Write` (`Bash` begrenzt allein die Anweisung)
+und ohne Sitzungsverlauf, ohne Sub-Agent kein Report; **delegiert** = Sub-Agent mit der Persona, ohne Sub-Agent arbeitet die Session selbst;
 **in der Session** = der Agent der Session nimmt die Rolle ein (Dialog mit dem Menschen).
 
 | Rolle            | Persona-Datei                          | Darf Dateien schreiben       | Klasse         |

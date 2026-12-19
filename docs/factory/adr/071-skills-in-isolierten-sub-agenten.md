@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (2026-12-19, Spec #134). Ergänzt die Tabelle „Agent-Rollen" in `FACTORY.md` und Factory-ADR-004
+Accepted (2026-12-19, Spec #134; Turn-Budget mit Stage-3-Lauf belegt, AK14). Ergänzt die Tabelle „Agent-Rollen" in `FACTORY.md` und Factory-ADR-004
 (Interrupt statt Rückfrage); die Report-Formate, die `run-pipeline.sh` und `scripts/lib/report-verdict.sh` auswerten,
 bleiben unverändert.
 
@@ -15,7 +15,8 @@ drei Perspektiven einnimmt.
 
 Für `/review` und `/security-review` kostet das den Zweck des Schritts: Spätere Perspektiven sehen die Findings der
 früheren (Anchoring), und in Stage 2 prüft oft dieselbe Session, die vorher implementiert hat. Die Regel aus
-`FACTORY.md` „Jeder Agent bekommt nur die Tools, die er braucht" ist ohne eigenen Agenten nicht umsetzbar.
+`FACTORY.md` „Jeder Agent bekommt nur die Tools, die er braucht" (so bis zu diesem ADR) war ohne eigenen Agenten
+nicht umsetzbar.
 
 Randbedingungen:
 
@@ -54,9 +55,13 @@ Definitionen aus:
 | `factory-security.md` | Security-Prüfung | `security-agent.md` |
 
 - **Erlaubte Tools** im Frontmatter: lesende Werkzeuge und `Bash` (für `git diff` und lokale Testläufe); kein
-  `Edit`, kein `Write`, kein Agent-Tool. Die Tool-Grenze erzwingt so der Harness, nicht ein Prompt.
+  `Edit`, kein `Write`, kein Agent-Tool. `Edit`, `Write` und das Starten weiterer Agenten sperrt so der Harness;
+  `Bash` begrenzt allein die Anweisung, nur lesend zu arbeiten. Was ein Agent über `Bash` dennoch ausführen könnte,
+  begrenzen nur die Allow-Liste und die Hooks in `.claude/settings.json` – und die geben etwa `bash scripts/*` frei.
+  Diese Restlücke steht unter Konsequenzen.
 - **Inhalt** ist ein schlanker Rahmen: Rolle, Eingaben, Rückgabe-Format und der Verweis auf den Persona-Abschnitt.
-  Die Prüffragen stehen weiter nur in `docs/factory/agents/` (eine Quelle, kein Drift).
+  Die Prüffragen stehen weiter nur in `docs/factory/agents/` (eine Quelle, kein Drift). Ausnahme: `factory-security`
+  arbeitet den Prüfkatalog aus `.claude/commands/security-review.md` ab, weil er dort schon vor diesem ADR stand.
 - **Präfix `factory-`** hält die Namen von Agent-Definitionen eines Konsumenten getrennt.
 - **Ownership:** neue Zeile `factory | .claude/agents/factory-*.md` in `OWNERSHIP.md`; damit sind die Dateien im
   Release-Manifest und kommen per `factory-sync.sh` zum Konsumenten.
@@ -67,7 +72,9 @@ brauchen den vollen Werkzeugsatz; eine eigene Definition brächte keine Grenze, 
 **D3 · Perspektiven parallel.** `/review` startet die drei Perspektiven in **einer** Nachricht. Sie hängen nicht
 voneinander ab, keine sieht das Ergebnis einer anderen (Spec AK1), und der Lauf ist so schneller. Jede bekommt als
 Eingabe nur: Task-ID, den Befehl für den Diff (`git diff origin/main...HEAD`), Pfade von Spec, Task-Datei und
-`PROJECT-CONTEXT.md`. Findings oder Einschätzungen der Session gibt der Skill nicht mit.
+`PROJECT-CONTEXT.md`. Findings oder Einschätzungen der Session gibt der Skill nicht mit. Den Report der Vorrunde
+(`tasks/review-<id>.md` bzw. `tasks/security-<id>.md`), der in einer Rework-Runde im Repo liegt, lesen die
+Sub-Agenten nicht: er enthielte die Findings aller Perspektiven und brächte das Anchoring zurück.
 
 **D4 · Zusammenführung und Nachweis im Report.** Der aufrufende Agent führt die Rückgaben zusammen (Dubletten
 zusammengelegt, Priorität je Finding begründet) und schreibt allein den Report. Direkt unter der Titelzeile steht ein
@@ -113,7 +120,8 @@ Tools, die er braucht" bleibt eine Bitte.
 
 ### Option B: Eigene Agent-Definitionen unter `.claude/agents/` (gewählt)
 
-Vorteile: Der Harness erzwingt die Tool-Grenze; die Rollen sind benannt und im Nachweis eindeutig referenzierbar.
+Vorteile: Der Harness sperrt `Edit`, `Write` und weitere Agenten; die Rollen sind benannt und im Nachweis eindeutig
+referenzierbar.
 Nachteile: vier neue ausgelieferte Dateien, Änderungen nur über den Patch-Workflow, Namensraum beim Konsumenten
 (gelöst durch das Präfix).
 
@@ -130,8 +138,8 @@ Nachteile: löst das Problem aus #134 nicht; Unabhängigkeit und Tool-Grenze feh
 
 ## Begründung
 
-B mit D3 erfüllt die Spec vollständig und macht die Tool-Grenze zu einer Eigenschaft des Systems statt einer
-Anweisung. Die Mehrkosten (vier kleine Dateien, Patch-Workflow) sind einmalig. Die Klassen aus D1 begrenzen den
+B mit D3 erfüllt die Spec vollständig und macht die Sperre von `Edit` und `Write` zu einer Eigenschaft des Systems
+statt einer Anweisung; für `Bash` bleibt sie eine Anweisung (D2). Die Mehrkosten (vier kleine Dateien, Patch-Workflow) sind einmalig. Die Klassen aus D1 begrenzen den
 strengen Teil auf die Skills, bei denen Unabhängigkeit der Zweck ist; die übrigen bekommen ehrliche Texte ohne
 Abbruch-Risiko.
 
@@ -146,6 +154,9 @@ Abbruch-Risiko.
 - Konsumenten erhalten die Agent-Definitionen mit dem nächsten Factory-Update. Ein Konsument, dessen Umgebung keine
   Sub-Agenten zulässt, kann `/review` und `/security-review` nicht mehr ausführen (gewollt, D5).
 - Guard-Tests in der ausgelieferten Suite halten D1–D5 an den Texten fest (Spec AK13).
+- **Restlücke `Bash`:** Ein isolierter Sub-Agent könnte über `Bash` Skripte mit Nebenwirkungen starten, soweit die
+  Allow-Liste sie freigibt; davon hält ihn nur die Anweisung ab. Eine harte Grenze (etwa ein Hook, der für
+  `factory-*`-Agenten nur lesende Befehle zulässt) ist Folgearbeit und nicht Teil dieses ADR.
 
 ## Implementierungs-Hinweise
 

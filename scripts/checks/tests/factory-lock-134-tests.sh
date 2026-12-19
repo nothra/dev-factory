@@ -172,4 +172,54 @@ done <<< "$ROLE_CLASSES_134"
 assert_contains_286 "$(flat_or_empty_134 "$FACTORY_MD_134")" 'adr/071-skills-in-isolierten-sub-agenten.md' \
   "#134 AK12: FACTORY.md → Agent-Rollen verweist auf Factory-ADR-071"
 
+# ── Review-Runde 1 (#134): ehrliche Tool-Grenze, kein Anchoring über Vorrunden-Reports, Rest-Findings ────────────────
+# Die Agent-Definitionen sperren `Edit`/`Write` per Harness; `Bash` (für `git diff` und Testläufe) begrenzt nur der
+# Prompt. Jede Stelle, die die Tool-Grenze beschreibt, sagt das mit demselben Satzteil – kein Text verspricht mehr.
+TOOL_LIMIT_PHRASE_134='`Bash` begrenzt allein die Anweisung'
+ADR_071_134="$ROOT_134/docs/factory/adr/071-skills-in-isolierten-sub-agenten.md"
+for doc_134 in "$ADR_071_134" "$FACTORY_MD_134" "$REVIEW_134" "$SECURITY_134" \
+               "$PERSONAS_134/review-agent.md" "$PERSONAS_134/security-agent.md" \
+               "$AGENTS_134/factory-review-logik.md" "$AGENTS_134/factory-review-qualitaet.md" \
+               "$AGENTS_134/factory-review-architektur.md" "$AGENTS_134/factory-security.md"; do
+  assert_contains_286 "$(flat_or_empty_134 "$doc_134")" "$TOOL_LIMIT_PHRASE_134" \
+    "#134 R1: ${doc_134#"$ROOT_134"/} grenzt die Tool-Grenze ehrlich ein (Bash nur per Anweisung lesend)"
+done
+adr_flat_134="$(flat_or_empty_134 "$ADR_071_134")"
+assert_absent "$adr_flat_134" 'Die Tool-Grenze erzwingt so der Harness, nicht ein Prompt' \
+  "#134 R1: ADR-071 behauptet keine vollständige Harness-Tool-Grenze mehr"
+assert_absent "$(flat_or_empty_134 "$FACTORY_MD_134")" 'ohne Schreib-Tools' "#134 R1: FACTORY.md verspricht keine Agenten „ohne Schreib-Tools“"
+assert_absent "$review_flat_134" 'Kein Sub-Agent ändert Dateien' "#134 R1: review.md verspricht nicht, dass kein Sub-Agent Dateien ändern kann"
+
+# Kein Anchoring über Rework-Runden: ein Report der Vorrunde liegt im Repo und darf keiner Perspektive als Eingabe dienen.
+for name_134 in factory-review-logik factory-review-qualitaet factory-review-architektur factory-security; do
+  def_flat_134="$(flat_or_empty_134 "$AGENTS_134/$name_134.md")"
+  assert_contains_286 "$def_flat_134" 'Einen vorhandenen Report `tasks/review-<id>.md` oder `tasks/security-<id>.md` liest du nicht' \
+    "#134 R1: $name_134 liest keinen Report einer Vorrunde (kein Anchoring)"
+  assert_absent "$def_flat_134" '`git show`' "#134 R1: $name_134 nennt nur git-Befehle, die die Allow-Liste freigibt (kein git show)"
+done
+assert_contains_286 "$adr_flat_134" 'Report der Vorrunde' "#134 R1: ADR-071 D3 schließt den Report der Vorrunde als Eingabe aus"
+
+# ADR-071 ist mit diesem PR umgesetzt; der erledigte Kleinfund zur Agenten-Anzahl ist entfernt.
+grep -qE '^Accepted \(2026-12-19' "$ADR_071_134" 2>/dev/null
+assert_exit 0 "$?" "#134 R1: ADR-071 steht auf Accepted"
+grep -qE '^\| 071 \|.*\| Accepted \|$' "$ROOT_134/docs/factory/adr/README.md" 2>/dev/null
+assert_exit 0 "$?" "#134 R1: ADR-Index führt 071 als Accepted"
+assert_absent "$(flat_or_empty_134 "$ROOT_134/docs/factory/kleinfunde.md")" 'widersprechen sich zur Agenten-Anzahl' \
+  "#134 R1: kleinfunde.md enthält den durch AK5 erledigten Kleinfund nicht mehr"
+
+# Eindeutige Ergebnis-Regeln für beide isolierten Skills.
+assert_contains_286 "$review_flat_134" 'keine Kritischen und keine Wichtigen Findings → APPROVED, sonst NEEDS_REWORK' \
+  "#134 R1: review.md leitet die Empfehlung eindeutig ab (auch bei gar keinen Findings)"
+assert_contains_286 "$security_flat_134" 'keine Kritischen und keine Wichtigen Findings → PASSED, sonst NEEDS_FIXES' \
+  "#134 R1: security-review.md nennt die Regel für das Ergebnis"
+
+# Delegierte Skills: $ARGUMENTS erklärt, Neustart nach Rückfrage mit bisherigem Stand.
+while IFS=: read -r skill_134 _; do
+  skill_flat_134="$(flat_or_empty_134 "$COMMANDS_134/$skill_134.md")"
+  assert_contains_286 "$skill_flat_134" 'In der Skill-Datei steht `$ARGUMENTS` für diese Task-ID' \
+    "#134 R1: $skill_134.md erklärt dem Sub-Agenten den Platzhalter \$ARGUMENTS"
+  assert_contains_286 "$skill_flat_134" 'mit der Antwort und dem bisherigen Stand' \
+    "#134 R1: $skill_134.md startet den Sub-Agenten nach einer Rückfrage mit dem bisherigen Stand neu"
+done <<< "$DELEGATED_134"
+
 test_group_finish; exit $?

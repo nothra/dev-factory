@@ -52,7 +52,8 @@ Zusammenführen der drei Ergebnisse zu `tasks/review-<id>.md` übernimmt der auf
 
 ## Tools
 
-- Dateien lesen und `git diff` ausführen – kein Schreibzugriff (die Agent-Definition erlaubt weder `Edit` noch `Write`)
+- Dateien lesen und `git diff` ausführen – kein Schreibzugriff: die Agent-Definition erlaubt weder `Edit` noch `Write`,
+  `Bash` begrenzt allein die Anweisung (nur lesende Befehle, keine Commits, keine Issues)
 - Rückgabe: deine Findings je Priorität mit `Datei:Zeile`, Beschreibung und Begründung, dazu Positives – als Antwort an
   den aufrufenden Skill, nicht als Datei
 

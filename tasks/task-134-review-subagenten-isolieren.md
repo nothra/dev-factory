@@ -96,6 +96,36 @@ geändert (`git status` zeigte nur die zwei Reports). Die Turns der Sub-Agenten 
 aufrufenden Skills, `max_turns: 30` bleibt. Die Reports selbst: `/review` NEEDS_REWORK, `/security-review`
 NEEDS_FIXES – Rework folgt über `/implement`.
 
+### Rework Runde 1 (/implement, 2026-12-19) – auf `tasks/review-134.md` und `tasks/security-134.md`
+
+Behoben (Wichtig):
+- **Tool-Grenze ehrlich:** ADR-071 D2/Begründung/Option B, `FACTORY.md`, beide Personas, `review.md`,
+  `security-review.md` und die vier Agent-Definitionen sagen jetzt „`Edit`/`Write` sperrt der Harness, `Bash` begrenzt
+  allein die Anweisung". Die Restlücke (`Bash` + Allow-Liste `bash scripts/*`) steht unter Konsequenzen als Folgearbeit.
+- **Anchoring über Rework-Runden:** Agent-Definitionen lesen keinen vorhandenen `tasks/review-<id>.md` bzw.
+  `tasks/security-<id>.md`; ADR-071 D3 nennt das.
+- **`tasks/patch-134.diff` entfernt** (angewendet in `f8c4548`).
+- **ADR-071 `Accepted`** (Datei und Index).
+- **Kleinfund „Agenten-Anzahl" entfernt** aus `docs/factory/kleinfunde.md` (durch AK5 erledigt).
+- AK14: mit dem Beleg oben erledigt.
+
+Behoben (Nitpicks): `$ARGUMENTS` in den vier delegierten Skills erklärt; Neustart nach Rückfrage mit bisherigem Stand;
+Ergebnis-Regel in `security-review.md` und eindeutige Empfehlungs-Regel in `review.md` („keine Kritischen und keine
+Wichtigen Findings"); `git show` aus den Agent-Definitionen gestrichen (nicht in der Allow-Liste); ADR-Zitat in
+Vergangenheit; `factory-security`-Prüfkatalog als Ausnahme in D2.
+
+Bewusst nicht umgesetzt: zwei Assertion-Stile in der Testgruppe vereinheitlichen und die drei fast gleichen
+Review-Agent-Definitionen zusammenführen (kein Include-Mechanismus; reine Stil-/Wartungshinweise). Security-Hinweise
+„`## Isolation` ohne Harness-Beleg" (ADR-071 D4, Folgearbeit) und „Freitext in `raise-interrupt.sh`-Aufrufen" (Muster
+älter als dieser Diff) sind out of scope.
+
+Guards: 35 neue Assertions (`#134 R1`) in `factory-lock-134-tests.sh`, vor der Änderung rot. Mutationsbeleg: 14
+Mutationen, jede rot (`mutation134r.log` im Scratchpad). `.claude/`-Anteil als `tasks/patch-134-rework.diff`
+(10 Dateien, `git apply --check` grün).
+
+Blocker 2026-12-19: Der Mensch wendet `git apply tasks/patch-134-rework.diff` an und committet; bis dahin sind 25 der
+`#134 R1`-Guards im Branch rot. Danach `tasks/patch-134-rework.diff` vor dem Merge entfernen.
+
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
 - [x] ADR-Trigger → Factory-ADR-071
