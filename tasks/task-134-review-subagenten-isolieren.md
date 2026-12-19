@@ -99,7 +99,7 @@ NEEDS_FIXES – Rework folgt über `/implement`.
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
 - [x] ADR-Trigger → Factory-ADR-071
-- [x] Gate für den Isolations-Nachweis → nicht in dieser Task (ADR-071 D4), Folgearbeit
+- [x] Gate für den Isolations-Nachweis → nicht in dieser Task (ADR-071 D4), Folgearbeit #137
 - [x] Parallel oder nacheinander → parallel (ADR-071 D3)
 
 ## Review-Findings
@@ -199,9 +199,9 @@ die bewusste Lese-Weite der Persona; einheitliche Anführungszeichen in den Agen
 thematischen Präfixen statt Rundennummern; schärfere Prüfung „keinen Gesprächsverlauf …"; `grep -m1`, `awk` ohne
 Regex-Schlüssel; `.claude/agents` in `STACK_PATHS_45` der Projekt-Suite.
 
-Offen, wartet auf Freigabe: zwei Folge-Issues („Bash-Zugriff der factory-*-Sub-Agenten hart auf lesende Befehle
-begrenzen", „Isolations-Nachweis per Gate prüfen") – Anlage ist ein Schritt nach außen und braucht die Freigabe des
-Menschen.
+Folge-Issues (mit Freigabe des Menschen am 2026-12-19 angelegt): #136 „Bash-Zugriff der factory-*-Sub-Agenten hart auf
+lesende Befehle begrenzen“ (`enhancement` + `security`, `tech-debt`), #137 „Isolations-Nachweis in Review- und
+Security-Reports per Gate prüfen“ (`enhancement` + `tech-debt`); beide in ADR-071 verlinkt.
 
 Guards: 20 neue Assertions, vor der Änderung 12 rot (die Gleichlauf-Guards waren auf dem gleichen Stand schon grün).
 Mutationsbeleg: 16 Mutationen, jede rot (`mutation134r3.log` im Scratchpad). `.claude/`-Anteil als

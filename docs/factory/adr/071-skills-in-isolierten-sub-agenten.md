@@ -110,7 +110,7 @@ Die Zeilen sind maschinell prüfbar (`grep -c '^- Perspektive [a-z]*: Sub-Agent 
 auswerten; deren Überschriften bleiben unverändert.
 
 Der Nachweis ist eine Erklärung des aufrufenden Agenten, kein Beleg aus dem Harness. Eine harte Prüfung (Gate in
-`run-pipeline.sh`, Abgleich mit Telemetrie-Daten zu tatsächlichen Sub-Agent-Aufrufen) ist Folgearbeit und nicht Teil
+`run-pipeline.sh`, Abgleich mit Telemetrie-Daten zu tatsächlichen Sub-Agent-Aufrufen) ist Folgearbeit (#137) und nicht Teil
 dieses ADR.
 
 **D5 · Fail-closed für die Klasse „isoliert".** Kann der Skill einen Sub-Agenten nicht starten oder liefert einer
@@ -173,7 +173,7 @@ Abbruch-Risiko.
 - Guard-Tests in der ausgelieferten Suite halten D1–D5 an den Texten fest (Spec AK13).
 - **Restlücke `Bash`:** Ein isolierter Sub-Agent könnte über `Bash` Skripte mit Nebenwirkungen starten, soweit die
   Allow-Liste sie freigibt; davon hält ihn nur die Anweisung ab. Eine harte Grenze (etwa ein Hook, der für
-  `factory-*`-Agenten nur lesende Befehle zulässt) ist Folgearbeit und nicht Teil dieses ADR.
+  `factory-*`-Agenten nur lesende Befehle zulässt) ist Folgearbeit (#136) und nicht Teil dieses ADR.
 
 ## Implementierungs-Hinweise
 
