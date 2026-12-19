@@ -34,7 +34,8 @@ nicht erzwungen. Adoptierende Projekte erhalten den Factory-Anteil der `.gitigno
 - CHANGELOG-Eintrag unter „Unreleased" mit Hinweis für Konsumenten.
 
 **Nicht inbegriffen** (Entscheidung Entwickler 2026-12-19):
-- Ein Push-/CI-Gate, das ein getracktes Sentinel ablehnt (fängt `git add -f` und Altbestände) – ggf. eigenes Issue.
+- Ein Push-/CI-Gate, das ein getracktes Sentinel ablehnt (fängt `git add -f` und Altbestände) – verworfen, kein
+  Folge-Issue.
 - Aktives Entfernen bereits getrackter Sentinels in adoptierenden Projekten (`git rm --cached`); nur Hinweis im
   CHANGELOG.
 - Änderungen an `raise-interrupt.sh`, `interrupt-check.sh`, `run-pipeline.sh` oder `metrics.sh`.
@@ -70,5 +71,5 @@ nicht erzwungen. Adoptierende Projekte erhalten den Factory-Anteil der `.gitigno
 
 ## Offene Fragen
 
-- [ ] Push-Gate gegen getrackte Sentinels als Folge-Issue oder `kleinfunde.md`? Schwelle laut
-  `docs/factory/guidelines/git-workflow.md` → „Zentraler Anlage-Weg" (Factory-ADR-043); Entscheidung bei `/codify`.
+Keine. Ein Push-Gate gegen getrackte Sentinels ist verworfen (Entscheidung Entwickler 2026-12-19: nur die
+`.gitignore`-Regel) und wird nicht weiterverfolgt.

@@ -13,7 +13,7 @@
 Das transiente Interrupt-Sentinel `tasks/INTERRUPT-<id>.md` in den Factory-Anteil der `.gitignore`
 (`docs/factory/gitignore.factory`) aufnehmen, damit breites Staging es nicht in Task-PRs trägt.
 Spec: [`docs/specs/spec-122-interrupt-sentinel-gitignoren.md`](../docs/specs/spec-122-interrupt-sentinel-gitignoren.md).
-Push-Gate gegen getrackte Sentinels ist bewusst nicht im Scope (Entscheidung Entwickler 2026-12-19).
+Push-Gate gegen getrackte Sentinels ist verworfen (Entscheidung Entwickler 2026-12-19), kein Folge-Issue.
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt oder manuell eingeben -->
@@ -31,7 +31,7 @@ Kein ADR-Trigger: reine Ignore-Regel im bestehenden Fragment-Mechanismus (Factor
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
-- [ ] Push-Gate gegen getrackte Sentinels als Folge-Issue oder `kleinfunde.md`? Entscheidung bei `/codify`.
+Keine.
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
