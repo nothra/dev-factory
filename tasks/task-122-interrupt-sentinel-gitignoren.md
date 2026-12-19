@@ -6,7 +6,7 @@
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -60,7 +60,7 @@ zusammengesetzte `.gitignore` in der Projekt-Suite) bleibt bewusst, weil ein gem
 der ausgelieferten Suite (Factory-ADR-064 D6) aufweichen würde. Kein neues Verhalten, Tests unverändert grün.
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Codify 2026-12-19: eine Lesson (Ignore-Muster + `core.ignorecase`, `build-tooling.md`). Report: [`codify-122.md`](codify-122.md).
 
 ---
 Branch: `fix/122-interrupt-sentinel-gitignoren`

@@ -54,3 +54,14 @@ explizitem Namen entfernen (`… ; rm -f scripts/probe447.tmp.sh`).
 und `/security-review` liegen** (`rm` nicht freigegeben, in drei Berichten nur „bitte von Hand löschen“ vermerkt). Die verschärfte
 Regel aus nothra/tch-gastro-services#447 wurde nicht angewandt. Regel unverändert: Wegwerf-Skript im selben Bash-Aufruf entfernen,
 der es nutzt, oder gar nicht erst im Repo-Baum anlegen; ein Bericht-Vermerk „bitte löschen“ ersetzt das Löschen nicht.
+
+## Ignore-Muster, die sich nur durch Groß-/Kleinschreibung von einem getrackten Namen unterscheiden, in Test-Repos mit `core.ignorecase false` prüfen (aus Factory-Task #122, `/implement`)
+
+`tasks/INTERRUPT-*.md` (transientes Sentinel) steht neben dem getrackten `tasks/interrupt-<id>.md` und `tasks/interrupt-log.jsonl`.
+`git init` setzt auf macOS `core.ignorecase=true`; dann träfe das Muster auch die Kleinschreibung, und ein Negativ-Test („bleibt
+nicht ignoriert") wäre nur im macOS-Job rot. Regel: Ein Test-Repo für Ignore-Muster setzt `git config core.ignorecase false`,
+bevor es `check-ignore` oder `git add -A` ausführt, und prüft das Muster positiv (greift) **und** negativ (Geschwisternamen
+bleiben frei). Ein Muster im Factory-Fragment `docs/factory/gitignore.factory` wirkt erst in der `.gitignore`, wenn
+`bash scripts/factory-sync.sh --compose` lief; `--compose --check` meldet sonst Drift.
+
+→ `/implement`, `/review` – bei neuen oder geänderten Ignore-Mustern und deren Tests
