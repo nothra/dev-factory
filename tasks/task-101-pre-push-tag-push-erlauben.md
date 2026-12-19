@@ -6,7 +6,7 @@
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -124,7 +124,8 @@ einen Ausgabepfad, die Kommentare erklären das Warum (ADR-070-Verweise). Die Re
 Code unverändert, Testgruppe `factory-lock-101-tests` 63 grün / 0 rot. Funde außerhalb des Diffs: keine neuen.
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Neue Lesson `testing.md` „Skip-Meldung eines Hooks … Signal und Wirkung trennen" + Zeile in `lessons/INDEX.md`.
+Report: `tasks/codify-101.md`. Offen (braucht Freigabe): Issue „Hook-Rumpf-Drift nach Factory-Update erkennen".
 
 ---
 Branch: `fix/101-pre-push-tag-push-erlauben`
