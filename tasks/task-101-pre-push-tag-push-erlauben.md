@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Check 7 in `scripts/checks/pre-push.sh` bewertet künftig die Ziel-Refs des Pushs statt des aktuellen Branches. Ein reiner
@@ -126,6 +126,9 @@ Code unverändert, Testgruppe `factory-lock-101-tests` 63 grün / 0 rot. Funde a
 ## Codify-Notizen
 Neue Lesson `testing.md` „Skip-Meldung eines Hooks … Signal und Wirkung trennen" + Zeile in `lessons/INDEX.md`.
 Report: `tasks/codify-101.md`. Offen (braucht Freigabe): Issue „Hook-Rumpf-Drift nach Factory-Update erkennen".
+
+## PR-Shepherd
+PR-Shepherd 2026-12-19: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `fix/101-pre-push-tag-push-erlauben`
