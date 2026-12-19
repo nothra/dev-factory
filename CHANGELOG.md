@@ -25,6 +25,13 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ### Behoben
 
+- **Interrupt-Sentinel wird nicht mehr versehentlich committet (#122):** Der Factory-Anteil der `.gitignore`
+  (`docs/factory/gitignore.factory`) ignoriert jetzt `tasks/INTERRUPT-*.md`. Breites Staging (`git add -A`,
+  `git add tasks/`) nimmt das transiente Sentinel aus `raise-interrupt.sh` nicht mehr in einen Task-PR mit. Ein Sentinel
+  auf `main` zählte sonst in `metrics.sh` dauerhaft einen offenen Interrupt, und `run-pipeline.sh` löschte im Pre-flight
+  eine getrackte Datei. Die Audit-Spur `tasks/interrupt-log.jsonl` bleibt getrackt. **Für Konsumenten zu tun:** ein bereits
+  getracktes Sentinel mit `git rm --cached tasks/INTERRUPT-<id>.md` aus dem Index nehmen und committen, denn `.gitignore`
+  erfasst keine getrackten Dateien. Prüfen lässt sich das mit `git ls-files 'tasks/INTERRUPT-*.md'`.
 - **pre-push bewertet die Ziel-Refs statt des aktuellen Branches (#101, Factory-ADR-070):** Check 7 liest die Ziele, die
   git dem Hook übergibt. Ein reiner Tag-Push vom Checkout auf `main` ist erlaubt und überspringt die Suiten
   (`commands.test`; Skripte in `pre-push.d/` erhalten `FACTORY_PUSH_TAGS_ONLY=1`). `git push origin HEAD:main` und das

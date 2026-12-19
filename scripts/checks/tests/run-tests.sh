@@ -9871,6 +9871,45 @@ stage3_guard_81 "$TMP_81/gibt-es-nicht.sh" "$COMMANDS_81" >/dev/null
 assert_true "$([ $? -ne 0 ]; echo $?)" "#81: fehlende run-pipeline.sh → Guard rot (fail-closed)"
 rm -rf "$TMP_81"
 
+# ─── Factory-Issue #122: Interrupt-Sentinel tasks/INTERRUPT-<id>.md im Factory-Anteil der .gitignore ───────────
+# Das Sentinel ist ein transientes Signal (Factory-ADR-004); breites Staging trug es in einen Task-PR
+# (nothra/tch-gastro-services#351). Geprüft wird das ausgelieferte Fragment, die zusammengesetzte .gitignore dieses
+# Repos prüft die Projekt-Suite.
+echo ""
+echo "#122 Interrupt-Sentinel im Factory-Anteil der .gitignore:"
+GI_FRAGMENT_122="$FACTORY_ROOT/docs/factory/gitignore.factory"
+TMP_122="$(mktemp -d)"; git -C "$TMP_122" init -q; cp "$GI_FRAGMENT_122" "$TMP_122/.gitignore"
+# git init setzt auf macOS core.ignorecase=true – dann träfe das Muster auch tasks/interrupt-122.md (AK3); fest aus
+git -C "$TMP_122" config core.ignorecase false
+for pr_122 in tasks/INTERRUPT-122.md tasks/INTERRUPT-1.md; do
+  git -C "$TMP_122" check-ignore -q --no-index -- "$pr_122"
+  assert_exit 0 "$?" "#122 AK1: Fragment ignoriert $pr_122"
+done
+for pr_122 in tasks/interrupt-log.jsonl tasks/task-122-interrupt-sentinel-gitignoren.md tasks/interrupt-122.md; do
+  git -C "$TMP_122" check-ignore -q --no-index -- "$pr_122"
+  assert_exit 1 "$?" "#122 AK3: Fragment ignoriert $pr_122 nicht"
+done
+# AK4: der Kommentar direkt über dem Muster grenzt Sentinel und Audit-Spur ab
+comment_122="$(awk '/^#/{c=c $0 "\n"; next} /^tasks\/INTERRUPT-/{printf "%s", c; exit} {c=""}' "$GI_FRAGMENT_122")"
+assert_true "$(grep_in "$comment_122" -qiF 'transient' && grep_in "$comment_122" -qF 'tasks/interrupt-log.jsonl'; echo $?)" \
+  "#122 AK4: Kommentar über dem Muster nennt das Sentinel transient und grenzt tasks/interrupt-log.jsonl ab"
+# AK5: breites Staging nimmt ein vorhandenes Sentinel nicht in den Index, die Nachbar-Artefakte schon
+mkdir -p "$TMP_122/tasks"
+printf 'interrupt\n' > "$TMP_122/tasks/INTERRUPT-122.md"
+printf '{}\n' > "$TMP_122/tasks/interrupt-log.jsonl"
+printf '# Task\n' > "$TMP_122/tasks/task-122-x.md"
+git -C "$TMP_122" add -A
+staged_122="$(git -C "$TMP_122" diff --cached --name-only)"
+assert_true "$(! grep_in "$staged_122" -qxF 'tasks/INTERRUPT-122.md'; echo $?)" "#122 AK5: git add -A staged das Sentinel nicht"
+assert_true "$(grep_in "$staged_122" -qxF 'tasks/interrupt-log.jsonl' && grep_in "$staged_122" -qxF 'tasks/task-122-x.md'; echo $?)" \
+  "#122 AK5: git add -A staged interrupt-log.jsonl und die Task-Datei"
+git -C "$TMP_122" reset -q
+git -C "$TMP_122" add tasks/
+staged_122="$(git -C "$TMP_122" diff --cached --name-only)"
+assert_true "$(! grep_in "$staged_122" -qxF 'tasks/INTERRUPT-122.md' && grep_in "$staged_122" -qxF 'tasks/task-122-x.md'; echo $?)" \
+  "#122 AK5: git add tasks/ staged das Sentinel nicht"
+rm -rf "$TMP_122"
+
 # ─── Factory-Issue #23: Abholen, factory.lock, Integritäts-Gate ───────────────────────────────────
 # Die Testgruppen (TEST_GROUP_FILES_52, factory-lock-*-tests.sh, dazu consumer-subset-tests.sh) laufen seit dem Start als Teilprozesse; hier ihre Ausgabe und Zähler
 test_groups_collect
