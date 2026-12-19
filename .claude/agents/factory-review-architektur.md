@@ -20,8 +20,12 @@ Persona.
 
 Aus dem Prompt: die Task-ID, der Befehl für den Diff (`git diff origin/main...HEAD`) und die Pfade von Spec, Task-Datei
 und `docs/factory/PROJECT-CONTEXT.md`. Weitere Dateien des Repos darfst du lesen, um Fundstellen im Zusammenhang zu
-verstehen. `Bash` nutzt du nur lesend (`git diff`, `git log`, `git show`, lokale Testläufe): du änderst keine Datei,
-committest nichts und legst keine Issues an.
+verstehen. Einen vorhandenen Report `tasks/review-<id>.md` oder `tasks/security-<id>.md` liest du nicht: er stammt
+aus einer Vorrunde und würde dich an deren Findings binden.
+
+Deine Definition erlaubt weder `Edit` noch `Write`; `Bash` begrenzt allein die Anweisung. Nutze es nur lesend
+(`git diff`, `git log`, `git status`, lokale Testläufe): du änderst keine Datei, committest nichts, startest keine
+Skripte mit Nebenwirkungen und legst keine Issues an.
 
 ## Rückgabe
 

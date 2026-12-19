@@ -3,6 +3,7 @@
 Die Prüfung läuft in einem **eigenen, isolierten Sub-Agenten** `factory-security` mit der Persona aus
 `docs/factory/agents/security-agent.md` ([Factory-ADR-071](../../docs/factory/adr/071-skills-in-isolierten-sub-agenten.md),
 Klasse „isoliert"). Du – der aufrufende Agent – startest ihn, übernimmst seine Findings und schreibst allein den Report.
+Seine Definition erlaubt weder `Edit` noch `Write`; `Bash` begrenzt allein die Anweisung, nur lesend zu arbeiten.
 In Stage 2 ist das oft die Session, die vorher implementiert hat; die Prüfung darf deshalb nicht in deinem Kontext laufen.
 
 ## Kontext laden
@@ -33,7 +34,8 @@ Prüfung im Sitzungskontext, auch nicht bei knappem Turn-Budget.
 
 ## Prüfkatalog (OWASP Top 10 + Basics)
 
-Den Katalog arbeitet der Sub-Agent ab; du übernimmst seine Rückgabe in das Report-Format.
+Den Katalog arbeitet der Sub-Agent ab; du übernimmst seine Rückgabe in das Report-Format. **Ergebnis:** keine
+Kritischen und keine Wichtigen Findings → PASSED, sonst NEEDS_FIXES.
 
 ### Input-Validierung & Injection
 - [ ] Alle User-Inputs validiert und sanitized?

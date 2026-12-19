@@ -2,8 +2,9 @@
 
 Drei Review-Perspektiven prüfen den Diff unabhängig voneinander, jede in einem **eigenen, isolierten Sub-Agenten**
 ([Factory-ADR-071](../../docs/factory/adr/071-skills-in-isolierten-sub-agenten.md), Klasse „isoliert"). Du – der
-aufrufende Agent – startest sie, führst ihre Ergebnisse zusammen und schreibst allein den Report. Kein Sub-Agent ändert
-Dateien: die Agent-Definitionen unter `.claude/agents/` erlauben weder `Edit` noch `Write`.
+aufrufende Agent – startest sie, führst ihre Ergebnisse zusammen und schreibst allein den Report. Die
+Agent-Definitionen unter `.claude/agents/` erlauben weder `Edit` noch `Write`; `Bash` begrenzt allein die Anweisung,
+nur lesend zu arbeiten (ADR-071 D2).
 
 Personas: `docs/factory/agents/review-agent.md` (je Perspektive ein Abschnitt; dort stehen die Prüffragen)
 
@@ -52,7 +53,7 @@ keinen ohne Empfehlung. Kein Rückfall auf einen Review im Sitzungskontext, auch
   ein, gilt die höhere Stufe, mit Begründung.
 - **Format übersetzen:** weicht eine Rückgabe vom erwarteten Gerüst ab, überträgst du sie – die Überschriften des
   Reports bleiben unverändert.
-- **Empfehlung** nach der Persona: nur Nitpicks → APPROVED, sonst NEEDS_REWORK.
+- **Empfehlung:** keine Kritischen und keine Wichtigen Findings → APPROVED, sonst NEEDS_REWORK.
 
 ## Output-Format
 

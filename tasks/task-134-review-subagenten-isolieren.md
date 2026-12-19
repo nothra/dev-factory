@@ -125,6 +125,8 @@ Mutationen, jede rot (`mutation134r.log` im Scratchpad). `.claude/`-Anteil als `
 
 Blocker 2026-12-19: Der Mensch wendet `git apply tasks/patch-134-rework.diff` an und committet; bis dahin sind 25 der
 `#134 R1`-Guards im Branch rot. Danach `tasks/patch-134-rework.diff` vor dem Merge entfernen.
+Erledigt 2026-12-19: Patch auf Anweisung des Menschen angewendet (Gruppe 134: 111 grün / 0 rot), mit dem
+`.claude/`-Anteil committet und gepusht; `tasks/patch-134-rework.diff` im selben Commit entfernt.
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
