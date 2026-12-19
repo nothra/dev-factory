@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Das transiente Interrupt-Sentinel `tasks/INTERRUPT-<id>.md` in den Factory-Anteil der `.gitignore`
@@ -61,6 +61,9 @@ der ausgelieferten Suite (Factory-ADR-064 D6) aufweichen würde. Kein neues Verh
 
 ## Codify-Notizen
 Codify 2026-12-19: eine Lesson (Ignore-Muster + `core.ignorecase`, `build-tooling.md`). Report: [`codify-122.md`](codify-122.md).
+
+## PR-Shepherd-Notizen
+PR-Shepherd 2026-12-19: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `fix/122-interrupt-sentinel-gitignoren`
