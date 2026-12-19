@@ -41,8 +41,8 @@ Randbedingungen:
 | **delegiert** | `implement`, `bug-fix`, `test`, `refactor` | ein Sub-Agent mit der Persona | die Session arbeitet selbst weiter |
 | **in der Session** | `requirements`, `architecture` | der Agent der Session nimmt die Rolle ein | – |
 
-Der Skill-Text sagt in jeder Klasse genau, was passiert. „Spawne …" steht nur noch dort, wo tatsächlich ein
-Sub-Agent startet.
+Der Skill-Text sagt in jeder Klasse genau, was passiert: „Starte" bzw. „Delegiere" in den Klassen „isoliert" und
+„delegiert", „Nimm die Rolle … selbst ein" in der Klasse „in der Session". „Spawne …" steht in keinem Skill mehr.
 
 **D2 · Eigene Agent-Definitionen für die Klasse „isoliert".** Die Factory liefert unter `.claude/agents/` vier
 Definitionen aus:
@@ -57,10 +57,13 @@ Definitionen aus:
 - **Erlaubte Tools** im Frontmatter: lesende Werkzeuge und `Bash` (für `git diff` und lokale Testläufe); kein
   `Edit`, kein `Write`, kein Agent-Tool. `Edit`, `Write` und das Starten weiterer Agenten sperrt so der Harness;
   `Bash` begrenzt allein die Anweisung, nur lesend zu arbeiten. Was ein Agent über `Bash` dennoch ausführen könnte,
-  begrenzen nur die Allow-Liste und die Hooks in `.claude/settings.json` – und die geben etwa `bash scripts/*` frei.
+  begrenzen nur die Allow-Liste und die Hooks in `.claude/settings.json` – und die geben etwa `bash scripts/*`,
+  `gh pr merge`, `gh pr ready`, `gh pr update-branch` und `gh run rerun` ohne Rückfrage frei.
   Diese Restlücke steht unter Konsequenzen.
 - **Inhalt** ist ein schlanker Rahmen: Rolle, Eingaben, Rückgabe-Format und der Verweis auf den Persona-Abschnitt.
-  Die Prüffragen stehen weiter nur in `docs/factory/agents/` (eine Quelle, kein Drift). Ausnahme: `factory-security`
+  Die Prüffragen stehen weiter nur in `docs/factory/agents/` (eine Quelle, kein Drift). Eine Review-Perspektive liest
+  die ganze `review-agent.md`, prüft aber nur nach ihrem Abschnitt; das ist bewusst so, denn die übrigen Abschnitte
+  enthalten Prüffragen, keine Findings, und bringen kein Anchoring. Ausnahme: `factory-security`
   arbeitet den Prüfkatalog aus `.claude/commands/security-review.md` ab, weil er dort schon vor diesem ADR stand.
 - **Präfix `factory-`** hält die Namen von Agent-Definitionen eines Konsumenten getrennt.
 - **Ownership:** neue Zeile `factory | .claude/agents/factory-*.md` in `OWNERSHIP.md`; damit sind die Dateien im
@@ -80,9 +83,16 @@ der Diff-Befehl die Reports aus:
 lesen die Sub-Agenten den Abschnitt `## Review-Findings` der Task-Datei nicht, in dem Rework-Runden die Findings der
 Vorrunde zusammenfassen. Testläufe führen sie nur in einem eigenen Verzeichnis aus, weil die drei Perspektiven
 gleichzeitig im selben Arbeitsbaum laufen (Lesson „Review-Sub-Agenten bekommen eigene Arbeitsverzeichnisse").
+Gibt die Allow-Liste `mktemp` nicht frei (so unter Stage 3, `claude --print`), entfallen eigene Testläufe der
+Perspektiven; sie prüfen dann lesend und nennen eine nicht ausgeführte Prüfung als solche. Der Koordinator prüft
+Kritisch-/Wichtig-Behauptungen nach der Rückgabe selbst nach (D4).
 
 **D4 · Zusammenführung und Nachweis im Report.** Der aufrufende Agent führt die Rückgaben zusammen (Dubletten
-zusammengelegt, Priorität je Finding begründet) und schreibt allein den Report. Direkt unter der Titelzeile steht ein
+zusammengelegt, Priorität je Finding begründet) und schreibt allein den Report. Vor dem Start bildet er sich keine
+eigene Einschätzung (kein Anchoring); **nach** der Rückgabe prüft er jede Kritisch-/Wichtig-Behauptung über Shell- oder
+Sprachverhalten mit einem eigenen Repro nach und fährt im Security-Review die Gegenprobe für die Angriffsfläche der
+Task selbst (Lesson „Review-Sub-Agent kann eine falsche Bash-/Shell-Verhaltensbehauptung als ‚empirisch geprüft'
+ausgeben"). Direkt unter der Titelzeile steht ein
 fester Abschnitt:
 
 ```markdown

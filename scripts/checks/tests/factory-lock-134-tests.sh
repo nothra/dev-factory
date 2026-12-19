@@ -30,12 +30,12 @@ frontmatter_value_134() {
   awk -v key="$2" '
     NR == 1 && $0 != "---" { exit }
     NR > 1 && $0 == "---"  { exit }
-    NR > 1 && index($0, key ":") == 1 { sub("^" key ":[[:space:]]*", ""); print; exit }
+    NR > 1 && index($0, key ":") == 1 { v = substr($0, length(key) + 2); sub(/^[[:space:]]*/, "", v); print v; exit }
   ' "$1"
 }
 
 # line_of_134 <datei> <zeile> – Nummer der ersten Zeile, die exakt so lautet (leer, wenn keine)
-line_of_134() { [ -f "$1" ] && grep -nxF -- "$2" "$1" | head -1 | cut -d: -f1; }
+line_of_134() { [ -f "$1" ] && grep -m1 -nxF -- "$2" "$1" | cut -d: -f1; }
 
 # section_before_134 <datei> <früher> <später> – 0, wenn beide Zeilen existieren und <früher> vor <später> steht
 section_before_134() {
@@ -76,7 +76,7 @@ while IFS=: read -r name_134 persona_134 section_134; do
   if [ -n "$section_134" ]; then
     assert_contains_286 "$def_flat_134" "$section_134" "#134 D2: $name_134 verweist auf den Persona-Abschnitt „$section_134“"
   fi
-  assert_contains_286 "$def_flat_134" 'keinen Gesprächsverlauf' \
+  assert_contains_286 "$def_flat_134" 'keinen Gesprächsverlauf der aufrufenden Session' \
     "#134 D2: $name_134 hält fest, dass er keinen Gesprächsverlauf der aufrufenden Session kennt"
 done <<< "$ISOLATED_AGENTS_134"
 
@@ -89,7 +89,7 @@ done
 assert_contains_286 "$review_flat_134" 'in einer einzigen Nachricht' "#134 AK1: review.md startet die drei Perspektiven parallel (D3)"
 assert_contains_286 "$review_flat_134" 'keine Findings oder Einschätzungen einer anderen Perspektive' \
   "#134 AK1: review.md gibt keiner Perspektive die Findings einer anderen mit"
-assert_contains_286 "$review_flat_134" 'keinen Gesprächsverlauf' "#134 AK1: review.md gibt den Perspektiven keinen Gesprächsverlauf mit"
+assert_contains_286 "$review_flat_134" 'keinen Gesprächsverlauf dieser Session' "#134 AK1: review.md gibt den Perspektiven keinen Gesprächsverlauf mit"
 assert_absent "$review_flat_134" 'sequenziell' "#134 AK1: review.md spricht nicht mehr von sequenziellen Review-Runden"
 
 for line_134 in '- Perspektive logik: Sub-Agent factory-review-logik' \
@@ -120,7 +120,7 @@ assert_absent "$persona_flat_134" 'Review-Datei schreiben' "#134 AK5: review-age
 SECURITY_134="$COMMANDS_134/security-review.md"
 security_flat_134="$(flat_or_empty_134 "$SECURITY_134")"
 assert_contains_286 "$security_flat_134" '`factory-security`' "#134 AK6: security-review.md startet den Sub-Agenten factory-security"
-assert_contains_286 "$security_flat_134" 'keinen Gesprächsverlauf' "#134 AK6: security-review.md gibt dem Sub-Agenten keinen Gesprächsverlauf mit"
+assert_contains_286 "$security_flat_134" 'keinen Gesprächsverlauf dieser Session' "#134 AK6: security-review.md gibt dem Sub-Agenten keinen Gesprächsverlauf mit"
 assert_true "$([ -n "$(line_of_134 "$SECURITY_134" '- Perspektive security: Sub-Agent factory-security')" ]; echo $?)" \
   "#134 AK7: security-review.md-Report-Vorlage trägt die Nachweiszeile"
 section_before_134 "$SECURITY_134" '## Isolation' '## Kritische Findings (Blocker)'
@@ -172,7 +172,7 @@ done <<< "$ROLE_CLASSES_134"
 assert_contains_286 "$(flat_or_empty_134 "$FACTORY_MD_134")" 'adr/071-skills-in-isolierten-sub-agenten.md' \
   "#134 AK12: FACTORY.md → Agent-Rollen verweist auf Factory-ADR-071"
 
-# ── Review-Runde 1 (#134): ehrliche Tool-Grenze, kein Anchoring über Vorrunden-Reports, Rest-Findings ────────────────
+# ── Tool-Grenze, Anchoring über alte Reports, Ergebnis-Regeln, Delegation ────────────────
 # Die Agent-Definitionen sperren `Edit`/`Write` per Harness; `Bash` (für `git diff` und Testläufe) begrenzt nur der
 # Prompt. Jede Stelle, die die Tool-Grenze beschreibt, sagt das mit demselben Satzteil – kein Text verspricht mehr.
 TOOL_LIMIT_PHRASE_134='`Bash` begrenzt allein die Anweisung'
@@ -182,47 +182,47 @@ for doc_134 in "$ADR_071_134" "$FACTORY_MD_134" "$REVIEW_134" "$SECURITY_134" \
                "$AGENTS_134/factory-review-logik.md" "$AGENTS_134/factory-review-qualitaet.md" \
                "$AGENTS_134/factory-review-architektur.md" "$AGENTS_134/factory-security.md"; do
   assert_contains_286 "$(flat_or_empty_134 "$doc_134")" "$TOOL_LIMIT_PHRASE_134" \
-    "#134 R1: ${doc_134#"$ROOT_134"/} grenzt die Tool-Grenze ehrlich ein (Bash nur per Anweisung lesend)"
+    "#134 Tool-Grenze: ${doc_134#"$ROOT_134"/} grenzt die Tool-Grenze ehrlich ein (Bash nur per Anweisung lesend)"
 done
 adr_flat_134="$(flat_or_empty_134 "$ADR_071_134")"
 assert_absent "$adr_flat_134" 'Die Tool-Grenze erzwingt so der Harness, nicht ein Prompt' \
-  "#134 R1: ADR-071 behauptet keine vollständige Harness-Tool-Grenze mehr"
-assert_absent "$(flat_or_empty_134 "$FACTORY_MD_134")" 'ohne Schreib-Tools' "#134 R1: FACTORY.md verspricht keine Agenten „ohne Schreib-Tools“"
-assert_absent "$review_flat_134" 'Kein Sub-Agent ändert Dateien' "#134 R1: review.md verspricht nicht, dass kein Sub-Agent Dateien ändern kann"
+  "#134 Tool-Grenze: ADR-071 behauptet keine vollständige Harness-Tool-Grenze mehr"
+assert_absent "$(flat_or_empty_134 "$FACTORY_MD_134")" 'ohne Schreib-Tools' "#134 Tool-Grenze: FACTORY.md verspricht keine Agenten „ohne Schreib-Tools“"
+assert_absent "$review_flat_134" 'Kein Sub-Agent ändert Dateien' "#134 Tool-Grenze: review.md verspricht nicht, dass kein Sub-Agent Dateien ändern kann"
 
 # Kein Anchoring über Rework-Runden: ein Report der Vorrunde liegt im Repo und darf keiner Perspektive als Eingabe dienen.
 for name_134 in factory-review-logik factory-review-qualitaet factory-review-architektur factory-security; do
   def_flat_134="$(flat_or_empty_134 "$AGENTS_134/$name_134.md")"
   assert_contains_286 "$def_flat_134" 'Einen vorhandenen Report `tasks/review-<id>.md` oder `tasks/security-<id>.md` liest du nicht' \
-    "#134 R1: $name_134 liest keinen Report einer Vorrunde (kein Anchoring)"
-  assert_absent "$def_flat_134" '`git show`' "#134 R1: $name_134 nennt kein git show (nicht in der Allow-Liste)"
+    "#134 Anchoring: $name_134 liest keinen Report einer Vorrunde (kein Anchoring)"
+  assert_absent "$def_flat_134" '`git show`' "#134 Tool-Grenze: $name_134 nennt kein git show (nicht in der Allow-Liste von .claude/settings.json)"
 done
-assert_contains_286 "$adr_flat_134" 'Report der Vorrunde' "#134 R1: ADR-071 D3 schließt den Report der Vorrunde als Eingabe aus"
+assert_contains_286 "$adr_flat_134" 'Report der Vorrunde' "#134 Anchoring: ADR-071 D3 schließt den Report der Vorrunde als Eingabe aus"
 
 # ADR-071 ist mit diesem PR umgesetzt; der erledigte Kleinfund zur Agenten-Anzahl ist entfernt.
 grep -qE '^Accepted \(2026-12-19' "$ADR_071_134" 2>/dev/null
-assert_exit 0 "$?" "#134 R1: ADR-071 steht auf Accepted"
+assert_exit 0 "$?" "#134 Doku: ADR-071 steht auf Accepted"
 grep -qE '^\| 071 \|.*\| Accepted \|$' "$ROOT_134/docs/factory/adr/README.md" 2>/dev/null
-assert_exit 0 "$?" "#134 R1: ADR-Index führt 071 als Accepted"
+assert_exit 0 "$?" "#134 Doku: ADR-Index führt 071 als Accepted"
 assert_absent "$(flat_or_empty_134 "$ROOT_134/docs/factory/kleinfunde.md")" 'widersprechen sich zur Agenten-Anzahl' \
-  "#134 R1: kleinfunde.md enthält den durch AK5 erledigten Kleinfund nicht mehr"
+  "#134 Doku: kleinfunde.md enthält den durch AK5 erledigten Kleinfund nicht mehr"
 
 # Eindeutige Ergebnis-Regeln für beide isolierten Skills.
 assert_contains_286 "$review_flat_134" 'keine Kritischen und keine Wichtigen Findings → APPROVED, sonst NEEDS_REWORK' \
-  "#134 R1: review.md leitet die Empfehlung eindeutig ab (auch bei gar keinen Findings)"
+  "#134 Ergebnis-Regel: review.md leitet die Empfehlung eindeutig ab (auch bei gar keinen Findings)"
 assert_contains_286 "$security_flat_134" 'keine Kritischen und keine Wichtigen Findings → PASSED, sonst NEEDS_FIXES' \
-  "#134 R1: security-review.md nennt die Regel für das Ergebnis"
+  "#134 Ergebnis-Regel: security-review.md nennt die Regel für das Ergebnis"
 
 # Delegierte Skills: $ARGUMENTS erklärt, Neustart nach Rückfrage mit bisherigem Stand.
 while IFS=: read -r skill_134 _; do
   skill_flat_134="$(flat_or_empty_134 "$COMMANDS_134/$skill_134.md")"
   assert_contains_286 "$skill_flat_134" 'In der Skill-Datei steht `$ARGUMENTS` für diese Task-ID' \
-    "#134 R1: $skill_134.md erklärt dem Sub-Agenten den Platzhalter \$ARGUMENTS"
+    "#134 Delegation: $skill_134.md erklärt dem Sub-Agenten den Platzhalter \$ARGUMENTS"
   assert_contains_286 "$skill_flat_134" 'mit der Antwort und dem bisherigen Stand' \
-    "#134 R1: $skill_134.md startet den Sub-Agenten nach einer Rückfrage mit dem bisherigen Stand neu"
+    "#134 Delegation: $skill_134.md startet den Sub-Agenten nach einer Rückfrage mit dem bisherigen Stand neu"
 done <<< "$DELEGATED_134"
 
-# ── Review-Runde 2 (#134): Anchoring auch über Diff und Task-Datei schließen, Testläufe nur im eigenen Verzeichnis ─────
+# ── Anchoring über Diff und Task-Datei, eigenes Arbeitsverzeichnis, Rollentrennung ──────────────────────────────────
 # Committete Reports stehen im Diff; der Diff-Befehl schließt sie deshalb aus. Die Task-Datei fasst Findings der Vorrunde
 # im Abschnitt `## Review-Findings` zusammen; den lesen die Perspektiven nicht.
 DIFF_CMD_134="git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md'"
@@ -230,27 +230,89 @@ for doc_134 in "$REVIEW_134" "$SECURITY_134" "$ADR_071_134" \
                "$AGENTS_134/factory-review-logik.md" "$AGENTS_134/factory-review-qualitaet.md" \
                "$AGENTS_134/factory-review-architektur.md" "$AGENTS_134/factory-security.md"; do
   assert_contains_286 "$(flat_or_empty_134 "$doc_134")" "$DIFF_CMD_134" \
-    "#134 R2: ${doc_134#"$ROOT_134"/} gibt den Diff ohne Reports der Vorrunde vor"
+    "#134 Anchoring: ${doc_134#"$ROOT_134"/} gibt den Diff ohne Reports der Vorrunde vor"
 done
-assert_contains_286 "$adr_flat_134" '## Review-Findings' "#134 R2: ADR-071 D3 schließt den Abschnitt Review-Findings der Task-Datei als Eingabe aus"
+assert_contains_286 "$adr_flat_134" '## Review-Findings' "#134 Anchoring: ADR-071 D3 schließt den Abschnitt Review-Findings der Task-Datei als Eingabe aus"
 for name_134 in factory-review-logik factory-review-qualitaet factory-review-architektur factory-security; do
   def_flat_134="$(flat_or_empty_134 "$AGENTS_134/$name_134.md")"
   assert_contains_286 "$def_flat_134" 'Den Abschnitt `## Review-Findings` der Task-Datei liest du nicht' \
-    "#134 R2: $name_134 liest die Findings-Zusammenfassung der Task-Datei nicht (kein Anchoring)"
+    "#134 Anchoring: $name_134 liest die Findings-Zusammenfassung der Task-Datei nicht (kein Anchoring)"
   assert_contains_286 "$def_flat_134" 'nur in einem eigenen Verzeichnis (`mktemp -d`)' \
-    "#134 R2: $name_134 führt Testläufe nur in einem eigenen Verzeichnis aus (parallele Perspektiven)"
+    "#134 Arbeitsverzeichnis: $name_134 führt Testläufe nur in einem eigenen Verzeichnis aus (parallele Perspektiven)"
 done
 assert_contains_286 "$(flat_or_empty_134 "$AGENTS_134/factory-security.md")" 'Aus `.claude/commands/security-review.md` befolgst du nur den Abschnitt „Prüfkatalog“' \
-  "#134 R2: factory-security befolgt aus dem Skill nur den Prüfkatalog"
+  "#134 Rollentrennung: factory-security befolgt aus dem Skill nur den Prüfkatalog"
 for doc_134 in "$REVIEW_134" "$SECURITY_134"; do
   assert_contains_286 "$(flat_or_empty_134 "$doc_134")" 'Einen vorhandenen älteren Report gibst du nicht als Ergebnis dieses Laufs aus' \
-    "#134 R2: ${doc_134#"$ROOT_134"/} gibt im Fehlerfall keinen alten Report als aktuell aus"
+    "#134 Ergebnis-Regel: ${doc_134#"$ROOT_134"/} gibt im Fehlerfall keinen alten Report als aktuell aus"
 done
 security_persona_flat_134="$(flat_or_empty_134 "$PERSONAS_134/security-agent.md")"
-assert_absent "$security_persona_flat_134" 'Pipeline sofort stoppen' "#134 R2: security-agent.md stoppt die Pipeline nicht selbst"
+assert_absent "$security_persona_flat_134" 'Pipeline sofort stoppen' "#134 Rollentrennung: security-agent.md stoppt die Pipeline nicht selbst"
 assert_contains_286 "$security_persona_flat_134" 'als Blocker an den aufrufenden Skill zurück' \
-  "#134 R2: security-agent.md gibt Kritisches als Blocker an den Skill zurück"
+  "#134 Rollentrennung: security-agent.md gibt Kritisches als Blocker an den Skill zurück"
 grep -qE '^\| `SUBAGENT_UNAVAILABLE` \|' "$ROOT_134/docs/factory/OPERATING.md" 2>/dev/null
-assert_exit 0 "$?" "#134 R2: OPERATING.md → Interrupts kennt SUBAGENT_UNAVAILABLE"
+assert_exit 0 "$?" "#134 Doku: OPERATING.md → Interrupts kennt SUBAGENT_UNAVAILABLE"
+
+# ── Rollentrennung im Security-Skill, Nachprüfung durch den Koordinator, Gleichlauf der Kopien ──────────────────────
+# section_text_134 <datei> <überschrift> – Text des Abschnitts ab der exakten Überschriftzeile bis vor die nächste `## `
+section_text_134() {
+  [ -f "$1" ] || return 1
+  awk -v h="$2" '$0 == h { on = 1; next } on && /^## / { exit } on { print }' "$1" | tr '\n' ' ' | tr -s ' '
+}
+security_merge_134="$(section_text_134 "$SECURITY_134" '## Zusammenführen')"
+security_catalog_134="$(section_text_134 "$SECURITY_134" '## Prüfkatalog (OWASP Top 10 + Basics)')"
+assert_contains_286 "$security_merge_134" 'keine Kritischen und keine Wichtigen Findings → PASSED, sonst NEEDS_FIXES' \
+  "#134 Rollentrennung: security-review.md führt die Ergebnis-Regel im Abschnitt Zusammenführen"
+assert_true "$([ -n "$security_catalog_134" ]; echo $?)" "#134 Rollentrennung: security-review.md hat den Abschnitt Prüfkatalog"
+assert_absent "$security_catalog_134" 'PASSED' "#134 Rollentrennung: der Prüfkatalog (Eingabe des Sub-Agenten) enthält keine Ergebnis-Regel"
+assert_absent "$security_catalog_134" 'du übernimmst' "#134 Rollentrennung: der Prüfkatalog richtet sich nicht an den aufrufenden Agenten"
+
+# Lesson „Review-Sub-Agent kann eine falsche Bash-/Shell-Verhaltensbehauptung als ‚empirisch geprüft' ausgeben":
+# der Koordinator prüft nach der Rückgabe selbst nach – vor dem Start bleibt er ohne eigene Einschätzung (kein Anchoring).
+review_merge_134="$(section_text_134 "$REVIEW_134" '## Zusammenführen')"
+for merge_134 in "review.md:$review_merge_134" "security-review.md:$security_merge_134"; do
+  assert_contains_286 "${merge_134#*:}" 'prüfst du nach der Rückgabe selbst mit einem minimalen Repro nach' \
+    "#134 Nachprüfung: ${merge_134%%:*} lässt den Koordinator Kritisch-/Wichtig-Behauptungen selbst nachprüfen"
+done
+assert_contains_286 "$security_merge_134" 'Gegenprobe für die Angriffsfläche dieser Task' \
+  "#134 Nachprüfung: security-review.md lässt den Koordinator die Gegenprobe selbst fahren"
+
+# Delegations-Absatz: in allen vier Skills derselbe Wortlaut bis auf Persona- und Skill-Pfad.
+delegation_text_134() {
+  [ -f "$1" ] || return 1
+  awk '/^Delegiere die Arbeit/ { on = 1 } on && !NF { exit } on { print }' "$1" | tr '\n' ' ' | tr -s ' ' \
+    | sed -E 's#`docs/factory/agents/[a-z-]+\.md`#PERSONA#; s#`\.claude/commands/[a-z-]+\.md`#SKILL#'
+}
+delegation_ref_134="$(delegation_text_134 "$COMMANDS_134/implement.md")"
+assert_true "$([ -n "$delegation_ref_134" ]; echo $?)" "#134 Delegation: implement.md hat einen Delegations-Absatz als Referenz"
+for skill_134 in bug-fix test refactor; do
+  assert_true "$([ "$(delegation_text_134 "$COMMANDS_134/$skill_134.md")" = "$delegation_ref_134" ]; echo $?)" \
+    "#134 Delegation: $skill_134.md hat denselben Delegations-Absatz wie implement.md (bis auf Persona/Skill)"
+done
+
+# Agent-Definitionen: die drei Review-Perspektiven gleich bis auf Name, Beschreibung, Titel und Persona-Abschnitt;
+# der gemeinsame Abschnitt Eingaben auch in factory-security gleich.
+review_def_norm_134() {
+  [ -f "$1" ] || return 1
+  sed -E '/^(name|description): /d; /^# Review-Perspektive /d' "$1" | tr '\n' ' ' | tr -s ' ' \
+    | sed -E 's/„Perspektive [0-9]: [^“"]*[“"]/„PERSPEKTIVE“/'
+}
+review_def_ref_134="$(review_def_norm_134 "$AGENTS_134/factory-review-logik.md")"
+for name_134 in factory-review-qualitaet factory-review-architektur; do
+  assert_true "$([ -n "$review_def_ref_134" ] && [ "$(review_def_norm_134 "$AGENTS_134/$name_134.md")" = "$review_def_ref_134" ]; echo $?)" \
+    "#134 Gleichlauf: $name_134 gleicht factory-review-logik bis auf Name, Titel und Persona-Abschnitt"
+done
+inputs_ref_134="$(section_text_134 "$AGENTS_134/factory-review-logik.md" '## Eingaben')"
+assert_true "$([ -n "$inputs_ref_134" ] && [ "$(section_text_134 "$AGENTS_134/factory-security.md" '## Eingaben')" = "$inputs_ref_134" ]; echo $?)" \
+  "#134 Gleichlauf: factory-security hat denselben Abschnitt Eingaben wie die Review-Perspektiven"
+
+# Testläufe unter Stage 3: die Allow-Liste gibt `mktemp` nicht frei – Definitionen und ADR sagen, was dann gilt.
+for doc_134 in "$ADR_071_134" "$AGENTS_134/factory-review-logik.md" "$AGENTS_134/factory-security.md"; do
+  assert_contains_286 "$(flat_or_empty_134 "$doc_134")" 'Gibt die Allow-Liste `mktemp` nicht frei' \
+    "#134 Arbeitsverzeichnis: ${doc_134#"$ROOT_134"/} sagt, was ohne freigegebenes mktemp gilt"
+done
+assert_contains_286 "$review_flat_134" 'immer genau drei Zeilen' "#134 Ergebnis-Regel: review.md verlangt genau drei Nachweiszeilen"
+assert_absent "$adr_flat_134" '„Spawne …" steht nur noch dort' "#134 Doku: ADR-071 beschreibt den tatsächlichen Skill-Wortlaut"
+assert_contains_286 "$adr_flat_134" '`gh pr merge`' "#134 Tool-Grenze: ADR-071 nennt die freigegebenen gh-Befehle der Restlücke"
 
 test_group_finish; exit $?

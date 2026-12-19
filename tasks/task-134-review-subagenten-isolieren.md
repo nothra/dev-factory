@@ -178,6 +178,35 @@ Der Review meldet den Circuit Breaker (dritte Runde). Offene wichtige Findings: 
 nachprüfen (Lesson aus nothra/tch-gastro-services#314); Wortgleichheit der Delegations-Absätze und Agent-Definitionen
 per Guard (in Runde 1/2 bewusst nicht umgesetzt); Folge-Issues für `Bash`-Grenze und Isolations-Gate anlegen.
 
+### Rework Runde 3 (/implement, 2026-12-19) – über den Circuit Breaker hinaus, auf Entscheidung des Menschen
+
+Der Mensch hat nach Runde 3 „Alles umsetzen" gewählt (inklusive Review-Runde 4).
+
+Behoben (Wichtig):
+- **Rollentrennung im Security-Skill:** Ergebnis-Regel aus dem Abschnitt „Prüfkatalog" in einen neuen Abschnitt
+  „Zusammenführen" verschoben; der Prüfkatalog richtet sich nur noch an `factory-security`.
+- **Nachprüfung durch den Koordinator:** `review.md` und `security-review.md` → „Zusammenführen": Kritisch-/Wichtig-
+  Behauptungen nach der Rückgabe mit eigenem Repro nachprüfen, im Security-Review die Gegenprobe für die
+  Angriffsfläche selbst fahren (Lesson aus nothra/tch-gastro-services#314); ADR-071 D4 nennt das.
+- **Gleichlauf der Kopien:** Guards vergleichen die vier Delegations-Absätze (bis auf Persona/Skill-Pfad) und die drei
+  Review-Agent-Definitionen (bis auf Name, Titel, Abschnitt); der Abschnitt „Eingaben" ist auch in `factory-security`
+  gleich.
+- Haken „Security-Review bestanden": durch Runde 3 auf dem damaligen Stand gedeckt; Runde 4 prüft den neuen Stand.
+
+Behoben (Nitpicks): `mktemp`-Fallback unter Stage 3 in Agent-Definitionen und ADR; „immer genau drei Zeilen" im
+Isolations-Nachweis; ADR-Wortlaut „Spawne" korrigiert; ADR nennt die freigegebenen `gh`-Befehle der Restlücke und
+die bewusste Lese-Weite der Persona; einheitliche Anführungszeichen in den Agent-Definitionen; Testnamen mit
+thematischen Präfixen statt Rundennummern; schärfere Prüfung „keinen Gesprächsverlauf …"; `grep -m1`, `awk` ohne
+Regex-Schlüssel; `.claude/agents` in `STACK_PATHS_45` der Projekt-Suite.
+
+Offen, wartet auf Freigabe: zwei Folge-Issues („Bash-Zugriff der factory-*-Sub-Agenten hart auf lesende Befehle
+begrenzen", „Isolations-Nachweis per Gate prüfen") – Anlage ist ein Schritt nach außen und braucht die Freigabe des
+Menschen.
+
+Guards: 20 neue Assertions, vor der Änderung 12 rot (die Gleichlauf-Guards waren auf dem gleichen Stand schon grün).
+Mutationsbeleg: 16 Mutationen, jede rot (`mutation134r3.log` im Scratchpad). `.claude/`-Anteil als
+`tasks/patch-134-rework3.diff` (6 Dateien, `git apply --check` grün).
+
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
 
