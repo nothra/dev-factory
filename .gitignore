@@ -28,6 +28,11 @@ coverage-*-tmp/
 # es ist die persistente Quelle der Autonomie-Rate und gehört in die Historie.
 tasks/metrics-*.md
 
+# Interrupt-Sentinel (raise-interrupt.sh): transientes Signal an die laufende Pipeline, das
+# run-pipeline.sh im Pre-flight des nächsten Laufs selbst entfernt – nie committen (Factory-ADR-004, #122).
+# Die Audit-Spur tasks/interrupt-log.jsonl ist davon getrennt und bleibt BEWUSST getrackt.
+tasks/INTERRUPT-*.md
+
 
 # ── dev-factory (Projekt-Anteil) ──
 # Wegwerf-/Scratch-Artefakte der Self-Tests und Probeläufe

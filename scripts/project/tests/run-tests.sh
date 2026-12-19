@@ -351,6 +351,20 @@ for pr_431 in $keep_431; do
 done
 rm -rf "$TMP_GI_431"
 
+# ── #122 AK2/AK3: zusammengesetzte .gitignore dieses Repos ignoriert das Interrupt-Sentinel, nicht seine Nachbarn ──
+# (Drift-Freiheit gegen die Fragmente belegt der --check-Test in #23 AK-28b unten.)
+TMP_GI_122="$(mktemp -d)"; git -C "$TMP_GI_122" init -q; cp "$FACTORY_ROOT/.gitignore" "$TMP_GI_122/"
+git -C "$TMP_GI_122" config core.ignorecase false  # macOS: sonst träfe das Muster auch tasks/interrupt-122.md (AK3)
+for pr_122 in tasks/INTERRUPT-122.md tasks/INTERRUPT-1.md; do
+  git -C "$TMP_GI_122" check-ignore -q --no-index -- "$pr_122"
+  assert_exit 0 "$?" "#122 AK2: zusammengesetzte .gitignore ignoriert $pr_122"
+done
+for pr_122 in tasks/interrupt-log.jsonl tasks/task-122-interrupt-sentinel-gitignoren.md tasks/interrupt-122.md; do
+  git -C "$TMP_GI_122" check-ignore -q --no-index -- "$pr_122"
+  assert_exit 1 "$?" "#122 AK3: zusammengesetzte .gitignore ignoriert $pr_122 nicht"
+done
+rm -rf "$TMP_GI_122"
+
 # ── verschoben aus der ausgelieferten Suite: #431 AK-F2: .github/workflows/ci.yml existiert ──
 assert_true "$([[ -f "$PCI_431" ]]; echo $?)" "#431 AK-F2: .github/workflows/ci.yml existiert"
 
