@@ -1,15 +1,55 @@
 # /security-review – Security-Analyse
 
-Spawne einen spezialisierten Security-Agenten mit der Persona aus
-`docs/factory/agents/security-agent.md`.
+Die Prüfung läuft in einem **eigenen, isolierten Sub-Agenten** `factory-security` mit der Persona aus
+`docs/factory/agents/security-agent.md` ([Factory-ADR-071](../../docs/factory/adr/071-skills-in-isolierten-sub-agenten.md),
+Klasse „isoliert"). Du – der aufrufende Agent – startest ihn, übernimmst seine Findings und schreibst allein den Report.
+Seine Definition erlaubt weder `Edit` noch `Write`; `Bash` begrenzt allein die Anweisung, nur lesend zu arbeiten.
+In Stage 2 ist das oft die Session, die vorher implementiert hat; die Prüfung darf deshalb nicht in deinem Kontext laufen.
 
 ## Kontext laden
 
-- `docs/factory/PROJECT-CONTEXT.md`
-- Git diff: `git fetch origin` (best-effort), dann `git diff origin/main...HEAD`
-- `tasks/task-$ARGUMENTS-*.md`
+- `tasks/task-$ARGUMENTS-*.md` und `docs/specs/spec-$ARGUMENTS-*.md` – nur um ihre Pfade festzustellen
+- `git fetch origin` (best-effort), damit der Diff gegen `origin/main` aktuell ist
+
+## Sub-Agenten starten (isoliert)
+
+Starte `factory-security` mit einem Prompt, der **nur** enthält:
+- die Task-ID `$ARGUMENTS`,
+- den Befehl für den Diff:
+  `git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md'`
+  (ohne die Reports früherer Runden, die sonst im Diff stünden),
+- die Pfade von Task-Datei, Spec (falls vorhanden) und `docs/factory/PROJECT-CONTEXT.md`,
+- den Verweis auf den Abschnitt „Prüfkatalog" in `.claude/commands/security-review.md`.
+
+Gib ihm keine eigene Einschätzung und keinen Gesprächsverlauf dieser Session mit – auch nicht zusammengefasst.
+
+## Fail-closed: ohne isolierten Sub-Agenten kein Report
+
+Kann `factory-security` nicht gestartet werden (kein Agent-Werkzeug, Agent-Definition fehlt, Fehler beim Start) oder
+liefert er nichts Verwertbares, schreibst du keinen Security-Report – auch keinen ohne Ergebnis. Kein Rückfall auf eine
+Prüfung im Sitzungskontext, auch nicht bei knappem Turn-Budget.
+
+- **Unter `FACTORY_STAGE=3`:** `bash scripts/raise-interrupt.sh $ARGUMENTS SUBAGENT_UNAVAILABLE "<was fehlte>"
+  "<Aktion des Menschen, z. B. Agent-Definitionen per factory-sync.sh übernehmen und /security-review neu starten>"`;
+  danach endet der Schritt, die Pipeline stoppt (ADR-004).
+- **Interaktiv:** Melde dem Menschen, dass `factory-security` fehlte oder scheiterte, und beende den Schritt.
+
+Einen vorhandenen älteren Report gibst du nicht als Ergebnis dieses Laufs aus; er stammt aus einer früheren Runde.
+
+## Zusammenführen
+
+Übertrage die Rückgabe von `factory-security` in das Report-Format unten:
+- **Nachprüfen:** Jede Kritisch-/Wichtig-Behauptung über Shell- oder Sprachverhalten prüfst du nach der Rückgabe selbst
+  mit einem minimalen Repro nach; bestätigt sie sich nicht, kommt sie nicht in den Report. Die Gegenprobe für die
+  Angriffsfläche dieser Task fährst du selbst, auch wenn der Sub-Agent sie als nicht betroffen meldet
+  (Lesson „Review-Sub-Agent kann eine falsche Bash-/Shell-Verhaltensbehauptung als ‚empirisch geprüft‘ ausgeben“).
+- **Ergebnis:** keine Kritischen und keine Wichtigen Findings → PASSED, sonst NEEDS_FIXES.
+
+Vor dem Start bildest du dir keine eigene Einschätzung; die Nachprüfung folgt erst nach der Rückgabe.
 
 ## Prüfkatalog (OWASP Top 10 + Basics)
+
+Diesen Abschnitt arbeitet der Sub-Agent `factory-security` ab.
 
 ### Input-Validierung & Injection
 - [ ] Alle User-Inputs validiert und sanitized?
@@ -44,6 +84,9 @@ Schreibe Report in `tasks/security-$ARGUMENTS.md`:
 ```markdown
 # Security Review: Task $ARGUMENTS
 
+## Isolation
+- Perspektive security: Sub-Agent factory-security
+
 ## Kritische Findings (Blocker)
 - [ ] [Kategorie] [Beschreibung] [Empfohlene Lösung]
 
@@ -56,6 +99,9 @@ Schreibe Report in `tasks/security-$ARGUMENTS.md`:
 ## Ergebnis
 PASSED | NEEDS_FIXES
 ```
+
+`## Isolation` ist der Nachweis (Factory-ADR-071 D4) und steht nur im Report, wenn `factory-security` tatsächlich
+gelaufen ist. Der Abschnitt steht vor den ausgewerteten Überschriften.
 
 Bei kritischen Findings: Merge BLOCKIERT bis behoben.
 Bei PASSED: Status-Haken `Security-Review bestanden` in der Task-Datei setzen (Zuständigkeit dieses Skills).

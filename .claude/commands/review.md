@@ -1,40 +1,67 @@
 # /review – Multi-Persona Code-Review
 
-Spawne drei spezialisierte Review-Sub-Agenten sequenziell.
-Jeder bekommt nur Lesezugriff – keine Code-Änderungen in diesem Schritt.
+Drei Review-Perspektiven prüfen den Diff unabhängig voneinander, jede in einem **eigenen, isolierten Sub-Agenten**
+([Factory-ADR-071](../../docs/factory/adr/071-skills-in-isolierten-sub-agenten.md), Klasse „isoliert"). Du – der
+aufrufende Agent – startest sie, führst ihre Ergebnisse zusammen und schreibst allein den Report. Die
+Agent-Definitionen unter `.claude/agents/` erlauben weder `Edit` noch `Write`; `Bash` begrenzt allein die Anweisung,
+nur lesend zu arbeiten (ADR-071 D2).
 
-Personas aus: `docs/factory/agents/review-agent.md`
+Personas: `docs/factory/agents/review-agent.md` (je Perspektive ein Abschnitt; dort stehen die Prüffragen)
 
 ## Kontext laden
 
-- `docs/factory/PROJECT-CONTEXT.md`
-- `tasks/task-$ARGUMENTS-*.md`
-- Git diff des aktuellen Branches: `git fetch origin` (best-effort), dann `git diff origin/main...HEAD`
-- Relevante Spec: `docs/specs/spec-$ARGUMENTS-*.md`
+- `tasks/task-$ARGUMENTS-*.md` und `docs/specs/spec-$ARGUMENTS-*.md` – nur um ihre Pfade festzustellen
+- `git fetch origin` (best-effort), damit der Diff gegen `origin/main` aktuell ist
 
-## Review-Runden
+Den Diff prüfst du vor dem Start nicht selbst: das tun die Perspektiven. Eine eigene Vorab-Einschätzung würde sie nur
+färben. Einzelne Behauptungen prüfst du erst nach der Rückgabe nach (Zusammenführen).
 
-### Runde 1: Backend / Logik Review
-**Fokus:** Korrektheit, Fehlerbehandlung, Edge Cases, Datenmodell
-- Sind alle Akzeptanzkriterien aus der Spec erfüllt?
-- Fehlerszenarien korrekt behandelt?
-- Keine unnötige Komplexität?
-- Business Logic korrekt implementiert?
+## Perspektiven starten (parallel, isoliert)
 
-### Runde 2: Code-Qualität Review
-**Fokus:** Clean Code, Testqualität, Wartbarkeit
-- Namen aussagekräftig?
-- Funktionen klein und fokussiert?
-- Tests testen Verhalten, nicht Implementierung?
-- Keine Code-Duplikation?
-- Keine Magic Numbers/Strings?
+Starte die drei Sub-Agenten in einer einzigen Nachricht (drei Agent-Aufrufe nebeneinander), je einen pro Perspektive:
 
-### Runde 3: Architektur & Patterns Review
-**Fokus:** Schicht-Einhaltung, Pattern-Konsistenz, technische Schulden
-- Architektur-Entscheidungen aus ADRs eingehalten?
-- Keine Schicht-Verletzungen?
-- Konsistent mit bestehendem Code-Stil?
-- Projekteigene Zusatzregeln aus `CLAUDE.md`/`PROJECT-CONTEXT.md` des Projekts eingehalten (z. B. im selben PR mitzupflegende Doku)?
+| Perspektive | Sub-Agent | Persona-Abschnitt in `review-agent.md` |
+|-------------|-----------|----------------------------------------|
+| logik | `factory-review-logik` | Perspektive 1: Logik & Korrektheit |
+| qualitaet | `factory-review-qualitaet` | Perspektive 2: Code-Qualität |
+| architektur | `factory-review-architektur` | Perspektive 3: Architektur & Konsistenz |
+
+Jeder Prompt enthält **nur**:
+- die Task-ID `$ARGUMENTS`,
+- den Befehl für den Diff:
+  `git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md'`
+  (ohne die Reports früherer Runden, die sonst im Diff stünden),
+- die Pfade von Spec (falls vorhanden), Task-Datei und `docs/factory/PROJECT-CONTEXT.md`.
+
+Gib keine Findings oder Einschätzungen einer anderen Perspektive mit, keine eigene Bewertung und keinen Gesprächsverlauf
+dieser Session – auch nicht zusammengefasst. Dass eine Perspektive nichts vom Ergebnis der anderen weiß, ist der Zweck
+dieses Schritts (kein Anchoring).
+
+## Fail-closed: ohne isolierte Perspektiven kein Report
+
+Kann ein Sub-Agent nicht gestartet werden (kein Agent-Werkzeug, Agent-Definition fehlt, Fehler beim Start) oder liefert
+eine Perspektive nichts Verwertbares, schreibst du keinen Review-Report – auch keinen aus den übrigen Perspektiven und
+keinen ohne Empfehlung. Kein Rückfall auf einen Review im Sitzungskontext, auch nicht bei knappem Turn-Budget.
+
+- **Unter `FACTORY_STAGE=3`:** `bash scripts/raise-interrupt.sh $ARGUMENTS SUBAGENT_UNAVAILABLE "<welcher Sub-Agent,
+  was fehlte>" "<Aktion des Menschen, z. B. Agent-Definitionen per factory-sync.sh übernehmen und /review neu starten>"`;
+  danach endet der Schritt, die Pipeline stoppt (ADR-004).
+- **Interaktiv:** Melde dem Menschen, welcher Sub-Agent fehlte oder scheiterte, und beende den Schritt.
+
+Einen vorhandenen älteren Report gibst du nicht als Ergebnis dieses Laufs aus; er stammt aus einer früheren Runde.
+
+## Zusammenführen
+
+Übersetze die drei Rückgaben in das Report-Format unten:
+- **Dubletten zusammenlegen:** jede Fundstelle steht einmal; haben mehrere Perspektiven sie gefunden, nenne sie alle.
+- **Priorität je Finding begründen** (Finding-Priorisierung der Persona); stufen Perspektiven denselben Fund verschieden
+  ein, gilt die höhere Stufe, mit Begründung.
+- **Format übersetzen:** weicht eine Rückgabe vom erwarteten Gerüst ab, überträgst du sie – die Überschriften des
+  Reports bleiben unverändert.
+- **Nachprüfen:** Jede Kritisch-/Wichtig-Behauptung über Shell- oder Sprachverhalten prüfst du nach der Rückgabe selbst
+  mit einem minimalen Repro nach; bestätigt sie sich nicht, kommt sie nicht in den Report
+  (Lesson „Review-Sub-Agent kann eine falsche Bash-/Shell-Verhaltensbehauptung als ‚empirisch geprüft‘ ausgeben“).
+- **Empfehlung:** keine Kritischen und keine Wichtigen Findings → APPROVED, sonst NEEDS_REWORK.
 
 ## Output-Format
 
@@ -46,6 +73,11 @@ Schreibe Findings in `tasks/review-$ARGUMENTS.md`.
 
 ```markdown
 # Review: Task $ARGUMENTS
+
+## Isolation
+- Perspektive logik: Sub-Agent factory-review-logik
+- Perspektive qualitaet: Sub-Agent factory-review-qualitaet
+- Perspektive architektur: Sub-Agent factory-review-architektur
 
 ## Kritische Findings (müssen behoben werden)
 - [ ] [Datei:Zeile] [Beschreibung] [Begründung]
@@ -62,6 +94,9 @@ Schreibe Findings in `tasks/review-$ARGUMENTS.md`.
 ## Empfehlung
 APPROVED | NEEDS_REWORK
 ```
+
+`## Isolation` ist der Nachweis (Factory-ADR-071 D4): immer genau drei Zeilen, eine je Perspektive, die tatsächlich in
+ihrem Sub-Agenten gelaufen ist. Fehlt eine Perspektive, gibt es keinen Report (Fail-closed). Der Abschnitt steht vor den ausgewerteten Überschriften.
 
 ## Out-of-Scope-Findings: Schwelle klassifizieren (ADR-018/ADR-043)
 
