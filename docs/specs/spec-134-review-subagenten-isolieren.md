@@ -114,10 +114,9 @@ weil er dem Menschen keine Rückfragen stellen kann. Dort ist der Skill-Text sch
 
 ## Offene Fragen
 
-- [ ] 1. **ADR-Trigger?** Ändert die Factory damit ihr Modell, wie Skills Agenten ausführen? Dann gehört das
-  Modell (welche Skills isoliert, parallel oder nacheinander, Form des Nachweises) in ein ADR → `/architecture`
-  vor `/implement`.
-- [ ] 2. Soll `run-pipeline.sh` den Isolations-Nachweis später selbst prüfen (Gate)? In dieser Task nur
-  „maschinell feststellbar" (AK3/AK7), die Prüfung selbst ist ein möglicher Folge-Schritt.
-- [ ] 3. Laufen die drei Review-Perspektiven parallel oder nacheinander? Fachlich ist beides zulässig, solange
-  AK1 gilt; die Entscheidung trifft `/architecture`.
+- [x] 1. **ADR-Trigger?** Ja – entschieden in
+  [Factory-ADR-071](../factory/adr/071-skills-in-isolierten-sub-agenten.md) (Ausführungsklassen, eigene
+  Agent-Definitionen unter `.claude/agents/`, Nachweis-Format, fail-closed).
+- [x] 2. Prüft `run-pipeline.sh` den Isolations-Nachweis als Gate? Nicht in dieser Task (Factory-ADR-071 D4);
+  Folgearbeit.
+- [x] 3. Parallel oder nacheinander? Parallel (Factory-ADR-071 D3).

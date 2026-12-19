@@ -36,12 +36,26 @@ der Session (interaktiv), ihr Skill-Text wird ehrlich formuliert. Spec:
 
 ## Technische Notizen
 <!-- Von /architecture befüllt oder eigene Notizen -->
+Entscheidung: [Factory-ADR-071](../docs/factory/adr/071-skills-in-isolierten-sub-agenten.md).
+
+- **Klassen (D1):** isoliert = `review`, `security-review`; delegiert = `implement`, `bug-fix`, `test`,
+  `refactor`; in der Session = `requirements`, `architecture`.
+- **Agent-Definitionen (D2):** `.claude/agents/factory-review-logik.md`, `factory-review-qualitaet.md`,
+  `factory-review-architektur.md`, `factory-security.md` – Frontmatter-Tools nur lesend + `Bash`, Inhalt verweist
+  auf die Persona-Abschnitte. `OWNERSHIP.md`-Zeile `factory | .claude/agents/factory-*.md`.
+- **Parallel (D3):** drei Perspektiven in einer Nachricht; Eingabe nur Task-ID, Diff-Befehl, Pfade Spec/Task/
+  `PROJECT-CONTEXT.md`.
+- **Nachweis (D4):** Abschnitt `## Isolation` direkt unter dem Titel, Zeilen
+  `- Perspektive <name>: Sub-Agent factory-…`; verbindliche Überschriften unverändert.
+- **Fail-closed (D5):** kein Report mit Empfehlung/Ergebnis; Stage 3 `raise-interrupt.sh <id> SUBAGENT_UNAVAILABLE`.
+- **Budget (D6):** `max_turns: 30` bleibt; AK14 mit echtem Stage-3-Lauf belegen, sonst Wert mit `@reason` anheben.
+- **Patch-Workflow:** alles unter `.claude/` als `tasks/patch-134.diff` (`git apply --check`), Rest direkt.
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
-- [ ] ADR-Trigger prüfen (Ausführungsmodell der Skills) → `/architecture` vor `/implement`
-- [ ] Prüft `run-pipeline.sh` den Isolations-Nachweis später als Gate? (Folge-Schritt, nicht in dieser Task)
-- [ ] Review-Perspektiven parallel oder nacheinander? (Entscheidung in `/architecture`)
+- [x] ADR-Trigger → Factory-ADR-071
+- [x] Gate für den Isolations-Nachweis → nicht in dieser Task (ADR-071 D4), Folgearbeit
+- [x] Parallel oder nacheinander → parallel (ADR-071 D3)
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
