@@ -1,38 +1,62 @@
 # Review: Task 101
 
-Drei Runden (Logik, Code-Qualität, Architektur), Stand `b90157a`. Zeilenangaben sind gegen den Branch geprüft.
+Runde 2, Stand `25e6d3d`, drei Runden: Logik, Code-Qualität, Architektur. Runde 1 (Stand `b90157a`) endete mit NEEDS_REWORK;
+ihre Findings stehen umgesetzt in der Task-Datei unter „Review-Findings". Alle Runde-1-Findings sind behoben:
+
+- kritisch: AK6-Skip-Meldung
+- wichtig: Trade-off im ADR, Vertrag in §5.6, E2E-Assertion AK2
+- alle Nits
+
+Zeilenangaben sind gegen den Branch geprüft.
 
 ## Kritische Findings (müssen behoben werden)
-- [ ] [scripts/checks/pre-push.sh:144-150, scripts/lib/gate-config.sh:109-110, scripts/project/checks/pre-push.d/10-project-tests.sh:27] **AK6 nur halb erfüllt: der Skip der Projekt-Suite ist in der Ausgabe unsichtbar.** AK6 verlangt: „die Ausgabe sagt, dass und warum sie übersprungen wurden" (beide Suiten). `run_project_checks` zeigt die Ausgabe eines Projekt-Checks nur bei Fehlschlag. Bei einem reinen Tag-Push steht deshalb `✓ Projekt-Check 10-project-tests.sh bestanden`, obwohl die Projekt-Suite nicht lief. Die Meldung „Projekt-Suite übersprungen" geht verloren. Die Assertion `factory-lock-101-tests.sh:89` („reiner Tag-Push" in der Ausgabe) ist allein durch Check 1 erfüllt und verdeckt das. Vorschlag: vor Check 4 eine sichtbare Zeile ausgeben (z. B. „Projekt-Checks erhalten FACTORY_PUSH_TAGS_ONLY=1, Suiten-Skripte überspringen") oder die Meldung von Check 1 auf beide Suiten erweitern. Dazu eine Assertion über `pre-push.sh`, die genau diese Zeile prüft und ohne sie rot wird.
 
 ## Wichtige Findings (sollten behoben werden)
-- [ ] [scripts/checks/pre-push.sh:80, docs/factory/adr/070-pre-push-ziel-refs-statt-aktuellem-branch.md:123-124] **Die Annahme „ein Tag bringt keinen neuen Code" stimmt nicht immer und ist nur für dieses Repo serverseitig abgesichert.** Zeigt der Tag auf einen lokalen Commit, der noch nicht auf dem Remote liegt, überträgt `git push origin vX` diesen Commit, ohne dass lokal eine Suite lief. Im Factory-Repo fängt `release.yml` das ab (wartet auf grünen `factory-self-test` des Tag-Commits). `pre-push.sh` wird aber ausgeliefert, und die Konsumenten-Vorlage `templates/.github/workflows/ci.yml` hat keinen Tag-Trigger. Der ADR-Satz „Die Prüfung des getaggten Stands liegt allein beim Server" gilt also nur hier. Vorschlag: im ADR-070 als bewussten Trade-off aus Konsumentensicht festhalten (Minimum). Alternativ den Skip auf Tags beschränken, deren `local sha` schon auf dem Remote erreichbar ist.
-- [ ] [docs/factory/OPERATING.md:638-656] **Der kanonische Vertrag für `pre-push.d/` (§5.6) nennt das neue Signal nicht.** `FACTORY_PUSH_TAGS_ONLY=1` ist eine neue Schnittstelle des Erweiterungspunkts und steht nur in CHANGELOG, ADR-070 und im Kopf von `pre-push.sh`. Ein Satz in §5.6: Bei reinem Tag-Push erhalten die Skripte `FACTORY_PUSH_TAGS_ONLY=1`, ein Suiten-Skript darf mit Exit 0 enden, ein geerbter Wert wird entfernt.
-- [ ] [scripts/checks/tests/factory-lock-101-tests.sh:224-225] **E2E AK2 prüft nicht, dass der Block aus Check 7 kommt.** `push_101 HEAD:main` prüft nur Exit 1 (und dass `main` nicht ankommt). Das trifft bei jedem roten pre-push zu. Ergänzen: `assert_contains_286 "$OUT_101" "Direkter Push auf main" …`, wie in den Unit-Fällen.
+- [ ] [scripts/checks/pre-push.sh:157, scripts/checks/tests/factory-lock-101-tests.sh:89] **Die neue Skip-Zeile behauptet in jedem Konsumenten, die Projekt-Suiten seien übersprungen.**
+  - Die Zeile „Projekt-Suiten (pre-push.d): übersprungen – reiner Tag-Push …" erscheint bei jedem reinen Tag-Push. Das gilt auch, wenn kein Skript in `pre-push.d/` das Signal auswertet oder es gar kein `pre-push.d/` gibt.
+  - Bestehende Konsumenten-Skripte kennen `FACTORY_PUSH_TAGS_ONLY` nicht. Ihre Suite läuft also, und die Ausgabe sagt das Gegenteil.
+  - Die eigene Fixture zeigt den Widerspruch: `10-protokoll.sh` ignoriert das Signal und läuft (Z. 87 erwartet `projekt-check:1`). Z. 89 zementiert trotzdem „übersprungen".
+  - Im Factory-Repo stimmt die Aussage, weil `10-project-tests.sh` das Signal auswertet. AK6 ist hier also erfüllt.
+  - Vorschlag: Signal und Wirkung trennen, z. B. „Projekt-Checks (pre-push.d) erhalten FACTORY_PUSH_TAGS_ONLY=1 – Suiten-Skripte, die es auswerten, überspringen". Die Assertion Z. 89 entsprechend anpassen.
+  - Reine Textänderung: blockiert die Freigabe nicht, sollte aber vor dem PR erledigt sein.
 
 ## Nitpicks (optional)
-- [ ] [scripts/checks/tests/factory-lock-101-tests.sh:111] AK5 „Löschen von main" prüft nur den Exit-Code; der master-Fall (Z. 114) prüft die Meldung. Für main dieselbe Assertion ergänzen, sonst wäre der Test auch grün, wenn `(delete)`-Zeilen als nicht auswertbar gälten.
-- [ ] [scripts/checks/pre-push.sh:145-149] Ein von außen geerbtes `FACTORY_PUSH_TAGS_ONLY=1` ist während Check 1 (`eval "$TEST_COMMAND"`) noch exportiert. Setzen/Entfernen direkt nach `read_push_targets` wäre eindeutiger. Passend dazu entfernt `hook_22` in `scripts/project/tests/run-tests.sh` nur `FACTORY_SELF_TEST_RUN`; mit `env -u FACTORY_PUSH_TAGS_ONLY` wären die bestehenden `hook_22`-Fälle gegen eine geerbte Variable robust.
-- [ ] [scripts/checks/pre-push.sh:241-264] Check 7 hat zwei Ausgabepfade für „Direkter Push … / Bitte einen Pull Request erstellen" und zwei Quellen für „Haupt-Branch" (`classify_remote_ref` und der `main|master`-Vergleich im Rückfall). Beim Handaufruf `PUSH_MAIN_TARGETS` über `classify_remote_ref "refs/heads/$CURRENT_BRANCH"` füllen. Dann bleibt ein Pfad, und `elif …; then [ … ] || echo …` entfällt.
-- [ ] [scripts/checks/pre-push.sh:59] `local_ref` und `local_sha` werden gelesen, aber nicht benutzt. `read -r _ _ remote_ref remote_sha extra` sagt direkt, dass nur der `remote ref` zählt (ADR-070 §2).
-- [ ] [scripts/checks/tests/factory-lock-101-tests.sh] Testnamen `"#101 …"` kollidieren mit `"#101: …"` in `scripts/checks/tests/run-tests.sh:3109ff.` (Issue des Ursprungs-Repos). Andere Gruppen grenzen sich über `AK<nr>.x` ab, z. B. `#101 AK101.6`.
-- [ ] [scripts/checks/tests/factory-lock-101-tests.sh] Doppelter Testcode: `run_hook_101` und `run_manual_101` unterscheiden sich nur in `--hook origin <url>`. Die `envs`-Schleife über `gate_env_101` steht mehrfach da, die Schleifenvariable `e` ist nicht `local`. Das E2E-Repo wird von Hand angelegt statt mit `mk_feature_repo` aus `lib/assert-helpers.sh`, das die Datei schon nutzt.
-- [ ] [scripts/project/tests/run-tests.sh] Der Fall „Skip vor der Container-Weiche (kein docker-Aufruf)" hat keine Negativkontrolle: derselbe Aufbau ohne `FACTORY_PUSH_TAGS_ONLY` sollte den docker-Stub nachweislich aufrufen. Heute belegt das nur M8 indirekt.
-- [ ] [scripts/checks/pre-push.sh:253-264, ADR-070 §2] `--hook` ohne Zeilen („Everything up-to-date", z. B. zweites `git push origin vX`) fällt auf den aktuellen Branch zurück. Auf `main` endet das rot, und die Suiten laufen. Das ist laut ADR so gewollt und keine Regression. Als bekannte Grenze im ADR nennen.
-- [ ] [scripts/checks/pre-push.sh:9-18] `read_push_targets` liest die stdin von git leer. `pre-push.d/`-Skripte und `commands.test` sehen danach nur EOF statt der Ref-Zeilen. Praktisch unkritisch, aber eine stille Vertragsänderung: einen Satz im Header oder in ADR-070 §3 ergänzen.
+- [ ] [scripts/checks/pre-push.sh:90,92, scripts/project/checks/pre-push.d/10-project-tests.sh:25] Kommentar und Meldung „kein neuer Code" sind absolut formuliert. ADR-070 (Konsequenzen) hält aber fest: Ein Tag auf einem nicht gepushten Commit überträgt diesen Commit. Vorschlag: „den getaggten Stand prüft CI" bzw. ein Verweis auf den Trade-off.
+- [ ] [docs/factory/adr/070-pre-push-ziel-refs-statt-aktuellem-branch.md:64-65] §3 sagt „entfernt einen geerbten Wert vor den Projekt-Checks". Code (`pre-push.sh:75-81`), Skriptkopf, OPERATING §5.6 und der Test `factory-lock-101-tests.sh:163-166` entfernen ihn schon vor Check 1. Die ADR sollte den getesteten Vertrag nennen: „vor allen Checks, auch `commands.test`".
+- [ ] [CHANGELOG.md:28-34] Der Eintrag nennt für Konsumenten nur „`install-hooks.sh` erneut ausführen". Er sollte auch den Trade-off nennen, mit Verweis auf ADR-070: Ein Tag auf einem lokalen Commit überträgt diesen ohne lokale Suite, und die `ci.yml`-Vorlage hat keinen Tag-Trigger. Außerdem führt der Eintrag eine neue Schnittstelle ein (`FACTORY_PUSH_TAGS_ONLY`, neuer Hook-Rumpf). „Geändert" wäre deshalb passender als „Behoben".
+- [ ] [scripts/project/tests/run-tests.sh:677-689] Die Testnamen lauten `"#101 AK6: …"`, in der ausgelieferten Gruppe dagegen `"#101 AK101.6: …"`. Die Begründung aus Runde 1 (Abgrenzung von `"#101: …"`) gilt hier auch. Bitte angleichen.
+- [ ] [scripts/checks/tests/factory-lock-101-tests.sh:132-160] Die Gruppen „Fehlerszenario" und „ADR-070 §2/§3" haben kein einheitliches Präfix. Nur der fehlende Doppelpunkt grenzt sie von den Ursprungs-Tests `"#101: …"` ab.
+- [ ] [scripts/checks/tests/factory-lock-101-tests.sh:203-207] Der Fixture-Aufbau ist doppelt: `cp` von `pre-push.sh`, `gate-config.sh` und `factory.defaults.yml` steht schon in Z. 29-32. Ein Helfer `copy_gate_101 <wurzel>` hält neue Abhängigkeiten von `pre-push.sh` an einer Stelle.
+- [ ] [scripts/checks/pre-push.sh:51] Kein Test deckt `|| [ -n "$line" ]` ab (letzte Zeile ohne Newline), alle Eingaben enden auf `$'\n'`. Entweder einen Fall ohne abschließendes Newline ergänzen oder den Zusatz streichen; git sendet immer ein Newline.
+- [ ] [scripts/checks/tests/factory-lock-101-tests.sh:208,234] Die E2E-Isolation setzt `GIT_CONFIG_GLOBAL`/`GIT_CONFIG_NOSYSTEM` per `export`/`unset` für den restlichen Prozess. Der bestehende Stil (`run-tests.sh:4322-4329`) setzt die Variablen als Präfix je Aufruf. Das `unset` entfernt außerdem einen von außen gesetzten Wert.
 
 ## Positives
-- `--hook` trennt Hook- und Handaufruf eindeutig, ohne Heuristik. Ohne `--hook` wird stdin nie gelesen (AK8/AK9).
-- Die Kompatibilität stimmt in beiden Richtungen. Ein alter Rumpf mit neuem Skript verhält sich wie bisher, also sicher. Ein neuer Rumpf im gemeinsamen Git-Dir mit älterem `pre-push.sh` in einem alten Worktree ignoriert das Argument.
-- Fail-closed: eine fehlerhafte Zeile ist rot und verhindert den Skip. `refs/notes/*` und gemischte Pushes zählen nicht als reiner Tag-Push. `(delete)` funktioniert, weil nur der `remote ref` zählt.
-- `read_push_targets` und `classify_remote_ref` sind klein und klar benannt. Die Zustandsvariablen sind am Kopf dokumentiert, der Aufrufvertrag erklärt das Warum. Die `set -euo pipefail`-Fallen sind vermieden.
-- Die Tests sind stark: Fixture-Wurzel statt echtem Repo, Protokoll-Stubs, ein FIFO-Test für AK9 mit Zeitgrenze und `trap`-Aufräumen, dazu ein E2E über echtes `git push` mit dem installierten Rumpf. Die Mutationsbelege M1–M8 decken die Kernpfade ab, M7 hat eine schwache Assertion gefunden und korrigiert.
-- Die Architektur passt: ADR-070 ist Accepted samt Index und ADR-Liste und konsistent zu 029, 042 und 064 D6. Ownership ist vollständig (`ownership-check.sh` grün). Es gibt keine Herkunftsbegriffe, keine @importierte Datei ist geändert, und die Testgruppe setzt nichts Repo-Spezifisches voraus.
-- `consumer-subset-tests.sh` vergleicht den Hook-Rumpf jetzt als ganze Zeile (`grep -qxF`), das ist strenger als vorher.
+- Alle Runde-1-Findings sind sauber umgesetzt:
+  - Das Signal wird direkt nach der Klassifikation gesetzt bzw. entfernt. Der Test `test-suite:unset` belegt das schon für Check 1.
+  - Check 7 klassifiziert Hook- und Handaufruf über dieselbe `classify_remote_ref` und hat einen einzigen Ausgabepfad.
+  - `read -r _ _ …` macht sichtbar, dass nur der `remote ref` zählt.
+- Die Edge Cases sind fail-closed und nachvollziehbar:
+  - Leerzeile oder Zeile aus Leerzeichen ist rot.
+  - Eine fehlerhafte Zeile zusammen mit einem `main`-Ziel ergibt zwei rote Meldungen und keine grüne.
+  - `--hook` ohne Zeilen fällt auf den Handaufruf zurück und entfernt das geerbte Signal.
+  - Detached HEAD beim Handaufruf verhält sich wie bisher.
+  - Ein Hook-Aufruf mit Zeilen ruft `git rev-parse` nicht auf.
+- Die Tests sind stärker als in Runde 1:
+  - Negativkontrolle zur Container-Weiche in der Projekt-Suite.
+  - Die E2E-Assertion prüft die Check-7-Meldung.
+  - AK5 `main` prüft die Meldung.
+  - `run_gate_101`/`gate_envs_101` und `mk_feature_repo` statt Duplikaten.
+  - Bash 3.2 kompatibel, mit Aufräumen per `trap` und FIFO-Zeitgrenze.
+  - `factory-lock-101-tests.sh` läuft allein grün (63/0).
+- Die Architektur ist konsistent:
+  - ADR-070 ist Accepted samt Index und ADR-Liste und passt zu ADR-029, -042, -047 und -064 D6.
+  - `ownership-check.sh` ist grün.
+  - Es gibt keine Herkunftsbegriffe, und die ausgelieferte Testgruppe setzt nichts Repo-Spezifisches voraus.
+  - OPERATING §5.5a/§5.6, `git-workflow.md` und CHANGELOG passen zum Code.
+- ADR-070 benennt die Trade-offs ehrlich: Konsumenten ohne Tag-CI, die „Everything up-to-date"-Grenze, stdin-EOF und `factory-suite-gate.sh` (#51).
 
 ## Out-of-Scope
-- **Issue (Schritt A, noch nicht angelegt):** „Hook-Rumpf-Drift nach Factory-Update erkennen" (`bug`, `tech-debt`). `factory-sync.sh` ohne `--init` führt `install-hooks.sh` nicht aus, und `hooks-installed-check.sh` vergleicht den Inhalt nicht. Ein Konsument ohne erneuten `install-hooks.sh`-Lauf behält den alten Rumpf ohne `--hook`, und der Tag-Push bleibt blockiert, ohne dass ein Check es meldet. Die Anlage über `create_issue_idempotent` brauchte eine Freigabe, die in dieser Session nicht erteilt wurde. Bitte nachholen.
-- Vermerkt, kein eigener Fund: `factory-suite-gate.sh` bewertet für die Skip-Regel (#51) weiter HEAD statt der gepushten Refs. Laut Spec und ADR-070 ist das bewusst ausgeschlossen.
+- **Issue (Schritt A), weiter offen:** „Hook-Rumpf-Drift nach Factory-Update erkennen" (`bug`, `tech-debt`), Begründung siehe Runde 1. Es wurde in dieser Session nicht angelegt, die Anlage braucht die Freigabe des Menschen.
 
 ## Empfehlung
-NEEDS_REWORK
+APPROVED
