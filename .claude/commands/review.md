@@ -29,8 +29,9 @@ Starte die drei Sub-Agenten in einer einzigen Nachricht (drei Agent-Aufrufe nebe
 Jeder Prompt enthält **nur**:
 - die Task-ID `$ARGUMENTS`,
 - den Befehl für den Diff:
-  `git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md'`
-  (ohne die Reports früherer Runden, die sonst im Diff stünden),
+  `git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md' ':(exclude)tasks/task-*.md'`
+  (ohne die Reports früherer Runden und ohne die Task-Datei, die sonst mit ihren `## Review-Findings` im Diff stünden;
+  die Task-Datei geht als Pfad mit),
 - die Pfade von Spec (falls vorhanden), Task-Datei und `docs/factory/PROJECT-CONTEXT.md`.
 
 Gib keine Findings oder Einschätzungen einer anderen Perspektive mit, keine eigene Bewertung und keinen Gesprächsverlauf
@@ -59,7 +60,8 @@ Einen vorhandenen älteren Report gibst du nicht als Ergebnis dieses Laufs aus; 
 - **Format übersetzen:** weicht eine Rückgabe vom erwarteten Gerüst ab, überträgst du sie – die Überschriften des
   Reports bleiben unverändert.
 - **Nachprüfen:** Jede Kritisch-/Wichtig-Behauptung über Shell- oder Sprachverhalten prüfst du nach der Rückgabe selbst
-  mit einem minimalen Repro nach; bestätigt sie sich nicht, kommt sie nicht in den Report
+  mit einem minimalen Repro nach. Widerlegt der Repro sie, kommt sie nicht in den Report; lässt sie sich nicht
+  nachprüfen (Repro nicht möglich oder nicht freigegeben), bleibt sie in ihrer Stufe mit dem Vermerk „nicht nachgeprüft“
   (Lesson „Review-Sub-Agent kann eine falsche Bash-/Shell-Verhaltensbehauptung als ‚empirisch geprüft‘ ausgeben“).
 - **Empfehlung:** keine Kritischen und keine Wichtigen Findings → APPROVED, sonst NEEDS_REWORK.
 

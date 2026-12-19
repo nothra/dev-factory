@@ -16,8 +16,9 @@ In Stage 2 ist das oft die Session, die vorher implementiert hat; die Prüfung d
 Starte `factory-security` mit einem Prompt, der **nur** enthält:
 - die Task-ID `$ARGUMENTS`,
 - den Befehl für den Diff:
-  `git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md'`
-  (ohne die Reports früherer Runden, die sonst im Diff stünden),
+  `git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md' ':(exclude)tasks/task-*.md'`
+  (ohne die Reports früherer Runden und ohne die Task-Datei, die sonst mit ihren `## Review-Findings` im Diff stünden;
+  die Task-Datei geht als Pfad mit),
 - die Pfade von Task-Datei, Spec (falls vorhanden) und `docs/factory/PROJECT-CONTEXT.md`,
 - den Verweis auf den Abschnitt „Prüfkatalog" in `.claude/commands/security-review.md`.
 
@@ -39,10 +40,12 @@ Einen vorhandenen älteren Report gibst du nicht als Ergebnis dieses Laufs aus; 
 ## Zusammenführen
 
 Übertrage die Rückgabe von `factory-security` in das Report-Format unten:
-- **Nachprüfen:** Jede Kritisch-/Wichtig-Behauptung über Shell- oder Sprachverhalten prüfst du nach der Rückgabe selbst
-  mit einem minimalen Repro nach; bestätigt sie sich nicht, kommt sie nicht in den Report. Die Gegenprobe für die
-  Angriffsfläche dieser Task fährst du selbst, auch wenn der Sub-Agent sie als nicht betroffen meldet
-  (Lesson „Review-Sub-Agent kann eine falsche Bash-/Shell-Verhaltensbehauptung als ‚empirisch geprüft‘ ausgeben“).
+- **Nachprüfen:** Jede Kritisch-/Wichtig-Behauptung über Shell- oder Sprachverhalten prüfst du nach der Rückgabe
+  selbst mit einem minimalen Repro nach. Widerlegt der Repro sie, kommt sie nicht in den Report; lässt sie sich nicht
+  nachprüfen (Repro nicht möglich oder nicht freigegeben), bleibt sie in ihrer Stufe mit dem Vermerk „nicht
+  nachgeprüft“. Die Gegenprobe für die Angriffsfläche dieser Task fährst du selbst, auch wenn der Sub-Agent sie als
+  nicht betroffen meldet (Lesson „Review-Sub-Agent kann eine falsche Bash-/Shell-Verhaltensbehauptung als ‚empirisch
+  geprüft‘ ausgeben“).
 - **Ergebnis:** keine Kritischen und keine Wichtigen Findings → PASSED, sonst NEEDS_FIXES.
 
 Vor dem Start bildest du dir keine eigene Einschätzung; die Nachprüfung folgt erst nach der Rückgabe.

@@ -235,6 +235,8 @@ Wortlaut der Persona-Tools-Abschnitte, ADR-Hinweis auf die in Stage 3 angehängt
 Guards: 21 Assertions neu oder geschärft, vor der Änderung 21 rot. Mutationsbeleg: 10 Mutationen, jede rot
 (`mutation134r4.log` im Scratchpad). `.claude/`-Anteil als `tasks/patch-134-rework4.diff` (10 Dateien,
 `git apply --check` grün).
+Erledigt 2026-12-19: Patch mit Freigabe des Menschen angewendet und im selben Commit entfernt; im Worktree
+Gruppe 134 163 grün / 0 rot, Projekt-Suite 533 grün / 0 rot.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

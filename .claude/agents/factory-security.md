@@ -21,8 +21,8 @@ Datei (Fail-closed, Zusammenführen, Report, Issue-Anlage, Status-Haken) gilt de
 
 Aus dem Prompt: die Task-ID, der Befehl für den Diff und die Pfade von Spec, Task-Datei und
 `docs/factory/PROJECT-CONTEXT.md`. Der Diff-Befehl lautet
-`git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md'`;
-er lässt die Reports früherer Runden weg. Weitere Dateien des Repos darfst du lesen, um Fundstellen im Zusammenhang zu
+`git diff origin/main...HEAD -- . ':(exclude)tasks/review-*.md' ':(exclude)tasks/security-*.md' ':(exclude)tasks/task-*.md'`;
+er lässt die Reports früherer Runden und die Task-Datei weg (die liest du über ihren Pfad). Weitere Dateien des Repos darfst du lesen, um Fundstellen im Zusammenhang zu
 verstehen. Einen vorhandenen Report `tasks/review-<id>.md` oder `tasks/security-<id>.md` liest du nicht: er stammt aus
 einer Vorrunde und würde dich an deren Findings binden. Den Abschnitt `## Review-Findings` der Task-Datei liest du
 nicht – dort fassen Rework-Runden dieselben Findings zusammen.
