@@ -32,7 +32,7 @@ der Session (interaktiv), ihr Skill-Text wird ehrlich formuliert. Spec:
 - [x] AK11 – `/requirements`, `/architecture`: kein „Spawne", Rolle in der Session
 - [x] AK12 – `FACTORY.md` → „Agent-Rollen" konsistent, `@import`-Deckel eingehalten
 - [x] AK13 – Guard-Tests mit Mutationsbeleg
-- [ ] AK14 – Turn-Budget in Stage 3 reicht, kein stiller Rückfall auf nicht isolierten Review
+- [x] AK14 – Turn-Budget in Stage 3 reicht, kein stiller Rückfall auf nicht isolierten Review
 
 ## Technische Notizen
 <!-- Von /architecture befüllt oder eigene Notizen -->
@@ -86,6 +86,15 @@ Erledigt 2026-12-19: Patch vom Menschen angewendet, committet (`f8c4548`) und mi
 Blocker 2026-12-19: AK14 offen – nach Anwendung des Patches einen echten Stage-3-Lauf (`run-pipeline.sh`) über
 `/review` und `/security-review` fahren und belegen, dass `max_turns: 30` reicht und `## Isolation` im Report steht;
 reicht das Budget nicht, den Wert mit `@reason` anheben (ADR-071 D6), nie die Isolation aufweichen.
+Erledigt 2026-12-19 (AK14-Beleg): `/review` und `/security-review` je einmal so aufgerufen, wie `run_skill()` in
+`run-pipeline.sh` es tut (gleiche Prompt-Aufbereitung, `FACTORY_STAGE=3`, `claude-opus-5-5`, `--max-turns 30`), ohne
+die übrigen Pipeline-Schritte (ein Volllauf hätte `/implement` u. a. erneut ausgeführt). Ergebnis laut
+`--output-format json`: `/review` 7 von 30 Turns (`success`, ~176 s), `/security-review` 9 von 30 Turns
+(`success`, ~94 s); kein Interrupt, kein Turn-Limit. Beide Reports tragen `## Isolation` mit allen Sub-Agenten
+(`factory-review-logik/-qualitaet/-architektur` bzw. `factory-security`), die Sub-Agenten haben keine Datei
+geändert (`git status` zeigte nur die zwei Reports). Die Turns der Sub-Agenten zählen nicht gegen das Budget des
+aufrufenden Skills, `max_turns: 30` bleibt. Die Reports selbst: `/review` NEEDS_REWORK, `/security-review`
+NEEDS_FIXES – Rework folgt über `/implement`.
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
