@@ -169,6 +169,15 @@ committet; bis dahin sind 17 der `#134 R2`-Guards im Branch rot. Danach die Patc
 Erledigt 2026-12-19: Patch auf Anweisung des Menschen angewendet (Gruppe 134: 133 grün / 0 rot), mit dem
 `.claude/`-Anteil committet und gepusht; `tasks/patch-134-rework2.diff` im selben Commit entfernt.
 
+### Runde 3 (2026-12-19) – Circuit Breaker erreicht, Entscheidung beim Menschen
+
+Stage-3-Lauf wie in Runde 1/2: `/review` 14 von 30 Turns, NEEDS_REWORK; `/security-review` 6 von 30 Turns, PASSED auf dem
+finalen Stand `1afa67e` (damit ist der Haken „Security-Review bestanden" durch einen Lauf auf diesem Stand gedeckt).
+Der Review meldet den Circuit Breaker (dritte Runde). Offene wichtige Findings: Ergebnis-Regel steht im Abschnitt
+„Prüfkatalog" von `security-review.md`; Koordinator soll Kritisch-/Wichtig-Behauptungen nach der Rückgabe selbst
+nachprüfen (Lesson aus nothra/tch-gastro-services#314); Wortgleichheit der Delegations-Absätze und Agent-Definitionen
+per Guard (in Runde 1/2 bewusst nicht umgesetzt); Folge-Issues für `Bash`-Grenze und Isolations-Gate anlegen.
+
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
 
