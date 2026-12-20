@@ -6,7 +6,7 @@
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -260,6 +260,11 @@ ADR geändert; keine Funde außerhalb des Codes.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
+
+Report: `tasks/codify-134.md`. Drei neue Factory-Lessons in `factory-workflow.md` (Isolation: alle Eingangskanäle vorab
+aufzählen; Platzhalter in Skill-Texten beschreiben statt nennen; „bewusst nicht umgesetzt“ dorthin, wo der isolierte
+Reviewer liest), dazu ein Rezidiv in `code-style.md` (Werkzeug-Grenze „lesend“ trotz `Bash`) und ein Nachtrag zur
+Nachprüfungs-Lesson (nur Widerlegtes streichen). Index-Zeilen in `lessons/INDEX.md`.
 
 ---
 Branch: `fix/134-review-subagenten-isolieren`

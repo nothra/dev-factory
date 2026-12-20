@@ -215,6 +215,15 @@ Eigenschaftsbehauptung (hier: „kein `requireRole`") **jede einzeln** öffnen, 
 Repräsentant der Gruppe – und wenn die Behauptung eine Sicherheitseinstufung trägt, wiegt eine
 falsche Aufzählung schwerer als anderswo.
 
+**Rezidiv als Grenzbehauptung über Werkzeugrechte (aus Factory-Task #134, Review-Runde 1):** ADR, Personas, Skills und vier
+Agent-Definitionen nannten die Review-Sub-Agenten „lesend“, weil ihr Frontmatter `Edit`/`Write` nicht enthält. Dieselbe
+Liste gibt ihnen aber `Bash`, und `Bash` kann schreiben, pushen und mergen. Der Harness sperrt nur die genannten
+Werkzeuge; was `Bash` tut, begrenzt allein die Anweisung. Die Behauptung stand in sieben Dateien, weil sie beim Entwurf
+der ADR entstand und in jede Kopie mitwanderte. **Ergänzung zur Regel:** Bei einer Werkzeug- oder Rechtegrenze jedes
+erlaubte Werkzeug einzeln fragen, was es außerhalb der gemeinten Nutzung kann, und die Grenze so formulieren, wie der
+Enforcer sie zieht („`Edit`/`Write` sperrt der Harness, `Bash` begrenzt allein die Anweisung“); die Restlücke als
+Folgearbeit mit Issue führen.
+
 ### Massen-Ersetzung beim Extrahieren eines Helfers trifft den Rumpf des neuen Helfers (aus nothra/tch-gastro-services#319, /refactor-Selbstfund)
 
 Wer eine wiederholte Codefolge in einen Helfer zieht und die Aufrufstellen per Regex/`sed`

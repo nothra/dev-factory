@@ -1378,6 +1378,13 @@ betroffen“, Pfade mit führendem `-` liefen sauber durch. Ein Standalone-Repro
 Auch „nicht betroffen“-Aussagen über Sprachverhalten sind Tatsachenbehauptungen: für die **eine** Angriffsfläche des Tasks (hier: Fremdwerte in `echo`/Zählern) die Gegenprobe
 selbst fahren, nicht nur die gemeldeten Funde prüfen; drei Review-Runden und der Security-Lauf hatten den Fehler vorher nicht gesehen.
 
+**Nachtrag: Nachprüfung ist fail-closed (aus Factory-Task #134, Review-Runde 4):** Als Factory-ADR-071 die Nachprüfung zur
+Pflicht des Koordinators machte, lautete der erste Wortlaut „bestätigt sich die Behauptung nicht, wird der Fund
+gestrichen“. Das ist fail-open: Ein Fund, den der Koordinator mangels Werkzeug, Zeit oder Repro nicht nachstellen kann,
+verschwindet sonst still. Gestrichen wird nur ein **widerlegter** Fund (das eigene Repro zeigt das Gegenteil); ein
+**nicht nachprüfbarer** bleibt in seiner Stufe mit dem Vermerk „nicht nachgeprüft“. Die Regel oben („gehört nicht in
+den Report“) gilt nur für den widerlegten Fall.
+
 ### AK mit Pflichtinhalt in der PR-Beschreibung wird vom Standard-Draft-Body nicht erfüllt (aus nothra/tch-gastro-services#233)
 
 Ein Akzeptanzkriterium der Form „WHEN der PR zum Merge freigegeben wird THEN ist der manuelle
@@ -2040,3 +2047,47 @@ Fundstelle einzeln ab. Ein Review-Finding mit Zeilenangabe wird im Rework an gen
 bevor die nächste Runde startet.
 
 → `/implement`, `/review` – bei Semantik- oder Default-Änderung eines Config-Schlüssels mit Doku an mehreren Orten
+
+## Isolation eines Prüfers: alle Eingangskanäle auf einmal aufzählen, nicht Runde für Runde (aus Factory-Task #134, Review-Runde 1–4)
+
+Task #134 sollte die Review- und Security-Sub-Agenten unabhängig von früheren Runden machen (kein Anchoring). Jede
+Review-Runde fand einen weiteren Weg, auf dem die alten Ergebnisse doch hineinkamen: Runde 1 den vorhandenen
+`tasks/review-<id>.md`, den der Agent selbst las; Runde 2 denselben Report im Diff `origin/main...HEAD`, weil er
+committet ist; Runde 4 den Abschnitt `## Review-Findings` der Task-Datei, ebenfalls im Diff. Offen blieb danach ein
+vierter Kanal: Unter Stage 3 hängt `run_skill()` die ganze Task-Datei an den Prompt des Koordinators, der sie nicht
+weiterreichen darf. Vier Runden für eine Liste, die man vorab hätte aufschreiben können. Der Circuit Breaker griff.
+
+**Regel:** Wer eine Isolations- oder Unabhängigkeitszusage spezifiziert, zählt in der Spec oder im ADR **alle**
+Eingangskanäle des isolierten Agenten auf und entscheidet je Kanal: Dateien, die er liest; der Diff oder das
+Arbeitsverzeichnis (auch committete Reports und Notizen darin); Prompt-Beilagen des Orchestrators (`run_skill()`);
+Gesprächsverlauf und Rückgaben anderer Agenten. Je Kanal ein Guard. Dieselbe Denkfigur wie die Rückkanal-Liste für
+Feindcode im Container, nur in Eingangsrichtung.
+
+→ `/requirements`, `/architecture`, `/implement` – bei Isolation, Unabhängigkeit oder „sieht X nicht“-Zusagen für Agenten oder Prüfschritte
+
+## Platzhalter in Skill-Texten beschreiben, nicht wörtlich nennen (aus Factory-Task #134, Review-Runde 4)
+
+Die delegierten Skills erklärten dem Sub-Agenten „`$ARGUMENTS` ist die Task-ID“. Interaktiv stimmt das. Unter Stage 3
+ersetzt `run_skill()` aber vorab jedes `$ARGUMENTS` per `sed` durch die Task-ID, und aus der Erklärung wird „`134` ist
+die Task-ID“ – ein sinnloser Satz, im Prompt kein Hinweis mehr auf einen Platzhalter.
+
+**Regel:** Ein Skill-Text, der über einen Platzhalter spricht, den der Orchestrator ersetzt, nennt ihn nicht wörtlich
+(„Den Platzhalter für die Task-ID in der Skill-Datei ersetzt er durch diese Task-ID“). Vor dem Schreiben in
+`scripts/run-pipeline.sh` → `run_skill()` nachsehen, was vor dem Agentenlauf ersetzt wird, und den Satz in beiden
+Fassungen lesen: roh und nach der Ersetzung.
+
+→ `/implement`, `/review` – bei Skill-Texten, die `$ARGUMENTS` oder andere Platzhalter erklären oder zitieren
+
+## Isolierter Reviewer sieht „bewusst nicht umgesetzt“ nicht – Entscheidungen dorthin, wo er liest (aus Factory-Task #134, Review-Runde 2–4)
+
+Seit Factory-ADR-071 lesen die Review-Sub-Agenten weder alte Reports noch den Abschnitt `## Review-Findings` der
+Task-Datei. Genau dort standen die Begründungen „bewusst nicht umgesetzt“ (Gliederung der Testdatei, Assertion-Stile,
+Wortgleichheit der Kopien). Folge: Dieselben Nitpicks kamen in jeder Runde wieder; der Gleichlauf der Kopien stieg in
+Runde 3 zu „Wichtig“ auf. Umgesetzt wurden sie am Ende doch, in Rework 3 und im `/refactor`.
+
+**Regel:** Ein Finding wird entweder behoben oder seine Ablehnung steht an einer Stelle, die der isolierte Reviewer
+liest: Kommentar an der Codestelle, ADR-Abschnitt (z. B. Konsequenzen), Issue-Verweis im Diff. Eine Notiz nur in der
+Task-Datei wirkt beim nächsten Review nicht. Reine Stil-Nitpicks an neu geschriebenem Code lieber gleich im Rework
+oder im `/refactor` erledigen, als sie über Runden mitzuschleppen.
+
+→ `/implement`, `/review` – im Rework nach einem isolierten Review, wenn ein Finding bewusst nicht umgesetzt wird
