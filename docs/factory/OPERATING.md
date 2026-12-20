@@ -437,6 +437,7 @@ Sentinel wird beim nächsten Lauf im Preflight entfernt, dann Pipeline neu start
 | `POST_MERGE_FAIL` | `post-merge-verify.sh` | deployte Umgebung verhält sich falsch (CI-grün ≠ Prod-grün) | Deployment prüfen, ggf. Rollback, neu verifizieren |
 | `INCOMPLETE_OUTCOME` | `run-pipeline.sh` (Endzustands-Verifikation, ADR-040); `/pr-shepherd` Schritt 6 (Merge-Gate rot oder Endzustand nach dem Merge-Befehl nicht erreicht, Factory-Issue #76) | Lauf würde Erfolg melden, aber der reale Endzustand stimmt nicht (uncommittet/ungepusht, oder PR Draft bzw. weder gemergt noch Auto-Merge scharf) | realen Endzustand herstellen (pushen / PR aus Draft holen / Merge freigeben; bei rotem Merge-Gate die offene Checkbox abhaken oder als eigene Task erfassen und die uncommittete Task-Datei committen), dann neu starten |
 | `PUSH_GATE_BLOCKED` | `/pr-shepherd` | fremdes, den Push-Gate blockierendes getracktes Artefakt (z. B. versehentlich committete Coverage-Ausgaben) | Artefakt bewusst bereinigen/entfernen (kein autonomes `git rm --cached`), dann fortsetzen |
+| `SUBAGENT_UNAVAILABLE` | `/review`, `/security-review` (Stage 3, Factory-ADR-071 D5) | ein isolierter Sub-Agent (`factory-review-*`, `factory-security`) konnte nicht starten oder lieferte nichts Verwertbares; es gibt bewusst keinen Report | Agent-Definitionen `.claude/agents/factory-*.md` prüfen (fehlen sie, per `factory-sync.sh` übernehmen), Ursache im Sentinel lesen, Schritt neu starten |
 
 Manuell einen Interrupt setzen (z. B. um einen Stage-3-Lauf gezielt anzuhalten):
 

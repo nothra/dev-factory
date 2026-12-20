@@ -1,7 +1,14 @@
 # /implement – TDD-Implementierung
 
-Spawne einen spezialisierten Coding-Agenten mit der Persona aus
-`docs/factory/agents/coding-agent.md`.
+Delegiere die Arbeit an einen Sub-Agenten mit der Persona aus `docs/factory/agents/coding-agent.md`
+([Factory-ADR-071](../../docs/factory/adr/071-skills-in-isolierten-sub-agenten.md), Klasse „delegiert"): Starte ihn
+mit der Task-ID `$ARGUMENTS`, dem Pfad der Persona und dem Auftrag, diesen Skill (`.claude/commands/implement.md`) ab
+„Kontext laden" abzuarbeiten; er hat den vollen Werkzeugsatz. Den Platzhalter für die Task-ID in der Skill-Datei
+ersetzt er durch diese Task-ID. Rückfragen an den Menschen kann er nicht selbst stellen: er gibt sie an dich zurück,
+du stellst sie (unter `FACTORY_STAGE=3` gilt stattdessen der Interrupt) und startest ihn mit der Antwort und dem
+bisherigen Stand (Task-Datei, Git-Stand, seine letzte Rückgabe) erneut. Sein Ergebnis prüfst du gegen die Task-Datei,
+bevor du berichtest. Kann kein Sub-Agent gestartet werden, arbeitest du die Aufgabe selbst ab – mit derselben Persona,
+ohne Abbruch.
 
 ## Kontext laden
 

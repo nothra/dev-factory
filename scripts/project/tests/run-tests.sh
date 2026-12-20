@@ -573,7 +573,7 @@ assert_true "$([ -z "$c1_hits" ]; echo $?)" "C1: Herkunftsbegriffe stehen nur an
 echo ""
 echo "#45 Stack-Begriffe des Ursprungs-Projekts (Anweisungstexte):"
 STACK_TERMS_45=(pnpm db:seed drizzle playwright docs/routes.md db.transaction runAtomic vitest esbuild page.tsx next-auth frontend-react)
-STACK_PATHS_45=(.claude/commands docs/factory/agents docs/factory/guidelines docs/factory/gitignore.factory scripts/checks/pre-push.sh)
+STACK_PATHS_45=(.claude/commands .claude/agents docs/factory/agents docs/factory/guidelines docs/factory/gitignore.factory scripts/checks/pre-push.sh)
 # stack_hits_45 <wurzel> → je Treffer `<datei>:<zeile>:<text>`; Exit 0 = sauber, 1 = Treffer,
 # 2 = keine geprüfte Datei gefunden oder eine nicht lesbar (fail-closed, nie still grün).
 stack_hits_45() {
@@ -608,7 +608,7 @@ printf 'sauber\n' > "$FX_45/.claude/commands/skill.md"
 # AK12/AK13 je Pfad aus Scope 4 der Spec: eine Datei je Pfad trägt einen Begriff und ist rot mit Datei und Zeile.
 # Die Liste steht bewusst unabhängig von STACK_PATHS_45 – sie ist das Orakel; fehlt dort ein Pfad, wird genau
 # dessen Test rot statt still nicht mehr geprüft.
-SPEC_FILES_45=(.claude/commands/skill.md docs/factory/agents/persona.md docs/factory/guidelines/regel.md docs/factory/gitignore.factory scripts/checks/pre-push.sh)
+SPEC_FILES_45=(.claude/commands/skill.md .claude/agents/agent.md docs/factory/agents/persona.md docs/factory/guidelines/regel.md docs/factory/gitignore.factory scripts/checks/pre-push.sh)
 for f_45 in "${SPEC_FILES_45[@]}"; do mkdir -p "$FX_45/$(dirname "$f_45")"; printf 'sauber\n' > "$FX_45/$f_45"; done
 git -C "$FX_45" add -A
 for f_45 in "${SPEC_FILES_45[@]}"; do

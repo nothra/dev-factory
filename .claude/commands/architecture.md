@@ -1,7 +1,9 @@
 # /architecture – Architektur-Entscheidung
 
-Spawne einen spezialisierten Architektur-Agenten mit der Persona aus
-`docs/factory/agents/architect-agent.md`.
+Nimm die Rolle der Persona aus `docs/factory/agents/architect-agent.md` selbst ein: Du arbeitest als Agent der
+Session, nicht als Sub-Agent, weil dieser Schritt den Dialog mit dem Menschen braucht – ein Sub-Agent kann keine
+Rückfragen stellen ([Factory-ADR-071](../../docs/factory/adr/071-skills-in-isolierten-sub-agenten.md), Klasse „in der
+Session").
 
 ## Kontext laden
 
