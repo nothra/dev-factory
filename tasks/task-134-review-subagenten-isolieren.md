@@ -2,12 +2,12 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
+- [x] Review bestanden
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Skills, die laut Text „einen spezialisierten …-Agenten spawnen", führen ihre Rolle in echten Sub-Agenten aus.
@@ -237,6 +237,12 @@ Guards: 21 Assertions neu oder geschärft, vor der Änderung 21 rot. Mutationsbe
 `git apply --check` grün).
 Erledigt 2026-12-19: Patch mit Freigabe des Menschen angewendet und im selben Commit entfernt; im Worktree
 Gruppe 134 163 grün / 0 rot, Projekt-Suite 533 grün / 0 rot.
+
+### Abnahme (2026-12-20) – Entscheidung des Menschen
+
+Der Mensch hat den Haken „Review bestanden" ohne Review-Runde 5 gesetzt („Haken setzen, PR fertig"). Die drei
+Wichtig-Findings aus Runde 4 sind in Rework 4 behoben und per Guard mit Mutationsbeleg abgedeckt; ein isolierter
+Review-Lauf auf diesem Stand fehlt bewusst. Security-Review: PASSED in Runde 4.
 
 ### /test (2026-12-19)
 
