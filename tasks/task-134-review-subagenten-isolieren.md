@@ -244,6 +244,10 @@ Der Mensch hat den Haken „Review bestanden" ohne Review-Runde 5 gesetzt („Ha
 Wichtig-Findings aus Runde 4 sind in Rework 4 behoben und per Guard mit Mutationsbeleg abgedeckt; ein isolierter
 Review-Lauf auf diesem Stand fehlt bewusst. Security-Review: PASSED in Runde 4.
 
+CI-Fix (2026-12-20): `factory-self-test-macos` brach die Gruppe 134 ab (`section_134�: unbound variable`): bash 3.2 mit
+UTF-8-Locale liest das erste Byte von `“` als Teil des Variablennamens. Zwei Testnamen auf `${…}` umgestellt, lokal mit
+`/bin/bash` 3.2 vorher rot, nachher 182 grün; Falle als Nr. 24 in `docs/factory/guidelines/bash-gotchas.md`.
+
 ### /test (2026-12-19)
 
 Delegiert an einen Sub-Agenten mit `testing-agent.md` (Factory-ADR-071, Klasse „delegiert"). Abgleich aller AKs und

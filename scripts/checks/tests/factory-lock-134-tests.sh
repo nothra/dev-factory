@@ -125,7 +125,7 @@ while IFS=: read -r name_134 persona_134 section_134; do
   def_flat_134="$(flat_or_empty_134 "$def_134")"
   assert_contains_286 "$def_flat_134" "docs/factory/agents/$persona_134" "#134 D2: $name_134 verweist auf die Persona $persona_134"
   if [ -n "$section_134" ]; then
-    assert_contains_286 "$def_flat_134" "$section_134" "#134 D2: $name_134 verweist auf den Persona-Abschnitt „$section_134“"
+    assert_contains_286 "$def_flat_134" "$section_134" "#134 D2: $name_134 verweist auf den Persona-Abschnitt „${section_134}“"
   fi
   assert_contains_286 "$def_flat_134" 'keinen Gesprächsverlauf der aufrufenden Session' \
     "#134 D2: $name_134 hält fest, dass er keinen Gesprächsverlauf der aufrufenden Session kennt"
@@ -368,7 +368,7 @@ Testing:delegiert
 Refactoring:delegiert'
 while IFS=: read -r role_134 class_134; do
   grep -qE "^\| ${role_134} +\|.*\| ${class_134} +\|" "$FACTORY_MD_134" 2>/dev/null
-  assert_exit 0 "$?" "#134 AK12: FACTORY.md → Agent-Rollen führt $role_134 in der Klasse „$class_134“"
+  assert_exit 0 "$?" "#134 AK12: FACTORY.md → Agent-Rollen führt $role_134 in der Klasse „${class_134}“"
 done <<< "$ROLE_CLASSES_134"
 assert_contains_286 "$factory_md_flat_134" 'adr/071-skills-in-isolierten-sub-agenten.md' \
   "#134 AK12: FACTORY.md → Agent-Rollen verweist auf Factory-ADR-071"

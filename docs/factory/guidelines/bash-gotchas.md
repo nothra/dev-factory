@@ -609,6 +609,27 @@ Helfer läuft unter `set -euo pipefail` und deckt beide Ausgangszustände ab (Op
 
 ---
 
+## 24. `$var` direkt vor einem Nicht-ASCII-Zeichen: bash 3.2 liest das erste Byte als Teil des Namens
+
+Ein Testname `"… „$section_134“"` lief unter bash 5 (Linux-Container des pre-push-Gates) grün. Auf dem macOS-Runner
+(`/bin/bash` 3.2, UTF-8-Locale) brach die Gruppe mit `section_134�: unbound variable` ab: bash 3.2 zählt das erste Byte
+von `“` zum Variablennamen, unter `set -u` ist der Name unbekannt (Factory-Task #134, CI `factory-self-test-macos`).
+
+```bash
+# FALSCH – unter bash 3.2 + UTF-8-Locale wird „section_134\xe2“ gesucht
+echo "Abschnitt „$section_134“"
+
+# RICHTIG – geschweifte Klammern beenden den Namen eindeutig
+echo "Abschnitt „${section_134}“"
+```
+
+**Regel:** Folgt auf eine Variable ohne Trennzeichen ein Nicht-ASCII-Zeichen (typografische Anführungszeichen, Umlaut,
+Pfeil), steht sie als `${name}`. Prüfen lässt es sich mit
+`LC_ALL=C grep -nE '\$[A-Za-z_][A-Za-z0-9_]*[^ -~[:space:]]' <datei>`; der Gegenlauf geht mit
+`LC_ALL=en_US.UTF-8 /bin/bash <datei>` auf macOS.
+
+---
+
 ## Querregel
 
 `set -euo pipefail` ist Default, aber **`-e` bewusst weglassen, wo Befehls-Fehler explizit
