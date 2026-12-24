@@ -605,7 +605,8 @@ architecture:in der Session
 implement:in der Session
 bug-fix:in der Session'
 while IFS=: read -r skill_138 class_138; do
-  grep -E "^\| \*\*${class_138}\*\* \|" "$ADR_072_138" 2>/dev/null | grep -qF -- "\`$skill_138\`"
+  row_138="$(grep -E "^\| \*\*${class_138}\*\* \|" "$ADR_072_138" 2>/dev/null)"
+  grep_in "$row_138" -qF -- "\`$skill_138\`"
   assert_exit 0 "$?" "#138 AK9: Factory-ADR-072 E1 führt $skill_138 in der Klasse „${class_138}“"
   assert_contains_286 "$(flat_or_empty_134 "$COMMANDS_134/$skill_138.md")" "Klasse „${class_138}\"" \
     "#138 AK9: $skill_138.md nennt die Klasse „${class_138}“"
