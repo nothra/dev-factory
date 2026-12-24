@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (2026-12-24, Spec #138). Ändert die Zuordnung in Factory-ADR-071 D1 für `test`, `implement` und `bug-fix` und
+Accepted (2026-12-24, Spec #138). Ändert die Zuordnung in Factory-ADR-071 D1 für `test`, `implement` und `bug-fix` und
 ergänzt dort D2 und D4. Alle übrigen Entscheidungen aus Factory-ADR-071 gelten weiter, insbesondere fail-closed für
 „isoliert" (D5).
 
@@ -49,7 +49,10 @@ keinen anwesenden Menschen voraus; unter `FACTORY_STAGE=3` gelten die Interrupt-
 - **Inhalt:** schlanker Rahmen wie bei den übrigen `factory-*`-Definitionen: Rolle, Eingaben, Rückgabe. Die Regeln
   stehen in `testing-agent.md`, die Arbeitsschritte in `.claude/commands/test.md` ab „Kontext laden".
 - **Ohne `model:`**, damit das Tier aus `factory.defaults.yml` weiter gilt.
-- Das Präfix `factory-` deckt die Datei in `OWNERSHIP.md` und damit in der Auslieferung bereits ab.
+- Das Präfix `factory-` deckt die Datei in `OWNERSHIP.md` und damit in der Auslieferung bereits ab. Es markiert
+  **nur die Auslieferung**, keine Rechte: `factory-test` schreibt, die isolierten Agenten nicht. Die harte
+  `Bash`-Grenze aus #136 macht sich deshalb an der Liste der isolierten Agenten fest (`factory-review-*`,
+  `factory-security`), nicht am Präfix.
 
 **E3 · Eingangskanäle des Test-Agenten.** Je Kanal entschieden (Lesson „Isolation eines Prüfers: alle Eingangskanäle
 auf einmal aufzählen"):
@@ -78,13 +81,18 @@ eine Zeile je `/test`-Lauf ein und legt den Abschnitt an, falls er fehlt:
 ```
 
 Genau eine der beiden Formen je Lauf. Prüfbar mit
-`grep -cE '^- Tests: (Sub-Agent factory-test$|nicht unabhängig – .+)'`; 0 Treffer heißt: Nachweis fehlt. Die Zeilen
+`grep -cE '^- Tests: (Sub-Agent factory-test$|nicht unabhängig – [^<].*)'`; 0 Treffer heißt: Nachweis fehlt. Die
+unverändert kopierte Vorlagenzeile mit `<Grund>` zählt nicht. Die Zeilen
 sind keine Checkboxen und berühren das Merge-Gate `task-checkboxes` nicht. Frühere Zeilen bleiben stehen, weil Tests
 aus mehreren Läufen nebeneinander im Branch liegen. Scheitert der Sub-Agent mittendrin und arbeitet die Session weiter,
 gilt die zweite Form. Wie in Factory-ADR-071 D4 ist der Nachweis eine Erklärung, kein Beleg aus dem Harness.
 
 Nachweis und Status-Haken `Tests vollständig` setzt der aufrufende Agent nach seiner Prüfung und committet sie über
-`factory-commit.sh`; der Sub-Agent committet nur seine Tests.
+`factory-commit.sh`; der Sub-Agent committet nur seine Tests. Den Haken setzt der aufrufende Agent nur bei grünen Tests ohne gemeldeten
+Fehler im Produktionscode, offene Rückfrage oder Interrupt, mit erreichter Coverage-Schwelle und als abgeschlossen
+gemeldeter Aufgabe. Fehler im Produktionscode, Rückfragen und Funde außerhalb
+des Task-Scopes meldet der Sub-Agent nur zurück; vorlegen, ablegen und unter `FACTORY_STAGE=3` den Interrupt auslösen
+tut der aufrufende Agent.
 
 **E5 · Perspektive je Finding im Review-Report.** Jede Finding-Zeile trägt direkt nach der Checkbox ihre Quelle:
 
@@ -95,7 +103,9 @@ Nachweis und Status-Haken `Tests vollständig` setzt der aufrufende Agent nach s
 ```
 
 Erlaubt sind `logik`, `qualitaet`, `architektur` (Namen aus `## Isolation`) und `koordinator` für einen Fund, den der
-aufrufende Agent erst beim Nachprüfen gemacht hat. `koordinator` steht nie zusammen mit einer Perspektive. Die Angabe
+aufrufende Agent erst beim Nachprüfen gemacht hat. `koordinator` steht nie zusammen mit einer Perspektive; mehrere
+Perspektiven stehen in der Reihenfolge `logik`, `qualitaet`, `architektur` ohne Wiederholung, damit #140 jede
+Kombination in genau einer Schreibweise zählt. Die Angabe
 gilt für alle drei Finding-Abschnitte. Weil die Zeile weiter mit `- [` beginnt, bleiben Zählung und Verdict
 unverändert; `run-pipeline.sh` wird nicht angefasst. Die Sub-Agenten liefern die Angabe nicht selbst, der aufrufende
 Agent kennt die Herkunft.
@@ -156,6 +166,9 @@ danach weiter durch CI und menschliche Prüfung laufen und der Vermerk die fehle
   Factory-ADR-071 für genau diesen Fall kalibriert und bleiben unverändert.
 - Der Kontext der Session wächst bei `/implement`. Dagegen hilft die bestehende Empfehlung einer neuen Session.
 - `/test` in Stage 2 ist unabhängig, auch wenn dieselbe Session implementiert hat.
+- `--max-turns` begrenzt bei `/test` unter Stage 3 nur noch den Koordinator, nicht die Turns von `factory-test` –
+  dasselbe Argument, das gegen die Delegation von `/implement` spricht. Hingenommen, weil `/test` eng umrissen ist;
+  zeigt die Telemetrie (#140) ausufernde Läufe, wird das Budget neu bewertet.
 - Konsumenten erhalten `factory-test.md` mit dem nächsten Update. Fehlt die Definition, läuft `/test` mit Vermerk weiter.
 - Factory-ADR-071 bekommt am Status und an D1 einen Verweis auf dieses ADR; der Text der Entscheidung bleibt stehen.
 - Reports vor diesem ADR tragen keine geregelte Perspektiven-Angabe; #140 wertet nur neuere aus.

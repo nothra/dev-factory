@@ -122,19 +122,22 @@ personenfrei nach `tasks/telemetry-<task-id>-<zeitstempel>.csv`. Details: `OPERA
 
 ## Agent-Rollen
 
-Jede Rolle hat eine Persona in `docs/factory/agents/` und eine Ausführungsklasse ([Factory-ADR-071](adr/071-skills-in-isolierten-sub-agenten.md)):
-**isoliert** = eigene Agent-Definition `.claude/agents/factory-*.md` ohne `Edit`/`Write` (`Bash` begrenzt allein die Anweisung)
-und ohne Sitzungsverlauf, ohne Sub-Agent kein Report; **delegiert** = Sub-Agent mit der Persona, ohne Sub-Agent arbeitet die Session selbst;
-**in der Session** = der Agent der Session nimmt die Rolle ein (Dialog mit dem Menschen).
+Jede Rolle hat eine Persona in `docs/factory/agents/` und eine Ausführungsklasse ([Factory-ADR-071](adr/071-skills-in-isolierten-sub-agenten.md),
+[Factory-ADR-072](adr/072-ausfuehrungsklasse-unabhaengig-fuer-test.md)):
+**isoliert** = eigene Agent-Definition `.claude/agents/factory-review-*.md` bzw. `factory-security.md` ohne `Edit`/`Write` (`Bash` begrenzt allein die Anweisung)
+und ohne Sitzungsverlauf, ohne Sub-Agent kein Report; **unabhängig** = eigene Agent-Definition mit Schreibwerkzeugen, ohne
+Sitzungsverlauf, ohne Sub-Agent arbeitet die Session mit Vermerk; **delegiert** = Sub-Agent mit der Persona, ohne Sub-Agent
+arbeitet die Session selbst; **in der Session** = der Agent der Session nimmt die Rolle ein (Dialog mit dem Menschen bzw.
+ungebrochene Sicht auf die TDD-Arbeit).
 
 | Rolle            | Persona-Datei                          | Darf Dateien schreiben       | Klasse         |
 |------------------|----------------------------------------|------------------------------|----------------|
 | Requirements     | agents/requirements-agent.md           | Nur Spec-Dateien             | in der Session |
 | Architektur      | agents/architect-agent.md              | Nur ADRs                     | in der Session |
-| Implementierung  | agents/coding-agent.md                 | Ja                           | delegiert      |
+| Implementierung  | agents/coding-agent.md                 | Ja                           | in der Session |
 | Review           | agents/review-agent.md                 | Nein (Skill schreibt Report) | isoliert       |
 | Security         | agents/security-agent.md               | Nein (Skill schreibt Report) | isoliert       |
-| Testing          | agents/testing-agent.md                | Nur Test-Dateien             | delegiert      |
+| Testing          | agents/testing-agent.md                | Nur Test-Dateien             | unabhängig     |
 | Refactoring      | agents/refactor-agent.md               | Ja (kein neues Verhalten)    | delegiert      |
 
 ---

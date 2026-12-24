@@ -7,13 +7,23 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ### Geändert
 
+- **Ausführungsklassen nachgeschärft (#138, Factory-ADR-072):** `/test` gehört zur neuen Klasse „unabhängig": die
+  Tests schreibt die neue Agent-Definition `factory-test` ohne Gesprächsverlauf und ohne Einschätzung der Session. Die
+  Task-Datei trägt danach im Abschnitt `## Testunabhängigkeit` je Lauf die Zeile `- Tests: Sub-Agent factory-test` oder
+  `- Tests: nicht unabhängig – <Grund>` (ohne Sub-Agent arbeitet die Session weiter, kein Abbruch). `/implement` und
+  `/bug-fix` laufen wieder in der Session und verbrauchen ihr Turn-Budget selbst; `/refactor` bleibt „delegiert". Jede
+  Finding-Zeile im Review-Report nennt direkt nach der Checkbox ihre Perspektive (`[logik]`, `[logik, architektur]`,
+  `[koordinator]`); Zählung und Verdict von `run-pipeline.sh` bleiben unverändert. **Für Konsumenten zu tun:** nach
+  `factory-sync.sh` prüfen, dass `.claude/agents/factory-test.md` angekommen ist; eigene Auswertungen der Review-Reports
+  dürfen die Perspektiven-Angabe nicht als Teil der Fundstelle lesen.
 - **`/review` und `/security-review` prüfen in isolierten Sub-Agenten (#134, Factory-ADR-071):** Die drei
   Review-Perspektiven laufen parallel in eigenen Sub-Agenten (`factory-review-logik`, `-qualitaet`, `-architektur`),
   die Security-Prüfung in `factory-security`. Keine Perspektive sieht den Gesprächsverlauf, eine andere Perspektive
   oder den Report der Vorrunde. Beide Reports tragen einen neuen Abschnitt `## Isolation` vor den ausgewerteten
   Überschriften; `report_verdict` bleibt unverändert. Ohne Sub-Agenten schreiben beide Skills keinen Report, unter
   Stage 3 lösen sie den neuen Interrupt `SUBAGENT_UNAVAILABLE` aus. `/implement`, `/bug-fix`, `/test` und `/refactor`
-  delegieren an einen Sub-Agenten mit ihrer Persona und arbeiten ohne ihn selbst weiter. Neue ausgelieferte Dateien:
+  delegieren an einen Sub-Agenten mit ihrer Persona und arbeiten ohne ihn selbst weiter (für `/implement`, `/bug-fix`
+  und `/test` abgelöst durch #138, Eintrag oben). Neue ausgelieferte Dateien:
   `.claude/agents/factory-*.md`. **Für Konsumenten zu tun:** nach `factory-sync.sh` prüfen, dass die vier
   Agent-Definitionen unter `.claude/agents/` angekommen sind. Eine Umgebung ohne Sub-Agenten kann `/review` und
   `/security-review` nicht mehr ausführen. Eigene Auswertungen der Reports dürfen den Abschnitt `## Isolation` nicht

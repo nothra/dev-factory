@@ -45,6 +45,9 @@ Randbedingungen:
 | **delegiert** | `implement`, `bug-fix`, `test`, `refactor` | ein Sub-Agent mit der Persona | die Session arbeitet selbst weiter |
 | **in der Session** | `requirements`, `architecture` | der Agent der Session nimmt die Rolle ein | – |
 
+> Zuordnung abgelöst durch [Factory-ADR-072](072-ausfuehrungsklasse-unabhaengig-fuer-test.md) E1: `implement` und
+> `bug-fix` in der Session, `test` in der neuen Klasse „unabhängig", nur `refactor` bleibt „delegiert".
+
 Der Skill-Text sagt in jeder Klasse genau, was passiert: „Starte" bzw. „Delegiere" in den Klassen „isoliert" und
 „delegiert", „Nimm die Rolle … selbst ein" in der Klasse „in der Session". „Spawne …" steht in keinem Skill mehr.
 
@@ -57,6 +60,9 @@ Definitionen aus:
 | `factory-review-qualitaet.md` | Perspektive 2: Code-Qualität | `review-agent.md`, Abschnitt Perspektive 2 |
 | `factory-review-architektur.md` | Perspektive 3: Architektur & Konsistenz | `review-agent.md`, Abschnitt Perspektive 3 |
 | `factory-security.md` | Security-Prüfung | `security-agent.md` |
+
+> Ergänzt durch [Factory-ADR-072](072-ausfuehrungsklasse-unabhaengig-fuer-test.md) E2: eine fünfte Definition,
+> `factory-test.md`, mit Schreibwerkzeugen für die Klasse „unabhängig".
 
 - **Erlaubte Tools** im Frontmatter: lesende Werkzeuge und `Bash` (für `git diff` und lokale Testläufe); kein
   `Edit`, kein `Write`, kein Agent-Tool. `Edit`, `Write` und das Starten weiterer Agenten sperrt so der Harness;
@@ -168,7 +174,8 @@ Abbruch-Risiko.
 
 - `review.md`, `security-review.md` starten die Agenten aus D2 und schreiben den Abschnitt `## Isolation`;
   `implement.md`, `bug-fix.md`, `test.md`, `refactor.md` delegieren an den Standard-Sub-Agenten;
-  `requirements.md`, `architecture.md` sagen „Nimm die Rolle … ein".
+  `requirements.md`, `architecture.md` sagen „Nimm die Rolle … ein". (Für `implement.md`, `bug-fix.md` und
+  `test.md` abgelöst durch [Factory-ADR-072](072-ausfuehrungsklasse-unabhaengig-fuer-test.md) E1.)
 - `review-agent.md` beschreibt drei getrennt einsetzbare Perspektiven.
 - `FACTORY.md` → „Agent-Rollen" bekommt die Klasse je Rolle (Dauerkontext-Deckel beachten).
 - `OWNERSHIP.md` bekommt die Zeile für `.claude/agents/factory-*.md`.

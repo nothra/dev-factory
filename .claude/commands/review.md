@@ -55,6 +55,13 @@ Einen vorhandenen älteren Report gibst du nicht als Ergebnis dieses Laufs aus; 
 
 Übersetze die drei Rückgaben in das Report-Format unten:
 - **Dubletten zusammenlegen:** jede Fundstelle steht einmal; haben mehrere Perspektiven sie gefunden, nenne sie alle.
+- **Perspektive nennen:** Jede Finding-Zeile trägt direkt nach der Checkbox ihre Quelle in eckigen Klammern:
+  `logik`, `qualitaet`, `architektur` (Namen aus `## Isolation`), bei zusammengelegten Dubletten alle, kommagetrennt,
+  in dieser Reihenfolge und ohne Wiederholung (`[logik, architektur]`). Einen Fund, den du erst beim Nachprüfen
+  selbst gemacht hast, markierst du mit `koordinator`, nie zusammen mit einer Perspektive. Die Angabe gilt in allen
+  drei Finding-Abschnitten und ist zeilenweise prüfbar mit
+  `grep -E '^- \[[ x]\] \[(koordinator|logik(, qualitaet)?(, architektur)?|qualitaet(, architektur)?|architektur)\] '`;
+  Zählung und Verdict von `run-pipeline.sh` ändert sie nicht (Factory-ADR-072 E5).
 - **Priorität je Finding begründen** (Finding-Priorisierung der Persona); stufen Perspektiven denselben Fund verschieden
   ein, gilt die höhere Stufe, mit Begründung.
 - **Format übersetzen:** weicht eine Rückgabe vom erwarteten Gerüst ab, überträgst du sie – die Überschriften des
@@ -82,13 +89,13 @@ Schreibe Findings in `tasks/review-$ARGUMENTS.md`.
 - Perspektive architektur: Sub-Agent factory-review-architektur
 
 ## Kritische Findings (müssen behoben werden)
-- [ ] [Datei:Zeile] [Beschreibung] [Begründung]
+- [ ] [<perspektive>] `Datei:Zeile` – Beschreibung – Begründung
 
 ## Wichtige Findings (sollten behoben werden)
-- [ ] [Datei:Zeile] [Beschreibung]
+- [ ] [<perspektive>] `Datei:Zeile` – Beschreibung
 
 ## Nitpicks (optional)
-- [ ] [Datei:Zeile] [Beschreibung]
+- [ ] [<perspektive>] `Datei:Zeile` – Beschreibung
 
 ## Positives
 - [Was gut gemacht wurde]
