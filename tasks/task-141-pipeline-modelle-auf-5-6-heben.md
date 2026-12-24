@@ -10,11 +10,12 @@
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
-<!-- Was soll implementiert werden? -->
+Die Modell-Defaults der Pipeline von 5.5 auf 5.6 heben (`factory.defaults.yml`, Fallbacks in `scripts/run-pipeline.sh`).
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] GIVEN ... WHEN ... THEN ...
+- [x] GIVEN keine eigene `model_tiers`-Konfiguration WHEN die Pipeline ein Modell wählt THEN nimmt sie
+      `claude-opus-5-6` (heavy) bzw. `claude-sonnet-5-6` (light).
 
 ## Technische Notizen
 <!-- Von /architecture befüllt oder eigene Notizen -->

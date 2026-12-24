@@ -32,7 +32,7 @@
 # Wert) — Modell-ID-Pflege für 'heavy' läuft ausschließlich über
 # factory.defaults.yml. Nur .light bleibt hier ein gültiges Beispiel.
 # model_tiers:
-#   light: claude-sonnet-4-6
+#   light: claude-sonnet-5-6
 #
 # ── Knopf: skills.<name> (tier → Modell, max_turns → Kosten-Deckel) ───────────
 # Begründung/Trade-off: siehe factory.defaults.yml → skills.<name> (Tags @reason, @tradeoff)
