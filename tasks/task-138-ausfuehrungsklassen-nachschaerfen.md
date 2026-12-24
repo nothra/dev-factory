@@ -33,10 +33,13 @@ Kurzfassung; verbindlich ist der Wortlaut der Spec.
 - Entscheidungen Entwickler (2026-12-24): `/test` mit Nachweis, aber ohne Abbruch; `/implement` und `/bug-fix` in der
   Session; vorerst keine unterschiedlichen Modelle; nur die Datengrundlage der Messung, Auswertung als Folge-Issue.
 - Änderungen unter `.claude/**` laufen über den Patch-Workflow (`tasks/patch-138.diff`, vom Menschen angewendet).
+- Architektur: [Factory-ADR-072](../docs/factory/adr/072-ausfuehrungsklasse-unabhaengig-fuer-test.md) (Proposed, beim
+  Umsetzen auf `Accepted`). Klasse „unabhängig" mit `factory-test`, Nachweis `## Testunabhängigkeit`, Perspektive nach
+  der Checkbox. Umsetzungsschritte und betroffene Guards: dort „Implementierungs-Hinweise".
+- Folge-Issue zur Auswertung ist angelegt: #140 (AK10).
 
 ## Offene Fragen
-Drei Fragen an `/architecture`, siehe Spec → „Offene Fragen“: Klasse und Agent-Definition für `/test`, Form von
-Nachweis und Perspektiven-Angabe, Nachtrag oder Folge-ADR.
+Keine. Die drei Fragen aus der Spec beantwortet Factory-ADR-072.
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->

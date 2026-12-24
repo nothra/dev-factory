@@ -16,8 +16,8 @@ Sub-Agenten sehr unterschiedlich profitieren (#138):
   bereits die Empfehlung, `/implement` in einer neuen Session zu starten.
 - **`/refactor`:** Der Sub-Agent hält den Kontext sauber; „delegiert" bleibt angemessen.
 
-Offen ist außerdem, ob die drei Review-Perspektiven ihren Mehrpreis wert sind. Die Token-Kosten je Sub-Agent erfasst
-die Telemetrie (Factory-ADR-049). Welche Perspektive ein Finding geliefert hat, steht nicht verlässlich im Report,
+Offen ist außerdem, ob die drei Review-Perspektiven ihren Mehrpreis wert sind. Die Token-Kosten der
+Sub-Agenten erfasst die Telemetrie getrennt vom Haupt-Agenten (Factory-ADR-049), eigene Agenten aber nur gesammelt. Welche Perspektive ein Finding geliefert hat, steht nicht verlässlich im Report,
 deshalb lässt sich der Nutzen nicht auswerten.
 
 ## Scope
@@ -34,7 +34,7 @@ deshalb lässt sich der Nutzen nicht auswerten.
 **Nicht inbegriffen:**
 - Unterschiedliche Modelle je Review-Perspektive. Bewusst zurückgestellt, bis Messdaten vorliegen; die Entscheidung
   wird im ADR festgehalten.
-- Auswertung von Nutzen und Kosten der Isolation (Skript oder Bericht): eigenes Folge-Issue.
+- Auswertung von Nutzen und Kosten der Isolation (Skript oder Bericht): Folge-Issue #140.
 - Bash-Zugriff der Sub-Agenten begrenzen (#136) und Gate für den Isolations-Nachweis (#137).
 - Änderungen am Verhalten von `/refactor`, `/security-review`, `/requirements` und `/architecture`.
 - Änderung der von `run-pipeline.sh` ausgewerteten Abschnitts-Überschriften in den Reports.
@@ -94,9 +94,9 @@ deshalb lässt sich der Nutzen nicht auswerten.
 
 ## Offene Fragen
 
-Für `/architecture`:
+Entschieden in [Factory-ADR-072](../factory/adr/072-ausfuehrungsklasse-unabhaengig-fuer-test.md):
 
-- [ ] 1. Bekommt `/test` eine eigene Agent-Definition unter `.claude/agents/`, und welcher Klasse gehört es an? Die
-  heutige Definition von „isoliert" schließt Schreibrechte aus und verlangt fail-closed; beides passt auf `/test` nicht.
-- [ ] 2. Genaue Form und Ort des Nachweises in der Task-Datei (AK2, AK3) und der Perspektiven-Angabe je Finding (AK7).
-- [ ] 3. Nachtrag zu Factory-ADR-071 oder Folge-ADR?
+- [x] 1. Agent-Definition und Klasse für `/test`? Eigene Definition `factory-test`, neue Klasse „unabhängig" (E1, E2).
+- [x] 2. Form von Nachweis und Perspektiven-Angabe? Abschnitt `## Testunabhängigkeit` in der Task-Datei (E4), Angabe
+  `[logik]` o. ä. direkt nach der Checkbox (E5).
+- [x] 3. Nachtrag oder Folge-ADR? Folge-ADR; Factory-ADR-071 verweist darauf.

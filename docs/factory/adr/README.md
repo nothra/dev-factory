@@ -128,3 +128,4 @@ former duplicate 040 was resolved in #123: the idempotent issue seam is now ADR-
 | 069 | [Idempotenter Issue-Seam für Pipeline-Retries](069-idempotenter-issue-seam-fuer-pipeline-retries.md) | Accepted |
 | 070 | [pre-push bewertet die Ziel-Refs statt des aktuellen Branches](070-pre-push-ziel-refs-statt-aktuellem-branch.md) | Accepted |
 | 071 | [Skills führen ihre Agenten-Rollen in isolierten Sub-Agenten aus](071-skills-in-isolierten-sub-agenten.md) | Accepted |
+| 072 | [`/test` wird Ausführungsklasse „unabhängig", `/implement` und `/bug-fix` in der Session (ändert ADR-071 D1)](072-ausfuehrungsklasse-unabhaengig-fuer-test.md) | Proposed |

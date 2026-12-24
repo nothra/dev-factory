@@ -6,6 +6,10 @@ Accepted (2026-12-19, Spec #134; Turn-Budget mit Stage-3-Lauf belegt, AK14). Erg
 (Interrupt statt Rückfrage); die Report-Formate, die `run-pipeline.sh` und `scripts/lib/report-verdict.sh` auswerten,
 bleiben unverändert.
 
+> **Teilweise geändert durch [Factory-ADR-072](072-ausfuehrungsklasse-unabhaengig-fuer-test.md) (2026-12-24, #138):**
+> neue Zuordnung von `test`, `implement` und `bug-fix` (D1), Agent-Definition `factory-test` (zu D2), Perspektive je
+> Finding (zu D4). Gilt mit dessen Status `Accepted`.
+
 ## Kontext
 
 Sieben Skills beginnen mit „Spawne einen spezialisierten …-Agenten", `/review` mit „Spawne drei spezialisierte
