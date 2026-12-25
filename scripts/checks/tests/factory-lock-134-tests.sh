@@ -578,16 +578,17 @@ review_counts_138() {
       "$(count_section_items "$file" '## Wichtige Findings' '## Nitpicks')" "$(report_verdict review "$1" "$TMP_138/tasks")"
   )
 }
-# write_review_138 <task-id> <präfix-kritisch> <präfix-wichtig> – Fixture-Report mit 2 Kritischen, 1 Wichtigen Finding
+# write_review_138 <task-id> <präfix-kritisch> <präfix-wichtig> <präfix-nitpick> – Fixture-Report mit 2 Kritischen,
+# 1 Wichtigen Finding und 1 Nitpick
 write_review_138() {
   printf '# Review: Task %s\n\n## Isolation\n- Perspektive logik: Sub-Agent factory-review-logik\n\n' "$1"
   printf '## Kritische Findings (müssen behoben werden)\n- [ ] %s`a.sh:1` – x – y\n- [ ] %s`a.sh:2` – x – y\n\n' "$2" "$2"
   printf '## Wichtige Findings (sollten behoben werden)\n- [ ] %s`a.sh:3` – x\n\n' "$3"
-  printf '## Nitpicks (optional)\n- [ ] `a.sh:4` – x\n\n## Positives\n- gut\n\n## Empfehlung\nNEEDS_REWORK\n'
+  printf '## Nitpicks (optional)\n- [ ] %s`a.sh:4` – x\n\n## Positives\n- gut\n\n## Empfehlung\nNEEDS_REWORK\n' "$4"
 }
 mkdir -p "$TMP_138/tasks"
-write_review_138 1 '' '' > "$TMP_138/tasks/review-1.md"
-write_review_138 2 '[logik, architektur] ' '[koordinator] ' > "$TMP_138/tasks/review-2.md"
+write_review_138 1 '' '' '' > "$TMP_138/tasks/review-1.md"
+write_review_138 2 '[logik, architektur] ' '[koordinator] ' '[qualitaet] ' > "$TMP_138/tasks/review-2.md"
 counts_without_138="$(review_counts_138 1)"; counts_with_138="$(review_counts_138 2)"
 [ "$counts_without_138" = '2 1 NEEDS_REWORK' ]
 assert_true "$?" "#138 AK8: Referenz ohne Perspektiven-Angabe zählt 2 Kritische, 1 Wichtiges, Verdict NEEDS_REWORK (war: $counts_without_138)"
@@ -617,9 +618,9 @@ assert_contains_286 "$adr_072_flat_138" 'an der Liste der isolierten Agenten fes
   "#138 Doku: ADR-072 E2 macht die Grenze aus #136 nicht am Präfix fest"
 assert_contains_286 "$factory_md_flat_134" '**unabhängig** =' "#138 AK9: FACTORY.md → Agent-Rollen erklärt die Klasse „unabhängig“"
 assert_contains_286 "$factory_md_flat_134" 'adr/072-ausfuehrungsklasse-unabhaengig-fuer-test.md' "#138 AK9: FACTORY.md → Agent-Rollen verweist auf Factory-ADR-072"
-assert_contains_286 "$(flat_or_empty_134 "$PERSONAS_134/testing-agent.md")" 'Klasse „unabhängig"' \
+assert_contains_286 "$testing_persona_flat_138" 'Klasse „unabhängig"' \
   "#138 AK9: testing-agent.md nennt die Klasse „unabhängig“"
-assert_contains_286 "$(flat_or_empty_134 "$PERSONAS_134/testing-agent.md")" '`factory-test`' "#138 AK9: testing-agent.md nennt die Agent-Definition factory-test"
+assert_contains_286 "$testing_persona_flat_138" '`factory-test`' "#138 AK9: testing-agent.md nennt die Agent-Definition factory-test"
 assert_contains_286 "$(flat_or_empty_134 "$PERSONAS_134/coding-agent.md")" 'Klasse „in der Session"' \
   "#138 AK9: coding-agent.md nennt die Klasse „in der Session“"
 grep -qE '^Accepted ' "$ADR_072_138" 2>/dev/null

@@ -100,6 +100,10 @@ Der Mensch hat `patch-138.diff` und danach `patch-138b.diff` angewendet; der Blo
 - **Nachbesserung nach Review 3:** FACTORY.md nennt die isolierten Definitionen ausdrücklich; ADR-072 E2 (Präfix
   `factory-` markiert nur die Auslieferung) und E4 (Coverage-Schwelle, abgeschlossene Aufgabe); Verweise in ADR-071;
   `test.md`: Haken-Bedingung, Prüfung auf uncommittete Implementierung, Eskalation beim Aufrufer.
+- **Restliche Nitpicks aus Review 3 (2026-12-25):** `testing_persona_flat_138` wird wiederverwendet statt neu
+  berechnet, die AK8-Fixture trägt auch beim Nitpick eine Perspektive, `coding-agent.md` spricht durchgehend mit „du".
+  Volle Suite 4064 grün, 0 rot. Bewusst nicht umgesetzt: Begrenzung des Nachweis-Musters auf den Abschnitt (gehört zum
+  Gate #137), Satz-Anker in Z. 399/409 und `without_model_138` (AK1 prüft Name und Tools getrennt), Präfixe `_134`/`_138` (N6).
 - **AK11:** `factory-lock-134-tests.sh` 279 grün, 0 rot. Mutationsbelege auf Wegwerf-Kopien: 74/74 (Stand nach dem
   ersten Patch) und 8/8 (Guards zum zweiten Patch), jede rot am erwarteten Guard.
 
