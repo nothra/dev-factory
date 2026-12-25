@@ -4,10 +4,10 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Codify ausgeführt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Die Ausführungsklassen aus Factory-ADR-071 nachschärfen (Issue #138): `/test` arbeitet nachweisbar unabhängig in einem
@@ -112,6 +112,10 @@ Der Mensch hat `patch-138.diff` und danach `patch-138b.diff` angewendet; der Blo
 Kein Bedarf: Diff (Doku, ADR, Skills, Guards in `factory-lock-134-tests.sh`) nach Review 1-3 und Nitpick-Runden
 durchgesehen; Helfer sind benannt, gemeinsam genutzt und ohne Duplikate, keine toten Teile. Vorher und nachher
 `factory-lock-134-tests.sh` 279 grün, 0 rot. Keine Funde außerhalb des Diffs.
+
+### PR-Shepherd (2026-12-25)
+
+PR-Shepherd 2026-12-25: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ## Offene Fragen
 Keine. Die drei Fragen aus der Spec beantwortet Factory-ADR-072.

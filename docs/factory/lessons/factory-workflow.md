@@ -2091,3 +2091,17 @@ Task-Datei wirkt beim nächsten Review nicht. Reine Stil-Nitpicks an neu geschri
 oder im `/refactor` erledigen, als sie über Runden mitzuschleppen.
 
 → `/implement`, `/review` – im Rework nach einem isolierten Review, wenn ein Finding bewusst nicht umgesetzt wird
+
+## Neue Datei mit gemeinsamem Namenspräfix: Glob-Verweise mitprüfen (aus Factory-Task #138, Review-Runde 4)
+
+Mit `factory-test.md` kam eine Agent-Definition hinzu, die das Präfix `factory-` der isolierten Rollen trägt, aber eine
+andere Klasse hat. `FACTORY.md` nannte die isolierten Definitionen schon einzeln, `OPERATING.md` (Interrupt
+`SUBAGENT_UNAVAILABLE`) verwies aber noch auf `.claude/agents/factory-*.md` und traf damit auch den Test-Agenten,
+der mit diesem Interrupt nichts zu tun hat. Aufgefallen ist es erst in der letzten Review-Runde.
+
+**Regel:** Wer eine Datei anlegt, deren Name von einem bestehenden Glob erfasst wird, sucht vorher per
+`git grep -n '<präfix>-\*'` alle Stellen, die den Glob als Gruppenbezeichnung nutzen, und prüft je Treffer, ob die
+neue Datei dazugehört. Nein → Glob auf die echten Mitglieder einengen. Ausgenommen sind Auslieferungs-Globs
+(`OWNERSHIP.md`), die bewusst alles mit dem Präfix meinen.
+
+→ `/implement`, `/review` – beim Anlegen einer Datei, die ein bestehendes Namensmuster erweitert (Agent-Definitionen, Skills, Checks)
