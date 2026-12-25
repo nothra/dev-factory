@@ -2,8 +2,8 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
-- [ ] Tests vollständig
+- [x] Review bestanden
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -109,6 +109,9 @@ Der Mensch hat `patch-138.diff` und danach `patch-138b.diff` angewendet; der Blo
 
 ## Offene Fragen
 Keine. Die drei Fragen aus der Spec beantwortet Factory-ADR-072.
+
+## Testunabhängigkeit
+- Tests: Sub-Agent factory-test
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
