@@ -437,3 +437,10 @@
 - **Was:** grep liest einen Zeilenumbruch im Muster als zweites Muster. Ein Token wie `foo` + Zeilenumbruch + `security` (etwa aus `FACTORY_ASPECT_LABELS`) passiert daher die Prüfung. Einen Ausnutzungspfad gibt es nicht: Die Eingabe stammt von der Person, die das Skript startet, und vor #124 gab es gar keine Prüfung. Die Härtung ist also reine Robustheit.
 - **Fix:** In `validate_aspect_labels` ein Token mit Steuerzeichen (`[[:cntrl:]]`) als unbekannt werten, bevor grep läuft, dazu ein Testfall im #124-Block von `run-tests.sh`. Etwa fünf Zeilen.
 - **Herkunft:** `/security-review` zu Task 124, Hinweis 1 (im PR eingeführt, Defense-in-depth ohne Ausnutzungspfad).
+
+### `/refactor`: unklar, wer unter Stage 3 den Interrupt auslöst
+
+- **Wo:** `.claude/commands/refactor.md:7-8` (Delegations-Absatz) und `.claude/commands/refactor.md:64-72` (Abschnitt „Stage 3 – Interrupt statt Rückfrage"), verifiziert am 2026-12-24.
+- **Was:** Laut Delegations-Absatz gibt der Sub-Agent Rückfragen an den Aufrufer zurück, unter `FACTORY_STAGE=3` „gilt stattdessen der Interrupt". Der Sub-Agent arbeitet aber auch den Stage-3-Abschnitt ab, der „diesen Schritt" den Interrupt selbst auslösen lässt. Damit ist offen, ob Sub-Agent oder Aufrufer `raise-interrupt.sh` ruft, und ob der Aufrufer nach einem Interrupt des Sub-Agenten trotzdem den Status-Haken setzt.
+- **Fix:** Einen Weg festlegen (z. B. „der Sub-Agent gibt die Frage zurück, nur der Aufrufer löst den Interrupt aus und setzt dann keinen Haken") und den Stage-3-Abschnitt entsprechend adressieren. Etwa vier Zeilen, per Patch-Workflow (`.claude/commands/**` gesperrt). Dieselbe Mehrdeutigkeit in `test.md` behandelt Task 138 im Scope.
+- **Herkunft:** `/review` zu Task 138 (Perspektive architektur; out-of-scope, bestand vor dem PR).

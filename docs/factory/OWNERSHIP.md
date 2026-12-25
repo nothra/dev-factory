@@ -42,7 +42,7 @@ Parser und liest nichts anderes:
 | Seite | Muster | Begründung |
 |---|---|---|
 | factory | `.claude/commands/**` | Skills der Pipeline |
-| factory | `.claude/agents/factory-*.md` | Agent-Definitionen der isolierten Rollen (`/review`, `/security-review`; Factory-ADR-071) |
+| factory | `.claude/agents/factory-*.md` | Agent-Definitionen der isolierten Rollen (`/review`, `/security-review`; Factory-ADR-071) und der unabhängigen Rolle (`/test`; Factory-ADR-072) |
 | factory | `.github/workflows/factory-ci.yml` | Factory-Jobs (`pr-closes-issue`, `issue-sync`, `config-validation`, `factory-integrity`, `factory-self-test`, `fetch-container-smoke`, `post-merge-verify`); kein `pnpm` |
 | factory | `.github/workflows/factory-task-checkboxes.yml` | Merge-Gate `task-checkboxes`: keine offene Checkbox in der Task-Datei (Factory-ADR-029, Nachtrag #76) |
 | factory | `.github/workflows/factory-update.yml` | Täglicher Auslöser des Update-PRs auf `chore/factory-update` (ADR-063 E10) |
