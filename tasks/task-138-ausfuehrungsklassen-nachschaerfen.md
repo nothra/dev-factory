@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -106,6 +106,12 @@ Der Mensch hat `patch-138.diff` und danach `patch-138b.diff` angewendet; der Blo
   Gate #137), Satz-Anker in Z. 399/409 und `without_model_138` (AK1 prüft Name und Tools getrennt), Präfixe `_134`/`_138` (N6).
 - **AK11:** `factory-lock-134-tests.sh` 279 grün, 0 rot. Mutationsbelege auf Wegwerf-Kopien: 74/74 (Stand nach dem
   ersten Patch) und 8/8 (Guards zum zweiten Patch), jede rot am erwarteten Guard.
+
+### Refactoring (2026-12-25)
+
+Kein Bedarf: Diff (Doku, ADR, Skills, Guards in `factory-lock-134-tests.sh`) nach Review 1-3 und Nitpick-Runden
+durchgesehen; Helfer sind benannt, gemeinsam genutzt und ohne Duplikate, keine toten Teile. Vorher und nachher
+`factory-lock-134-tests.sh` 279 grün, 0 rot. Keine Funde außerhalb des Diffs.
 
 ## Offene Fragen
 Keine. Die drei Fragen aus der Spec beantwortet Factory-ADR-072.
