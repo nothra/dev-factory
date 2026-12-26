@@ -66,6 +66,9 @@ assert_true() {
 # folgenden Leerzeichen sind über diesen Lesepfad nicht ankerbar.
 flat_286() { tr '\n' ' ' < "$1" | tr -s ' '; }
 
+# md_section <datei> <überschrift> – der Abschnitt ab der exakten `## `-Überschrift bis vor die nächste; leer, wenn sie fehlt.
+md_section() { heading="$2" awk '/^## / { on = ($0 == ENVIRON["heading"]) } on' "$1"; }
+
 # label_drift_431 <defaults> <config> <git-workflow.md> <PROJECT-CONTEXT.md> → Liste der Abweichungen (leer = ok); braucht yq.
 # Generische Labels stehen als Tabellenzeile in git-workflow.md, projekteigene (labels.aspects_extra) als Tabellenzeile in
 # PROJECT-CONTEXT.md – und nicht umgekehrt. Hier statt in einer Suite, weil die ausgelieferte Suite den Guard gegen eine

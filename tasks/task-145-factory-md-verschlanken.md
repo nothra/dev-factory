@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -160,6 +160,14 @@ TypeScript-Kernsatz bleibt geladen, Projektdateien dieses Repos werden gekürzt.
 
 ## Review-Findings
 Runde 1 (2026-12-26): APPROVED, 0 kritisch, 0 wichtig, 7 Nitpicks – alle behoben. Details: [`review-145.md`](review-145.md).
+
+## Refactoring-Notizen
+Kein neues Verhalten, gleiche Zahl an Prüfungen; die Doku-Texte und die gemessenen Byte-Werte sind unverändert.
+
+- Doppelte Abschnitts-Extraktion beider Suiten als Helfer `md_section` nach `scripts/checks/tests/lib/assert-helpers.sh` gezogen.
+- Guards zu #145 in `scripts/checks/tests/run-tests.sh`: `--help`-Prüfung in die Schleife der Doppelungen aufgenommen, irreführende
+  Namen der Mutations-Dateien ersetzt, `word_list` ist jetzt lokal.
+- `factory.config.yml`: überlange Kommentarzeile umbrochen.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

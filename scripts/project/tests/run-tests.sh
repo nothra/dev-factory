@@ -320,7 +320,7 @@ for rule_145 in 'unqualifiziertes `#<nr>`' 'Keine projektspezifischen Begriffe' 
   assert_absent "$claude_flat_431" "$rule_145" "#145 AK9: CLAUDE.md wiederholt die Regel „${rule_145}“ nicht"
 done
 assert_contains_286 "$claude_flat_431" '`docs/factory/PROJECT-CONTEXT.md` → „Konventionen"' "#145 AK9: CLAUDE.md verweist auf den Ort der Referenz- und Begriffsregel"
-build_145="$(awk '/^## / { on = ($0 == "## Build, Test, Lint") } on' "$FACTORY_ROOT/docs/factory/PROJECT-CONTEXT.md")"
+build_145="$(md_section "$FACTORY_ROOT/docs/factory/PROJECT-CONTEXT.md" '## Build, Test, Lint')"
 for phrase_145 in colima FACTORY_FORCE_FULL_SUITE=1 'Kommentar in `factory.config.yml`'; do
   assert_contains_286 "$build_145" "$phrase_145" "#145 AK10: „Build, Test, Lint“ nennt $phrase_145"
 done
