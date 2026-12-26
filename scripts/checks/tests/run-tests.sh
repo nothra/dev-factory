@@ -8515,8 +8515,9 @@ git -C "$TMP_ADR_147" add -A
 FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
 assert_exit 0 $? "Factory-Issue #147: docs/adr/ ohne nummerierte ADR → Exit 0"
 
-mkdir -p "$PROJECT_ADR_147/040-app"
+mkdir -p "$PROJECT_ADR_147/040-app" "$PROJECT_ADR_147/archiv"
 : > "$PROJECT_ADR_147/040-app/anhang.md"
+: > "$PROJECT_ADR_147/archiv/040-alt.md"
 : > "$PROJECT_ADR_147/040-app.md"
 git -C "$TMP_ADR_147" add -A
 out_147="$(FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" 2>&1)"
@@ -8557,6 +8558,17 @@ git -C "$TMP_ADR_147" add -A
 FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
 assert_exit 2 $? "Factory-Issue #147 fail-closed: Zeilenumbruch im Dateinamen unter docs/adr/ → Exit 2"
 rm -rf "$TMP_ADR_147"
+
+# Namen, die eine UTF-8-Locale beim Sortieren gleichsetzt (macOS), dürfen nicht verschluckt werden
+TMP_LOC_147="$(mktemp -d)"
+mkdir -p "$TMP_LOC_147/docs/adr"
+git -C "$TMP_LOC_147" init -q
+: > "$TMP_LOC_147/docs/adr/040-α.md"
+: > "$TMP_LOC_147/docs/adr/040-β.md"
+git -C "$TMP_LOC_147" add -A
+LC_ALL=en_US.UTF-8 FACTORY_DIR="$TMP_LOC_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 1 $? "Factory-Issue #147: Dublette wird auch unter UTF-8-Locale bei Nicht-ASCII-Namen erkannt → Exit 1"
+rm -rf "$TMP_LOC_147"
 
 # ── Factory-Issue #27 · keine Zuordnungsregel über die Tabelle in ausgelieferten Dateien (AK5–AK7, F1–F3) ────────────
 # Die Tabelle gehört dem Repo (Factory-ADR-064 D5) und fehlt im Konsumenten. Die Dateimenge der Seite `factory` kommt aus

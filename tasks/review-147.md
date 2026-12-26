@@ -5,26 +5,26 @@
 - Perspektive qualitaet: Sub-Agent factory-review-qualitaet
 - Perspektive architektur: Sub-Agent factory-review-architektur
 
-Zweite Runde. Die sechs Findings der ersten Runde sind behoben (Commit „Review-Findings zum ADR-Kollisions-Gate beheben“).
-Einschränkung der Unabhängigkeit: Alle drei Sub-Agenten haben bei repo-weiten Suchen einzelne Zeilen des Reports der
-ersten Runde gesehen.
+Dritte Runde. Circuit Breaker erreicht: nicht selbsttätig weiter iterieren, der Mensch entscheidet.
+Die Findings der Runden 1 und 2 wurden behoben bzw. als Kleinfund abgelegt (Symlink/Submodul).
+
+## Bearbeitung
+Alle Findings dieser Runde sind behoben; eine vierte Runde ist vom Menschen freigegeben.
 
 ## Kritische Findings (müssen behoben werden)
+- [x] [logik] `scripts/checks/adr-number-collision-check.sh:46` – `sort -u` vergleicht nach Kollation der Locale: unter `de_DE.UTF-8` und `en_US.UTF-8` (macOS) gelten `040-α.md` und `040-β.md` als gleich, die Dublette wird verschluckt, Exit 0 (nachgestellt; unter `C` Exit 1). Entstanden mit dem Fix aus Runde 2. Verletzt das Fehlerszenario „Nicht-ASCII-Namen“. Abhilfe: `export LC_ALL=C` und ein Test mit gesetzter UTF-8-Locale (unter Linux vermutlich auch ohne Fix grün).
 
 ## Wichtige Findings (sollten behoben werden)
-- [x] [qualitaet] `scripts/checks/adr-number-collision-check.sh:41` – Kein Test deckt den Unterordner-Filter ab: Die Fixture `archiv/040-alt.md` fällt schon durch den Anker der Regex heraus, ohne die Filterzeile bleibt der Testblock grün (Mutationslauf des Sub-Agenten; Regex-Verhalten nachgeprüft). Die Zeile wirkt nur bei Unterordnern der Form `040-app/anhang.md`; ohne Test könnte sie entfallen und den Push eines Konsumenten grundlos blockieren.
+- [x] [qualitaet] `scripts/checks/tests/run-tests.sh` (#147-Block, Fixture `040-app/anhang.md`) – Kehrt die Ableitung des Namens auf den reinen Dateinamen zurück, bleibt der Test grün, obwohl `archiv/040-alt.md` wieder als Dublette zählte. Es braucht beide Fixtures: diese für den Filter und `archiv/040-alt.md` gegen den Rückfall.
 
 ## Nitpicks (optional)
-- [x] [logik, qualitaet, architektur] `scripts/checks/tests/run-tests.sh` (Abbild des echten Baums) – `${adr_path_123##*/}` zieht Unterordner flach; eine ADR in einem Unterordner würde dort mitzählen, obwohl der Check sie ignoriert.
-- [x] [logik] `scripts/checks/adr-number-collision-check.sh:35-50` – Bei unaufgelöstem Index-Konflikt listet `git ls-files` denselben Pfad je Stage einmal, die ADR gälte als Dublette mit sich selbst (bestand vorher, nicht nachgestellt; `sort -u`).
-- [x] [logik] `scripts/checks/adr-number-collision-check.sh:39-41` – Ist `docs/adr` ein Symlink oder Submodul, besteht der Check mit „0 ADRs“, ohne etwas zu prüfen (nicht nachgestellt, außerhalb der Spec). Nicht in diesem PR behoben, als Kleinfund in `docs/factory/kleinfunde.md` abgelegt.
-- [x] [qualitaet] `scripts/checks/tests/run-tests.sh` (erster Fall im #147-Block) – `out_147` wird befüllt und nie gelesen.
+- [x] [logik] `scripts/checks/adr-number-collision-check.sh:42` – Ein Name mit ungültigem UTF-8 wird in einer UTF-8-Locale still übergangen (bestand vorher; mit `LC_ALL=C` erledigt).
+- [x] [architektur] ADR-063 Nachtrag und `scripts/checks/pre-push.sh:221-222` – „In CI prüft die Suite nur `docs/factory/adr/`“ gilt nur im Factory-Repo; im Konsumenten fährt CI nur die Teilmenge ohne Test des Gates.
 
 ## Positives
-- Die Akzeptanzkriterien und Fehlerszenarien der Spec sind nach Codeprüfung erfüllt.
-- Fail-closed bleibt je Verzeichnis erhalten; ein Lauf meldet die Dubletten beider Verzeichnisse.
-- Die ausgelieferte Suite hängt nicht mehr von den ADRs eines Konsumenten ab und sichert sich gegen „leer grün“ ab.
-- Die Doku benennt offen, dass CI `docs/adr/` nicht prüft.
+- Nur direkte Kinder zählen; Lesefehler bleiben je Verzeichnis fail-closed.
+- Der Test am echten Baum hängt nicht an den ADRs eines Konsumenten.
+- Die Doku ist vollständig nachgezogen.
 
 ## Empfehlung
 NEEDS_REWORK

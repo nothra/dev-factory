@@ -13,6 +13,9 @@
 # 2 = Prüfung nicht möglich (kein git-Repo, git ls-files gescheitert, Zeilenumbruch im Pfad) – fail-closed.
 
 set -uo pipefail
+# Byteweise sortieren und filtern: eine UTF-8-Locale setzt verschiedene Namen gleich ('sort -u' verschluckt sie dann)
+# bzw. übergeht Namen mit ungültigem UTF-8.
+export LC_ALL=C
 
 FACTORY_DIR="${FACTORY_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 ADR_DIRS=(docs/factory/adr docs/adr)
