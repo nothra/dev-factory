@@ -3445,6 +3445,37 @@ if [ "$HAS_YQ" = 1 ]; then
   assert_true "$?" "#197 AK5 (E2E): großer Proxy (8 AK >= 6) → /implement auf heavy und mittlere Turn-Stufe (40)"
   rm -rf "$IML"
 
+  # #141 E2E: Die Modell-IDs stehen doppelt – in factory.defaults.yml und als Fallback in run-pipeline.sh. Die Fälle oben
+  # lösen immer über die Defaults auf; hier sind die Werte leer (Schlüssel bleibt, sonst greift Gate-Regel 4a), damit
+  # der Fallback selbst läuft. Soll-Wert ist die echte Defaults-Datei: ein nur halb vollzogener Modellwechsel wird rot.
+  # dry_run_141 <repo> – --dry-run für Task 141 ohne Modell-Variablen des Aufrufers; Ausgabe auf stdout.
+  dry_run_141() {
+    env -u CLAUDE_MODEL -u CLAUDE_MODEL_HEAVY -u CLAUDE_MODEL_LIGHT -u MAX_TURNS -u PR_SHEPHERD -u FACTORY_STAGE \
+      bash "$1/scripts/run-pipeline.sh" 141 --dry-run 2>&1 || true
+  }
+  want_heavy_141="$(yq '.model_tiers.heavy' "$DEFAULTS")"; want_light_141="$(yq '.model_tiers.light' "$DEFAULTS")"
+  R141="$(mktemp -d)"; _mk_pipe_repo "$R141"
+  echo "# Task 141: modelle" > "$R141/tasks/task-141-modelle.md"
+  mk_spec_fixture "$R141" 141   # 3 AK → /implement auf light
+  printf '## Empfehlung\nAPPROVED\n' > "$R141/tasks/review-141.md"   # Review-Loop endet sofort
+  yq -i '.model_tiers.heavy = null | .model_tiers.light = null' "$R141/factory.defaults.yml"
+  git -C "$R141" init -q; git -C "$R141" add .; git -C "$R141" -c user.email=t@t -c user.name=t commit -q -m init
+  out_141="$(dry_run_141 "$R141")"
+  assert_contains_286 "$out_141" "Starte: /security-review 141 (model: ${want_heavy_141}, " \
+    "#141 (E2E): ohne model_tiers.heavy-Wert nimmt die Pipeline dieselbe ID wie factory.defaults.yml (Fallback heavy)"
+  assert_contains_286 "$out_141" "Starte: /implement 141 (model: ${want_light_141}, " \
+    "#141 (E2E): ohne model_tiers.light-Wert nimmt die Pipeline dieselbe ID wie factory.defaults.yml (Fallback light)"
+  # Gegenrichtung: ein eigener light-Wert gewinnt, heavy bleibt davon unberührt.
+  cp "$DEFAULTS" "$R141/factory.defaults.yml"
+  printf 'model_tiers:\n  light: my-light-model\n' > "$R141/factory.config.yml"
+  git -C "$R141" add .; git -C "$R141" -c user.email=t@t -c user.name=t commit -q -m override
+  out_141="$(dry_run_141 "$R141")"
+  assert_contains_286 "$out_141" "Starte: /implement 141 (model: my-light-model, " \
+    "#141 (E2E): eigener model_tiers.light-Wert übersteuert den Default"
+  assert_contains_286 "$out_141" "Starte: /security-review 141 (model: ${want_heavy_141}, " \
+    "#141 (E2E): eigener light-Wert lässt das heavy-Modell unverändert"
+  rm -rf "$R141"
+
   # ─── #49 E2E: Turn-Budget von /implement nach AK-Zahl, gegen die ECHTE factory.defaults.yml ───
   # (Lesson nothra/tch-gastro-services#348: ein Gate-Test beweist nicht, dass der Konsument den Wert nutzt.)
   echo ""
