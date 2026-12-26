@@ -1783,5 +1783,23 @@ assert_contains_286 "$rel_109" 'Factory-ADR-068, #109' "#109 AK109.7: v0.11.0 ve
 assert_contains_286 "$rel_109" 'factory-sync.sh' "#109 AK109.7: v0.11.0 nennt das Löschen per factory-sync.sh"
 assert_contains_286 "$rel_109" 'F8' "#109 AK109.7: v0.11.0 nennt F8 als Ablage für Funde aus CI"
 
+# ─── Factory-Issue #147: Doku zum ADR-Kollisions-Gate (OWNERSHIP.md, Nachtrag in ADR-063) ───────────────────────────
+echo ""
+echo "#147 Doku zum ADR-Kollisions-Gate:"
+own_row_147="$(grep -F '| `scripts/checks/adr-number-collision-check.sh` |' "$FACTORY_ROOT/docs/factory/OWNERSHIP.md")"
+assert_contains_286 "$own_row_147" '`docs/factory/adr/`' "#147: OWNERSHIP.md nennt für das Gate docs/factory/adr/"
+assert_contains_286 "$own_row_147" '`docs/adr/`' "#147: OWNERSHIP.md nennt für das Gate docs/adr/"
+
+addendum_147="$(md_section "$FACTORY_ROOT/docs/factory/adr/063-factory-eigenes-repo-vendored-manifest.md" \
+  '## Nachtrag 2026-12-26 · Kollisions-Gate prüft auch Projekt-ADRs (Spec #147)' | tr '\n' ' ' | tr -s ' ')"
+assert_contains_286 "$addendum_147" 'seit nothra/tch-gastro-services#321 `ADR-064`' \
+  "#147: der Nachtrag zu Q3 nennt die neue Nummer der Deploy-Freeze-ADR"
+assert_contains_286 "$addendum_147" '`032` bezeichnet dort nur noch die Session-Rotation' \
+  "#147: der Nachtrag zu Q3 ordnet 032 allein der Session-Rotation zu"
+assert_contains_286 "$addendum_147" 'auch die Projekt-ADRs eines Konsumenten in `docs/adr/`' \
+  "#147: der Nachtrag hält die Prüfung von docs/adr/ im Konsumenten fest"
+assert_contains_286 "$addendum_147" 'Nummernfolgen bleiben nach D8 getrennt' "#147: der Nachtrag hält die getrennten Nummernfolgen fest"
+assert_contains_286 "$addendum_147" '**Nicht konfigurierbar:**' "#147: der Nachtrag begründet, warum das Verzeichnis fest ist"
+
 # ─── Ergebnis ────────────────────────────────────────────────────────────────
 print_summary

@@ -458,3 +458,24 @@
 - **Was:** Der Kommentar sagt, `implement` löse zu opus/20 auf; die Assertion in Zeile 105 erwartet das light-Modell (Sonnet) mit 20 Turns.
 - **Fix:** „opus/20“ durch „light/20“ ersetzen. Eine Zeile.
 - **Herkunft:** `/review` zu Task 141 (Perspektive logik; out-of-scope, bestand vor dem PR).
+
+### ADR-Kollisions-Gate prüft ein als Symlink oder Submodul angelegtes ADR-Verzeichnis nicht
+
+- **Wo:** `scripts/checks/adr-number-collision-check.sh:31`, verifiziert am 2026-12-26.
+- **Was:** Ist `docs/adr` ein Symlink oder Submodul, liefert `git ls-files` nur den Eintrag selbst; das Gate besteht mit „0 ADRs“, ohne etwas zu prüfen (aus dem Code abgeleitet, nicht nachgestellt).
+- **Fix:** Vor der Liste `[ -L "$FACTORY_DIR/$adr_dir" ]` bzw. Gitlink-Modus als „nicht prüfbar“ (Exit 2) melden, mit Test. Etwa sechs Zeilen.
+- **Herkunft:** `/review` zu Task 147, Runde 2 (Perspektive logik; außerhalb der Spec).
+
+### ADR-Kollisions-Gate verschluckt ein gescheitertes `sort`
+
+- **Wo:** `scripts/checks/adr-number-collision-check.sh:49`, verifiziert am 2026-12-26.
+- **Was:** Das `return 0` nach `printf | sort -u` verdeckt trotz `pipefail` einen Fehler von `sort`; das Gate meldete „0 ADRs“ und bestünde (aus dem Code abgeleitet, nicht nachgestellt).
+- **Fix:** `return 0` streichen, damit der Aufrufer Exit 2 meldet; Test mit `sort`-Stub. Etwa sechs Zeilen.
+- **Herkunft:** `/review` zu Task 147, Runde 4 (Perspektive qualitaet; bestand vor dem PR).
+
+### ADR-Kollisions-Gate gibt Dateinamen mit Steuerzeichen roh aus
+
+- **Wo:** `scripts/checks/adr-number-collision-check.sh:60`, verifiziert am 2026-12-26.
+- **Was:** ESC oder CR im Namen einer ADR erreichen das Terminal und können die Meldung optisch verfälschen; der Exit-Code bleibt richtig. Nur mit Commit-Zugriff auslösbar.
+- **Fix:** Steuerzeichen je Name vor der Ausgabe entfernen (`tr -d '[:cntrl:]'`), mit Test. Etwa vier Zeilen.
+- **Herkunft:** `/security-review` zu Task 147 (Hinweis; bestand vor dem PR).

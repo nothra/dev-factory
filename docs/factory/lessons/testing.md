@@ -1086,3 +1086,20 @@ vorhandene Mutation strich ein anderes Wort und war deshalb kein Beleg für dies
 Ausdruck suchen (`Review-/Security-Review-Runden`), bei Skills samt Backticks und bedeutungstragendem Zusatz (`` `/pr-shepherd` (immer) ``).
 (2) Die Mutation läuft **je Suchwort**: genau dieses eine Vorkommen entfernen, der Guard muss genau dieses Wort melden. Eine
 Mutation an einem Beispielwort belegt nur den Mechanismus, nicht die Liste.
+
+## Filter-Test: die Fixture muss alle anderen Filter passieren (aus Factory-Task #147, `/review` Runde 2 und 3)
+
+Ein Test sollte belegen, dass Unterordner nicht zählen, und nutzte `archiv/040-alt.md`. Den Namen verwarf schon der
+Regex-Anker: Ohne die Filterzeile blieb der Test grün. Die Ersatz-Fixture `040-app/anhang.md` prüfte die Filterzeile,
+ließ aber den Rückfall auf den reinen Dateinamen (`${path##*/}`) durch.
+
+**Regel:** Zu jeder Ausschluss-Regel gibt es eine Fixture, die ohne genau diese Regel durchkäme, belegt per Mutation.
+Gibt es mehrere Wege, die Regel zu verlieren (Zeile gestrichen, alte Ableitung zurück), braucht jeder seine Fixture.
+
+## Wird ein Test eingeengt, die Zusagen über ihn mit anpassen (aus Factory-Task #147, `/review` Runde 1)
+
+Der Test „am echten Baum“ wurde auf ein Verzeichnis eingeschränkt. Ein Kommentar in `pre-push.sh`, die ADR-README
+und der CHANGELOG sagten danach weiter zu, CI prüfe dasselbe wie der Hook.
+
+**Regel:** Ändert sich, was ein Test oder CI-Job prüft, per `git grep` die Aussagen dazu suchen („in CI prüft“, der
+Name des Gates) und je Umgebung (Factory-Repo, Konsument) richtigstellen.
