@@ -444,3 +444,24 @@
 - **Was:** Laut Delegations-Absatz gibt der Sub-Agent Rückfragen an den Aufrufer zurück, unter `FACTORY_STAGE=3` „gilt stattdessen der Interrupt". Der Sub-Agent arbeitet aber auch den Stage-3-Abschnitt ab, der „diesen Schritt" den Interrupt selbst auslösen lässt. Damit ist offen, ob Sub-Agent oder Aufrufer `raise-interrupt.sh` ruft, und ob der Aufrufer nach einem Interrupt des Sub-Agenten trotzdem den Status-Haken setzt.
 - **Fix:** Einen Weg festlegen (z. B. „der Sub-Agent gibt die Frage zurück, nur der Aufrufer löst den Interrupt aus und setzt dann keinen Haken") und den Stage-3-Abschnitt entsprechend adressieren. Etwa vier Zeilen, per Patch-Workflow (`.claude/commands/**` gesperrt). Dieselbe Mehrdeutigkeit in `test.md` behandelt Task 138 im Scope.
 - **Herkunft:** `/review` zu Task 138 (Perspektive architektur; out-of-scope, bestand vor dem PR).
+
+### Modell-IDs stehen in `run-pipeline.sh` ein zweites Mal als Fallback, ohne Drift-Guard
+
+- **Wo:** `scripts/run-pipeline.sh:395-396` (`.model_tiers.heavy // "…"`, `.model_tiers.light // "…"`) neben `factory.defaults.yml:44-45`, verifiziert am 2026-12-26.
+- **Was:** Kein Test vergleicht beide Stellen. Die Dry-Run-Tests lösen das Modell aus der Config auf und bemerken einen vergessenen Fallback beim nächsten Versionswechsel nicht.
+- **Fix:** In `run-tests.sh` die Fallback-IDs gegen `yq '.model_tiers.<tier>' factory.defaults.yml` vergleichen. Etwa sechs Zeilen.
+- **Herkunft:** `/review` zu Task 141 (Perspektiven logik, qualitaet, architektur; out-of-scope, bestand vor dem PR).
+
+### Dry-Run-Tests enthalten die konkrete Modell-ID statt des Defaults-Werts
+
+- **Wo:** `scripts/checks/tests/run-tests.sh:3411-3508`, `:5450` (10 Assertions) und `scripts/checks/tests/consumer-subset-tests.sh:105-131` (4 Assertions), verifiziert am 2026-12-26.
+- **Was:** Die Assertions prüfen Tier-Wahl und Turn-Budget, müssen aber bei jedem Modellwechsel angepasst werden, obwohl sich das geprüfte Verhalten nicht ändert.
+- **Fix:** Die erwartete ID je Suite einmal aus `$DEFAULTS` lesen (Vorbild `default_heavy`, `run-tests.sh:1272`) und in den Assertions verwenden. Zwei neue Zeilen je Suite, sonst mechanische Ersetzung in 14 Zeilen.
+- **Herkunft:** `/review` zu Task 141 (Perspektive qualitaet; out-of-scope, bestand vor dem PR).
+
+### Kommentar nennt „opus/20“, die Assertion erwartet Sonnet
+
+- **Wo:** `scripts/checks/tests/consumer-subset-tests.sh:96`, verifiziert am 2026-12-26.
+- **Was:** Der Kommentar sagt, `implement` löse zu opus/20 auf; die Assertion in Zeile 105 erwartet das light-Modell (Sonnet) mit 20 Turns.
+- **Fix:** „opus/20“ durch „light/20“ ersetzen. Eine Zeile.
+- **Herkunft:** `/review` zu Task 141 (Perspektive logik; out-of-scope, bestand vor dem PR).
