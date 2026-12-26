@@ -62,11 +62,12 @@ das Projekt nicht – ein Integritäts-Gate prüft das. Eigenes steht in den **A
 `factory.config.yml` und `docs/factory/PROJECT-CONTEXT.md` (Liste:
 [`customization-points.txt`](scripts/checks/customization-points.txt)).
 
-- **Neues Projekt:** leeres Repo anlegen, `factory-sync.sh --init <version>` ausführen, danach `/setup-project` in
-  Claude Code – Kurzfassung in [`QUICKSTART.md`](QUICKSTART.md), vollständig in
-  [`docs/factory/NEW-PROJECT.md`](docs/factory/NEW-PROJECT.md).
-- **Bestehendes Projekt:** Schritte in [`QUICKSTART.md`](QUICKSTART.md#bestehendes-projekt), Hintergrund in
-  [`OPERATING.md`](docs/factory/OPERATING.md) §5.5a.
+- **Neues Projekt:** in einem leeren Repo `factory-sync.sh --init <version>` ausführen.
+- **Bestehendes Projekt:** auf einem Branch die Vorlagen dazulegen, dann `factory-sync.sh <version>` ausführen.
+
+Beide Wege sind gleichwertig und enden mit `/setup-project` in Claude Code. Kurzfassung: [`QUICKSTART.md`](QUICKSTART.md),
+alle Einzelheiten: [`docs/factory/NEW-PROJECT.md`](docs/factory/NEW-PROJECT.md).
+
 - **Aktualisieren:** ein täglicher Update-Workflow öffnet einen PR, sobald eine neue Version vorliegt
   ([`OPERATING.md`](docs/factory/OPERATING.md) §0.6). Was dabei zu tun ist, steht je Version im
   [`CHANGELOG.md`](CHANGELOG.md) unter „Für Konsumenten zu tun".

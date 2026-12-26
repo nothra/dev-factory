@@ -1643,11 +1643,11 @@ else
   skip_yq "#92 AK92.3: Vorlagen parsebar, ci.yml gleichlautend"
 fi
 
-# AK92.9: NEW-PROJECT.md – Abschnitte in Reihenfolge, Verweis auf bestehende Projekte, jeder genannte Pfad existiert
+# AK92.9: NEW-PROJECT.md – Abschnitte in Reihenfolge, jeder genannte Pfad existiert
 np_flat_92="$(flat_286 "$NEW_PROJECT_92" 2>/dev/null)"
 np_order_92="$(grep -nE '^## ' "$NEW_PROJECT_92" 2>/dev/null | sed -E 's/^[0-9]+:## //' | tr '\n' '|')"
-np_want_92='1. Voraussetzungen|2. Factory-Kopie: Tag der gewünschten Version klonen|3. Aufsetzen: `factory-sync.sh --init`|4. Erster Commit und Push|5. `/setup-project`|6. Menschliche Schritte: Secret und Ruleset|7. Weitere Tasks|Bestehende Projekte|'
-assert_true "$([ "$np_order_92" = "$np_want_92" ]; echo $?)" "#92 AK92.9: NEW-PROJECT.md – Voraussetzungen, Tag-Klon, --init, erster Commit + Push, /setup-project, menschliche Schritte, weitere Tasks, bestehende Projekte (in Reihenfolge)"
+np_want_92='1. Voraussetzungen|2. Factory-Kopie: Tag der gewünschten Version klonen|3. Factory einbinden|4. Erster Commit und Push|5. `/setup-project`|6. Menschliche Schritte: Secret und Ruleset|7. Weitere Tasks|'
+assert_true "$([ "$np_order_92" = "$np_want_92" ]; echo $?)" "#92 AK92.9: NEW-PROJECT.md – Voraussetzungen, Tag-Klon, Einbinden, erster Commit + Push, /setup-project, menschliche Schritte, weitere Tasks (in Reihenfolge)"
 for frag_92 in 'ohne** README, LICENSE und `.gitignore`' 'FACTORY_SYNC_TOKEN' 'factory-update' 'protect-main' 'factory-sync.sh <version> [--adopt]' 'scripts/start-work.sh' 'factory-sync.sh --init <version>' 'Secret Scanning' 'Push Protection'; do
   assert_contains_286 "$np_flat_92" "$frag_92" "#92 AK92.9: NEW-PROJECT.md nennt '$frag_92'"
 done
@@ -1660,6 +1660,22 @@ for p_92 in $(grep -oE '\]\([A-Za-z0-9._/-]+\.md' "$NEW_PROJECT_92" 2>/dev/null 
 done
 grep -qF '/setup-project' "$NEW_PROJECT_92" 2>/dev/null && { [ -e "$SETUP_92" ] || np_missing_92="$np_missing_92 /setup-project"; }
 assert_true "$([ -n "$np_flat_92" ] && [ -z "$np_missing_92" ]; echo $?)" "#92 AK92.9: jeder in NEW-PROJECT.md genannte Skriptpfad, Link und Skill existiert ${np_missing_92:+– fehlt:$np_missing_92}"
+
+# #99: neues und bestehendes Projekt stehen als gleichwertige Wege nebeneinander; der Vorbereitungsblock für bestehende
+# Projekte ist in beiden Anleitungen derselbe (ausgeführt wird er unten im Offline-Nachweis)
+QUICKSTART_99="$FACTORY_ROOT/QUICKSTART.md"
+# adopt_block_99 <datei> → der bash-Block, der die Vorlagen in ein bestehendes Projekt kopiert
+adopt_block_99() {
+  awk '/^```bash$/ { block = ""; inside = 1; next }
+       /^```$/ && inside { if (index(block, "/templates/.")) printf "%s", block; inside = 0; next }
+       inside { block = block $0 "\n" }' "$1" 2>/dev/null
+}
+for doc_99 in "$NEW_PROJECT_92" "$QUICKSTART_99"; do
+  ways_99="$(grep -E '^### Weg [AB]: ' "$doc_99" 2>/dev/null | sort -u | tr '\n' '|')"
+  assert_true "$([ "$ways_99" = '### Weg A: Neues Projekt|### Weg B: Bestehendes Projekt|' ]; echo $?)" "#99: $(basename "$doc_99") beschreibt Weg A (neu) und Weg B (bestehend) gleichrangig"
+done
+block_99="$(adopt_block_99 "$NEW_PROJECT_92")"
+assert_true "$([ -n "$block_99" ] && [ "$block_99" = "$(adopt_block_99 "$QUICKSTART_99")" ]; echo $?)" "#99: Vorbereitungsblock für Weg B in NEW-PROJECT.md und QUICKSTART.md identisch"
 
 # AK92.10/AK92.11: nur ADRs erwähnen das frühere Init-Skript noch; Zuordnung in OWNERSHIP.md. Dass die Datei fehlt, prüft
 # die ausgelieferte Gruppe factory-lock-92-tests.sh (dort mit geteiltem Literal, weil sie selbst ausgeliefert und gescannt wird).
@@ -1737,9 +1753,30 @@ if [ "$HAS_YQ" -eq 1 ]; then
     assert_exit 0 "$rc_92" "#92 AK2.7b: $gate_92 im Worktree des neuen Projekts → Exit 0"
     [ "$rc_92" -eq 0 ] || printf '%s\n' "$out_92" | tail -15 | sed 's/^/      /'
   done
+
+  # #99: Weg B – bestehendes Projekt mit eigenen Dateien; der Vorbereitungsblock kommt wörtlich aus NEW-PROJECT.md
+  ALT_99="$E2E_92/alt"; ORIGIN_99="$E2E_92/alt.git"
+  mkdir -p "$ALT_99/.claude" && git -C "$ALT_99" init -q -b main && git init -q --bare -b main "$ORIGIN_99"
+  git -C "$ALT_99" config user.email t@example.invalid; git -C "$ALT_99" config user.name t
+  git -C "$ALT_99" remote add origin "file://$ORIGIN_99"
+  echo "eigenes readme" > "$ALT_99/README.md"; echo "eigene regeln" > "$ALT_99/CLAUDE.md"; echo "node_modules" > "$ALT_99/.gitignore"
+  echo '{"permissions":{"allow":["Bash(eigenes-tool)"]}}' > "$ALT_99/.claude/settings.json"
+  (cd "$ALT_99" && git add -A && git commit -q -m init && git push -q origin main && git switch -q -c chore/factory-einbinden) >/dev/null 2>&1
+  (cd "$ALT_99" && FACTORY="$FACTORY_ROOT" bash -c "$block_99") >/dev/null 2>&1
+  out_99="$(e2e_env_92 FACTORY_DIR="$ALT_99" bash "$FACTORY_ROOT/scripts/factory-sync.sh" "$VER_92" 2>&1)"; rc_99=$?
+  assert_exit 0 "$rc_99" "#99 Weg B: factory-sync.sh $VER_92 im bestehenden Projekt ohne --adopt → Exit 0"
+  [ "$rc_99" -eq 0 ] || printf '%s\n' "$out_99" | tail -15 | sed 's/^/      /'
+  assert_true "$([ "$(cat "$ALT_99/README.md" "$ALT_99/CLAUDE.md")" = "$(printf 'eigenes readme\neigene regeln')" ]; echo $?)" "#99 Weg B: README.md und CLAUDE.md des Projekts bleiben unverändert"
+  assert_contains_286 "$(cat "$ALT_99/.gitignore")" 'node_modules' "#99 Weg B: eigene .gitignore-Einträge bleiben erhalten"
+  assert_contains_286 "$(cat "$ALT_99/.claude/settings.json")" 'Bash(eigenes-tool)' "#99 Weg B: eigene Claude-Einstellungen bleiben erhalten"
+  (cd "$ALT_99" && e2e_env_92 bash scripts/install-hooks.sh) >/dev/null 2>&1
+  out_99="$(cd "$ALT_99" && git add -A && e2e_env_92 git commit -q -m "chore: factory einbinden" 2>&1 && e2e_env_92 git push -u origin HEAD 2>&1)"; rc_99=$?
+  assert_exit 0 "$rc_99" "#99 Weg B: Commit und Push des Branches mit installierten Hooks → Exit 0"
+  [ "$rc_99" -eq 0 ] || printf '%s\n' "$out_99" | tail -15 | sed 's/^/      /'
   rm -rf "$E2E_92"
 else
   skip_yq "#92 AK2.7b: Offline-Nachweis --init"
+  skip_yq "#99 Weg B: Offline-Nachweis bestehendes Projekt"
 fi
 
 # ─── Factory-Issue #109: Poll-Skript, Label-Zustandsmaschine und Token entfernt (Factory-ADR-068 §2) ───────────────────

@@ -80,7 +80,7 @@ Parser und liest nichts anderes:
 | factory | `scripts/checks/tests/**` | Self-Test-Suite der Factory |
 | factory | `scripts/checks/tests/lib/**` | gemeinsame Prüf-Helfer der Test-Suiten; Factory- und Projekt-Suite sourcen sie (nothra/tch-gastro-services#432, Q10) |
 | factory | `scripts/factory-sync.sh` | Holt eine Factory-Version ab (`<version>`, ADR-063 E3/E4), setzt ein neues Projekt auf (`--init <version>`, ADR-063 E51–E58) und setzt `settings.json`/`.gitignore` aus Fragmenten zusammen (`--compose`, ADR-063 Q2) |
-| factory | `docs/factory/NEW-PROJECT.md` | Anleitung: neues Projekt per `factory-sync.sh --init` aufsetzen (ADR-063 D10) |
+| factory | `docs/factory/NEW-PROJECT.md` | Anleitung: Factory in ein neues oder bestehendes Projekt einbinden (ADR-063 D10, #99) |
 | factory | `.claude/settings.factory.json` | Factory-Anteil der Settings (Hooks, generische Permissions) |
 | factory | `docs/factory/gitignore.factory` | Factory-Anteil der `.gitignore` |
 | factory | `scripts/factory-commit.sh` | Commit/Push-Seam (ADR-019) |

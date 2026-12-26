@@ -1,18 +1,31 @@
-# Neues Projekt mit der Factory aufsetzen
+# Die Factory in ein Projekt einbinden
 
-> **Besitzer: Factory** (`bash scripts/checks/ownership-check.sh --list factory`). Anleitung für ein **neues, leeres**
-> Projekt-Repo; Entscheidung und Begründung: [Factory-ADR-063](adr/063-factory-eigenes-repo-vendored-manifest.md) D10,
-> Nachtrag „Neuprojekt per `--init`" (E51–E58). Ein bestehendes Projekt bindet die Factory anders ein – siehe
-> [unten](#bestehende-projekte).
+> **Besitzer: Factory** (`bash scripts/checks/ownership-check.sh --list factory`). Anleitung für neue **und** bestehende
+> Projekte; Entscheidung und Begründung: [Factory-ADR-063](adr/063-factory-eigenes-repo-vendored-manifest.md) D10,
+> Nachtrag „Neuprojekt per `--init`" (E51–E58) und Abholen (E1–E4).
 
-`factory-sync.sh --init <version>` legt in einem leeren Repo die Dateien der Factory-Version, `factory.lock`, die Vorlagen
-der Anpassungsstellen und die Git-Hooks an – und committet nichts. Alles Projektspezifische befüllt danach `/setup-project`.
+Es gibt zwei gleichwertige Wege. Sie unterscheiden sich nur in den Schritten 3 und 4, alles andere ist gleich:
+
+| | Weg A: Neues Projekt | Weg B: Bestehendes Projekt |
+|---|---|---|
+| **Ausgangslage** | leeres Repo | Repo mit eigenem Inhalt |
+| **Aufruf** | `factory-sync.sh --init <version>` | `factory-sync.sh <version> [--adopt]` |
+| **Vorlagen der Anpassungsstellen** | legt `--init` an | kopierst du vorher, vorhandene Dateien bleiben |
+| **Git-Hooks** | installiert `--init` | `bash scripts/install-hooks.sh` |
+| **Erster Stand** | direkt auf `main` | Branch und Pull Request |
+
+Am Ende liegen in beiden Fällen die Dateien der Factory-Version, `factory.lock`, die Anpassungsstellen und die Git-Hooks im
+Projekt. Das Skript committet nichts. Alles Projektspezifische befüllt danach `/setup-project`.
 
 ## 1. Voraussetzungen
 
-- **Werkzeuge:** `git`, `gh` (authentifiziert, `gh auth status`), `jq`, `yq`, `curl`, `shasum` oder `sha256sum`, `bash`;
-  für die Pipeline zusätzlich die `claude` CLI (Übersicht: [`OPERATING.md`](OPERATING.md) §0.1).
-- **Leeres Repo:** auf GitHub **ohne** README, LICENSE und `.gitignore` anlegen und klonen – `--init` verlangt ein
+- **Werkzeuge:** `git`, `gh` (authentifiziert, `gh auth status`), `jq`, `yq` (Version 4 von
+  [mikefarah/yq](https://github.com/mikefarah/yq), nicht das gleichnamige Python-Werkzeug), `curl`, `shasum` oder
+  `sha256sum`, `bash`; für die Skills und die Pipeline zusätzlich die `claude` CLI (Übersicht: [`OPERATING.md`](OPERATING.md)
+  §0.1).
+- **GitHub-Tarif:** Ruleset und Environment-Secret (Schritt 6) gibt es in privaten Repos nur mit einem bezahlten Tarif
+  (z. B. Pro oder Team), in öffentlichen Repos auch mit GitHub Free.
+- **Weg A – leeres Repo:** auf GitHub **ohne** README, LICENSE und `.gitignore` anlegen und klonen. `--init` verlangt ein
   Wurzelverzeichnis, das außer `.git` nichts enthält (auch keine ignorierte Datei, kein leeres Verzeichnis; unter macOS
   zählt auch ein vom Finder angelegtes `.DS_Store` – dann löschen):
 
@@ -21,22 +34,30 @@ der Anpassungsstellen und die Git-Hooks an – und committet nichts. Alles Proje
   git clone https://github.com/<owner>/<projekt>.git
   ```
 
+- **Weg B – sauberer Stand:** alle eigenen Änderungen committet, `main` aktuell, noch kein `factory.lock` im Repo.
+
 ## 2. Factory-Kopie: Tag der gewünschten Version klonen
 
 Die aufrufende Kopie liefert das Skript, die Vorlagen (`templates/`) und das Quell-Repo (`upstream.repo`). Sie ist ein
 Klon **des Tags** der Version, die eingebunden werden soll (Releases: `gh release list -R nothra/dev-factory`):
 
 ```bash
-git clone --depth 1 --branch <version> https://github.com/nothra/dev-factory.git /tmp/dev-factory-<version>
+VERSION=<version>
+FACTORY="/tmp/dev-factory-$VERSION"
+git clone --depth 1 --branch "$VERSION" https://github.com/nothra/dev-factory.git "$FACTORY"
 ```
 
-## 3. Aufsetzen: `factory-sync.sh --init`
+Die folgenden Schritte nutzen `$VERSION` und `$FACTORY` im selben Terminal.
+
+## 3. Factory einbinden
+
+### Weg A: Neues Projekt
 
 Im Wurzelverzeichnis des neuen Repos:
 
 ```bash
 cd <projekt>
-bash /tmp/dev-factory-<version>/scripts/factory-sync.sh --init <version>
+bash "$FACTORY/scripts/factory-sync.sh" --init "$VERSION"
 ```
 
 - **Vor jedem Netzzugriff** prüft `--init`: Git-Repo-Wurzelverzeichnis, nicht die Factory-Kopie selbst, kein
@@ -48,11 +69,52 @@ bash /tmp/dev-factory-<version>/scripts/factory-sync.sh --init <version>
   `--init` mit Exit 1 und dem Banner „Bootstrap unvollständig – keine Git-Hooks"; die Dateien bleiben. Ursache beheben,
   dann `bash scripts/install-hooks.sh` nachziehen.
 
+### Weg B: Bestehendes Projekt
+
+Im Wurzelverzeichnis des Projekts, auf einem eigenen Branch:
+
+```bash
+cd <projekt>
+git switch -c chore/factory-einbinden
+```
+
+**Vorbereiten:** Das Abholen braucht `factory.defaults.yml` (daraus liest es das Quell-Repo `upstream.repo`) und die beiden
+Projekt-Fragmente `.gitignore.project` und `.claude/settings.project.json`; ohne sie bricht es ab. Der Block übernimmt deine
+`.gitignore` und deine Claude-Einstellungen in die Fragmente und legt die übrigen Vorlagen dazu. `cp -n` überschreibt keine
+vorhandene Datei:
+
+```bash
+touch .gitignore && cp .gitignore .gitignore.project
+mkdir -p .claude && [ -f .claude/settings.json ] && cp .claude/settings.json .claude/settings.project.json
+cp "$FACTORY/factory.defaults.yml" .
+cp -Rn "$FACTORY/templates/." .
+```
+
+**Abholen und Hooks installieren:**
+
+```bash
+FACTORY_DIR="$PWD" bash "$FACTORY/scripts/factory-sync.sh" "$VERSION"
+bash scripts/install-hooks.sh
+```
+
+- **Gleichnamige Dateien:** Weicht eine Datei des Projekts von der gleichnamigen Factory-Datei ab, bricht das Abholen mit einer
+  Liste ab und schreibt nichts. Eigene Inhalte zuerst sichern oder umbenennen, dann mit `--adopt` am Ende des ersten Befehls
+  wiederholen: das **überschreibt** die gelisteten Dateien.
+- **Zusammengesetzte Dateien:** `.gitignore` und `.claude/settings.json` entstehen neu aus Factory- und Projekt-Fragment.
+  Eigene Einträge gehören ab jetzt in die Fragmente ([`OPERATING.md`](OPERATING.md) §5.5).
+- **Vorhandene `CLAUDE.md`:** `@docs/factory/FACTORY.md` und `@docs/factory/PROJECT-CONTEXT.md` als eigene Zeilen ergänzen,
+  sonst kennt Claude die Regeln der Factory nicht.
+- **Vorhandene CI:** Heißt dein Workflow nicht `.github/workflows/ci.yml`, liegt die Vorlage jetzt zusätzlich im Repo. In
+  Schritt 5 beide zusammenführen.
+- **Eigene Hooks:** `install-hooks.sh` bricht ab, wenn `core.hooksPath` gesetzt ist (z. B. durch husky).
+
 ## 4. Erster Commit und Push
+
+### Weg A: Neues Projekt
 
 ```bash
 git add -A
-git commit -m "chore: factory <version> einbinden"
+git commit -m "chore: factory $VERSION einbinden"
 git push --no-verify -u origin HEAD:main
 ```
 
@@ -63,9 +125,21 @@ Der pre-commit-Hook läuft beim Commit regulär. `--no-verify` beim Push ist hie
 pre-push-Hook lehnt jeden Push auf `main` ab, das Repo braucht aber einen ersten `main`-Stand, von dem
 `scripts/start-work.sh` Branches abzweigt. Ab dem nächsten Schritt läuft jede Änderung über Branch und PR.
 
+### Weg B: Bestehendes Projekt
+
+```bash
+git add -A
+git commit -m "chore: factory $VERSION einbinden"
+git push -u origin HEAD
+gh pr create --fill
+```
+
+Beide Hooks laufen regulär, `--no-verify` ist hier nicht nötig. Den PR mergen, bevor es weitergeht: `scripts/start-work.sh`
+zweigt neue Branches von `main` ab.
+
 ## 5. `/setup-project`
 
-Projekt einrichten als erste Task – `start-work.sh` legt Issue, Branch, Worktree und Task-Datei an:
+Ab hier sind beide Wege gleich. Projekt einrichten als erste Task – `start-work.sh` legt Issue, Branch, Worktree und Task-Datei an:
 
 ```bash
 bash scripts/start-work.sh "projekt einrichten" chore
@@ -100,15 +174,3 @@ Nach dem Einrichten beginnt jede weitere Arbeit ebenso mit einem Issue und `star
 ```bash
 bash scripts/start-work.sh "<beschreibung der ersten task>" feature
 ```
-
-## Bestehende Projekte
-
-`--init` ist nur für leere Repos. Ein bestehendes Projekt holt die Factory-Dateien aus einer Factory-Kopie heraus ab:
-
-```bash
-FACTORY_DIR=<projekt> bash <kopie>/scripts/factory-sync.sh <version> [--adopt]
-```
-
-Ohne Vorlagen und ohne Hooks – `bash scripts/install-hooks.sh` danach im Projekt selbst ausführen, Anpassungsstellen
-selbst anlegen. Details: [`OPERATING.md`](OPERATING.md)
-§5.5a.

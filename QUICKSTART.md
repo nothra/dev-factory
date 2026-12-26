@@ -6,7 +6,8 @@ ab: Anforderung klären, umsetzen, prüfen, mergen.
 > **Die Factory ist für Claude Code gebaut** und läuft heute nur damit. Sie von diesem Werkzeug unabhängig zu machen, ist
 > eine mögliche Weiterentwicklung.
 
-Du hast schon ein Projekt mit Code? Dann lies nach Schritt 1 bei [Bestehendes Projekt](#bestehendes-projekt) weiter.
+Es gibt zwei Wege: Du startest ein **neues Projekt** (Weg A) oder holst die Factory in ein **bestehendes Projekt** (Weg B).
+Beide führen zum selben Ergebnis und unterscheiden sich nur in Schritt 3.
 
 ## 1. Was du brauchst
 
@@ -20,11 +21,29 @@ Du hast schon ein Projekt mit Code? Dann lies nach Schritt 1 bei [Bestehendes Pr
 Auf dem Mac installierst du die fehlenden Werkzeuge mit `brew install gh jq yq`.
 
 **Privates Repo?** Dann brauchst du einen bezahlten GitHub-Tarif (z. B. Pro oder Team). Mit GitHub Free lassen sich der
-Schutz von `main` und die automatischen Updates aus Schritt 5 nur in öffentlichen Repos einrichten.
+Schutz von `main` und die automatischen Updates aus Schritt 6 nur in öffentlichen Repos einrichten.
 
-## 2. Factory in ein neues Projekt holen
+## 2. Factory herunterladen
 
-Lege ein leeres Repo an, ohne README, Lizenz und `.gitignore`. Ersetze `<owner>` und `<projekt>`:
+Das lädt die neueste Version in einen temporären Ordner. Bleib danach im selben Terminal, die nächsten Schritte nutzen
+`$VERSION` und `$FACTORY`:
+
+```bash
+VERSION=$(gh release view -R nothra/dev-factory --json tagName -q .tagName)
+FACTORY="/tmp/dev-factory-$VERSION"
+git clone --depth 1 --branch "$VERSION" https://github.com/nothra/dev-factory.git "$FACTORY"
+```
+
+## 3. Factory einbinden
+
+| | Weg A: Neues Projekt | Weg B: Bestehendes Projekt |
+|---|---|---|
+| **Wann** | du fängst bei null an | du hast schon ein Repo mit Inhalt |
+| **Ergebnis** | erster Stand auf `main` | Pull Request in deinem Repo |
+
+### Weg A: Neues Projekt
+
+1. Lege ein leeres Repo an, ohne README, Lizenz und `.gitignore`. Ersetze `<owner>` und `<projekt>`:
 
 ```bash
 gh repo create <owner>/<projekt> --private
@@ -32,15 +51,13 @@ gh repo clone <owner>/<projekt>
 cd <projekt>
 ```
 
-Hole die neueste Version der Factory und richte sie ein:
+2. Richte die Factory ein:
 
 ```bash
-VERSION=$(gh release view -R nothra/dev-factory --json tagName -q .tagName)
-git clone --depth 1 --branch "$VERSION" https://github.com/nothra/dev-factory.git "/tmp/dev-factory-$VERSION"
-bash "/tmp/dev-factory-$VERSION/scripts/factory-sync.sh" --init "$VERSION"
+bash "$FACTORY/scripts/factory-sync.sh" --init "$VERSION"
 ```
 
-Speichere den ersten Stand:
+3. Speichere den ersten Stand. `--no-verify` brauchst du nur dieses eine Mal:
 
 ```bash
 git add -A
@@ -48,9 +65,56 @@ git commit -m "chore: factory $VERSION einbinden"
 git push --no-verify -u origin HEAD:main
 ```
 
-`--no-verify` brauchst du nur dieses eine Mal. Danach läuft jede Änderung über einen Pull Request.
+Weiter mit [Schritt 4](#4-projekt-einrichten-mit-setup-project).
 
-## 3. Projekt einrichten mit `/setup-project`
+### Weg B: Bestehendes Projekt
+
+1. Committe deinen aktuellen Stand, wechsle in den Ordner deines Projekts und lege einen Branch an:
+
+```bash
+git switch -c chore/factory-einbinden
+```
+
+2. Bereite die Dateien vor, die deinem Projekt gehören. Was du schon hast, bleibt erhalten:
+
+```bash
+touch .gitignore && cp .gitignore .gitignore.project
+mkdir -p .claude && [ -f .claude/settings.json ] && cp .claude/settings.json .claude/settings.project.json
+cp "$FACTORY/factory.defaults.yml" .
+cp -Rn "$FACTORY/templates/." .
+```
+
+3. Richte die Factory ein:
+
+```bash
+FACTORY_DIR="$PWD" bash "$FACTORY/scripts/factory-sync.sh" "$VERSION"
+bash scripts/install-hooks.sh
+```
+
+Bricht das Skript ab, gibt es bei dir schon andere Dateien mit gleichem Namen; es listet sie auf. Mit `--adopt` am
+Ende des ersten Befehls **überschreibt** es sie.
+
+4. Hattest du schon eine `CLAUDE.md`? Dann ergänze darin diese zwei Zeilen, damit Claude die Regeln der Factory kennt:
+
+```
+@docs/factory/FACTORY.md
+@docs/factory/PROJECT-CONTEXT.md
+```
+
+5. Speichere den Stand, öffne den Pull Request und merge ihn:
+
+```bash
+git add -A
+git commit -m "chore: factory $VERSION einbinden"
+git push -u origin HEAD
+gh pr create --fill
+```
+
+Weiter mit [Schritt 4](#4-projekt-einrichten-mit-setup-project).
+
+## 4. Projekt einrichten mit `/setup-project`
+
+Ab hier ist alles für beide Wege gleich. Starte im Ordner deines Projekts:
 
 ```bash
 bash scripts/start-work.sh "projekt einrichten" chore
@@ -64,9 +128,10 @@ Das Skript legt Issue, Branch und Pull Request an und dazu einen eigenen Arbeits
 ```
 
 Claude fragt dich nach deinem Projekt und trägt die Antworten in die Factory-Dateien ein, auch die Befehle für Lint und
-Tests **deines Projekts** (`commands.lint` und `commands.test` in `factory.config.yml`). Danach den Pull Request fertigstellen und mergen.
+Tests **deines Projekts** (`commands.lint` und `commands.test` in `factory.config.yml`). Danach den
+Pull Request fertigstellen und mergen.
 
-## 4. Die erste Aufgabe
+## 5. Die erste Aufgabe
 
 Starte jede Aufgabe so und öffne Claude Code wieder im angezeigten Ordner:
 
@@ -93,7 +158,7 @@ Dann gehst du die Skills der Reihe nach durch, jeweils mit der Issue-Nummer, zum
 bash scripts/run-pipeline.sh <issue-nummer>
 ```
 
-## 5. Einmal auf GitHub einstellen
+## 6. Einmal auf GitHub einstellen
 
 Diese Einstellungen machst du von Hand. Die Anleitung steht jeweils hinter dem Link:
 
@@ -103,43 +168,6 @@ Diese Einstellungen machst du von Hand. Die Anleitung steht jeweils hinter dem L
   [Token `FACTORY_SYNC_TOKEN`](docs/factory/OPERATING.md#06-update-workflow-token-factory_sync_token-je-konsumenten-repo)
 
 Kommt ein Update, sagt dir der [`CHANGELOG`](CHANGELOG.md) unter „Für Konsumenten zu tun", ob du etwas tun musst.
-
-## Bestehendes Projekt
-
-Committe zuerst deinen aktuellen Stand. Hole dann im Ordner deines Projekts die Factory:
-
-```bash
-git switch -c chore/factory-einbinden
-VERSION=$(gh release view -R nothra/dev-factory --json tagName -q .tagName)
-FACTORY="/tmp/dev-factory-$VERSION"
-git clone --depth 1 --branch "$VERSION" https://github.com/nothra/dev-factory.git "$FACTORY"
-```
-
-Bereite die Dateien vor, die deinem Projekt gehören. Vorhandene Dateien bleiben dabei erhalten:
-
-```bash
-touch .gitignore && cp .gitignore .gitignore.project
-mkdir -p .claude && [ -f .claude/settings.json ] && cp .claude/settings.json .claude/settings.project.json
-cp "$FACTORY/factory.defaults.yml" .
-cp -Rn "$FACTORY/templates/." .
-```
-
-Richte die Factory ein und speichere den Stand:
-
-```bash
-FACTORY_DIR="$PWD" bash "$FACTORY/scripts/factory-sync.sh" "$VERSION"
-bash scripts/install-hooks.sh
-git add -A
-git commit -m "chore: factory $VERSION einbinden"
-git push -u origin HEAD
-```
-
-- **Bricht `factory-sync.sh` ab?** Dann gibt es bei dir schon andere Dateien mit gleichem Namen; das Skript listet sie auf.
-  Mit `--adopt` am Ende des Befehls **überschreibt** es sie.
-- **Hattest du schon eine `CLAUDE.md`?** Dann ergänze darin die zwei Zeilen `@docs/factory/FACTORY.md` und
-  `@docs/factory/PROJECT-CONTEXT.md`, damit Claude die Regeln der Factory kennt.
-
-Öffne einen Pull Request, merge ihn und mach bei [Schritt 3](#3-projekt-einrichten-mit-setup-project) weiter.
 
 ## Mehr erfahren
 

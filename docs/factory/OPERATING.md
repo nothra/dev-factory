@@ -81,7 +81,7 @@ Diese Schritte sind einmalig. Danach greift die Automatik.
 |----------|-------|--------|
 | Laufzeit + Paketmanager des Projekts | Build/Test | siehe `docs/project/betrieb.md` → 0.1 |
 | `gh` (authentifiziert) | Issues, PRs, Auto-Merge | `gh auth status` |
-| `yq` | Config-Merge in `run-pipeline.sh` (Prerequisite) | `yq --version` |
+| `yq` (Version 4 von mikefarah) | Config-Merge in `run-pipeline.sh` (Prerequisite) | `yq --version` |
 | `claude` CLI (authentifiziert) | Skills, Stage-3-Pipeline | `claude --version` |
 
 Projekt aufsetzen (Install, `.env.local`, lokale DB, Dev-Server): siehe `docs/project/betrieb.md` → 0.1.
@@ -603,10 +603,15 @@ geändert ist (Dateiliste in der Meldung). Die **Erstabholung** ohne Lock bricht
 `--adopt` überschreibt sie und gibt die Liste aus (mit Lock wird `--adopt` abgelehnt). Ein Manifest, das eine Anpassungsstelle
 oder einen Projektbereich (`scripts/project/`, `docs/project/`, `docs/adr/`, `docs/specs/`, `tasks/`) liefern würde, wird abgelehnt.
 
-**Neues Projekt** (Factory-ADR-063, Nachtrag E51–E58): `bash <kopie>/scripts/factory-sync.sh --init <version>` im
-Wurzelverzeichnis eines leeren Repos (nur `.git`) – dieselben Phasen wie das Abholen, dazu die Vorlagen der
-Anpassungsstellen aus `templates/` der aufrufenden Kopie und zuletzt `install-hooks.sh`. Anleitung Schritt für Schritt:
+**Einbinden:** Für die erste Übernahme gibt es zwei gleichwertige Wege; die Anleitung Schritt für Schritt steht für beide in
 [`NEW-PROJECT.md`](NEW-PROJECT.md).
+
+- **Weg A, neues Projekt** (Factory-ADR-063, Nachtrag E51–E58): `bash <kopie>/scripts/factory-sync.sh --init <version>` im
+  Wurzelverzeichnis eines leeren Repos (nur `.git`) – dieselben Phasen wie das Abholen, dazu die Vorlagen der
+  Anpassungsstellen aus `templates/` der aufrufenden Kopie und zuletzt `install-hooks.sh`.
+- **Weg B, bestehendes Projekt:** `FACTORY_DIR=<projekt> bash <kopie>/scripts/factory-sync.sh <version> [--adopt]`. Vorher müssen
+  `factory.defaults.yml` (liefert `upstream.repo`) und die Projekt-Fragmente `.gitignore.project` und
+  `.claude/settings.project.json` im Projekt liegen, sonst bricht die Abholung ab. Danach `bash scripts/install-hooks.sh`.
 
 **pre-commit und übernommene Dateien** (E59): Die Inhalts-Checks von `pre-commit.sh` lassen übernommene Dateien aus, deren
 Index- und Arbeitsbaum-Stand dem Hash im gestagten `factory.lock` entspricht; jede geänderte übernommene Datei wird

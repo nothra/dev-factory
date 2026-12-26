@@ -20,19 +20,26 @@ Harness-Unabhängigkeit eine mögliche Weiterentwicklung ist. Issue #99.
 - [x] `QUICKSTART.md` nennt Voraussetzungen, die Schritte zur Einbindung (neues und bestehendes Projekt) und die ersten Skills.
 - [x] Beide Dokumente entsprechen dem Stand v0.12.0: Sub-Agenten, lokaler Start der Pipeline mit Spec als Vorbedingung, Update mit Verweis auf „Für Konsumenten zu tun"; der Quickstart erklärt `commands.test` als Test-Suite des Projekts.
 - [x] Beide Dokumente weisen auf die Bindung an Claude Code und die mögliche Harness-Unabhängigkeit hin.
+- [x] `QUICKSTART.md` und `NEW-PROJECT.md` beschreiben neues und bestehendes Projekt als zwei gleichwertige Wege (Weg A, Weg B); `OPERATING.md` §5.5a nennt beide samt Vorbedingungen.
+- [x] GIVEN ein bestehendes Projekt mit eigenen Dateien WHEN die Befehle aus `NEW-PROJECT.md` (Weg B) ausgeführt werden THEN gelingt das Abholen ohne `--adopt`, eigene Dateien bleiben erhalten und der Push läuft durch die Hooks (Test in der Projekt-Suite).
 - [x] Neue Datei steht in `docs/factory/OWNERSHIP.md`; Gates grün.
 
 ## Technische Notizen
-Reine Doku-Änderung an Dateien der Seite `project` (`README.md`, neue `QUICKSTART.md`); keine Skripte, kein ADR-Trigger.
+Doku-Änderung: `README.md`, neue `QUICKSTART.md` (Seite `project`), dazu `NEW-PROJECT.md` und `OPERATING.md` (Seite `factory`,
+werden ausgeliefert). Tests nur in der Projekt-Suite, keine Skript-Änderung, kein ADR-Trigger.
 `QUICKSTART.md` ist Kurzfassung von `docs/factory/NEW-PROJECT.md` und verweist für Details dorthin.
 
 Abgleich mit `main` am 2026-12-26 (v0.12.0 plus Unreleased): Sub-Agenten `.claude/agents/` (Factory-ADR-071/072),
 `commands.test` als Produkt-Suite (Factory-ADR-068), Phase 2 startet nur noch lokal (#109). Dazu korrigiert: Spec als
 Vorbedingung von `run-pipeline.sh`, `--adopt` überschreibt abweichende Dateien, Git-Hooks statt „Claude-Code-Hooks" als Gates.
 
-Quickstart vereinfacht (2026-12-26) und beide Wege in Wegwerf-Repos mit v0.12.0 ausgeführt. Befund: Ohne `factory.defaults.yml`
-und die Projekt-Fragmente bricht `factory-sync.sh <version>` in einem bestehenden Projekt ab; der Quickstart legt sie vorher an,
-`NEW-PROJECT.md` und `OPERATING.md` §5.5a nennen diese Vorbedingung nicht (hier nicht im Umfang).
+Quickstart vereinfacht (2026-12-26). Befund: Ohne `factory.defaults.yml` und die Projekt-Fragmente bricht
+`factory-sync.sh <version>` in einem bestehenden Projekt ab. Scope danach erweitert: `QUICKSTART.md`, `NEW-PROJECT.md` und
+`OPERATING.md` §5.5a beschreiben jetzt Weg A (neu) und Weg B (bestehend) gleichrangig. Die Projekt-Suite führt den
+Vorbereitungsblock wörtlich aus `NEW-PROJECT.md` aus und hält ihn mit `QUICKSTART.md` deckungsgleich.
+
+Offen beim Rebase auf `main`: Eintrag im `CHANGELOG.md` unter „Unreleased" (ausgelieferte Doku geändert); hier noch nicht
+gesetzt, weil der Abschnitt auf `main` inzwischen Einträge hat und es sonst einen Konflikt gäbe.
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
