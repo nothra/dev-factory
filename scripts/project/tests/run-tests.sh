@@ -323,7 +323,7 @@ build_145="$(awk '/^## / { on = ($0 == "## Build, Test, Lint") } on' "$FACTORY_R
 for phrase_145 in colima FACTORY_FORCE_FULL_SUITE=1 'Kommentar in `factory.config.yml`'; do
   assert_contains_286 "$build_145" "$phrase_145" "#145 AK10: „Build, Test, Lint“ nennt $phrase_145"
 done
-assert_absent "$build_145" '45 min' "#145 AK10: Laufzeit-Details stehen nur in factory.config.yml"
+assert_true "$(! grep_in "$build_145" -qE '[0-9]+ ?(min|Min)'; echo $?)" "#145 AK10: „Build, Test, Lint“ nennt keine Laufzeiten in Minuten (sie stehen in factory.config.yml)"
 
 # ── verschoben aus der ausgelieferten Suite: #431 AK-D4: verschachtelte Imports zählen vollständig (echte CLAUDE.md dieses Repos) ──
 # AK-D4: verschachtelte Imports (CLAUDE.md → FACTORY.md → Guideline) zählen vollständig.

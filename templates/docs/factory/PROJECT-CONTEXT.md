@@ -48,7 +48,7 @@ Die Gate-Kommandos stehen in `factory.config.yml` → `commands.*` (pre-commit: 
 ## Architektur
 
 - **Aufbau:** {{ARCHITECTURE}}
-- **Eigene Anpassungsstellen:** Liste in `scripts/checks/customization-points.txt` (diese Datei gehört dazu).
+- **Eigene Anpassungsstellen:** Liste in `scripts/checks/customization-points.txt` (soweit vorhanden; diese Datei gehört dazu).
 - **Architekturentscheidungen:** `docs/adr/` (Projekt), `docs/factory/adr/` (Factory, übernommen).
 
 ## Konventionen

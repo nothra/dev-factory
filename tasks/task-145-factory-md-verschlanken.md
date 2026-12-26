@@ -113,7 +113,7 @@ Ergebnis: **B** behalten · **V** verdichtet · **U** verschoben · **D** Doppel
 | `CLAUDE.md`: Referenzen qualifizieren | `PROJECT-CONTEXT.md` → Konventionen (stand dort schon) | D |
 | `CLAUDE.md`: keine projektspezifischen Begriffe in Skripten, Skills, Guidelines, ADRs, Lessons | `PROJECT-CONTEXT.md` → Konventionen (vorher stand dort nur die engere Begriffsliste) | U |
 | `PROJECT-CONTEXT.md`: Docker erwartet, ohne Docker Warnung, Host-Lauf erzwingen | Build, Test, Lint | V |
-| `PROJECT-CONTEXT.md`: Container-Lauf, Laufzeiten, Exit-Verhalten | Kommentar in `factory.config.yml` (verlinkt) | D |
+| `PROJECT-CONTEXT.md`: Container-Lauf auf einer Kopie des Arbeitsstands, Laufzeiten, Exit-Verhalten | Kommentar in `factory.config.yml` (verlinkt) | D |
 | `PROJECT-CONTEXT.md`: Vorab-Prüfung von Docker | Build, Test, Lint (Skriptpfad) | V |
 | `PROJECT-CONTEXT.md`: Anpassungsstellen, Drift-Guard, Releases | Architektur | B |
 | `PROJECT-CONTEXT.md`: Bedeutung der Seiten `factory`/`project` | `OWNERSHIP.md` (verlinkt), `CLAUDE.md` | D |
@@ -125,7 +125,8 @@ Ergebnis: **B** behalten · **V** verdichtet · **U** verschoben · **D** Doppel
 - `templates/CLAUDE.md`: **bewusst behalten.** Der Satz zum Ruleset überschneidet sich mit Kern-Kurzregel 1, trägt aber als
   einzige Stelle den Verweis auf die Einrichtung in `NEW-PROJECT.md`; der Rest gilt nur für Konsumenten.
 - `templates/docs/factory/PROJECT-CONTEXT.md`: **angepasst.** Die Aufzählung der Anpassungsstellen doppelte
-  `scripts/checks/customization-points.txt` und war schon unvollständig (`CHANGELOG.md` und `release.yml` fehlten); jetzt Verweis.
+  `scripts/checks/customization-points.txt`; jetzt Verweis mit „soweit vorhanden" (`CHANGELOG.md` und `release.yml` haben
+  absichtlich keine Vorlage und fehlen nach `--init` zunächst).
 - Alle Platzhalter beider Vorlagen sind unverändert.
 
 ## Messung (AK12)
@@ -155,7 +156,7 @@ Keine. Entscheidungen E1–E5 (2026-12-26) stehen in der Spec: Deckel bleibt bei
 TypeScript-Kernsatz bleibt geladen, Projektdateien dieses Repos werden gekürzt.
 
 ## Review-Findings
-Runde 1 (2026-12-26): APPROVED, 0 kritisch, 0 wichtig, 7 Nitpicks (optional). Details: [`review-145.md`](review-145.md).
+Runde 1 (2026-12-26): APPROVED, 0 kritisch, 0 wichtig, 7 Nitpicks – alle behoben. Details: [`review-145.md`](review-145.md).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

@@ -10,13 +10,13 @@
 ## Wichtige Findings (sollten behoben werden)
 
 ## Nitpicks (optional)
-- [ ] [logik, qualitaet] `scripts/checks/tests/run-tests.sh:8702` – Im AK6-Guard ist das Suchwort `Review-` wirkungslos, weil es auch in `Security-Review-Runden` steckt. Fällt nur `Review-/` weg, bleibt der Guard grün (von beiden Perspektiven per Mutation belegt). Vorschlag: `Review-/Security-Review-Runden` als ein Suchwort. Nitpick, weil der aktuelle Text der `FACTORY.md` korrekt ist und nur der Schutz vor späteren Kürzungen betroffen ist.
-- [ ] [logik] `scripts/checks/tests/run-tests.sh:8695` – Der Zusatz `(immer)` bei `/pr-shepherd` und `/architecture` ist im AK6-Guard nicht abgedeckt (per Mutation belegt). Vorschlag: als Teil des Suchworts prüfen.
-- [ ] [qualitaet] `scripts/checks/tests/run-tests.sh:6870` – `ic_body_bytes_319` wird jetzt auch für #145 genutzt; Name und Default `testing.md` stammen vom ersten Einsatz. Klarer wäre ein neutraler Name mit Pflichtparameter.
-- [ ] [qualitaet] `scripts/project/tests/run-tests.sh:326` – Der Test zu den Laufzeit-Details prüft nur, dass das Literal `45 min` fehlt; der Testname verspricht mehr.
-- [ ] [qualitaet] `docs/factory/adr/047-import-kontext-guidelines-nach-erzwungenheit.md:290` – Zeile im Nachtrag deutlich länger als die umgebenden.
-- [ ] [logik, architektur] `tasks/task-145-factory-md-verschlanken.md:116` – Das Inventar nennt für den Container-Lauf nur `factory.config.yml`. Das Detail „auf einer Kopie des Arbeitsstands“ (Beschreibung, keine Regel) steht dort nicht, sondern in `scripts/project/lib/selftest-container.sh:15`. Vorschlag: Ort im Inventar ergänzen oder einen Halbsatz in den Kommentar aufnehmen.
-- [ ] [architektur] `templates/docs/factory/PROJECT-CONTEXT.md:51` – Die verlinkte Liste nennt mit `CHANGELOG.md` und `release.yml` zwei Dateien, die nach `--init` absichtlich noch fehlen. Optional „(soweit vorhanden)“ ergänzen; die Begründung „unvollständig“ in der Task-Datei ist entsprechend zu relativieren.
+- [x] [logik, qualitaet] `scripts/checks/tests/run-tests.sh:8702` – Im AK6-Guard ist das Suchwort `Review-` wirkungslos, weil es auch in `Security-Review-Runden` steckt. Fällt nur `Review-/` weg, bleibt der Guard grün (von beiden Perspektiven per Mutation belegt). Vorschlag: `Review-/Security-Review-Runden` als ein Suchwort. Nitpick, weil der aktuelle Text der `FACTORY.md` korrekt ist und nur der Schutz vor späteren Kürzungen betroffen ist.
+- [x] [logik] `scripts/checks/tests/run-tests.sh:8695` – Der Zusatz `(immer)` bei `/pr-shepherd` und `/architecture` ist im AK6-Guard nicht abgedeckt (per Mutation belegt). Vorschlag: als Teil des Suchworts prüfen.
+- [x] [qualitaet] `scripts/checks/tests/run-tests.sh:6870` – `ic_body_bytes_319` wird jetzt auch für #145 genutzt; Name und Default `testing.md` stammen vom ersten Einsatz. Klarer wäre ein neutraler Name mit Pflichtparameter.
+- [x] [qualitaet] `scripts/project/tests/run-tests.sh:326` – Der Test zu den Laufzeit-Details prüft nur, dass das Literal `45 min` fehlt; der Testname verspricht mehr.
+- [x] [qualitaet] `docs/factory/adr/047-import-kontext-guidelines-nach-erzwungenheit.md:290` – Zeile im Nachtrag deutlich länger als die umgebenden.
+- [x] [logik, architektur] `tasks/task-145-factory-md-verschlanken.md:116` – Das Inventar nennt für den Container-Lauf nur `factory.config.yml`. Das Detail „auf einer Kopie des Arbeitsstands“ (Beschreibung, keine Regel) steht dort nicht, sondern in `scripts/project/lib/selftest-container.sh:15`. Vorschlag: Ort im Inventar ergänzen oder einen Halbsatz in den Kommentar aufnehmen.
+- [x] [architektur] `templates/docs/factory/PROJECT-CONTEXT.md:51` – Die verlinkte Liste nennt mit `CHANGELOG.md` und `release.yml` zwei Dateien, die nach `--init` absichtlich noch fehlen. Optional „(soweit vorhanden)“ ergänzen; die Begründung „unvollständig“ in der Task-Datei ist entsprechend zu relativieren.
 
 ## Positives
 - Keine Perspektive hat eine verlorene Regel gefunden; die geprüften Zeilen des Regel-Inventars stimmen bis auf den Nitpick zum Container-Lauf.

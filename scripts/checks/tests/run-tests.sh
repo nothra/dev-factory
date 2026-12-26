@@ -6867,14 +6867,14 @@ done
 # 920 = 3.648 Bytes Rumpf). Eine spätere versehentliche Kürzung würde die Präsenz-Checks oben
 # nicht röten – deshalb ein Größen-Guard je Abschnitt (Lesson nothra/tch-gastro-services#196: Migration mit
 # Reconstruction-Assertion belegen, nicht mit Titel-Präsenz).
-ic_body_bytes_319() {  # $1 = Titel-Präfix des ### -Abschnitts, $2 = Lesson-Datei (Default testing.md)
+lesson_body_bytes() {  # $1 = Titel-Präfix des ### -Abschnitts, $2 = Lesson-Datei
   awk -v anchor="$1" '
     index($0, "### ") == 1 && index($0, anchor) > 0 { found = 1; next }
     found && index($0, "### ") == 1 { exit }
     found { print }
-  ' "$FACTORY_ROOT/docs/factory/lessons/${2:-testing.md}" | wc -c | tr -d ' '
+  ' "$FACTORY_ROOT/docs/factory/lessons/$2" | wc -c | tr -d ' '
 }
-assert_true "$([ "$(ic_body_bytes_319 'Coverage-Ausgabe nur in ignorierte Pfade')" -ge 910 ]; echo $?)" \
+assert_true "$([ "$(lesson_body_bytes 'Coverage-Ausgabe nur in ignorierte Pfade' testing.md)" -ge 910 ]; echo $?)" \
   "#319: der ADR-040-Abschnitt ist vollständig migriert (≥ 910 Bytes Rumpf)"
 # Der verschobene Text darf nicht auf seinen alten Kontext zeigen („siehe unten" zeigte in der
 # Lesson ins Leere, weil darunter der Coverage-Abschnitt fehlt – Deixis-Falle, Lesson nothra/tch-gastro-services#315).
@@ -8692,21 +8692,28 @@ missing_triggers_145() {
       grep -qF -- "$word" <<< "$entry" || echo "$file:$word"
     done
   done <<'TRIGGERS'
-guidelines/git-workflow.md|/pr-shepherd;/review;/security-review;/codify;Issue-Anlage;Out-of-Scope;jedem Skill;Branch-;Rebase-;Merge-;Label-
-guidelines/architecture-principles.md|/architecture;/review;Schichtungs-;Kopplungs-
+guidelines/git-workflow.md|`/pr-shepherd` (immer);`/review`;/security-review;/codify;Issue-Anlage;Out-of-Scope;jedem Skill;Branch-;Rebase-;Merge-;Label-
+guidelines/architecture-principles.md|`/architecture` (immer);`/review`;Schichtungs-;Kopplungs-
 guidelines/token-efficiency.md|nie automatisch
 guidelines/bash-gotchas.md|/implement;/review;/refactor;/security-review;Shell-Skripten
 lessons/testing.md|/implement;/test;/review;Skripte;Gates;Pipeline
 lessons/build-tooling.md|/implement;/review;Wegwerf-;Ignore-Muster
 lessons/code-style.md|/refactor;/review;Clean-Code;/implement;TypeScript
-lessons/factory-workflow.md|jedem Skill;Git-;Rebase-;CI-Arbeit;Pipeline-Abbruch;Turn-Limit;`.claude/**`-Patch;ADR-;Spec-;Doku-Drift;Review-;Security-Review-Runden;Issue-;`kleinfunde.md`
+lessons/factory-workflow.md|jedem Skill;Git-;Rebase-;CI-Arbeit;Pipeline-Abbruch;Turn-Limit;`.claude/**`-Patch;ADR-;Spec-;Doku-Drift;Review-/Security-Review-Runden;Issue-;`kleinfunde.md`
 TRIGGERS
 }
 missing_145="$(missing_triggers_145 "$FACTORY_MD_431")"
 assert_true "$([ -z "$missing_145" ]; echo $?)" "#145 AK6: kein Skill und keine Situation ist aus einem „Laden bei“-Trigger verschwunden${missing_145:+ – fehlt: $missing_145}"
 MUT_145="$(mktemp)"
-sed '/](guidelines\/bash-gotchas\.md)/,/^> *$/s#`/security-review`##' "$FACTORY_MD_431" > "$MUT_145"
-assert_contains_286 "$(missing_triggers_145 "$MUT_145")" 'guidelines/bash-gotchas.md:/security-review' "#145 AK6 (Mutation): ein entfernter Skill wird je Datei gemeldet"
+# trigger_mutation_145 <sed-Ausdruck> <erwartete Meldung> – entfernt einen Trigger in einer Kopie; der Guard muss ihn melden
+trigger_mutation_145() {
+  sed "$1" "$FACTORY_MD_431" > "$MUT_145"
+  assert_contains_286 "$(missing_triggers_145 "$MUT_145")" "$2" "#145 AK6 (Mutation): der Guard meldet den entfernten Trigger „$2“"
+}
+trigger_mutation_145 '/](guidelines\/bash-gotchas\.md)/,/^> *$/s#`/security-review`##' 'guidelines/bash-gotchas.md:/security-review'
+trigger_mutation_145 's#Review-/Security-Review-Runden#Security-Review-Runden#' 'lessons/factory-workflow.md:Review-/Security-Review-Runden'
+trigger_mutation_145 's#`/pr-shepherd` (immer)#`/pr-shepherd`#' 'guidelines/git-workflow.md:`/pr-shepherd` (immer)'
+trigger_mutation_145 's#`/architecture` (immer)#`/architecture`#' 'guidelines/architecture-principles.md:`/architecture` (immer)'
 rm -f "$MUT_145"
 
 # Factory-Issue #145 AK7/AK8: TypeScript-Regel – Kernsatz geladen, Volltext in der Lesson (Umfang statt nur Titel, vgl. #319).
@@ -8716,7 +8723,7 @@ for core_145 in 'TypeScript' '`undefined` ausschließt' 'echter Unsicherheitsque
 done
 assert_absent "$CLEAN_CODE_145" 'Coverage-Tools erreichen den Zweig nie' "#145 AK7: der Volltext der TypeScript-Regel steht nicht mehr in clean-code.md"
 TS_TITLE_145='Keine Fallbacks für vom Typsystem bereits ausgeschlossene Fälle'
-assert_true "$([ "$(ic_body_bytes_319 "$TS_TITLE_145" code-style.md)" -ge 1150 ]; echo $?)" "#145 AK8: der TypeScript-Abschnitt ist vollständig in lessons/code-style.md (≥ 1150 Bytes Rumpf)"
+assert_true "$([ "$(lesson_body_bytes "$TS_TITLE_145" code-style.md)" -ge 1150 ]; echo $?)" "#145 AK8: der TypeScript-Abschnitt ist vollständig in lessons/code-style.md (≥ 1150 Bytes Rumpf)"
 assert_true "$(grep -qF -- "- $TS_TITLE_145" "$FACTORY_ROOT/docs/factory/lessons/INDEX.md"; echo $?)" "#145 AK8: lessons/INDEX.md führt den TypeScript-Abschnitt"
 
 # AK-D5: dieselben Dateien im Dauerkontext wie vor der Änderung (Baseline in der Task-Datei).
