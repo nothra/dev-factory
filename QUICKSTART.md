@@ -11,9 +11,14 @@ Prüfungen und Sonderfällen steht in [`docs/factory/NEW-PROJECT.md`](docs/facto
 
 - [Claude Code](https://claude.com/claude-code) mit der `claude` CLI, angemeldet und aktuell: die Pipeline nutzt die
   Modelle aus `factory.defaults.yml` → `model_tiers`, und ohne Sub-Agenten laufen `/review` und `/security-review` nicht
-- `git`, `bash`, `curl`, `jq`, `yq`, `shasum` oder `sha256sum`
+- `git`, `bash`, `curl`, `jq`, `shasum` oder `sha256sum`
+- `yq` in Version 4 von [mikefarah/yq](https://github.com/mikefarah/yq) (macOS: `brew install yq`) – das gleichnamige
+  Python-Werkzeug hat eine andere Syntax und funktioniert nicht
 - `gh`, angemeldet (`gh auth status`)
-- ein **leeres** GitHub-Repo – ohne README, LICENSE und `.gitignore`
+- für ein neues Projekt ein **leeres** GitHub-Repo – ohne README, LICENSE und `.gitignore`; für ein vorhandenes siehe
+  [Bestehendes Projekt?](#bestehendes-projekt)
+- für ein **privates** Repo ein kostenpflichtiger GitHub-Tarif (z. B. Pro oder Team): Mit GitHub Free fehlen dort das
+  Ruleset für `main` und das Environment-Secret für den Update-PR (Schritt 5); öffentliche Repos haben beides
 
 ```bash
 gh repo create <owner>/<projekt> --private
