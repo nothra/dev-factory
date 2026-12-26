@@ -595,23 +595,15 @@ läuft die Änderung über den Patch-Workflow.
 
 ### 5.5a Factory-Version abholen und Integritäts-Gate
 
+Dieser Abschnitt gilt für Projekte, in denen die Factory schon eingebunden ist (`factory.lock` vorhanden). Das erste Einbinden
+steht in [`INSTALL.md`](INSTALL.md).
+
 **Abholen** (Factory-ADR-063, Nachtrag E3/E4): `bash scripts/factory-sync.sh <version>` mit `<version>` der Form
 `vX.Y.Z`. Das Skript klont den Tag aus `upstream.repo` (Default `nothra/dev-factory`, ohne Token), prüft jede Datei gegen das
 Release-Manifest, übernimmt atomar (Backup + Rückbau bei Abbruch), löscht entfallene Dateien, setzt `settings.json`/`.gitignore`
 neu zusammen und schreibt `factory.lock` zuletzt. Mit `factory.lock` bricht die Abholung ab, sobald eine übernommene Datei lokal
-geändert ist (Dateiliste in der Meldung). Die **Erstabholung** ohne Lock bricht bei abweichenden Dateien ebenfalls ab; nur
-`--adopt` überschreibt sie und gibt die Liste aus (mit Lock wird `--adopt` abgelehnt). Ein Manifest, das eine Anpassungsstelle
+geändert ist (Dateiliste in der Meldung); `--adopt` lehnt das Skript dann ab. Ein Manifest, das eine Anpassungsstelle
 oder einen Projektbereich (`scripts/project/`, `docs/project/`, `docs/adr/`, `docs/specs/`, `tasks/`) liefern würde, wird abgelehnt.
-
-**Einbinden:** Für die erste Übernahme gibt es zwei gleichwertige Wege; die Anleitung Schritt für Schritt steht für beide in
-[`INSTALL.md`](INSTALL.md).
-
-- **Weg A, neues Projekt** (Factory-ADR-063, Nachtrag E51–E58): `bash <kopie>/scripts/factory-sync.sh --init <version>` im
-  Wurzelverzeichnis eines leeren Repos (nur `.git`) – dieselben Phasen wie das Abholen, dazu die Vorlagen der
-  Anpassungsstellen aus `templates/` der aufrufenden Kopie und zuletzt `install-hooks.sh`.
-- **Weg B, bestehendes Projekt:** `FACTORY_DIR=<projekt> bash <kopie>/scripts/factory-sync.sh <version> [--adopt]`. Vorher müssen
-  `factory.defaults.yml` (liefert `upstream.repo`) und die Projekt-Fragmente `.gitignore.project` und
-  `.claude/settings.project.json` im Projekt liegen, sonst bricht die Abholung ab. Danach `bash scripts/install-hooks.sh`.
 
 **pre-commit und übernommene Dateien** (E59): Die Inhalts-Checks von `pre-commit.sh` lassen übernommene Dateien aus, deren
 Index- und Arbeitsbaum-Stand dem Hash im gestagten `factory.lock` entspricht; jede geänderte übernommene Datei wird

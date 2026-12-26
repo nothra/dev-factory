@@ -20,7 +20,7 @@ Harness-Unabhängigkeit eine mögliche Weiterentwicklung ist. Issue #99.
 - [x] `QUICKSTART.md` nennt Voraussetzungen, die Schritte zur Einbindung (neues und bestehendes Projekt) und die ersten Skills.
 - [x] Beide Dokumente entsprechen dem Stand v0.12.0: Sub-Agenten, lokaler Start der Pipeline mit Spec als Vorbedingung, Update mit Verweis auf „Für Konsumenten zu tun"; der Quickstart erklärt `commands.test` als Test-Suite des Projekts.
 - [x] Beide Dokumente weisen auf die Bindung an Claude Code und die mögliche Harness-Unabhängigkeit hin.
-- [x] `QUICKSTART.md` und `INSTALL.md` beschreiben neues und bestehendes Projekt als zwei gleichwertige Wege (Weg A, Weg B); `OPERATING.md` §5.5a nennt beide samt Vorbedingungen.
+- [x] `QUICKSTART.md` und `INSTALL.md` beschreiben neues und bestehendes Projekt als zwei gleichwertige Wege (Weg A, Weg B) samt Vorbedingungen; `OPERATING.md` §5.5a beschreibt nur den Betrieb nach dem Einbinden und verweist auf `INSTALL.md`.
 - [x] GIVEN ein bestehendes Projekt mit eigenen Dateien WHEN die Befehle aus `INSTALL.md` (Weg B) ausgeführt werden THEN gelingt das Abholen ohne `--adopt`, eigene Dateien bleiben erhalten und der Push läuft durch die Hooks (Test in der Projekt-Suite).
 - [x] `/setup-project` verweist auf `INSTALL.md` und nennt beide Wege.
 - [x] Neue Datei steht in `docs/factory/OWNERSHIP.md`; Gates grün.
@@ -35,8 +35,8 @@ Abgleich mit `main` am 2026-12-26 (v0.12.0 plus Unreleased): Sub-Agenten `.claud
 Vorbedingung von `run-pipeline.sh`, `--adopt` überschreibt abweichende Dateien, Git-Hooks statt „Claude-Code-Hooks" als Gates.
 
 Quickstart vereinfacht (2026-12-26). Befund: Ohne `factory.defaults.yml` und die Projekt-Fragmente bricht
-`factory-sync.sh <version>` in einem bestehenden Projekt ab. Scope danach erweitert: `QUICKSTART.md`, `INSTALL.md` und
-`OPERATING.md` §5.5a beschreiben jetzt Weg A (neu) und Weg B (bestehend) gleichrangig. Die Projekt-Suite führt den
+`factory-sync.sh <version>` in einem bestehenden Projekt ab. Scope danach erweitert: `QUICKSTART.md` und
+`INSTALL.md` beschreiben jetzt Weg A (neu) und Weg B (bestehend) gleichrangig; `OPERATING.md` §5.5a behandelt nur den Betrieb. Die Projekt-Suite führt den
 Vorbereitungsblock wörtlich aus `INSTALL.md` aus und hält ihn mit `QUICKSTART.md` deckungsgleich.
 
 Umbenannt: `NEW-PROJECT.md` → `INSTALL.md`, weil die Datei beide Wege beschreibt. Historische Texte (CHANGELOG, spec-92, Reviews)

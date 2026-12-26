@@ -99,7 +99,8 @@ bash scripts/install-hooks.sh
 
 - **Gleichnamige Dateien:** Weicht eine Datei des Projekts von der gleichnamigen Factory-Datei ab, bricht das Abholen mit einer
   Liste ab und schreibt nichts. Eigene Inhalte zuerst sichern oder umbenennen, dann mit `--adopt` am Ende des ersten Befehls
-  wiederholen: das **überschreibt** die gelisteten Dateien.
+  wiederholen: das **überschreibt** die gelisteten Dateien. `--adopt` gilt nur für dieses erste Mal; sobald `factory.lock`
+  existiert, lehnt das Skript es ab.
 - **Zusammengesetzte Dateien:** `.gitignore` und `.claude/settings.json` entstehen neu aus Factory- und Projekt-Fragment.
   Eigene Einträge gehören ab jetzt in die Fragmente ([`OPERATING.md`](OPERATING.md) §5.5).
 - **Vorhandene `CLAUDE.md`:** `@docs/factory/FACTORY.md` und `@docs/factory/PROJECT-CONTEXT.md` als eigene Zeilen ergänzen,
