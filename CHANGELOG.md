@@ -3,7 +3,15 @@
 Format: ein Abschnitt je Version (`## vX.Y.Z – <Datum>`), neueste oben. Ein Abschnitt zum Tag ist
 Voraussetzung für das Release (Factory-ADR-063 D6).
 
-## Unreleased
+## v0.12.0 – 2026-12-26
+
+Bündelt alles seit v0.11.0 (#101, #110, #112, #122, #123, #134, #138, #141). `/review` und `/security-review` prüfen in
+isolierten Sub-Agenten, `/test` arbeitet unabhängig von der Implementierung, die Pipeline nutzt standardmäßig die
+5.6-Modelle, und ein neues Push-Gate verhindert doppelte ADR-Nummern. **Für Konsumenten zu tun:** nach `factory-sync.sh`
+prüfen, dass die Agent-Definitionen `.claude/agents/factory-*.md` angekommen sind, `bash scripts/install-hooks.sh` erneut
+ausführen, ein bereits getracktes `tasks/INTERRUPT-*.md` aus dem Index nehmen und Verweise `Factory-ADR-040` auf den
+Issue-Seam auf `Factory-ADR-069` umstellen. **Breaking** für Umgebungen ohne Sub-Agenten: dort laufen `/review` und
+`/security-review` nicht mehr.
 
 ### Geändert
 
