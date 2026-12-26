@@ -6,6 +6,9 @@ Accepted
 
 > **Erweitert durch [Nachtrag #44](#nachtrag-2026-11-13-44-bytes-als-zweite-messgröße-portabilität-ausgelagert):** Der
 > Deckel (§4) misst zusätzlich Bytes; „Portabilität in Gate-/Shell-Skripten" steht in `bash-gotchas.md` § 20.
+>
+> **Erweitert durch [Nachtrag #145](#nachtrag-2026-12-26-145-deckel-bleibt-typescript-regel-ausgelagert):** Der Deckel bleibt trotz
+> kleinerem Dauerkontext unverändert; der Volltext der TypeScript-Fallback-Regel steht in `lessons/code-style.md`.
 
 ## Kontext
 
@@ -280,3 +283,13 @@ zu unzuverlässig; zudem entstünde eine zweite Zuordnungsquelle neben der Rolle
   `bash-gotchas.md` schon benennt (§2, zweite Klausel). Weil damit auch die sicherheitsrelevante Regel
   „Config-/nutzerkontrollierte Werte als Daten, fail-closed" (Factory-ADR-010) den Dauerkontext verlässt, nennt der
   Trigger zusätzlich `/security-review`.
+
+## Nachtrag 2026-12-26 (#145): Deckel bleibt, TypeScript-Regel ausgelagert
+
+- **§4:** `MAX_IMPORT_LINES` (750) und `MAX_IMPORT_BYTES` (38.000) bleiben, obwohl der Dauerkontext mit #145 kleiner wird.
+  Eine neue Herleitung (27.392 Bytes + 25 %, aufgerundet auf 1.000) ergäbe 35.000 Bytes. Ein Konsument mit großer `PROJECT-CONTEXT.md` lag vor #145 bei
+  37.399 Bytes; eine kleinere Grenze nähme ihm die gewonnene Luft sofort wieder. Die Herleitung an den Konstanten nennt
+  deshalb weiter den Stand nach #44.
+- **§2:** Der Abschnitt „Keine Fallbacks für vom Typsystem bereits ausgeschlossene Fälle" aus `clean-code.md` steht als Volltext
+  in `lessons/code-style.md`. Er betrifft nur TypeScript-Code, also einen engen Adressatenkreis (§1, Bedingung 2). Weil kein
+  Gate die Regel erzwingt, bleibt ihr Kernsatz in `clean-code.md` geladen; der Trigger der Lesson nennt zusätzlich `/implement`.

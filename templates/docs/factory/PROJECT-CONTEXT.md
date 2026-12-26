@@ -48,8 +48,7 @@ Die Gate-Kommandos stehen in `factory.config.yml` → `commands.*` (pre-commit: 
 ## Architektur
 
 - **Aufbau:** {{ARCHITECTURE}}
-- **Eigene Anpassungsstellen:** `CLAUDE.md`, `factory.config.yml`, `docs/factory/PROJECT-CONTEXT.md` (diese Datei),
-  `README.md`, `.claude/settings.project.json`, `.gitignore.project`, `.github/workflows/ci.yml`.
+- **Eigene Anpassungsstellen:** Liste in `scripts/checks/customization-points.txt` (diese Datei gehört dazu).
 - **Architekturentscheidungen:** `docs/adr/` (Projekt), `docs/factory/adr/` (Factory, übernommen).
 
 ## Konventionen
