@@ -1,118 +1,148 @@
-# Quickstart: die Factory in ein eigenes Projekt einbinden
+# Quickstart
 
-In wenigen Schritten vom leeren Repo zur ersten Task mit der Development Factory. Die ausführliche Fassung mit allen
-Prüfungen und Sonderfällen steht in [`docs/factory/NEW-PROJECT.md`](docs/factory/NEW-PROJECT.md).
+So bringst du die Development Factory in dein Projekt. Danach arbeitest du jede Aufgabe mit Claude in festen Schritten
+ab: Anforderung klären, umsetzen, prüfen, mergen.
 
-> **Für Claude Code gebaut.** Die Pipeline-Schritte sind Claude-Code-Skills, Review und Security-Prüfung laufen in
-> Claude-Code-Sub-Agenten, die Automatik ruft die `claude` CLI auf. Andere Agenten-Harnesses werden heute nicht
-> unterstützt; die Unabhängigkeit vom Harness ist eine mögliche Weiterentwicklung.
+> **Die Factory ist für Claude Code gebaut** und läuft heute nur damit. Sie von diesem Werkzeug unabhängig zu machen, ist
+> eine mögliche Weiterentwicklung.
 
-## 1. Voraussetzungen
+Du hast schon ein Projekt mit Code? Dann lies nach Schritt 1 bei [Bestehendes Projekt](#bestehendes-projekt) weiter.
 
-- [Claude Code](https://claude.com/claude-code) mit der `claude` CLI, angemeldet und aktuell: die Pipeline nutzt die
-  Modelle aus `factory.defaults.yml` → `model_tiers`, und ohne Sub-Agenten laufen `/review` und `/security-review` nicht
-- `git`, `bash`, `curl`, `jq`, `shasum` oder `sha256sum`
-- `yq` in Version 4 von [mikefarah/yq](https://github.com/mikefarah/yq) (macOS: `brew install yq`) – das gleichnamige
-  Python-Werkzeug hat eine andere Syntax und funktioniert nicht
-- `gh`, angemeldet (`gh auth status`)
-- für ein neues Projekt ein **leeres** GitHub-Repo – ohne README, LICENSE und `.gitignore`; für ein vorhandenes siehe
-  [Bestehendes Projekt?](#bestehendes-projekt)
-- für ein **privates** Repo ein kostenpflichtiger GitHub-Tarif (z. B. Pro oder Team): Mit GitHub Free fehlen dort das
-  Ruleset für `main` und das Environment-Secret für den Update-PR (Schritt 5); öffentliche Repos haben beides
+## 1. Was du brauchst
+
+| Werkzeug | Prüfen | Hinweis |
+|---|---|---|
+| [Claude Code](https://claude.com/claude-code) | `claude --version` | aktuelle Version, angemeldet |
+| [GitHub CLI](https://cli.github.com) | `gh auth status` | angemeldet |
+| `git`, `curl`, `jq` | `jq --version` | |
+| [`yq` von mikefarah](https://github.com/mikefarah/yq) | `yq --version` | Version 4; das gleichnamige Python-Werkzeug geht nicht |
+
+Auf dem Mac installierst du die fehlenden Werkzeuge mit `brew install gh jq yq`.
+
+**Privates Repo?** Dann brauchst du einen bezahlten GitHub-Tarif (z. B. Pro oder Team). Mit GitHub Free lassen sich der
+Schutz von `main` und die automatischen Updates aus Schritt 5 nur in öffentlichen Repos einrichten.
+
+## 2. Factory in ein neues Projekt holen
+
+Lege ein leeres Repo an, ohne README, Lizenz und `.gitignore`. Ersetze `<owner>` und `<projekt>`:
 
 ```bash
 gh repo create <owner>/<projekt> --private
-git clone https://github.com/<owner>/<projekt>.git
+gh repo clone <owner>/<projekt>
+cd <projekt>
 ```
 
-## 2. Factory einbinden
-
-Die gewünschte Version klonen (`gh release list -R nothra/dev-factory` zeigt die Releases) und im neuen Repo
-`--init` aufrufen:
+Hole die neueste Version der Factory und richte sie ein:
 
 ```bash
-git clone --depth 1 --branch <version> https://github.com/nothra/dev-factory.git /tmp/dev-factory-<version>
-cd <projekt>
-bash /tmp/dev-factory-<version>/scripts/factory-sync.sh --init <version>
+VERSION=$(gh release view -R nothra/dev-factory --json tagName -q .tagName)
+git clone --depth 1 --branch "$VERSION" https://github.com/nothra/dev-factory.git "/tmp/dev-factory-$VERSION"
+bash "/tmp/dev-factory-$VERSION/scripts/factory-sync.sh" --init "$VERSION"
 ```
 
-`--init` legt die Factory-Dateien, `factory.lock`, die Vorlagen der Anpassungsstellen und die Git-Hooks an – und
-committet nichts.
-
-## 3. Erster Commit
+Speichere den ersten Stand:
 
 ```bash
 git add -A
-git commit -m "chore: factory <version> einbinden"
+git commit -m "chore: factory $VERSION einbinden"
 git push --no-verify -u origin HEAD:main
 ```
 
-`--no-verify` gilt **nur für diesen einen Push**: der Hook blockt Pushes auf `main`, das Repo braucht aber einen ersten
-Stand. Ab jetzt läuft jede Änderung über Branch und PR.
+`--no-verify` brauchst du nur dieses eine Mal. Danach läuft jede Änderung über einen Pull Request.
 
-## 4. Projekt einrichten mit `/setup-project`
+## 3. Projekt einrichten mit `/setup-project`
 
 ```bash
 bash scripts/start-work.sh "projekt einrichten" chore
 ```
 
-Im angelegten Worktree Claude Code öffnen und **`/setup-project`** ausführen. Der Skill fragt nach Stack und
-Konventionen, füllt die `{{…}}`-Platzhalter in `CLAUDE.md`, `README.md` und `docs/factory/PROJECT-CONTEXT.md` und
-trägt Lint- und Test-Kommandos in `factory.config.yml` und die CI ein (`commands.test` ist die Test-Suite **deines
-Projekts**, nicht die der Factory). Danach den PR fertigstellen und mergen.
+Das Skript legt Issue, Branch und Pull Request an und dazu einen eigenen Arbeitsordner. Den Pfad zeigt es am Ende an.
+Öffne Claude Code in diesem Ordner und gib ein:
 
-Einzelne Einstellungen später ändern: **`/configure-factory`**.
-
-## 5. Einmalig auf GitHub
-
-- Ruleset `protect-main` mit Required Checks ([Factory-ADR-029](docs/factory/adr/029-branch-protection-main-ruleset.md))
-- Secret `FACTORY_SYNC_TOKEN` im Environment `factory-update` (nicht als Repository-Secret) für den automatischen
-  Update-PR ([`OPERATING.md`](docs/factory/OPERATING.md) §0.6)
-- Secret Scanning und Push Protection einschalten
-
-## 6. Mit der Factory arbeiten
-
-Jede Aufgabe beginnt mit `start-work.sh` und läuft dann im angelegten Worktree über die Skills, jeweils mit der
-Task-ID (z. B. `/requirements 42`):
-
-```bash
-bash scripts/start-work.sh "<beschreibung>" feature
+```
+/setup-project
 ```
 
-| Skill | Wofür |
+Claude fragt dich nach deinem Projekt und trägt die Antworten in die Factory-Dateien ein, auch die Befehle für Lint und
+Tests **deines Projekts** (`commands.lint` und `commands.test` in `factory.config.yml`). Danach den Pull Request fertigstellen und mergen.
+
+## 4. Die erste Aufgabe
+
+Starte jede Aufgabe so und öffne Claude Code wieder im angezeigten Ordner:
+
+```bash
+bash scripts/start-work.sh "<was du bauen willst>" feature
+```
+
+Dann gehst du die Skills der Reihe nach durch, jeweils mit der Issue-Nummer, zum Beispiel `/requirements 42`:
+
+| Skill | Was passiert |
 |---|---|
-| `/requirements` | Spec und Akzeptanzkriterien mit dir zusammen schärfen |
-| `/architecture` | Architekturentscheidung als ADR festhalten (bei Bedarf) |
-| `/implement` | testgetrieben umsetzen (Red → Green → Refactor) |
-| `/bug-fix` | statt `/implement`: vom Fehlerbild zum Fix |
-| `/review`, `/test`, `/refactor`, `/security-review` | prüfen, Tests vervollständigen, aufräumen, absichern |
-| `/codify` | Learnings zu Regeln machen |
-| `/pipeline` | Phase 2 komplett am Stück |
-| `/pr-shepherd` | PR bis zum Merge begleiten |
+| `/requirements` | Claude klärt mit dir, was genau gebaut werden soll |
+| `/implement` | Claude schreibt Tests und Code (bei einem Fehler stattdessen `/bug-fix`) |
+| `/review` | unabhängige Agenten prüfen die Änderung |
+| `/test` | fehlende Tests kommen dazu |
+| `/refactor` | der Code wird aufgeräumt |
+| `/security-review` | ein Agent sucht Sicherheitslücken |
+| `/codify` | Gelerntes wird als Regel festgehalten |
+| `/pr-shepherd` | der Pull Request wird bis zum Merge begleitet |
 
-Ab `/implement` geht es auch ohne Interaktion: `bash scripts/run-pipeline.sh <task-id>`. Voraussetzung ist die Spec aus
-`/requirements`, sonst bricht der Lauf ab.
-
-**Neue Factory-Version:** Den Update-PR prüfen und mergen; was zu tun ist, steht im [`CHANGELOG.md`](CHANGELOG.md)
-je Version unter „Für Konsumenten zu tun".
-
-## Bestehendes Projekt?
-
-`--init` ist nur für leere Repos. Ein bestehendes Projekt klont die Version wie in Schritt 2 und übernimmt die
-Factory-Dateien so:
+**Lieber automatisch?** Nach `/requirements` erledigt dieser Befehl alles von `/implement` bis `/codify`:
 
 ```bash
-FACTORY_DIR=<projekt> bash /tmp/dev-factory-<version>/scripts/factory-sync.sh <version>
+bash scripts/run-pipeline.sh <issue-nummer>
 ```
 
-Liegen am selben Pfad schon abweichende Dateien, bricht das Skript ab und listet sie. Mit `--adopt` am Ende
-**überschreibt** es sie – vorher den Stand committen.
+## 5. Einmal auf GitHub einstellen
 
-Danach `bash scripts/install-hooks.sh` im Projekt ausführen und die Anpassungsstellen anlegen – Details in
-[`OPERATING.md`](docs/factory/OPERATING.md) §5.5a.
+Diese Einstellungen machst du von Hand. Die Anleitung steht jeweils hinter dem Link:
 
-## Weiterlesen
+- **`main` schützen**, damit nur geprüfte Änderungen hineinkommen:
+  [Ruleset `protect-main`](docs/factory/NEW-PROJECT.md#6-menschliche-schritte-secret-und-ruleset)
+- **Automatische Updates**, damit neue Factory-Versionen als Pull Request ankommen:
+  [Token `FACTORY_SYNC_TOKEN`](docs/factory/OPERATING.md#06-update-workflow-token-factory_sync_token-je-konsumenten-repo)
 
-- [`README.md`](README.md) – was das Repo enthält
-- [`docs/factory/FACTORY.md`](docs/factory/FACTORY.md) – Regeln und Pipeline
-- [`docs/factory/OPERATING.md`](docs/factory/OPERATING.md) – Betrieb und Automatisierung
+Kommt ein Update, sagt dir der [`CHANGELOG`](CHANGELOG.md) unter „Für Konsumenten zu tun", ob du etwas tun musst.
+
+## Bestehendes Projekt
+
+Committe zuerst deinen aktuellen Stand. Hole dann im Ordner deines Projekts die Factory:
+
+```bash
+git switch -c chore/factory-einbinden
+VERSION=$(gh release view -R nothra/dev-factory --json tagName -q .tagName)
+FACTORY="/tmp/dev-factory-$VERSION"
+git clone --depth 1 --branch "$VERSION" https://github.com/nothra/dev-factory.git "$FACTORY"
+```
+
+Bereite die Dateien vor, die deinem Projekt gehören. Vorhandene Dateien bleiben dabei erhalten:
+
+```bash
+touch .gitignore && cp .gitignore .gitignore.project
+mkdir -p .claude && [ -f .claude/settings.json ] && cp .claude/settings.json .claude/settings.project.json
+cp "$FACTORY/factory.defaults.yml" .
+cp -Rn "$FACTORY/templates/." .
+```
+
+Richte die Factory ein und speichere den Stand:
+
+```bash
+FACTORY_DIR="$PWD" bash "$FACTORY/scripts/factory-sync.sh" "$VERSION"
+bash scripts/install-hooks.sh
+git add -A
+git commit -m "chore: factory $VERSION einbinden"
+git push -u origin HEAD
+```
+
+- **Bricht `factory-sync.sh` ab?** Dann gibt es bei dir schon andere Dateien mit gleichem Namen; das Skript listet sie auf.
+  Mit `--adopt` am Ende des Befehls **überschreibt** es sie.
+- **Hattest du schon eine `CLAUDE.md`?** Dann ergänze darin die zwei Zeilen `@docs/factory/FACTORY.md` und
+  `@docs/factory/PROJECT-CONTEXT.md`, damit Claude die Regeln der Factory kennt.
+
+Öffne einen Pull Request, merge ihn und mach bei [Schritt 3](#3-projekt-einrichten-mit-setup-project) weiter.
+
+## Mehr erfahren
+
+- [`README.md`](README.md): was die Factory enthält
+- [`docs/factory/NEW-PROJECT.md`](docs/factory/NEW-PROJECT.md): die Einrichtung in allen Einzelheiten
+- [`docs/factory/OPERATING.md`](docs/factory/OPERATING.md): Betrieb und Automatik

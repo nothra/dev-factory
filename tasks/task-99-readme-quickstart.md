@@ -30,6 +30,10 @@ Abgleich mit `main` am 2026-12-26 (v0.12.0 plus Unreleased): Sub-Agenten `.claud
 `commands.test` als Produkt-Suite (Factory-ADR-068), Phase 2 startet nur noch lokal (#109). Dazu korrigiert: Spec als
 Vorbedingung von `run-pipeline.sh`, `--adopt` überschreibt abweichende Dateien, Git-Hooks statt „Claude-Code-Hooks" als Gates.
 
+Quickstart vereinfacht (2026-12-26) und beide Wege in Wegwerf-Repos mit v0.12.0 ausgeführt. Befund: Ohne `factory.defaults.yml`
+und die Projekt-Fragmente bricht `factory-sync.sh <version>` in einem bestehenden Projekt ab; der Quickstart legt sie vorher an,
+`NEW-PROJECT.md` und `OPERATING.md` §5.5a nennen diese Vorbedingung nicht (hier nicht im Umfang).
+
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->
 

@@ -65,8 +65,8 @@ das Projekt nicht – ein Integritäts-Gate prüft das. Eigenes steht in den **A
 - **Neues Projekt:** leeres Repo anlegen, `factory-sync.sh --init <version>` ausführen, danach `/setup-project` in
   Claude Code – Kurzfassung in [`QUICKSTART.md`](QUICKSTART.md), vollständig in
   [`docs/factory/NEW-PROJECT.md`](docs/factory/NEW-PROJECT.md).
-- **Bestehendes Projekt:** Factory-Dateien per `factory-sync.sh <version>` übernehmen
-  ([`OPERATING.md`](docs/factory/OPERATING.md) §5.5a).
+- **Bestehendes Projekt:** Schritte in [`QUICKSTART.md`](QUICKSTART.md#bestehendes-projekt), Hintergrund in
+  [`OPERATING.md`](docs/factory/OPERATING.md) §5.5a.
 - **Aktualisieren:** ein täglicher Update-Workflow öffnet einen PR, sobald eine neue Version vorliegt
   ([`OPERATING.md`](docs/factory/OPERATING.md) §0.6). Was dabei zu tun ist, steht je Version im
   [`CHANGELOG.md`](CHANGELOG.md) unter „Für Konsumenten zu tun".
