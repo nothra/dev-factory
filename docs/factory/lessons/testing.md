@@ -1064,3 +1064,13 @@ Wirkungs-Meldung zementieren. (3) Das Suchmuster einer Fehler-Assertion muss in 
 Mutationsbeleg belegt das.
 
 → `/implement`, `/test`, `/review` – bei Signalen oder Umgebungsvariablen, die ein Gate an `pre-push.d/`- oder andere Fremd-Skripte weitergibt, und bei Skip-Meldungen dazu
+
+## Wert steht doppelt (Default-Datei und Code-Fallback): der Test muss den Fallback erzwingen (aus Factory-Task #141, `/review` und `/test`)
+
+Die Modell-IDs stehen in `factory.defaults.yml` und als yq-Fallback in `run-pipeline.sh`. Alle Dry-Run-Tests liefen mit
+gefüllter Defaults-Datei; der Fallback wurde nie ausgeführt. Ein Modellwechsel, der nur eine der beiden Stellen
+anfasst, wäre grün geblieben.
+
+**Regel:** Steht ein Wert als Default in einer Datei und noch einmal als Fallback im Code, braucht es einen Test, der den
+Datei-Wert leert (Schlüssel bleibt stehen, sonst greift ein Schema-Gate) und das Ergebnis mit dem Wert der **echten**
+Default-Datei vergleicht, nicht mit einem Literal. Mutationsbeleg: nur den Fallback ändern, genau diese Assertion wird rot.
