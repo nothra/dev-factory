@@ -614,8 +614,8 @@ Zwischenstand des vorigen Versuchs vor (Datei teilweise umgebaut, Imports teilwe
 und musste dessen Absicht erst rekonstruieren, statt auf einem klaren Ausgangspunkt aufzusetzen.
 Fertiggestellt wurde am Ende menschlich, im selben Scope, den die Versuche selbst schon
 vorgezeichnet hatten (Duplikat-Extraktion aus `berichtModell.ts` in `berichtXlsx.ts`/
-`berichtPdf.ts` + zwei tote Branches entfernen, siehe oben „Keine Fallbacks für vom Typsystem
-bereits ausgeschlossene Fälle").
+`berichtPdf.ts` + zwei tote Branches entfernen, siehe `code-style.md` → „Keine Fallbacks für vom
+Typsystem bereits ausgeschlossene Fälle").
 
 **Regel:** Bricht ein automatisierter Skill-Schritt wiederholt am Turn-Limit ohne Commit ab,
 vor dem nächsten Retry **den Arbeitsbaum auf unstaged/uncommitted Diff prüfen** (`git status`/

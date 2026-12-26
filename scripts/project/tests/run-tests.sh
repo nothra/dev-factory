@@ -310,6 +310,21 @@ for gen_431 in '## Kernprinzip' '## Guardrails' '## Pipeline-Übersicht' '## Age
 done
 assert_true "$([ "$(awk 'END{print NR}' "$CLAUDE_MD_431")" -le 60 ]; echo $?)" "#431 AK-D2: CLAUDE.md bleibt dünn (≤ 60 Zeilen)"
 
+# ── #145 AK9/AK10: je Regel ein Ort – Ownership in CLAUDE.md, Referenzen und Herkunftsbegriffe in PROJECT-CONTEXT.md ──
+context_flat_145="$(flat_286 "$FACTORY_ROOT/docs/factory/PROJECT-CONTEXT.md")"
+assert_contains_286 "$claude_flat_431" 'Jede neue getrackte Datei braucht im selben PR eine Zeile' "#145 AK9: CLAUDE.md formuliert die Ownership-Regel aus"
+assert_absent "$context_flat_145" 'neue getrackte Datei' "#145 AK9: PROJECT-CONTEXT.md wiederholt die Ownership-Regel nicht"
+for rule_145 in 'unqualifiziertes `#<nr>`' 'Keine projektspezifischen Begriffe' 'Erlaubte Stellen für Herkunftsbegriffe'; do
+  assert_contains_286 "$context_flat_145" "$rule_145" "#145 AK9: PROJECT-CONTEXT.md formuliert die Regel „${rule_145}“ aus"
+  assert_absent "$claude_flat_431" "$rule_145" "#145 AK9: CLAUDE.md wiederholt die Regel „${rule_145}“ nicht"
+done
+assert_contains_286 "$claude_flat_431" '`docs/factory/PROJECT-CONTEXT.md` → „Konventionen"' "#145 AK9: CLAUDE.md verweist auf den Ort der Referenz- und Begriffsregel"
+build_145="$(awk '/^## / { on = ($0 == "## Build, Test, Lint") } on' "$FACTORY_ROOT/docs/factory/PROJECT-CONTEXT.md")"
+for phrase_145 in colima FACTORY_FORCE_FULL_SUITE=1 'Kommentar in `factory.config.yml`'; do
+  assert_contains_286 "$build_145" "$phrase_145" "#145 AK10: „Build, Test, Lint“ nennt $phrase_145"
+done
+assert_absent "$build_145" '45 min' "#145 AK10: Laufzeit-Details stehen nur in factory.config.yml"
+
 # ── verschoben aus der ausgelieferten Suite: #431 AK-D4: verschachtelte Imports zählen vollständig (echte CLAUDE.md dieses Repos) ──
 # AK-D4: verschachtelte Imports (CLAUDE.md → FACTORY.md → Guideline) zählen vollständig.
 # Fixture nutzt die ECHTEN Dateien; nur eine nur über FACTORY.md eingebundene Guideline wird aufgebläht.

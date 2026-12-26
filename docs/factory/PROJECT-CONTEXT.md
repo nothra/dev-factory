@@ -1,9 +1,7 @@
 # Projekt-Kontext
 
-> Projekt-Gedächtnis des **Factory-Repos selbst** (Factory-ADR-063 D9: die Factory nutzt sich selbst).
-> Agenten haben kein Langzeitgedächtnis – diese Datei ist ihr Onboarding-Dokument. Sie ist eine
-> Anpassungsstelle (Seite `project` in `docs/factory/OWNERSHIP.md`) und wird bei einem Update nie
-> überschrieben.
+> Projekt-Gedächtnis des **Factory-Repos selbst** (Factory-ADR-063 D9), Onboarding für Agenten ohne Langzeitgedächtnis.
+> Anpassungsstelle (Seite `project`), wird bei einem Update nie überschrieben.
 
 ---
 
@@ -43,11 +41,9 @@ bash scripts/install-hooks.sh                          # Git-Hooks einmalig inst
   `docs/factory/guidelines/testing-standards.md`.
 - **Lint:** `bash -n` über alle getrackten `*.sh` (CI-Job `lint`); ShellCheck folgt als Issue.
 - **Gates lokal:** `scripts/checks/pre-commit.sh`, `scripts/checks/pre-push.sh` (laufen ohne Node/DB).
-- **Suiten lokal im Linux-Container (#55):** Lokal wird eine laufende Docker-Umgebung erwartet (macOS: `colima start`).
-  Gate und pre-push-Hook führen beide Suiten dann in einem Container auf einer Kopie des Arbeitsstands aus (~2 min statt
-  ~45 min auf dem Host). Ohne Docker überspringen sie beide Suiten mit deutlicher Warnung, der Push gelingt, CI prüft.
-  Host-Lauf erzwingen: `FACTORY_FORCE_FULL_SUITE=1 git push`. `start-work.sh` und `run-pipeline.sh` prüfen Docker vorab
-  (`scripts/project/checks/preflight.d/10-docker-env.sh`, mit Terminal samt Startangebot).
+- **Suiten lokal im Linux-Container (#55):** Gate und pre-push-Hook erwarten ein laufendes Docker (macOS: `colima start`);
+  ohne Docker überspringen sie beide Suiten mit Warnung, CI prüft. Host-Lauf erzwingen: `FACTORY_FORCE_FULL_SUITE=1 git push`.
+  Details: Kommentar in `factory.config.yml` → `commands.*`; Vorab-Prüfung: `scripts/project/checks/preflight.d/10-docker-env.sh`.
 
 ---
 
@@ -58,18 +54,17 @@ bash scripts/install-hooks.sh                          # Git-Hooks einmalig inst
 - **Eigene Anpassungsstellen** (Seite `project`): `CLAUDE.md`, `factory.config.yml`,
   `docs/factory/PROJECT-CONTEXT.md` (diese Datei), `README.md`, `CHANGELOG.md`, `.claude/settings.project.json`,
   `.gitignore.project`, `.github/workflows/ci.yml`, `.github/workflows/release.yml`.
-- **Anpassungsstellen-Liste:** Die Factory liefert sie als `scripts/checks/customization-points.txt` mit; ein Drift-Guard in
-  `scripts/project/tests/run-tests.sh` hält sie und diese Aufzählung deckungsgleich.
-- **Zuordnung** jeder Datei zu `factory` (wird ausgeliefert) oder `project` (gehört dem Repo):
-  [`OWNERSHIP.md`](OWNERSHIP.md); Quelle des Release-Manifests ist die Seite `factory`.
+- **Anpassungsstellen-Liste:** ausgeliefert als `scripts/checks/customization-points.txt`; ein Drift-Guard der Projekt-Suite
+  hält sie und diese Aufzählung deckungsgleich.
+- **Zuordnung** jeder Datei zu `factory` oder `project`: [`OWNERSHIP.md`](OWNERSHIP.md), Quelle des Release-Manifests.
 - **Releases:** SemVer-Tags `vX.Y.Z` auf `main`, Release-PR setzt Versionszeile in `FACTORY.md` und
   `CHANGELOG.md` (Factory-ADR-063 D6).
-- Relevante ADRs: `docs/factory/adr/` – insbesondere **063** (eigenes Repo, Manifest).
 
 ## Konventionen
 
 - **Referenzen:** unqualifiziertes `#<nr>` meint ein Issue/PR **dieses** Repos; ein Verweis auf
   `nothra/tch-gastro-services` steht immer qualifiziert (`nothra/tch-gastro-services#<nr>`).
+- **Keine projektspezifischen Begriffe** aus adoptierenden Projekten in Skripten, Skills, Guidelines, ADRs und Lessons.
 - **Erlaubte Stellen für Herkunftsbegriffe (AK C1):** Die Begriffe `Veranstaltung`, `Montagsrunde`,
   `Thekenwart`, `Heuchelheim`, `TCH`, `tch-gastro`, `Neon`, `Vercel` kommen im Repo nur vor in
   (1) qualifizierten Herkunftsverweisen `nothra/tch-gastro-services#<nr>`, (2) dem Herkunftshinweis in
@@ -85,9 +80,7 @@ bash scripts/install-hooks.sh                          # Git-Hooks einmalig inst
 
 ## Projekt-Labels
 
-> Das Factory-Repo trägt **keine** projekteigenen Aspekt-Labels (`labels.aspects_extra` ist leer):
-> hier ist alles Factory-Arbeit – die Unterscheidung „Werkzeug vs. Produkt" gibt es nur in
-> adoptierenden Projekten.
+> Keine projekteigenen Aspekt-Labels (`labels.aspects_extra` ist leer): hier ist alles Factory-Arbeit.
 
 | Label | Aspekt |
 |-------|--------|
@@ -97,7 +90,6 @@ bash scripts/install-hooks.sh                          # Git-Hooks einmalig inst
 
 ## Bekannte Stolpersteine
 
-> Factory-Lessons: Übersicht mit „Laden bei"-Trigger in `docs/factory/FACTORY.md` → „Bedarfsgesteuert laden",
-> Einzelliste in [`lessons/INDEX.md`](lessons/INDEX.md) (beides ausgeliefert, Factory-ADR-037 Nachtrag #44).
-> Projekt-Lessons (`docs/project/lessons/`): dieses Repo hat keine. Legt `/codify` eine an, kommt hier eine Gruppe
-> „Projekt-Lessons" mit „Laden bei"-Trigger am Gruppen-Header hinzu.
+> Factory-Lessons: `docs/factory/FACTORY.md` → „Bedarfsgesteuert laden", Einzelliste in [`lessons/INDEX.md`](lessons/INDEX.md).
+> Projekt-Lessons (`docs/project/lessons/`): keine. Legt `/codify` eine an, kommt hier eine Gruppe „Projekt-Lessons" mit
+> „Laden bei"-Trigger am Gruppen-Header hinzu.
