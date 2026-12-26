@@ -8526,11 +8526,12 @@ assert_contains_286 "$out_147" "1 ADRs in docs/factory/adr/, 1 ADRs in docs/adr/
 
 # Offener Index-Konflikt: git listet den Pfad je Stage einmal – keine Dublette mit sich selbst
 blob_147="$(git -C "$TMP_ADR_147" hash-object -w --stdin < /dev/null)"
-printf '100644 %s %s\tdocs/adr/041-konflikt.md\n' "$blob_147" 1 "$blob_147" 2 "$blob_147" 3 |
+conflict_147="041-konflikt.md"
+printf "100644 %s %s\tdocs/adr/$conflict_147\n" "$blob_147" 1 "$blob_147" 2 "$blob_147" 3 |
   git -C "$TMP_ADR_147" update-index --index-info
 FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
 assert_exit 0 $? "Factory-Issue #147: ADR im offenen Merge-Konflikt ist keine Dublette mit sich selbst → Exit 0"
-git -C "$TMP_ADR_147" update-index --force-remove docs/adr/041-konflikt.md
+git -C "$TMP_ADR_147" update-index --force-remove "docs/adr/$conflict_147"
 
 : > "$PROJECT_ADR_147/040-entwurf.md"
 FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
