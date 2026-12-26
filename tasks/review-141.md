@@ -20,8 +20,9 @@
 - In den Tests ist nur die erwartete Modell-ID geändert, keine Assertion ist abgeschwächt.
 - Der Changelog-Eintrag nennt, was Konsumenten tun müssen und wie sich ein eigener `light`-Override verhält.
 
-Out-of-Scope, als Kleinfunde abgelegt (`docs/factory/kleinfunde.md`): fehlender Drift-Guard für die Fallback-IDs
-(alle drei Perspektiven), feste Modell-IDs in 14 Assertions (qualitaet), falscher Kommentar „opus/20“ (logik).
+Out-of-Scope: fehlender Drift-Guard für die Fallback-IDs (alle drei Perspektiven; in `/test` zu dieser Task behoben,
+`e6935c5`). Als Kleinfunde abgelegt (`docs/factory/kleinfunde.md`): feste Modell-IDs in 14 Assertions (qualitaet),
+falscher Kommentar „opus/20“ (logik).
 
 ## Empfehlung
 APPROVED
