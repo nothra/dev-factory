@@ -8455,11 +8455,22 @@ FACTORY_DIR="$TMP_NOGIT_123" bash "$ADR_COLLISION_123" > /dev/null 2>&1
 assert_exit 2 $? "Factory-Issue #123 fail-closed: Verzeichnis ohne git-Repo → Exit 2 (nicht still grün)"
 rm -rf "$TMP_NOGIT_123"
 
-# Gegen den echten Baum: die Dublette 040 ist aufgelöst. Nur docs/factory/adr/ zählt – ADRs unter docs/adr/ gehören
-# dem Konsumenten, die ausgelieferte Suite bleibt davon unabhängig (Factory-ADR-064 D6).
-out_123="$(bash "$ADR_COLLISION_123" 2>&1)"
-[ $? -ne 2 ] && ! grep -qF '✗ docs/factory/adr/' <<< "$out_123"
-assert_exit 0 $? "Factory-Issue #123: in docs/factory/adr/ ist keine Nummer doppelt vergeben"
+# Gegen den echten Baum: die Dublette 040 ist aufgelöst. Geprüft wird ein Abbild allein von docs/factory/adr/ – ADRs
+# unter docs/adr/ gehören dem Konsumenten, die ausgelieferte Suite hängt nicht von ihnen ab (Factory-ADR-064 D6).
+TMP_REAL_123="$(mktemp -d)"
+mkdir -p "$TMP_REAL_123/docs/factory/adr"
+git -C "$TMP_REAL_123" init -q
+while IFS= read -r -d '' adr_path_123; do
+  : > "$TMP_REAL_123/docs/factory/adr/${adr_path_123##*/}"
+done < <(git -C "$FACTORY_ROOT" ls-files -z -- docs/factory/adr)
+git -C "$TMP_REAL_123" add -A
+out_123="$(FACTORY_DIR="$TMP_REAL_123" bash "$ADR_COLLISION_123" 2>&1)"
+adr_collision_rc_123=$?
+assert_exit 0 "$adr_collision_rc_123" "Factory-Issue #123: in docs/factory/adr/ ist keine Nummer doppelt vergeben"
+[ "$adr_collision_rc_123" -eq 0 ] || echo "$out_123" | grep '^✗' | sed 's/^/      /'
+assert_true "$(grep -qE '\([1-9][0-9]* ADRs in docs/factory/adr/' <<< "$out_123"; echo $?)" \
+  "Factory-Issue #123: das Abbild des echten Baums enthält ADRs (nicht leer grün)"
+rm -rf "$TMP_REAL_123"
 
 # Verdrahtung: pre-push.sh ruft das Gate auf und setzt bei Rot FAILED=1 (Block zwischen Aufruf und Check 6b)
 adr_wiring_123="$(sed -n '/adr-number-collision-check.sh"/,/Check 6b/p' "$CHECKS_DIR/pre-push.sh")"
@@ -8503,6 +8514,8 @@ git -C "$TMP_ADR_147" add -A
 FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
 assert_exit 0 $? "Factory-Issue #147: docs/adr/ ohne nummerierte ADR → Exit 0"
 
+mkdir -p "$PROJECT_ADR_147/archiv"
+: > "$PROJECT_ADR_147/archiv/040-alt.md"
 : > "$PROJECT_ADR_147/040-app.md"
 git -C "$TMP_ADR_147" add -A
 out_147="$(FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" 2>&1)"

@@ -27,6 +27,7 @@ Ablösen des projekteigenen Checks im Ursprungs-Repo; Umnummerieren vorhandener 
 - [ ] GIVEN dieselbe Nummer je einmal in `docs/adr/` und `docs/factory/adr/` WHEN der Check läuft THEN Exit 0 (getrennte Nummernfolgen, Factory-ADR-063 D8)
 - [ ] GIVEN `docs/adr/` fehlt oder enthält keine getrackte `NNN-*.md` WHEN der Check läuft THEN Exit 0, sofern `docs/factory/adr/` ohne Dublette ist
 - [ ] GIVEN eine ungetrackte Datei oder `README.md` in `docs/adr/` WHEN der Check läuft THEN sie zählt nicht
+- [ ] GIVEN eine ADR-Datei in einem Unterordner von `docs/adr/` WHEN der Check läuft THEN sie zählt nicht
 - [ ] GIVEN ein Projekt ohne eigene Konfiguration WHEN der pre-push-Hook läuft THEN `docs/adr/` wird mitgeprüft
 - [ ] GIVEN die Factory-Doku zum Check (Skript-Kopf, `docs/factory/adr/README.md`, `OWNERSHIP.md`, Kommentar in `pre-push.sh`) WHEN die Änderung gemergt ist THEN sie nennt beide Verzeichnisse
 - [ ] GIVEN Factory-ADR-063 Q3 WHEN die Änderung gemergt ist THEN ein datierter Nachtrag hält fest, dass die Deploy-Freeze-ADR im Ursprungs-Repo seit nothra/tch-gastro-services#321 ADR-064 heißt und 032 dort nur noch die Session-Rotation bezeichnet

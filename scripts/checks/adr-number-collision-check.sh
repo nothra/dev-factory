@@ -6,11 +6,11 @@
 # ein Verweis `ADR-NNN` löst dann nicht mehr eindeutig auf. Geprüft werden die getrackten Dateien
 # `NNN-*.md` – ein ungetrackter Entwurf blockiert nichts.
 # Factory- und Projekt-ADRs haben getrennte Nummernfolgen (Factory-ADR-063 D8): jedes Verzeichnis wird für sich
-# geprüft. Ein fehlendes oder leeres Verzeichnis ist in Ordnung (neues Projekt ohne eigene ADR).
+# geprüft, Unterordner zählen nicht. Ein fehlendes oder leeres Verzeichnis ist in Ordnung (neues Projekt ohne eigene ADR).
 #
 # Verwendung: bash scripts/checks/adr-number-collision-check.sh
 # Exit 0 = jede Nummer höchstens einmal, 1 = mindestens eine Nummer doppelt (Verzeichnis, Nummer und Dateien genannt),
-# 2 = Prüfung nicht möglich (kein git-Repo) – fail-closed.
+# 2 = Prüfung nicht möglich (kein git-Repo, git ls-files gescheitert, Zeilenumbruch im Pfad) – fail-closed.
 
 set -uo pipefail
 
@@ -36,7 +36,9 @@ list_numbered_adrs() {
     case "$path" in
       *$'\n'*) rm -f "$listing"; return 1 ;;
     esac
-    name="${path##*/}"
+    # Nur direkte Kinder: Unterordner (Archiv, Übersetzungen) gehören nicht zur Nummernfolge.
+    name="${path#"$adr_dir"/}"
+    case "$name" in */*) continue ;; esac
     [[ "$name" =~ ^[0-9]{3}-.*\.md$ ]] && names+="$name"$'\n'
   done < "$listing"
   rm -f "$listing"
@@ -69,7 +71,6 @@ for adr_dir in "${ADR_DIRS[@]}"; do
   counts+="${counts:+, }$(printf '%s\n' "$adrs" | grep -c .) ADRs in $adr_dir/"
 done
 
-# Die Meldung zählt nur im Erfolgsfall; bei Dubletten sind die ✗-Zeilen oben die Aussage.
 if [ "$collision" -ne 0 ]; then
   echo "adr-number-collision-check: jede Nummer je Verzeichnis nur einmal vergeben – die neuere ADR umnummerieren (nächste freie Nummer)." >&2
   exit 1

@@ -87,9 +87,10 @@ YYYY-MM-DD
 
 Every ADR in this directory, in number order (the test suite checks that this list matches the
 directory). No number occurs twice: `scripts/checks/adr-number-collision-check.sh` blocks a push
-that adds a second ADR with an existing number (pre-push, and in CI via the self-test suite). It
-applies the same rule to the project ADRs in `docs/adr/`, which have their own numbering. The
-former duplicate 040 was resolved in #123: the idempotent issue seam is now ADR-069.
+that adds a second ADR with an existing number (pre-push, and in CI via the self-test suite). The
+former duplicate 040 was resolved in #123: the idempotent issue seam is now ADR-069. The pre-push
+gate applies the same rule to the project ADRs in `docs/adr/`, which have their own numbering; CI
+does not check them.
 
 | Nr. | Titel | Status |
 |---|---|---|

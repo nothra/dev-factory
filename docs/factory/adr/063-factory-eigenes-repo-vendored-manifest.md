@@ -1510,3 +1510,4 @@ an (Spec #124).
   Projekt-ADRs. Ein Config-Knopf brächte Pflegeaufwand ohne bekannten abweichenden Ablageort und würde erst
   wirken, wenn ein Konsument ihn einträgt (verworfen).
 - **Konsequenz:** Ein Konsument mit vorhandenen Dubletten in `docs/adr/` wird nach dem Update beim Push blockiert.
+  In CI prüft die ausgelieferte Suite nur `docs/factory/adr/`; `docs/adr/` deckt allein der pre-push-Hook ab.
