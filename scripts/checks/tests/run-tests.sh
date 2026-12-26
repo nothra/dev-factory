@@ -8570,6 +8570,100 @@ LC_ALL=en_US.UTF-8 FACTORY_DIR="$TMP_LOC_147" bash "$ADR_COLLISION_123" > /dev/n
 assert_exit 1 $? "Factory-Issue #147: Dublette wird auch unter UTF-8-Locale bei Nicht-ASCII-Namen erkannt → Exit 1"
 rm -rf "$TMP_LOC_147"
 
+TMP_EDGE_147="$(mktemp -d)"
+EDGE_ADR_147="$TMP_EDGE_147/docs/adr"
+git -C "$TMP_EDGE_147" init -q
+out_147="$(FACTORY_DIR="$TMP_EDGE_147" bash "$ADR_COLLISION_123" 2>&1)"
+assert_exit 0 $? "Factory-Issue #147: beide ADR-Verzeichnisse fehlen → Exit 0"
+assert_contains_286 "$out_147" "0 ADRs in docs/factory/adr/, 0 ADRs in docs/adr/" \
+  "Factory-Issue #147: beide Verzeichnisse werden geprüft, auch wenn sie fehlen"
+
+# Sonderzeichen in docs/adr/, die git quotet (Anführungszeichen, Backslash, Tab), samt Leerzeichen
+mkdir -p "$EDGE_ADR_147"
+: > "$EDGE_ADR_147/040-basis.md"
+for name_147 in '040-"zitat".md' '040-back\slash.md' $'040-ta\tb.md' '040-mit leerzeichen.md'; do
+  : > "$EDGE_ADR_147/$name_147"
+  git -C "$TMP_EDGE_147" add -A
+  FACTORY_DIR="$TMP_EDGE_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+  assert_exit 1 $? "Factory-Issue #147: Dublette in docs/adr/ mit Sonderzeichen wird erkannt: $(printf '%q' "$name_147")"
+  git -C "$TMP_EDGE_147" rm -q -f -- "docs/adr/$name_147"
+  mkdir -p "$TMP_EDGE_147/docs/adr"
+done
+
+# Ungültiges UTF-8 im Namen: nur über den Index anlegbar (nicht jedes Dateisystem erlaubt solche Namen)
+blob_147="$(git -C "$TMP_EDGE_147" hash-object -w --stdin < /dev/null)"
+git -C "$TMP_EDGE_147" add -A
+printf '100644 %s 0\tdocs/adr/040-latin1-\xfc.md\n' "$blob_147" | git -C "$TMP_EDGE_147" update-index --index-info
+LC_ALL=en_US.UTF-8 FACTORY_DIR="$TMP_EDGE_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 1 $? "Factory-Issue #147: Dublette mit ungültigem UTF-8 im Namen wird erkannt → Exit 1"
+
+# Mehrere Dubletten je Verzeichnis: ein Lauf meldet jede
+mkdir -p "$TMP_EDGE_147/docs/factory/adr"
+for name_147 in adr/041-a adr/041-b adr/042-a adr/042-b factory/adr/050-a factory/adr/050-b factory/adr/051-a factory/adr/051-b; do
+  : > "$TMP_EDGE_147/docs/$name_147.md"
+done
+git -C "$TMP_EDGE_147" add -A -- docs
+out_147="$(FACTORY_DIR="$TMP_EDGE_147" bash "$ADR_COLLISION_123" 2>&1)"
+assert_exit 1 $? "Factory-Issue #147: mehrere Dubletten in beiden Verzeichnissen → Exit 1"
+for line_147 in "docs/factory/adr/: ADR-Nummer 050 doppelt vergeben: 050-a.md 050-b.md" \
+  "docs/factory/adr/: ADR-Nummer 051 doppelt vergeben: 051-a.md 051-b.md" \
+  "docs/adr/: ADR-Nummer 041 doppelt vergeben: 041-a.md 041-b.md" \
+  "docs/adr/: ADR-Nummer 042 doppelt vergeben: 042-a.md 042-b.md"; do
+  assert_contains_286 "$out_147" "✗ $line_147" "Factory-Issue #147: ein Lauf meldet ✗ $line_147"
+done
+
+# fail-closed je Verzeichnis: ein kaputter Index trifft schon das erste, darum scheitert hier ein git-Stub gezielt nur
+# bei der Liste EINES Verzeichnisses
+mkdir -p "$TMP_EDGE_147/bin"
+cat > "$TMP_EDGE_147/bin/git" <<'STUB'
+#!/usr/bin/env bash
+case " $* " in *" ls-files "*" $FAIL_DIR_147 "*) exit 128 ;; esac
+exec "$REAL_GIT_147" "$@"
+STUB
+chmod +x "$TMP_EDGE_147/bin/git"
+for dir_147 in docs/factory/adr docs/adr; do
+  out_147="$(PATH="$TMP_EDGE_147/bin:$PATH" REAL_GIT_147="$(command -v git)" FAIL_DIR_147="$dir_147" \
+    FACTORY_DIR="$TMP_EDGE_147" bash "$ADR_COLLISION_123" 2>&1)"
+  assert_exit 2 $? "Factory-Issue #147 fail-closed: git ls-files scheitert nur für $dir_147/ → Exit 2"
+  assert_contains_286 "$out_147" "/$dir_147 nicht lesbar" "Factory-Issue #147: die Meldung nennt $dir_147/"
+done
+rm -rf "$TMP_EDGE_147"
+
+# VERHALTEN: der pre-push-Hook eines Projekts ohne eigene Konfiguration (kein factory.config.yml) prüft docs/adr/ mit.
+# Die übrigen Gates sind per Env neutralisiert bzw. fehlen im Temp-Root und überspringen sich selbst (Muster wie #319).
+TMP_PP147="$(mktemp -d)"
+PP_ADR_147="$TMP_PP147/docs/adr"
+mkdir -p "$TMP_PP147/scripts/checks" "$TMP_PP147/scripts/lib" "$TMP_PP147/docs/adr"
+cp "$SCRIPTS_DIR/lib/gate-config.sh" "$TMP_PP147/scripts/lib/"
+cp "$CHECKS_DIR/pre-push.sh" "$ADR_COLLISION_123" "$TMP_PP147/scripts/checks/"
+mk_feature_repo "$TMP_PP147" feature/147-hook-e2e
+run_prepush_147() {
+  ( cd "$TMP_PP147" && FACTORY_TEST_COMMAND=true FACTORY_TYPECHECK_COMMAND=true FACTORY_FORMAT_COMMAND=true \
+      bash scripts/checks/pre-push.sh 2>&1 )
+}
+: > "$PP_ADR_147/001-eins.md"
+git -C "$TMP_PP147" add docs
+out_147="$(run_prepush_147)"
+assert_exit 0 $? "Factory-Issue #147: pre-push ohne Konfiguration, docs/adr/ ohne Dublette → Exit 0"
+assert_contains_286 "$out_147" "1 ADRs in docs/adr/" "Factory-Issue #147: pre-push ohne Konfiguration prüft docs/adr/"
+: > "$PP_ADR_147/001-zwei.md"
+git -C "$TMP_PP147" add docs
+out_147="$(run_prepush_147)"
+assert_exit 1 $? "Factory-Issue #147: pre-push ohne Konfiguration blockiert bei Dublette in docs/adr/"
+assert_contains_286 "$out_147" "✗ docs/adr/: ADR-Nummer 001" "Factory-Issue #147: pre-push zeigt die Meldung des Gates"
+rm -rf "$TMP_PP147"
+
+# Doku zum Check nennt beide Verzeichnisse (OWNERSHIP.md prüft die Projekt-Suite, Factory-ADR-064 D6)
+header_147="$(sed -n '2,/^set /p' "$ADR_COLLISION_123" | grep '^#' | tr '\n' ' ')"
+readme_147="$(sed -n '/adr-number-collision-check.sh/,/^$/p' "$ADR_DIR_123/README.md" | tr '\n' ' ')"
+prepush_147="$(sed -n '/^# ─── Check 6a2:/,/^ADR_COLLISION_CHECK=/p' "$CHECKS_DIR/pre-push.sh" | grep '^#' | tr '\n' ' ')"
+for doc_147 in "Skript-Kopf|$header_147" "ADR-README|$readme_147" "Kommentar in pre-push.sh|$prepush_147"; do
+  assert_contains_286 "${doc_147#*|}" "docs/adr/" "Factory-Issue #147: ${doc_147%%|*} nennt docs/adr/"
+done
+assert_contains_286 "$header_147" "docs/factory/adr/" "Factory-Issue #147: Skript-Kopf nennt docs/factory/adr/"
+assert_contains_286 "$prepush_147" "docs/factory/adr/" "Factory-Issue #147: Kommentar in pre-push.sh nennt docs/factory/adr/"
+assert_contains_286 "$readme_147" "project ADRs in" "Factory-Issue #147: ADR-README ordnet docs/adr/ den Projekt-ADRs zu"
+
 # ── Factory-Issue #27 · keine Zuordnungsregel über die Tabelle in ausgelieferten Dateien (AK5–AK7, F1–F3) ────────────
 # Die Tabelle gehört dem Repo (Factory-ADR-064 D5) und fehlt im Konsumenten. Die Dateimenge der Seite `factory` kommt aus
 # demselben Kommando, das die Dateien als Bezugsquelle nennen – modus-neutral (Tabelle hier, factory.lock im Konsumenten).
