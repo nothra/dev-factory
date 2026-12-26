@@ -16,27 +16,35 @@ mit Voraussetzungen und Einbindung der Factory in ein eigenes Projekt, mit Verwe
 Harness-Unabhängigkeit eine mögliche Weiterentwicklung ist. Issue #99.
 
 ## Akzeptanzkriterien
-- [x] README beschreibt Inhalt, Nutzung und Einbindung in einfacher Sprache und verlinkt `QUICKSTART.md`, `NEW-PROJECT.md`, `FACTORY.md`, `OPERATING.md`.
+- [x] README beschreibt Inhalt, Nutzung und Einbindung in einfacher Sprache und verlinkt `QUICKSTART.md`, `INSTALL.md`, `FACTORY.md`, `OPERATING.md`.
 - [x] `QUICKSTART.md` nennt Voraussetzungen, die Schritte zur Einbindung (neues und bestehendes Projekt) und die ersten Skills.
 - [x] Beide Dokumente entsprechen dem Stand v0.12.0: Sub-Agenten, lokaler Start der Pipeline mit Spec als Vorbedingung, Update mit Verweis auf „Für Konsumenten zu tun"; der Quickstart erklärt `commands.test` als Test-Suite des Projekts.
 - [x] Beide Dokumente weisen auf die Bindung an Claude Code und die mögliche Harness-Unabhängigkeit hin.
-- [x] `QUICKSTART.md` und `NEW-PROJECT.md` beschreiben neues und bestehendes Projekt als zwei gleichwertige Wege (Weg A, Weg B); `OPERATING.md` §5.5a nennt beide samt Vorbedingungen.
-- [x] GIVEN ein bestehendes Projekt mit eigenen Dateien WHEN die Befehle aus `NEW-PROJECT.md` (Weg B) ausgeführt werden THEN gelingt das Abholen ohne `--adopt`, eigene Dateien bleiben erhalten und der Push läuft durch die Hooks (Test in der Projekt-Suite).
+- [x] `QUICKSTART.md` und `INSTALL.md` beschreiben neues und bestehendes Projekt als zwei gleichwertige Wege (Weg A, Weg B); `OPERATING.md` §5.5a nennt beide samt Vorbedingungen.
+- [x] GIVEN ein bestehendes Projekt mit eigenen Dateien WHEN die Befehle aus `INSTALL.md` (Weg B) ausgeführt werden THEN gelingt das Abholen ohne `--adopt`, eigene Dateien bleiben erhalten und der Push läuft durch die Hooks (Test in der Projekt-Suite).
+- [ ] `/setup-project` verweist auf `INSTALL.md` und nennt beide Wege (als `tasks/patch-99.diff` geliefert, ein Mensch wendet ihn an).
 - [x] Neue Datei steht in `docs/factory/OWNERSHIP.md`; Gates grün.
 
 ## Technische Notizen
-Doku-Änderung: `README.md`, neue `QUICKSTART.md` (Seite `project`), dazu `NEW-PROJECT.md` und `OPERATING.md` (Seite `factory`,
+Doku-Änderung: `README.md`, neue `QUICKSTART.md` (Seite `project`), dazu `INSTALL.md` und `OPERATING.md` (Seite `factory`,
 werden ausgeliefert). Tests nur in der Projekt-Suite, keine Skript-Änderung, kein ADR-Trigger.
-`QUICKSTART.md` ist Kurzfassung von `docs/factory/NEW-PROJECT.md` und verweist für Details dorthin.
+`QUICKSTART.md` ist Kurzfassung von `docs/factory/INSTALL.md` und verweist für Details dorthin.
 
 Abgleich mit `main` am 2026-12-26 (v0.12.0 plus Unreleased): Sub-Agenten `.claude/agents/` (Factory-ADR-071/072),
 `commands.test` als Produkt-Suite (Factory-ADR-068), Phase 2 startet nur noch lokal (#109). Dazu korrigiert: Spec als
 Vorbedingung von `run-pipeline.sh`, `--adopt` überschreibt abweichende Dateien, Git-Hooks statt „Claude-Code-Hooks" als Gates.
 
 Quickstart vereinfacht (2026-12-26). Befund: Ohne `factory.defaults.yml` und die Projekt-Fragmente bricht
-`factory-sync.sh <version>` in einem bestehenden Projekt ab. Scope danach erweitert: `QUICKSTART.md`, `NEW-PROJECT.md` und
+`factory-sync.sh <version>` in einem bestehenden Projekt ab. Scope danach erweitert: `QUICKSTART.md`, `INSTALL.md` und
 `OPERATING.md` §5.5a beschreiben jetzt Weg A (neu) und Weg B (bestehend) gleichrangig. Die Projekt-Suite führt den
-Vorbereitungsblock wörtlich aus `NEW-PROJECT.md` aus und hält ihn mit `QUICKSTART.md` deckungsgleich.
+Vorbereitungsblock wörtlich aus `INSTALL.md` aus und hält ihn mit `QUICKSTART.md` deckungsgleich.
+
+Umbenannt: `NEW-PROJECT.md` → `INSTALL.md`, weil die Datei beide Wege beschreibt. Historische Texte (CHANGELOG, spec-92, Reviews)
+behalten den alten Namen. `.claude/commands/setup-project.md` ist für Agenten gesperrt: `tasks/patch-99.diff` zieht die zwei
+Verweise nach und nennt beide Wege.
+
+Blocker [2026-12-27]: `.claude/**` ist für Agenten gesperrt – der Mensch wendet den Patch mit `git apply tasks/patch-99.diff` an,
+danach Checkbox setzen und die Patch-Datei löschen (vor dem Merge).
 
 Offen beim Rebase auf `main`: Eintrag im `CHANGELOG.md` unter „Unreleased" (ausgelieferte Doku geändert); hier noch nicht
 gesetzt, weil der Abschnitt auf `main` inzwischen Einträge hat und es sonst einen Konflikt gäbe.

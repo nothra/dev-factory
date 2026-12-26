@@ -1,0 +1,31 @@
+--- a/.claude/commands/setup-project.md
++++ b/.claude/commands/setup-project.md
+@@ -1,13 +1,16 @@
+ # /setup-project – Factory-Initialisierung für neues Projekt
+ 
+-Dieser Skill wird **einmalig zu Beginn eines neuen Projekts** ausgeführt – im Regelfall als erste Task in einem Repo,
+-das nach `docs/factory/NEW-PROJECT.md` per `factory-sync.sh --init <version>` aufgesetzt wurde. Er analysiert das
++Dieser Skill wird **einmalig nach dem Einbinden der Factory** ausgeführt – im Regelfall als erste Task in einem neuen oder
++bestehenden Repo, in das die Factory nach `docs/factory/INSTALL.md` (Weg A oder Weg B) geholt wurde. Er analysiert das
+ Projekt und ersetzt die `{{…}}`-Platzhalter, die die Vorlagen der Anpassungsstellen mitbringen.
+ 
+-**Ausgangszustand nach `--init`:** Die Anpassungsstellen (`scripts/checks/customization-points.txt`) liegen als Vorlage
++**Ausgangszustand nach dem Einbinden:** Die Anpassungsstellen (`scripts/checks/customization-points.txt`) liegen als Vorlage
+ vor – `CLAUDE.md`, `README.md`, `docs/factory/PROJECT-CONTEXT.md` mit `{{…}}`-Platzhaltern, `factory.config.yml` und
+ `.github/workflows/ci.yml` mit Platzhalter-Kommandos (Kommentar „ANPASSEN"). Alles andere sind übernommene
+ Factory-Dateien (`factory.lock`): **nicht ändern** – das Integritäts-Gate schlägt sonst fehl.
++
++In einem bestehenden Projekt (Weg B) können `CLAUDE.md`, `README.md` oder `ci.yml` schon eigene Inhalte haben: diese behalten
++und nur ergänzen, was fehlt.
+ 
+ ## Aufgabe
+ 
+@@ -60,7 +63,7 @@
+    ```
+    Factory initialisiert für: [Projektname]
+    Tech-Stack: [Stack]
+-   Nächster Schritt: PR dieser Task mergen, dann Secret und Ruleset einrichten (docs/factory/NEW-PROJECT.md)
++   Nächster Schritt: PR dieser Task mergen, dann Secret und Ruleset einrichten (docs/factory/INSTALL.md)
+    ```
+ 
+ ## Factory-Config-Bootstrap

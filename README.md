@@ -66,7 +66,7 @@ das Projekt nicht – ein Integritäts-Gate prüft das. Eigenes steht in den **A
 - **Bestehendes Projekt:** auf einem Branch die Vorlagen dazulegen, dann `factory-sync.sh <version>` ausführen.
 
 Beide Wege sind gleichwertig und enden mit `/setup-project` in Claude Code. Kurzfassung: [`QUICKSTART.md`](QUICKSTART.md),
-alle Einzelheiten: [`docs/factory/NEW-PROJECT.md`](docs/factory/NEW-PROJECT.md).
+alle Einzelheiten: [`docs/factory/INSTALL.md`](docs/factory/INSTALL.md).
 
 - **Aktualisieren:** ein täglicher Update-Workflow öffnet einen PR, sobald eine neue Version vorliegt
   ([`OPERATING.md`](docs/factory/OPERATING.md) §0.6). Was dabei zu tun ist, steht je Version im

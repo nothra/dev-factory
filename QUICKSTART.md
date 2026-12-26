@@ -163,7 +163,7 @@ bash scripts/run-pipeline.sh <issue-nummer>
 Diese Einstellungen machst du von Hand. Die Anleitung steht jeweils hinter dem Link:
 
 - **`main` schützen**, damit nur geprüfte Änderungen hineinkommen:
-  [Ruleset `protect-main`](docs/factory/NEW-PROJECT.md#6-menschliche-schritte-secret-und-ruleset)
+  [Ruleset `protect-main`](docs/factory/INSTALL.md#6-menschliche-schritte-secret-und-ruleset)
 - **Automatische Updates**, damit neue Factory-Versionen als Pull Request ankommen:
   [Token `FACTORY_SYNC_TOKEN`](docs/factory/OPERATING.md#06-update-workflow-token-factory_sync_token-je-konsumenten-repo)
 
@@ -172,5 +172,5 @@ Kommt ein Update, sagt dir der [`CHANGELOG`](CHANGELOG.md) unter „Für Konsume
 ## Mehr erfahren
 
 - [`README.md`](README.md): was die Factory enthält
-- [`docs/factory/NEW-PROJECT.md`](docs/factory/NEW-PROJECT.md): die Einrichtung in allen Einzelheiten
+- [`docs/factory/INSTALL.md`](docs/factory/INSTALL.md): die Einrichtung in allen Einzelheiten
 - [`docs/factory/OPERATING.md`](docs/factory/OPERATING.md): Betrieb und Automatik

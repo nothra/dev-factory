@@ -604,7 +604,7 @@ geändert ist (Dateiliste in der Meldung). Die **Erstabholung** ohne Lock bricht
 oder einen Projektbereich (`scripts/project/`, `docs/project/`, `docs/adr/`, `docs/specs/`, `tasks/`) liefern würde, wird abgelehnt.
 
 **Einbinden:** Für die erste Übernahme gibt es zwei gleichwertige Wege; die Anleitung Schritt für Schritt steht für beide in
-[`NEW-PROJECT.md`](NEW-PROJECT.md).
+[`INSTALL.md`](INSTALL.md).
 
 - **Weg A, neues Projekt** (Factory-ADR-063, Nachtrag E51–E58): `bash <kopie>/scripts/factory-sync.sh --init <version>` im
   Wurzelverzeichnis eines leeren Repos (nur `.git`) – dieselben Phasen wie das Abholen, dazu die Vorlagen der

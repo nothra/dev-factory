@@ -139,7 +139,8 @@ zweigt neue Branches von `main` ab.
 
 ## 5. `/setup-project`
 
-Ab hier sind beide Wege gleich. Projekt einrichten als erste Task – `start-work.sh` legt Issue, Branch, Worktree und Task-Datei an:
+Ab hier sind beide Wege gleich. Projekt einrichten als erste Task – `start-work.sh` legt Issue, Branch, Worktree und
+Task-Datei an:
 
 ```bash
 bash scripts/start-work.sh "projekt einrichten" chore

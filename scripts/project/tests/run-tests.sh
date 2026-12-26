@@ -1539,7 +1539,7 @@ echo ""
 echo "#92 Neuprojekt per --init (Vorlagen, Anleitung, Offline-Nachweis):"
 TPL_92="$FACTORY_ROOT/templates"
 POINTS_92="$CHECKS_DIR/customization-points.txt"
-NEW_PROJECT_92="$FACTORY_ROOT/docs/factory/NEW-PROJECT.md"
+INSTALL_DOC_92="$FACTORY_ROOT/docs/factory/INSTALL.md"
 SETUP_92="$FACTORY_ROOT/.claude/commands/setup-project.md"
 NO_TEMPLATE_92="CHANGELOG.md
 .github/workflows/release.yml"   # Anpassungsstellen ohne Vorlage: ein neues Projekt legt sie bei Bedarf selbst an (AK92.1)
@@ -1643,23 +1643,23 @@ else
   skip_yq "#92 AK92.3: Vorlagen parsebar, ci.yml gleichlautend"
 fi
 
-# AK92.9: NEW-PROJECT.md – Abschnitte in Reihenfolge, jeder genannte Pfad existiert
-np_flat_92="$(flat_286 "$NEW_PROJECT_92" 2>/dev/null)"
-np_order_92="$(grep -nE '^## ' "$NEW_PROJECT_92" 2>/dev/null | sed -E 's/^[0-9]+:## //' | tr '\n' '|')"
+# AK92.9: INSTALL.md – Abschnitte in Reihenfolge, jeder genannte Pfad existiert
+np_flat_92="$(flat_286 "$INSTALL_DOC_92" 2>/dev/null)"
+np_order_92="$(grep -nE '^## ' "$INSTALL_DOC_92" 2>/dev/null | sed -E 's/^[0-9]+:## //' | tr '\n' '|')"
 np_want_92='1. Voraussetzungen|2. Factory-Kopie: Tag der gewünschten Version klonen|3. Factory einbinden|4. Erster Commit und Push|5. `/setup-project`|6. Menschliche Schritte: Secret und Ruleset|7. Weitere Tasks|'
-assert_true "$([ "$np_order_92" = "$np_want_92" ]; echo $?)" "#92 AK92.9: NEW-PROJECT.md – Voraussetzungen, Tag-Klon, Einbinden, erster Commit + Push, /setup-project, menschliche Schritte, weitere Tasks (in Reihenfolge)"
+assert_true "$([ "$np_order_92" = "$np_want_92" ]; echo $?)" "#92 AK92.9: INSTALL.md – Voraussetzungen, Tag-Klon, Einbinden, erster Commit + Push, /setup-project, menschliche Schritte, weitere Tasks (in Reihenfolge)"
 for frag_92 in 'ohne** README, LICENSE und `.gitignore`' 'FACTORY_SYNC_TOKEN' 'factory-update' 'protect-main' 'factory-sync.sh <version> [--adopt]' 'scripts/start-work.sh' 'factory-sync.sh --init <version>' 'Secret Scanning' 'Push Protection'; do
-  assert_contains_286 "$np_flat_92" "$frag_92" "#92 AK92.9: NEW-PROJECT.md nennt '$frag_92'"
+  assert_contains_286 "$np_flat_92" "$frag_92" "#92 AK92.9: INSTALL.md nennt '$frag_92'"
 done
 np_missing_92=""
-for p_92 in $(grep -oE '(scripts|docs/factory)/[A-Za-z0-9._/-]+\.(sh|md)' "$NEW_PROJECT_92" 2>/dev/null | sort -u); do
+for p_92 in $(grep -oE '(scripts|docs/factory)/[A-Za-z0-9._/-]+\.(sh|md)' "$INSTALL_DOC_92" 2>/dev/null | sort -u); do
   [ -e "$FACTORY_ROOT/$p_92" ] || np_missing_92="$np_missing_92 $p_92"
 done
-for p_92 in $(grep -oE '\]\([A-Za-z0-9._/-]+\.md' "$NEW_PROJECT_92" 2>/dev/null | sed 's/^](//' | sort -u); do
+for p_92 in $(grep -oE '\]\([A-Za-z0-9._/-]+\.md' "$INSTALL_DOC_92" 2>/dev/null | sed 's/^](//' | sort -u); do
   [ -e "$FACTORY_ROOT/docs/factory/$p_92" ] || np_missing_92="$np_missing_92 $p_92"
 done
-grep -qF '/setup-project' "$NEW_PROJECT_92" 2>/dev/null && { [ -e "$SETUP_92" ] || np_missing_92="$np_missing_92 /setup-project"; }
-assert_true "$([ -n "$np_flat_92" ] && [ -z "$np_missing_92" ]; echo $?)" "#92 AK92.9: jeder in NEW-PROJECT.md genannte Skriptpfad, Link und Skill existiert ${np_missing_92:+– fehlt:$np_missing_92}"
+grep -qF '/setup-project' "$INSTALL_DOC_92" 2>/dev/null && { [ -e "$SETUP_92" ] || np_missing_92="$np_missing_92 /setup-project"; }
+assert_true "$([ -n "$np_flat_92" ] && [ -z "$np_missing_92" ]; echo $?)" "#92 AK92.9: jeder in INSTALL.md genannte Skriptpfad, Link und Skill existiert ${np_missing_92:+– fehlt:$np_missing_92}"
 
 # #99: neues und bestehendes Projekt stehen als gleichwertige Wege nebeneinander; der Vorbereitungsblock für bestehende
 # Projekte ist in beiden Anleitungen derselbe (ausgeführt wird er unten im Offline-Nachweis)
@@ -1670,12 +1670,12 @@ adopt_block_99() {
        /^```$/ && inside { if (index(block, "/templates/.")) printf "%s", block; inside = 0; next }
        inside { block = block $0 "\n" }' "$1" 2>/dev/null
 }
-for doc_99 in "$NEW_PROJECT_92" "$QUICKSTART_99"; do
+for doc_99 in "$INSTALL_DOC_92" "$QUICKSTART_99"; do
   ways_99="$(grep -E '^### Weg [AB]: ' "$doc_99" 2>/dev/null | sort -u | tr '\n' '|')"
   assert_true "$([ "$ways_99" = '### Weg A: Neues Projekt|### Weg B: Bestehendes Projekt|' ]; echo $?)" "#99: $(basename "$doc_99") beschreibt Weg A (neu) und Weg B (bestehend) gleichrangig"
 done
-block_99="$(adopt_block_99 "$NEW_PROJECT_92")"
-assert_true "$([ -n "$block_99" ] && [ "$block_99" = "$(adopt_block_99 "$QUICKSTART_99")" ]; echo $?)" "#99: Vorbereitungsblock für Weg B in NEW-PROJECT.md und QUICKSTART.md identisch"
+block_99="$(adopt_block_99 "$INSTALL_DOC_92")"
+assert_true "$([ -n "$block_99" ] && [ "$block_99" = "$(adopt_block_99 "$QUICKSTART_99")" ]; echo $?)" "#99: Vorbereitungsblock für Weg B in INSTALL.md und QUICKSTART.md identisch"
 
 # AK92.10/AK92.11: nur ADRs erwähnen das frühere Init-Skript noch; Zuordnung in OWNERSHIP.md. Dass die Datei fehlt, prüft
 # die ausgelieferte Gruppe factory-lock-92-tests.sh (dort mit geteiltem Literal, weil sie selbst ausgeliefert und gescannt wird).
@@ -1689,8 +1689,8 @@ assert_true "$([ -z "$refs_92" ]; echo $?)" "#92 AK92.10: keine ausgelieferte Da
 assert_contains_286 "$(flat_286 "$FACTORY_ROOT/docs/factory/guidelines/git-workflow.md")" '`factory-sync.sh --init <version>` ruft als letzten Schritt `install-hooks.sh`' "#92 AK92.10: git-workflow.md nennt --init als Aufrufer von install-hooks.sh"
 own_side_426 project templates/README.md
 assert_exit 0 $? "#92 AK92.11: templates/** steht auf Seite project"
-own_side_426 factory docs/factory/NEW-PROJECT.md
-assert_exit 0 $? "#92 AK92.11: docs/factory/NEW-PROJECT.md steht auf Seite factory"
+own_side_426 factory docs/factory/INSTALL.md
+assert_exit 0 $? "#92 AK92.11: docs/factory/INSTALL.md steht auf Seite factory"
 assert_absent "$(cat "$FACTORY_ROOT/docs/factory/OWNERSHIP.md")" "scripts/$old_92" "#92 AK92.11: die OWNERSHIP-Zeile scripts/$old_92 ist entfernt"
 
 # AK92.12: /setup-project auf Konsumenten-Stand (Endzustand der Live-Datei, Lesson factory-workflow.md, nothra/tch-gastro-services#212)
@@ -1736,7 +1736,7 @@ if [ "$HAS_YQ" -eq 1 ]; then
   assert_exit 0 "$rc_92" "#92 AK2.7b: erster Commit mit installiertem pre-commit-Hook → Exit 0"
   [ "$rc_92" -eq 0 ] || printf '%s\n' "$out_92" | tail -15 | sed 's/^/      /'
   (cd "$NEU_92" && git push -q --no-verify -u origin HEAD:main) >/dev/null 2>&1
-  assert_exit 0 "$?" "#92 AK2.7b: erster Push auf main (NEW-PROJECT.md Schritt 4)"
+  assert_exit 0 "$?" "#92 AK2.7b: erster Push auf main (INSTALL.md Schritt 4)"
   mkdir -p "$E2E_92/bin"
   # gh-Stub: jeder gh-Aufruf von start-work.sh gelingt (offline)
   printf '#!/usr/bin/env bash\nexit 0\n' > "$E2E_92/bin/gh"; chmod +x "$E2E_92/bin/gh"
@@ -1754,7 +1754,7 @@ if [ "$HAS_YQ" -eq 1 ]; then
     [ "$rc_92" -eq 0 ] || printf '%s\n' "$out_92" | tail -15 | sed 's/^/      /'
   done
 
-  # #99: Weg B – bestehendes Projekt mit eigenen Dateien; der Vorbereitungsblock kommt wörtlich aus NEW-PROJECT.md
+  # #99: Weg B – bestehendes Projekt mit eigenen Dateien; der Vorbereitungsblock kommt wörtlich aus INSTALL.md
   ALT_99="$E2E_92/alt"; ORIGIN_99="$E2E_92/alt.git"
   mkdir -p "$ALT_99/.claude" && git -C "$ALT_99" init -q -b main && git init -q --bare -b main "$ORIGIN_99"
   git -C "$ALT_99" config user.email t@example.invalid; git -C "$ALT_99" config user.name t

@@ -12,7 +12,7 @@
 #                                                   neues Projekt: im Wurzelverzeichnis eines leeren Repos (nur .git)
 #                                                   aufrufen – Abholen wie <version>, dazu die Vorlagen der
 #                                                   Anpassungsstellen aus templates/ der aufrufenden Kopie, zuletzt
-#                                                   scripts/install-hooks.sh (Anleitung: docs/factory/NEW-PROJECT.md)
+#                                                   scripts/install-hooks.sh (Anleitung: docs/factory/INSTALL.md)
 #
 # Warum es das gibt (Factory-ADR-063 D3, Q2): Claude Code liest genau eine geteilte Projekt-
 # Settings-Datei, Git genau eine Wurzel-.gitignore – beide mischen Factory- und Projekt-Anteil.
@@ -456,7 +456,7 @@ run_init() {
   fetch_verify_apply "$repo" "$version"
   install_hooks_after_init
   echo "✓ Factory $version eingebunden: $(grep -c '' "$WORK/manifest-paths.txt") Dateien, $(grep -c '' "$WORK/template-paths.txt") Vorlagen, factory.lock und Git-Hooks – nichts committet"
-  echo "Nächste Schritte (docs/factory/NEW-PROJECT.md §4–5): erster Commit + Push, dann 'bash scripts/start-work.sh \"projekt einrichten\" chore' und im Worktree /setup-project."
+  echo "Nächste Schritte (docs/factory/INSTALL.md §4–5): erster Commit + Push, dann 'bash scripts/start-work.sh \"projekt einrichten\" chore' und im Worktree /setup-project."
 }
 
 # ─── Aufruf ──────────────────────────────────────────────────────────────────────────────────────────────────────────

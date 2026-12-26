@@ -74,7 +74,7 @@ Installiert werden die Factory-Hooks – neben `pre-commit` und `pre-push` auch 
 | `commit-msg` | `scripts/checks/commit-msg-check.sh` | Flag-Guard: lehnt `--help`/`-h` als Commit-Message ab (nothra/tch-gastro-services#262) |
 
 - **Neue Projekte:** `factory-sync.sh --init <version>` ruft als letzten Schritt `install-hooks.sh` des
-  neuen Repos auf (Factory-ADR-063 E56, Anleitung `docs/factory/NEW-PROJECT.md`) – die Hook-Inhalte stehen nur an
+  neuen Repos auf (Factory-ADR-063 E56, Anleitung `docs/factory/INSTALL.md`) – die Hook-Inhalte stehen nur an
   dieser einen Stelle, kein zweiter Heredoc-Block. Scheitert der Installer, endet `--init` mit Exit ≠ 0 und dem
   Banner „Bootstrap unvollständig – keine Git-Hooks".
 - **Alle Worktrees auf einmal:** Die Hooks landen im gemeinsamen Git-Verzeichnis

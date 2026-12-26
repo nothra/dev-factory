@@ -1294,7 +1294,7 @@ Verhaltensentscheidungen stehen in `docs/specs/spec-92-neuprojekt-factory-sync-i
 - *„Leer" großzügig (README/LICENSE erlaubt)* – Sonderfälle beim Überschreiben von `README.md` (Anpassungsstelle) und
   `.gitignore` (zusammengesetzt); verworfen vom Menschen (Q2).
 
-**Konsequenzen:** neue Dateien `docs/factory/NEW-PROJECT.md` (Seite `factory`) und `templates/**` (Seite `project`,
+**Konsequenzen:** neue Dateien `docs/factory/NEW-PROJECT.md` (seit #99 `docs/factory/INSTALL.md`, Seite `factory`) und `templates/**` (Seite `project`,
 wie unter „Konsequenzen" Q4 vorgesehen); `scripts/init-factory.sh` entfällt; Änderungen an `factory-sync.sh`,
 `pre-commit.sh` (E59), `git-workflow.md`, `OPERATING.md` §5.5a, ADR-042 (Nachtrag), beiden Suiten und `/setup-project`
 (Patch-Workflow). Bestehende, nicht leere
