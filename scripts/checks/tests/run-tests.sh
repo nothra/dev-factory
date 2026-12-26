@@ -8527,6 +8527,7 @@ assert_contains_286 "$out_147" "1 ADRs in docs/factory/adr/, 1 ADRs in docs/adr/
 
 # Offener Index-Konflikt: git listet den Pfad je Stage einmal – keine Dublette mit sich selbst
 blob_147="$(git -C "$TMP_ADR_147" hash-object -w --stdin < /dev/null)"
+# Dateiname als Variable: ein ausgeschriebener Pfad unter docs/adr/ gälte dem ADR-Link-Check als toter Link.
 conflict_147="041-konflikt.md"
 printf "100644 %s %s\tdocs/adr/$conflict_147\n" "$blob_147" 1 "$blob_147" 2 "$blob_147" 3 |
   git -C "$TMP_ADR_147" update-index --index-info

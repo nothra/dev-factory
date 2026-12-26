@@ -1501,7 +1501,7 @@ an (Spec #124).
 
 ## Nachtrag 2026-12-26 · Kollisions-Gate prüft auch Projekt-ADRs (Spec #147)
 
-- **Deploy-Freeze-ADR (zu Q3):** Die Deploy-Freeze-ADR heißt im Ursprungs-Repo seit nothra/tch-gastro-services#321
+- **Deploy-Freeze-ADR (zu Q3 · ADR-Zuordnung):** Die Deploy-Freeze-ADR heißt im Ursprungs-Repo seit nothra/tch-gastro-services#321
   `ADR-064`; `032` bezeichnet dort nur noch die Session-Rotation.
 - **`docs/adr/` im ausgelieferten Check:** `scripts/checks/adr-number-collision-check.sh` prüft neben
   `docs/factory/adr/` auch die Projekt-ADRs eines Konsumenten in `docs/adr/`. Die Nummernfolgen bleiben nach D8

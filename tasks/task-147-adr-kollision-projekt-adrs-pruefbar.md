@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -42,6 +42,11 @@ rücknehmbar; die Entscheidung steht im Nachtrag zu Factory-ADR-063).
 
 ## Testunabhängigkeit
 - Tests: Sub-Agent factory-test
+
+## Refactoring
+Nur Kommentare und Text, kein Verhalten geändert: Kommentar zum zusammengesetzten Fixture-Namen `conflict_147`,
+Kommentarzeilen in `pre-push.sh` umbrochen, „zu Q3“ im Nachtrag zu Factory-ADR-063 eindeutig gemacht. Die Struktur
+des Gates bleibt; das verschluckte `sort` steht als Kleinfund in `docs/factory/kleinfunde.md`.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

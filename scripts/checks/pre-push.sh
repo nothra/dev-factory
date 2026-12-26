@@ -218,8 +218,9 @@ fi
 
 # ─── Check 6a2: ADR-Nummern eindeutig ────────────────────────────────────────
 # Zwei parallel entstandene ADRs griffen dieselbe Nummer (040, Factory-Issue #123) – ein Verweis `ADR-NNN`
-# löst dann nicht mehr eindeutig auf. Geprüft werden docs/factory/adr/ und die Projekt-ADRs in docs/adr/. Im Factory-Repo prüft
-# CI (Self-Test-Suite) nur docs/factory/adr/, im Konsumenten keines von beiden – docs/adr/ deckt allein dieser Hook ab.
+# löst dann nicht mehr eindeutig auf. Geprüft werden docs/factory/adr/ und die Projekt-ADRs
+# in docs/adr/. Im Factory-Repo prüft CI (Self-Test-Suite) nur docs/factory/adr/, im Konsumenten keines von beiden –
+# docs/adr/ deckt allein dieser Hook ab.
 ADR_COLLISION_CHECK="$FACTORY_DIR/scripts/checks/adr-number-collision-check.sh"
 if [ -f "$ADR_COLLISION_CHECK" ]; then
   echo -e "  ${YELLOW}→${NC} ADR-Nummern: jede Nummer in docs/factory/adr/ und docs/adr/ nur einmal vergeben?"
