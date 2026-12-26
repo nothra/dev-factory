@@ -1,7 +1,7 @@
 # Task 141: pipeline-modelle-auf-5-6-heben
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden

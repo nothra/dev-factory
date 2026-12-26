@@ -16,11 +16,9 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
   `[koordinator]`); Zählung und Verdict von `run-pipeline.sh` bleiben unverändert. **Für Konsumenten zu tun:** nach
   `factory-sync.sh` prüfen, dass `.claude/agents/factory-test.md` angekommen ist; eigene Auswertungen der Review-Reports
   dürfen die Perspektiven-Angabe nicht als Teil der Fundstelle lesen.
-
 - **Modell-Defaults der Pipeline auf 5.6 (#141):** `model_tiers.heavy` ist `claude-opus-5-6`, `model_tiers.light` ist
   `claude-sonnet-5-6`. **Für Konsumenten zu tun:** nichts, außer `claude` kennt die neuen IDs noch nicht (CLI
   aktualisieren). Wer `light` selbst überschreibt, behält seinen Wert.
-
 - **`/review` und `/security-review` prüfen in isolierten Sub-Agenten (#134, Factory-ADR-071):** Die drei
   Review-Perspektiven laufen parallel in eigenen Sub-Agenten (`factory-review-logik`, `-qualitaet`, `-architektur`),
   die Security-Prüfung in `factory-security`. Keine Perspektive sieht den Gesprächsverlauf, eine andere Perspektive
