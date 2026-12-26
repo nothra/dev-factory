@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Die Modell-Defaults der Pipeline von 5.5 auf 5.6 heben (`factory.defaults.yml`, Fallbacks in `scripts/run-pipeline.sh`).
@@ -35,6 +35,8 @@ Die Modell-Defaults der Pipeline von 5.5 auf 5.6 heben (`factory.defaults.yml`, 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
 Zwei Lessons: Fallback-Test bei doppeltem Wert (`testing.md`), zsh und `$VAR:` (`factory-workflow.md`). Report: `tasks/codify-141.md`.
+
+PR-Shepherd 2026-12-26: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `chore/141-pipeline-modelle-auf-5-6-heben`
