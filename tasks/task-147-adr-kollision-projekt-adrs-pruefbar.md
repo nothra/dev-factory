@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -39,6 +39,9 @@ rücknehmbar; die Entscheidung steht im Nachtrag zu Factory-ADR-063).
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+
+## Testunabhängigkeit
+- Tests: Sub-Agent factory-test
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
