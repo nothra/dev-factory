@@ -11,4 +11,4 @@
 
 ### Empfehlung für nächste Features
 - Vor `/implement` an Gates und Tests `lessons/testing.md` und `bash-gotchas.md` wirklich öffnen; in dieser Task
-  geschah das nicht, und drei der vier Review-Runden gingen auf Fehler dieser Art zurück.
+  geschah das nicht. Ein Teil der Review-Findings lag in Bereichen, die diese Dateien behandeln.
