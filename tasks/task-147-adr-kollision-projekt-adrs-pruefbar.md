@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Der ADR-Nummern-Check prüft neben `docs/factory/adr/` auch die Projekt-ADRs in `docs/adr/`; dazu ein Nachtrag in
@@ -50,6 +50,8 @@ des Gates bleibt; das verschluckte `sort` steht als Kleinfund in `docs/factory/k
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
+
+PR-Shepherd 2026-12-26: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `feature/147-adr-kollision-projekt-adrs-pruefbar`
