@@ -458,3 +458,10 @@
 - **Was:** Der Kommentar sagt, `implement` löse zu opus/20 auf; die Assertion in Zeile 105 erwartet das light-Modell (Sonnet) mit 20 Turns.
 - **Fix:** „opus/20“ durch „light/20“ ersetzen. Eine Zeile.
 - **Herkunft:** `/review` zu Task 141 (Perspektive logik; out-of-scope, bestand vor dem PR).
+
+### ADR-Kollisions-Gate prüft ein als Symlink oder Submodul angelegtes ADR-Verzeichnis nicht
+
+- **Wo:** `scripts/checks/adr-number-collision-check.sh:31`, verifiziert am 2026-12-26.
+- **Was:** Ist `docs/adr` ein Symlink oder Submodul, liefert `git ls-files` nur den Eintrag selbst; das Gate besteht mit „0 ADRs“, ohne etwas zu prüfen (aus dem Code abgeleitet, nicht nachgestellt).
+- **Fix:** Vor der Liste `[ -L "$FACTORY_DIR/$adr_dir" ]` bzw. Gitlink-Modus als „nicht prüfbar“ (Exit 2) melden, mit Test. Etwa sechs Zeilen.
+- **Herkunft:** `/review` zu Task 147, Runde 2 (Perspektive logik; außerhalb der Spec).

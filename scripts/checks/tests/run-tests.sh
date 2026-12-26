@@ -8461,7 +8461,8 @@ TMP_REAL_123="$(mktemp -d)"
 mkdir -p "$TMP_REAL_123/docs/factory/adr"
 git -C "$TMP_REAL_123" init -q
 while IFS= read -r -d '' adr_path_123; do
-  : > "$TMP_REAL_123/docs/factory/adr/${adr_path_123##*/}"
+  mkdir -p "$TMP_REAL_123/${adr_path_123%/*}"
+  : > "$TMP_REAL_123/$adr_path_123"
 done < <(git -C "$FACTORY_ROOT" ls-files -z -- docs/factory/adr)
 git -C "$TMP_REAL_123" add -A
 out_123="$(FACTORY_DIR="$TMP_REAL_123" bash "$ADR_COLLISION_123" 2>&1)"
@@ -8505,7 +8506,7 @@ mkdir -p "$FACTORY_ADR_147"
 git -C "$TMP_ADR_147" init -q
 : > "$FACTORY_ADR_147/040-factory.md"
 git -C "$TMP_ADR_147" add -A
-out_147="$(FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" 2>&1)"
+FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
 assert_exit 0 $? "Factory-Issue #147: docs/adr/ fehlt (neues Projekt) → Exit 0"
 
 mkdir -p "$PROJECT_ADR_147"
@@ -8514,14 +8515,22 @@ git -C "$TMP_ADR_147" add -A
 FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
 assert_exit 0 $? "Factory-Issue #147: docs/adr/ ohne nummerierte ADR → Exit 0"
 
-mkdir -p "$PROJECT_ADR_147/archiv"
-: > "$PROJECT_ADR_147/archiv/040-alt.md"
+mkdir -p "$PROJECT_ADR_147/040-app"
+: > "$PROJECT_ADR_147/040-app/anhang.md"
 : > "$PROJECT_ADR_147/040-app.md"
 git -C "$TMP_ADR_147" add -A
 out_147="$(FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" 2>&1)"
 assert_exit 0 $? "Factory-Issue #147: gleiche Nummer je einmal in beiden Verzeichnissen → Exit 0"
 assert_contains_286 "$out_147" "1 ADRs in docs/factory/adr/, 1 ADRs in docs/adr/" \
   "Factory-Issue #147: Erfolgsmeldung zählt beide Verzeichnisse getrennt"
+
+# Offener Index-Konflikt: git listet den Pfad je Stage einmal – keine Dublette mit sich selbst
+blob_147="$(git -C "$TMP_ADR_147" hash-object -w --stdin < /dev/null)"
+printf '100644 %s %s\tdocs/adr/041-konflikt.md\n' "$blob_147" 1 "$blob_147" 2 "$blob_147" 3 |
+  git -C "$TMP_ADR_147" update-index --index-info
+FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 0 $? "Factory-Issue #147: ADR im offenen Merge-Konflikt ist keine Dublette mit sich selbst → Exit 0"
+git -C "$TMP_ADR_147" update-index --force-remove docs/adr/041-konflikt.md
 
 : > "$PROJECT_ADR_147/040-entwurf.md"
 FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1

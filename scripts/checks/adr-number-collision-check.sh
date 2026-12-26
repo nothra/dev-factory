@@ -42,7 +42,8 @@ list_numbered_adrs() {
     [[ "$name" =~ ^[0-9]{3}-.*\.md$ ]] && names+="$name"$'\n'
   done < "$listing"
   rm -f "$listing"
-  printf '%s' "$names" | sort
+  # -u: in einem offenen Merge-/Rebase-Konflikt listet git denselben Pfad je Stage einmal.
+  printf '%s' "$names" | sort -u
   return 0
 }
 
