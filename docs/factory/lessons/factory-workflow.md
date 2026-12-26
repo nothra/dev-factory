@@ -2105,3 +2105,17 @@ neue Datei dazugehört. Nein → Glob auf die echten Mitglieder einengen. Ausgen
 (die Zuordnung der Dateien zur Factory), die bewusst alles mit dem Präfix meinen.
 
 → `/implement`, `/review` – beim Anlegen einer Datei, die ein bestehendes Namensmuster erweitert (Agent-Definitionen, Skills, Checks)
+
+## zsh verstümmelt `$VAR:text` – Refspec und Lease immer mit `${VAR}` (aus Factory-Task #141, Force-Push nach Rebase)
+
+`git push --force-with-lease=$B:fc8da25… origin $B` wurde als Non-Fast-Forward abgelehnt, obwohl der Lease stimmte. Die
+Login-Shell auf macOS ist zsh, und dort leitet `:` nach einem Variablennamen einen Modifikator ein (`:r`, `:a`, `:e`,
+`:f` …): aus `$B:fc8da25…` wurde `<branch>8da25…`, also ein Lease auf einen Branch, den es nicht gibt. In bash
+geschieht das nicht, deshalb fällt es in Skripten nie auf. Der Fehler kam erst nach dem vollen pre-push-Lauf.
+
+**Regel:** In direkt eingegebenen Befehlen vor einem `:` immer `${VAR}` schreiben (`"--force-with-lease=${B}:${SHA}"`,
+`"${SHA}:refs/heads/${B}"`). Vor einem Force-Push den Aufruf mit `git push --dry-run --no-verify …` prüfen: Er
+überträgt nichts und zeigt in Sekunden `(forced update)` oder die Ablehnung. Der echte Push läuft danach **ohne**
+`--no-verify`, also mit Hook. Wirkt eine Option scheinbar nicht, zeigt `GIT_TRACE=1` die Argumente, die Git bekommt.
+
+→ `/pr-shepherd`, jeder Skill – bei Force-Push, Refspecs oder `$VAR:…` in direkt eingegebenen Befehlen

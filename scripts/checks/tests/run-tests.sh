@@ -3408,11 +3408,11 @@ if [ "$HAS_YQ" = 1 ]; then
   git -C "$RVW" add .
   git -C "$RVW" -c user.email=t@t -c user.name=t commit -q -m small
   rv_out=$(bash "$RVW/scripts/run-pipeline.sh" 3 --dry-run 2>&1 || true)
-  grep_in "$rv_out" -q '/review 3 (model: claude-sonnet-5-5, max 30 turns)'
+  grep_in "$rv_out" -q '/review 3 (model: claude-sonnet-5-6, max 30 turns)'
   assert_true "$?" "#197 AK1/AK3 (E2E): kleiner Diff → /review auf light (Basis origin/main)"
-  grep_in "$rv_out" -q '/security-review 3 (model: claude-opus-5-5, max 30 turns)'
+  grep_in "$rv_out" -q '/security-review 3 (model: claude-opus-5-6, max 30 turns)'
   assert_true "$?" "#197 AK6 (E2E): /security-review immer heavy (kein tier_by_size)"
-  grep_in "$rv_out" -q '/test 3 (model: claude-sonnet-5-5, max 20 turns)'
+  grep_in "$rv_out" -q '/test 3 (model: claude-sonnet-5-6, max 20 turns)'
   assert_true "$?" "#197 AK7 (E2E): übriger Skill /test bleibt light"
   rv_ovr=$(CLAUDE_MODEL=my-forced-model bash "$RVW/scripts/run-pipeline.sh" 3 --dry-run 2>&1 || true)
   grep_in "$rv_ovr" -q '/review 3 (model: my-forced-model'
@@ -3422,7 +3422,7 @@ if [ "$HAS_YQ" = 1 ]; then
   git -C "$RVW" add .
   git -C "$RVW" -c user.email=t@t -c user.name=t commit -q -m big
   rv_big=$(bash "$RVW/scripts/run-pipeline.sh" 3 --dry-run 2>&1 || true)
-  grep_in "$rv_big" -q '/review 3 (model: claude-opus-5-5, max 30 turns)'
+  grep_in "$rv_big" -q '/review 3 (model: claude-opus-5-6, max 30 turns)'
   assert_true "$?" "#197 AK2 (E2E): großer Diff (>= 150) → /review auf heavy"
   rm -rf "$RVO" "$RVW"
 
@@ -3432,7 +3432,7 @@ if [ "$HAS_YQ" = 1 ]; then
   printf '# Spec\n## Akzeptanzkriterien\n- [ ] A\n- [ ] B\n- [ ] C\n## Weiter\n- [ ] x\n' > "$IMS/docs/specs/spec-4-small.md"
   git -C "$IMS" init -q; git -C "$IMS" add .; git -C "$IMS" -c user.email=t@t -c user.name=t commit -q -m init
   ims_out=$(bash "$IMS/scripts/run-pipeline.sh" 4 --dry-run 2>&1 || true)
-  grep_in "$ims_out" -q '/implement 4 (model: claude-sonnet-5-5, max 20 turns)'
+  grep_in "$ims_out" -q '/implement 4 (model: claude-sonnet-5-6, max 20 turns)'
   assert_true "$?" "#197 AK4 (E2E): kleiner Proxy (3 AK < 6) → /implement auf light"
   rm -rf "$IMS"
 
@@ -3441,9 +3441,40 @@ if [ "$HAS_YQ" = 1 ]; then
   printf '# Spec\n## Akzeptanzkriterien\n- [ ] A\n- [ ] B\n- [ ] C\n- [ ] D\n- [ ] E\n- [ ] F\n- [ ] G\n- [ ] H\n' > "$IML/docs/specs/spec-5-large.md"
   git -C "$IML" init -q; git -C "$IML" add .; git -C "$IML" -c user.email=t@t -c user.name=t commit -q -m init
   iml_out=$(bash "$IML/scripts/run-pipeline.sh" 5 --dry-run 2>&1 || true)
-  grep_in "$iml_out" -q '/implement 5 (model: claude-opus-5-5, max 40 turns)'
+  grep_in "$iml_out" -q '/implement 5 (model: claude-opus-5-6, max 40 turns)'
   assert_true "$?" "#197 AK5 (E2E): großer Proxy (8 AK >= 6) → /implement auf heavy und mittlere Turn-Stufe (40)"
   rm -rf "$IML"
+
+  # #141 E2E: Die Modell-IDs stehen doppelt – in factory.defaults.yml und als Fallback in run-pipeline.sh. Die Fälle oben
+  # lösen immer über die Defaults auf; hier sind die Werte leer (Schlüssel bleibt, sonst greift Gate-Regel 4a), damit
+  # der Fallback selbst läuft. Soll-Wert ist die echte Defaults-Datei: ein nur halb vollzogener Modellwechsel wird rot.
+  # dry_run_141 <repo> – --dry-run für Task 141 ohne Modell-Variablen des Aufrufers; Ausgabe auf stdout.
+  dry_run_141() {
+    env -u CLAUDE_MODEL -u CLAUDE_MODEL_HEAVY -u CLAUDE_MODEL_LIGHT -u MAX_TURNS -u PR_SHEPHERD -u FACTORY_STAGE \
+      bash "$1/scripts/run-pipeline.sh" 141 --dry-run 2>&1 || true
+  }
+  want_heavy_141="$(yq '.model_tiers.heavy' "$DEFAULTS")"; want_light_141="$(yq '.model_tiers.light' "$DEFAULTS")"
+  R141="$(mktemp -d)"; _mk_pipe_repo "$R141"
+  echo "# Task 141: modelle" > "$R141/tasks/task-141-modelle.md"
+  mk_spec_fixture "$R141" 141   # 3 AK → /implement auf light
+  printf '## Empfehlung\nAPPROVED\n' > "$R141/tasks/review-141.md"   # Review-Loop endet sofort
+  yq -i '.model_tiers.heavy = null | .model_tiers.light = null' "$R141/factory.defaults.yml"
+  git -C "$R141" init -q; git -C "$R141" add .; git -C "$R141" -c user.email=t@t -c user.name=t commit -q -m init
+  out_141="$(dry_run_141 "$R141")"
+  assert_contains_286 "$out_141" "Starte: /security-review 141 (model: ${want_heavy_141}, " \
+    "#141 (E2E): ohne model_tiers.heavy-Wert nimmt die Pipeline dieselbe ID wie factory.defaults.yml (Fallback heavy)"
+  assert_contains_286 "$out_141" "Starte: /implement 141 (model: ${want_light_141}, " \
+    "#141 (E2E): ohne model_tiers.light-Wert nimmt die Pipeline dieselbe ID wie factory.defaults.yml (Fallback light)"
+  # Gegenrichtung: ein eigener light-Wert gewinnt, heavy bleibt davon unberührt.
+  cp "$DEFAULTS" "$R141/factory.defaults.yml"
+  printf 'model_tiers:\n  light: my-light-model\n' > "$R141/factory.config.yml"
+  git -C "$R141" add .; git -C "$R141" -c user.email=t@t -c user.name=t commit -q -m override
+  out_141="$(dry_run_141 "$R141")"
+  assert_contains_286 "$out_141" "Starte: /implement 141 (model: my-light-model, " \
+    "#141 (E2E): eigener model_tiers.light-Wert übersteuert den Default"
+  assert_contains_286 "$out_141" "Starte: /security-review 141 (model: ${want_heavy_141}, " \
+    "#141 (E2E): eigener light-Wert lässt das heavy-Modell unverändert"
+  rm -rf "$R141"
 
   # ─── #49 E2E: Turn-Budget von /implement nach AK-Zahl, gegen die ECHTE factory.defaults.yml ───
   # (Lesson nothra/tch-gastro-services#348: ein Gate-Test beweist nicht, dass der Konsument den Wert nutzt.)
@@ -3479,14 +3510,14 @@ if [ "$HAS_YQ" = 1 ]; then
     > "$R49/docs/specs/spec-49-mixed.md"
   git -C "$R49" init -q; git -C "$R49" add .; git -C "$R49" -c user.email=t@t -c user.name=t commit -q -m init
   run_dry_49 "$R49"
-  assert_contains_286 "$OUT_49" "Starte: /implement 49 (model: claude-opus-5-5, max 40 turns)" \
+  assert_contains_286 "$OUT_49" "Starte: /implement 49 (model: claude-opus-5-6, max 40 turns)" \
     "#49 AK7: 3 offene + 3 abgehakte AK → 6 AK, dieselbe Zählung wie die Modellwahl (heavy, 40 turns)"
   rm -rf "$R49"
 
   # AK13: MAX_TURNS aus der Umgebung sticht die Staffelung (Bestand).
   R49="$(mktemp -d)"; mk_repo_49 "$R49" 18
   run_dry_49 "$R49" MAX_TURNS=50
-  assert_contains_286 "$OUT_49" "Starte: /implement 49 (model: claude-opus-5-5, max 50 turns)" \
+  assert_contains_286 "$OUT_49" "Starte: /implement 49 (model: claude-opus-5-6, max 50 turns)" \
     "#49 AK13: 18 AK + MAX_TURNS=50 → max 50 turns (Umgebungsvariable vor Staffelung)"
 
   # AK17: die übrigen Skills behalten ihr Budget (review-Loop endet sofort über APPROVED-Report).
@@ -3505,7 +3536,7 @@ if [ "$HAS_YQ" = 1 ]; then
   printf 'skills:\n  implement:\n    max_turns_by_size:\n      high: { max_turns: 70 }\n' > "$R49/factory.config.yml"
   git -C "$R49" add .; git -C "$R49" -c user.email=t@t -c user.name=t commit -q -m override
   run_dry_49 "$R49"
-  assert_contains_286 "$OUT_49" "Starte: /implement 49 (model: claude-opus-5-5, max 70 turns)" \
+  assert_contains_286 "$OUT_49" "Starte: /implement 49 (model: claude-opus-5-6, max 70 turns)" \
     "#49 AK14: Stufen-Override high.max_turns=70 → /implement mit max 70 turns"
   rm -rf "$R49"
 
@@ -5447,7 +5478,7 @@ STUB49
   commit_310 "$R49"
   run_310 "$R49" 49
   assert_contains_286 "$OUT_310" "Phase 2b: Rework" "#49 AK6: der Lauf erreicht die Rework-Iteration"
-  assert_true "$([ "$(printf '%s\n' "$OUT_310" | grep -cF 'Starte: /implement 49 (model: claude-opus-5-5, max 40 turns)')" -eq 2 ]; echo $?)" \
+  assert_true "$([ "$(printf '%s\n' "$OUT_310" | grep -cF 'Starte: /implement 49 (model: claude-opus-5-6, max 40 turns)')" -eq 2 ]; echo $?)" \
     "#49 AK6: Erst- und Rework-/implement (8 AK) melden beide max 40 turns"
   rm -rf "$R49"
 

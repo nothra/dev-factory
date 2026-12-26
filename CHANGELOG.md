@@ -7,6 +7,9 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ### Geändert
 
+- **Modell-Defaults der Pipeline auf 5.6 (#141):** `model_tiers.heavy` ist `claude-opus-5-6`, `model_tiers.light` ist
+  `claude-sonnet-5-6`. **Für Konsumenten zu tun:** nichts, außer `claude` kennt die neuen IDs noch nicht (CLI
+  aktualisieren). Wer `light` selbst überschreibt, behält seinen Wert.
 - **Ausführungsklassen nachgeschärft (#138, Factory-ADR-072):** `/test` gehört zur neuen Klasse „unabhängig": die
   Tests schreibt die neue Agent-Definition `factory-test` ohne Gesprächsverlauf und ohne Einschätzung der Session. Die
   Task-Datei trägt danach im Abschnitt `## Testunabhängigkeit` je Lauf die Zeile `- Tests: Sub-Agent factory-test` oder

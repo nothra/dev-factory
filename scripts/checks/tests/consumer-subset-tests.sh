@@ -102,13 +102,13 @@ if [ "$HAS_YQ" = 1 ]; then
   git -C "$TMP_CFG" init -q; git -C "$TMP_CFG" add .
   git -C "$TMP_CFG" -c user.email="t@t.com" -c user.name="t" commit -q -m init
   cfg_out=$(bash "$TMP_CFG/scripts/run-pipeline.sh" 1 --dry-run 2>&1 || true)
-  grep_in "$cfg_out" -q 'Starte: /implement 1 (model: claude-sonnet-5-5, max 20 turns)'
+  grep_in "$cfg_out" -q 'Starte: /implement 1 (model: claude-sonnet-5-6, max 20 turns)'
   assert_true "$?" "Phase 1b: run-pipeline löst implement (3 AK) aus der Config zu sonnet/20 auf (end-to-end)"
   # Team-Override greift: factory.config.yml setzt implement auf 5 Turns → 5 statt 20
   printf 'skills:\n  implement: { max_turns: 5 }\n' > "$TMP_CFG/factory.config.yml"
   git -C "$TMP_CFG" add .; git -C "$TMP_CFG" -c user.email="t@t.com" -c user.name="t" commit -q -m override
   ovr_out=$(bash "$TMP_CFG/scripts/run-pipeline.sh" 1 --dry-run 2>&1 || true)
-  grep_in "$ovr_out" -q 'Starte: /implement 1 (model: claude-sonnet-5-5, max 5 turns)'
+  grep_in "$ovr_out" -q 'Starte: /implement 1 (model: claude-sonnet-5-6, max 5 turns)'
   assert_true "$?" "Phase 1b: Team-Override (factory.config.yml) übersteuert Defaults (Turns 20→5)"
 
   rm -rf "$TMP_CFG"
@@ -126,9 +126,9 @@ if [ "$HAS_YQ" = 1 ]; then
   git -C "$TMP_DRY91" init -q; git -C "$TMP_DRY91" add .
   git -C "$TMP_DRY91" -c user.email="t@t.com" -c user.name="t" commit -q -m init
   dry91_out=$(bash "$TMP_DRY91/scripts/run-pipeline.sh" 2 --dry-run 2>&1 || true)
-  grep_in "$dry91_out" -q '/review 2 (model: claude-opus-5-5, max 30 turns)'
+  grep_in "$dry91_out" -q '/review 2 (model: claude-opus-5-6, max 30 turns)'
   assert_true "$?" "#91: dry-run zeigt /review mit max 30 turns (Turn-Budget, Lücke 2)"
-  grep_in "$dry91_out" -q '/security-review 2 (model: claude-opus-5-5, max 30 turns)'
+  grep_in "$dry91_out" -q '/security-review 2 (model: claude-opus-5-6, max 30 turns)'
   assert_true "$?" "#91: dry-run zeigt /security-review mit max 30 turns (Turn-Budget, Lücke 2)"
   # nothra/tch-gastro-services#212 F4: --dry-run läuft bis zum Ende (APPROVED-Review) und markiert die Endzustands-
   # Verifikation als übersprungen, statt sie auszuführen/abzubrechen.
