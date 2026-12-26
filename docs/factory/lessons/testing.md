@@ -1074,3 +1074,15 @@ anfasst, wäre grün geblieben.
 **Regel:** Steht ein Wert als Default in einer Datei und noch einmal als Fallback im Code, braucht es einen Test, der den
 Datei-Wert leert (Schlüssel bleibt stehen, sonst greift ein Schema-Gate) und das Ergebnis mit dem Wert der **echten**
 Default-Datei vergleicht, nicht mit einem Literal. Mutationsbeleg: nur den Fallback ändern, genau diese Assertion wird rot.
+
+## Wortlisten-Guard über Prosa: ein Suchwort, das in einem anderen Begriff derselben Stelle steckt, prüft nichts (aus Factory-Task #145, `/review`)
+
+Ein Guard sollte belegen, dass beim Kürzen kein „Laden bei"-Trigger verloren geht, und suchte je Eintrag eine Liste von
+Wörtern per `grep -qF`. Das Suchwort `Review-` war wirkungslos: Es steckt auch in `Security-Review-Runden`. Fiel nur
+`Review-/` weg, blieb der Guard grün. Ebenso fehlte der Zusatz `(immer)` hinter `/pr-shepherd`; er konnte unbemerkt entfallen. Die
+vorhandene Mutation strich ein anderes Wort und war deshalb kein Beleg für diese beiden.
+
+**Regel:** (1) Jedes Suchwort muss in der geprüften Stelle genau einmal vorkommen. Steckt es in einem längeren Begriff, den ganzen
+Ausdruck suchen (`Review-/Security-Review-Runden`), bei Skills samt Backticks und bedeutungstragendem Zusatz (`` `/pr-shepherd` (immer) ``).
+(2) Die Mutation läuft **je Suchwort**: genau dieses eine Vorkommen entfernen, der Guard muss genau dieses Wort melden. Eine
+Mutation an einem Beispielwort belegt nur den Mechanismus, nicht die Liste.

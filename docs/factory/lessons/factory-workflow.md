@@ -2119,3 +2119,19 @@ geschieht das nicht, deshalb fällt es in Skripten nie auf. Der Fehler kam erst 
 `--no-verify`, also mit Hook. Wirkt eine Option scheinbar nicht, zeigt `GIT_TRACE=1` die Argumente, die Git bekommt.
 
 → `/pr-shepherd`, jeder Skill – bei Force-Push, Refspecs oder `$VAR:…` in direkt eingegebenen Befehlen
+
+## „Steht schon anderswo“ beim Kürzen von Regeln: Reichweite vergleichen, nicht nur das Thema (aus Factory-Task #145, `/implement`)
+
+Beim Verschlanken des Dauerkontexts galt die Begriffsregel in `CLAUDE.md` als Doppelung, weil `PROJECT-CONTEXT.md` das Thema auch
+behandelt. Dort stand aber nur die engere Fassung (eine Liste verbotener Herkunftsbegriffe); die breitere Regel „keine
+projektspezifischen Begriffe in Skripten, Skills, Guidelines, ADRs und Lessons“ wäre mit der Streichung entfallen. Aufgefallen
+ist es erst bei der Gegenprüfung des Regel-Inventars. Der umgekehrte Fall: Die Telemetrie-Angaben in `FACTORY.md` ließen sich nicht
+durch einen Verweis ersetzen, weil fünf Guards sie genau dort verlangen.
+
+**Regel:** (1) Vor dem Kürzen ein Inventar anlegen: je Regel alter Ort, neuer Ort, Ergebnis (behalten, verdichtet, verschoben,
+Doppelung). (2) „Doppelung“ gilt nur, wenn der verbleibende Ort dieselbe **Reichweite** hat: wer, wann, welche Dateien, welche
+Ausnahmen. Beide Wortlaute nebeneinander lesen; ist der verbleibende enger, dort zuerst ergänzen, dann streichen. (3) Vorab per
+`grep` in den Suiten prüfen, welche Guards den Text an diesem Ort verlangen. Hängt eine Regel daran, bleibt der Text stehen; der
+Guard wird nicht abgeschwächt.
+
+→ `/implement`, `/review`, `/refactor` – beim Kürzen, Zusammenlegen oder Verschieben von Regeltexten (`FACTORY.md`, `CLAUDE.md`, Guidelines, Skills)

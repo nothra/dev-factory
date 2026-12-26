@@ -6,7 +6,7 @@
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -170,7 +170,10 @@ Kein neues Verhalten, gleiche Zahl an Prüfungen; die Doku-Texte und die gemesse
 - `factory.config.yml`: überlange Kommentarzeile umbrochen.
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Zwei Factory-Lessons, Details: [`codify-145.md`](codify-145.md).
+
+- `lessons/testing.md`: Suchwörter eines Wortlisten-Guards müssen an der geprüften Stelle eindeutig sein; Mutation je Suchwort.
+- `lessons/factory-workflow.md`: „Doppelung" gilt beim Kürzen nur bei gleicher Reichweite beider Fassungen.
 
 ---
 Branch: `docs/145-factory-md-verschlanken`
