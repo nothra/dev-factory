@@ -77,14 +77,12 @@ Diese Schritte sind einmalig. Danach greift die Automatik.
 
 ### 0.1 Lokale Werkzeuge (pro Entwickler-Maschine)
 
-| Werkzeug | Zweck | Prüfen |
-|----------|-------|--------|
-| Laufzeit + Paketmanager des Projekts | Build/Test | siehe `docs/project/betrieb.md` → 0.1 |
-| `gh` (authentifiziert) | Issues, PRs, Auto-Merge | `gh auth status` |
-| `yq` (Version 4 von mikefarah) | Config-Merge in `run-pipeline.sh` (Prerequisite) | `yq --version` |
-| `claude` CLI (authentifiziert) | Skills, Stage-3-Pipeline | `claude --version` |
+Wer neu in ein Projekt mit eingebundener Factory kommt, braucht auf seinem Rechner:
 
-Projekt aufsetzen (Install, `.env.local`, lokale DB, Dev-Server): siehe `docs/project/betrieb.md` → 0.1.
+- **die Werkzeuge der Factory:** Liste, Installation und Prüfung in [`INSTALL.md`](INSTALL.md#1-voraussetzungen).
+- **die Git-Hooks:** nach dem Klonen einmal `bash scripts/install-hooks.sh`.
+- **die Werkzeuge des Projekts:** Laufzeit, Paketmanager, `.env.local`, lokale Datenbank und Dev-Server, siehe
+  `docs/project/betrieb.md` → 0.1.
 
 ### 0.2 Secrets für das Deploy-Gate (projektspezifisch)
 

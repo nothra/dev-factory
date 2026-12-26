@@ -23,6 +23,7 @@ Harness-Unabhängigkeit eine mögliche Weiterentwicklung ist. Issue #99.
 - [x] `QUICKSTART.md` und `INSTALL.md` beschreiben neues und bestehendes Projekt als zwei gleichwertige Wege (Weg A, Weg B) samt Vorbedingungen; `OPERATING.md` §5.5a beschreibt nur den Betrieb nach dem Einbinden und verweist auf `INSTALL.md`.
 - [x] GIVEN ein bestehendes Projekt mit eigenen Dateien WHEN die Befehle aus `INSTALL.md` (Weg B) ausgeführt werden THEN gelingt das Abholen ohne `--adopt`, eigene Dateien bleiben erhalten und der Push läuft durch die Hooks (Test in der Projekt-Suite).
 - [x] `/setup-project` verweist auf `INSTALL.md` und nennt beide Wege.
+- [x] `QUICKSTART.md` und `INSTALL.md` erklären die Werkzeuge gleichlautend (wofür, installieren, prüfen); `OPERATING.md` §0.1 verweist darauf.
 - [x] Neue Datei steht in `docs/factory/OWNERSHIP.md`; Gates grün.
 
 ## Technische Notizen
@@ -38,6 +39,10 @@ Quickstart vereinfacht (2026-12-26). Befund: Ohne `factory.defaults.yml` und die
 `factory-sync.sh <version>` in einem bestehenden Projekt ab. Scope danach erweitert: `QUICKSTART.md` und
 `INSTALL.md` beschreiben jetzt Weg A (neu) und Weg B (bestehend) gleichrangig; `OPERATING.md` §5.5a behandelt nur den Betrieb. Die Projekt-Suite führt den
 Vorbereitungsblock wörtlich aus `INSTALL.md` aus und hält ihn mit `QUICKSTART.md` deckungsgleich.
+
+Werkzeuge: eine gemeinsame Liste (Wofür, Installieren, Prüfen), gleichlautend in `QUICKSTART.md` und `INSTALL.md` (Drift-Guard in
+der Projekt-Suite); `OPERATING.md` §0.1 verweist darauf. `INSTALL.md` kann nicht auf den Quickstart verweisen, weil der nicht
+ausgeliefert wird.
 
 Umbenannt: `NEW-PROJECT.md` → `INSTALL.md`, weil die Datei beide Wege beschreibt. Historische Texte (CHANGELOG, spec-92, Reviews)
 behalten den alten Namen. `.claude/commands/setup-project.md` ist für Agenten gesperrt: `tasks/patch-99.diff` zieht die zwei

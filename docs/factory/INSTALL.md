@@ -19,10 +19,38 @@ Projekt. Das Skript committet nichts. Alles Projektspezifische befüllt danach `
 
 ## 1. Voraussetzungen
 
-- **Werkzeuge:** `git`, `gh` (authentifiziert, `gh auth status`), `jq`, `yq` (Version 4 von
-  [mikefarah/yq](https://github.com/mikefarah/yq), nicht das gleichnamige Python-Werkzeug), `curl`, `shasum` oder
-  `sha256sum`, `bash`; für die Skills und die Pipeline zusätzlich die `claude` CLI (Übersicht: [`OPERATING.md`](OPERATING.md)
-  §0.1).
+### Werkzeuge
+
+| Werkzeug | Wofür | Installieren auf dem Mac |
+|---|---|---|
+| [Claude Code](https://code.claude.com/docs/en/setup) (`claude`) | führt die Skills aus, z. B. `/setup-project` | `brew install --cask claude-code` |
+| [GitHub CLI](https://github.com/cli/cli#installation) (`gh`) | legt Issues und Pull Requests an | `brew install gh` |
+| [Git](https://git-scm.com/downloads) (`git`) | verwaltet Branches und Commits | `brew install git` |
+| [jq](https://jqlang.org/download/) (`jq`) | liest JSON-Dateien der Factory | `brew install jq` |
+| [yq](https://github.com/mikefarah/yq#install) (`yq`) | liest die Einstellungen der Factory | `brew install yq` |
+
+Unter Linux führt der Link beim Namen zur Installation. Melde dich danach einmal an: bei GitHub mit `gh auth login`, bei
+Claude Code beim ersten Start von `claude`. Hast du Claude Code schon, bring es auf den neuesten Stand.
+
+Prüfe, ob alles da ist. Jeder Befehl muss ohne Fehler antworten:
+
+```bash
+claude --version
+gh auth status
+git --version
+jq --version
+yq --version
+```
+
+Bei `yq` müssen `mikefarah` und Version 4 in der Ausgabe stehen. Es gibt ein anderes Werkzeug mit demselben Namen, das nicht
+funktioniert.
+
+`bash`, `curl` und `shasum` (oder `sha256sum`) nutzt die Factory auch; sie sind auf macOS und den meisten Linux-Systemen schon da.
+Aktuell muss Claude Code sein, weil die Pipeline die Modelle aus `factory.defaults.yml` → `model_tiers` nutzt und eine alte
+Version neue Modelle nicht kennt.
+
+### Repo
+
 - **GitHub-Tarif:** Ruleset und Environment-Secret (Schritt 6) gibt es in privaten Repos nur mit einem bezahlten Tarif
   (z. B. Pro oder Team), in öffentlichen Repos auch mit GitHub Free.
 - **Weg A – leeres Repo:** auf GitHub **ohne** README, LICENSE und `.gitignore` anlegen und klonen. `--init` verlangt ein

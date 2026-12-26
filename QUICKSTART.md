@@ -11,14 +11,31 @@ Beide führen zum selben Ergebnis und unterscheiden sich nur in Schritt 3.
 
 ## 1. Was du brauchst
 
-| Werkzeug | Prüfen | Hinweis |
-|---|---|---|
-| [Claude Code](https://claude.com/claude-code) | `claude --version` | aktuelle Version, angemeldet |
-| [GitHub CLI](https://cli.github.com) | `gh auth status` | angemeldet |
-| `git`, `curl`, `jq` | `jq --version` | |
-| [`yq` von mikefarah](https://github.com/mikefarah/yq) | `yq --version` | Version 4; das gleichnamige Python-Werkzeug geht nicht |
+Du brauchst einen Mac oder Linux-Rechner, ein GitHub-Konto und diese Werkzeuge:
 
-Auf dem Mac installierst du die fehlenden Werkzeuge mit `brew install gh jq yq`.
+| Werkzeug | Wofür | Installieren auf dem Mac |
+|---|---|---|
+| [Claude Code](https://code.claude.com/docs/en/setup) (`claude`) | führt die Skills aus, z. B. `/setup-project` | `brew install --cask claude-code` |
+| [GitHub CLI](https://github.com/cli/cli#installation) (`gh`) | legt Issues und Pull Requests an | `brew install gh` |
+| [Git](https://git-scm.com/downloads) (`git`) | verwaltet Branches und Commits | `brew install git` |
+| [jq](https://jqlang.org/download/) (`jq`) | liest JSON-Dateien der Factory | `brew install jq` |
+| [yq](https://github.com/mikefarah/yq#install) (`yq`) | liest die Einstellungen der Factory | `brew install yq` |
+
+Unter Linux führt der Link beim Namen zur Installation. Melde dich danach einmal an: bei GitHub mit `gh auth login`, bei
+Claude Code beim ersten Start von `claude`. Hast du Claude Code schon, bring es auf den neuesten Stand.
+
+Prüfe, ob alles da ist. Jeder Befehl muss ohne Fehler antworten:
+
+```bash
+claude --version
+gh auth status
+git --version
+jq --version
+yq --version
+```
+
+Bei `yq` müssen `mikefarah` und Version 4 in der Ausgabe stehen. Es gibt ein anderes Werkzeug mit demselben Namen, das nicht
+funktioniert.
 
 **Privates Repo?** Dann brauchst du einen bezahlten GitHub-Tarif (z. B. Pro oder Team). Mit GitHub Free lassen sich der
 Schutz von `main` und die automatischen Updates aus Schritt 6 nur in öffentlichen Repos einrichten.

@@ -1677,6 +1677,18 @@ done
 block_99="$(adopt_block_99 "$INSTALL_DOC_92")"
 assert_true "$([ -n "$block_99" ] && [ "$block_99" = "$(adopt_block_99 "$QUICKSTART_99")" ]; echo $?)" "#99: Vorbereitungsblock für Weg B in INSTALL.md und QUICKSTART.md identisch"
 
+# #99: eine Werkzeugliste für beide Anleitungen; OPERATING.md verweist darauf, statt eine dritte Fassung zu pflegen
+# tools_block_99 <datei> → Werkzeug-Tabelle samt Prüfbefehlen, bis zum Hinweis auf die richtige yq-Variante
+tools_block_99() { awk '/^\| Werkzeug \| Wofür \|/ { on = 1 } on { print } on && /^Bei `yq`/ { exit }' "$1" 2>/dev/null; }
+tools_99="$(tools_block_99 "$INSTALL_DOC_92")"
+assert_true "$([ -n "$tools_99" ] && [ "$tools_99" = "$(tools_block_99 "$QUICKSTART_99")" ]; echo $?)" "#99: Werkzeugliste in INSTALL.md und QUICKSTART.md identisch"
+for tool_99 in claude gh git jq yq; do
+  assert_contains_286 "$tools_99" "\`$tool_99\`" "#99: die Werkzeugliste nennt $tool_99"
+done
+operating_tools_99="$(sed -n '/^### 0.1 /,/^### 0.2 /p' "$FACTORY_ROOT/docs/factory/OPERATING.md")"
+assert_contains_286 "$operating_tools_99" 'INSTALL.md#1-voraussetzungen' "#99: OPERATING.md §0.1 verweist auf die Werkzeugliste in INSTALL.md"
+assert_absent "$operating_tools_99" 'yq --version' "#99: OPERATING.md §0.1 führt keine eigene Werkzeugliste"
+
 # AK92.10/AK92.11: nur ADRs erwähnen das frühere Init-Skript noch; Zuordnung in OWNERSHIP.md. Dass die Datei fehlt, prüft
 # die ausgelieferte Gruppe factory-lock-92-tests.sh (dort mit geteiltem Literal, weil sie selbst ausgeliefert und gescannt wird).
 old_92="init-factory.sh"
