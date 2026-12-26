@@ -19,8 +19,8 @@
 # KOSTEN-HINWEIS: Stage 3 führt pro Feature 6+ Claude-Sessions hintereinander aus.
 # Das verbraucht deutlich mehr Token als interaktive Nutzung.
 # Kostenkontrolle über mehrere Variablen (unten konfigurierbar):
-#   CLAUDE_MODEL_HEAVY – Modell für schwere Schritte (Default: Opus 5.6)
-#   CLAUDE_MODEL_LIGHT – Modell für leichte Schritte (Default: Sonnet 5.6)
+#   CLAUDE_MODEL_HEAVY – Modell für schwere Schritte (Default: factory.defaults.yml → model_tiers.heavy)
+#   CLAUDE_MODEL_LIGHT – Modell für leichte Schritte (Default: factory.defaults.yml → model_tiers.light)
 #   CLAUDE_MODEL       – globaler Override für ALLE Skills (hebt die Tiers auf)
 #   MAX_TURNS          – begrenzt agentic Loops pro Skill-Aufruf
 

@@ -10,9 +10,9 @@
 ## Wichtige Findings (sollten behoben werden)
 
 ## Nitpicks (optional)
-- [ ] [qualitaet] `scripts/run-pipeline.sh:22-23` – Der Kopfkommentar nennt feste Versionen („Opus 5.6“, „Sonnet 5.6“) und veraltet beim nächsten Wechsel wieder (vor dieser Task stand dort noch „Opus 4.8“). Ein Verweis auf `factory.defaults.yml` → `model_tiers` bliebe gültig. Nitpick, weil nur Kommentar.
-- [ ] [qualitaet] `factory.config.yml.example:35` – Das Override-Beispiel für `light` entspricht jetzt dem Default; wer es einkommentiert, ändert nichts und pinnt sich auf 5.6. Ein Hinweis „Default, hier eigenes Modell eintragen“ zeigt den Zweck besser. Nitpick, weil nur auskommentiertes Beispiel.
-- [ ] [architektur] `CHANGELOG.md:19` – Der Eintrag #141 steht unter #138, die Nachbareinträge sind neueste zuerst sortiert. Nitpick, weil es innerhalb eines Abschnitts keine Regel dafür gibt.
+- [x] [qualitaet] `scripts/run-pipeline.sh:22-23` – Der Kopfkommentar nennt feste Versionen („Opus 5.6“, „Sonnet 5.6“) und veraltet beim nächsten Wechsel wieder (vor dieser Task stand dort noch „Opus 4.8“). Ein Verweis auf `factory.defaults.yml` → `model_tiers` bliebe gültig. Nitpick, weil nur Kommentar.
+- [x] [qualitaet] `factory.config.yml.example:35` – Das Override-Beispiel für `light` entspricht jetzt dem Default; wer es einkommentiert, ändert nichts und pinnt sich auf 5.6. Ein Hinweis „Default, hier eigenes Modell eintragen“ zeigt den Zweck besser. Nitpick, weil nur auskommentiertes Beispiel.
+- [x] [architektur] `CHANGELOG.md:19` – Der Eintrag #141 steht unter #138, die Nachbareinträge sind neueste zuerst sortiert. Nitpick, weil es innerhalb eines Abschnitts keine Regel dafür gibt.
 
 ## Positives
 - Das Akzeptanzkriterium ist erfüllt: Ein Dry-Run in einer Wegwerf-Kopie ohne `CLAUDE_MODEL*` wählt `/implement` mit `claude-sonnet-5-6` und `/review` mit `claude-opus-5-6`.
