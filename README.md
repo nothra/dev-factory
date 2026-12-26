@@ -12,8 +12,9 @@ Schritten.
 ## Für Claude Code entwickelt
 
 Die Factory ist für [Claude Code](https://claude.com/claude-code) gebaut: Die Pipeline-Schritte sind Claude-Code-Skills
-(`.claude/commands/`), Gates hängen als Claude-Code-Hooks in `.claude/settings.json`, und die automatisierte Pipeline
-ruft die `claude` CLI auf. Mit einem anderen Agenten-Harness läuft sie heute nicht ohne Anpassung.
+(`.claude/commands/`), Review, Security-Prüfung und Tests laufen in Claude-Code-Sub-Agenten (`.claude/agents/`),
+Claude-Code-Hooks (`.claude/settings.json`) ergänzen die Git-Hooks, und die automatisierte Pipeline ruft die `claude`
+CLI auf. Mit einem anderen Agenten-Harness läuft sie heute nicht ohne Anpassung.
 
 Die Prinzipien selbst – Skripte steuern, Agenten arbeiten zu, Gates entscheiden – hängen an keinem bestimmten Werkzeug.
 Eine **mögliche Weiterentwicklung** ist deshalb, die Factory vom Harness unabhängig zu machen, sodass sich die Skills und
@@ -24,6 +25,7 @@ Agenten-Schritte auch mit anderen Werkzeugen ausführen lassen.
 | Bestandteil | Wozu | Pfad |
 |---|---|---|
 | **Skills** | die einzelnen Pipeline-Schritte als Slash-Commands (`/requirements`, `/implement`, `/review`, …) | `.claude/commands/` |
+| **Sub-Agenten** | unabhängige Prüfer für Review und Security sowie der Test-Agent; sie sehen den Gesprächsverlauf nicht | `.claude/agents/` |
 | **Pipeline und Werkzeuge** | Task starten, Pipeline orchestrieren, Factory-Version einbinden und aktualisieren | `scripts/` (`start-work.sh`, `run-pipeline.sh`, `factory-sync.sh`) |
 | **Gates und Hooks** | Lint, Tests, Branch-/Secret-Prüfungen vor Commit und Push; Self-Test-Suite | `scripts/checks/` |
 | **Agenten-Regeln** | Prinzipien, Pipeline, Personas, Guidelines, ADRs, gesammelte Lessons | `docs/factory/` |
@@ -46,7 +48,8 @@ start-work.sh                 /implement → /review → /test → /refactor
   eigenen Worktree, Task-Datei und Draft-PR an. Im Worktree klärst du mit Claude per `/requirements` (und bei
   Architekturfragen `/architecture`) Spec und Akzeptanzkriterien.
 - **Phase 2 – Umsetzung:** entweder Skill für Skill in Claude Code oder vollautomatisch mit
-  `bash scripts/run-pipeline.sh <task-id>`. Statt `/implement` startet `/bug-fix` von einem Fehlerbild aus.
+  `bash scripts/run-pipeline.sh <task-id>`. Die Automatik startet lokal und braucht die Spec aus `/requirements`.
+  Statt `/implement` startet `/bug-fix` von einem Fehlerbild aus.
 
 Einstieg in die Details: [`docs/factory/FACTORY.md`](docs/factory/FACTORY.md) (Regeln und Pipeline) und
 [`docs/factory/OPERATING.md`](docs/factory/OPERATING.md) (Betrieb, Automatisierung, Interrupts).
@@ -55,16 +58,18 @@ Einstieg in die Details: [`docs/factory/FACTORY.md`](docs/factory/FACTORY.md) (R
 
 Projekte binden die Factory als **übernommene Dateien** ein: eine committete Kopie einer Release-Version plus
 `factory.lock`, das jede übernommene Datei mit ihrem Hash festhält (Factory-ADR-063). Die übernommenen Dateien ändert
-das Projekt nicht – ein Integritäts-Gate prüft das. Eigenes steht in den **Anpassungsstellen** (`CLAUDE.md`,
-`factory.config.yml`, `docs/factory/PROJECT-CONTEXT.md`, `README.md`, CI-Workflow).
+das Projekt nicht – ein Integritäts-Gate prüft das. Eigenes steht in den **Anpassungsstellen**, etwa `CLAUDE.md`,
+`factory.config.yml` und `docs/factory/PROJECT-CONTEXT.md` (Liste:
+[`customization-points.txt`](scripts/checks/customization-points.txt)).
 
 - **Neues Projekt:** leeres Repo anlegen, `factory-sync.sh --init <version>` ausführen, danach `/setup-project` in
   Claude Code – Kurzfassung in [`QUICKSTART.md`](QUICKSTART.md), vollständig in
   [`docs/factory/NEW-PROJECT.md`](docs/factory/NEW-PROJECT.md).
-- **Bestehendes Projekt:** Factory-Dateien per `factory-sync.sh <version> --adopt` übernehmen
+- **Bestehendes Projekt:** Factory-Dateien per `factory-sync.sh <version>` übernehmen
   ([`OPERATING.md`](docs/factory/OPERATING.md) §5.5a).
 - **Aktualisieren:** ein täglicher Update-Workflow öffnet einen PR, sobald eine neue Version vorliegt
-  ([`OPERATING.md`](docs/factory/OPERATING.md) §0.6).
+  ([`OPERATING.md`](docs/factory/OPERATING.md) §0.6). Was dabei zu tun ist, steht je Version im
+  [`CHANGELOG.md`](CHANGELOG.md) unter „Für Konsumenten zu tun".
 
 Welche Datei der Factory und welche dem Projekt gehört: [`docs/factory/OWNERSHIP.md`](docs/factory/OWNERSHIP.md).
 

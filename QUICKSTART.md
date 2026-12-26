@@ -3,13 +3,14 @@
 In wenigen Schritten vom leeren Repo zur ersten Task mit der Development Factory. Die ausführliche Fassung mit allen
 Prüfungen und Sonderfällen steht in [`docs/factory/NEW-PROJECT.md`](docs/factory/NEW-PROJECT.md).
 
-> **Für Claude Code gebaut.** Die Pipeline-Schritte sind Claude-Code-Skills, die Gates Claude-Code-Hooks, die
-> Automatik ruft die `claude` CLI auf. Andere Agenten-Harnesses werden heute nicht unterstützt; die Unabhängigkeit
-> vom Harness ist eine mögliche Weiterentwicklung.
+> **Für Claude Code gebaut.** Die Pipeline-Schritte sind Claude-Code-Skills, Review und Security-Prüfung laufen in
+> Claude-Code-Sub-Agenten, die Automatik ruft die `claude` CLI auf. Andere Agenten-Harnesses werden heute nicht
+> unterstützt; die Unabhängigkeit vom Harness ist eine mögliche Weiterentwicklung.
 
 ## 1. Voraussetzungen
 
-- [Claude Code](https://claude.com/claude-code) mit der `claude` CLI
+- [Claude Code](https://claude.com/claude-code) mit der `claude` CLI, angemeldet und aktuell: die Pipeline nutzt die
+  Modelle aus `factory.defaults.yml` → `model_tiers`, und ohne Sub-Agenten laufen `/review` und `/security-review` nicht
 - `git`, `bash`, `curl`, `jq`, `yq`, `shasum` oder `sha256sum`
 - `gh`, angemeldet (`gh auth status`)
 - ein **leeres** GitHub-Repo – ohne README, LICENSE und `.gitignore`
@@ -52,19 +53,22 @@ bash scripts/start-work.sh "projekt einrichten" chore
 
 Im angelegten Worktree Claude Code öffnen und **`/setup-project`** ausführen. Der Skill fragt nach Stack und
 Konventionen, füllt die `{{…}}`-Platzhalter in `CLAUDE.md`, `README.md` und `docs/factory/PROJECT-CONTEXT.md` und
-trägt Lint- und Test-Kommandos in `factory.config.yml` und die CI ein. Danach PR erstellen und mergen.
+trägt Lint- und Test-Kommandos in `factory.config.yml` und die CI ein (`commands.test` ist die Test-Suite **deines
+Projekts**, nicht die der Factory). Danach den PR fertigstellen und mergen.
 
 Einzelne Einstellungen später ändern: **`/configure-factory`**.
 
 ## 5. Einmalig auf GitHub
 
 - Ruleset `protect-main` mit Required Checks ([Factory-ADR-029](docs/factory/adr/029-branch-protection-main-ruleset.md))
-- Secret `FACTORY_SYNC_TOKEN` für den automatischen Update-PR ([`OPERATING.md`](docs/factory/OPERATING.md) §0.6)
+- Secret `FACTORY_SYNC_TOKEN` im Environment `factory-update` (nicht als Repository-Secret) für den automatischen
+  Update-PR ([`OPERATING.md`](docs/factory/OPERATING.md) §0.6)
 - Secret Scanning und Push Protection einschalten
 
 ## 6. Mit der Factory arbeiten
 
-Jede Aufgabe beginnt mit `start-work.sh` und läuft dann über die Skills:
+Jede Aufgabe beginnt mit `start-work.sh` und läuft dann im angelegten Worktree über die Skills, jeweils mit der
+Task-ID (z. B. `/requirements 42`):
 
 ```bash
 bash scripts/start-work.sh "<beschreibung>" feature
@@ -81,15 +85,23 @@ bash scripts/start-work.sh "<beschreibung>" feature
 | `/pipeline` | Phase 2 komplett am Stück |
 | `/pr-shepherd` | PR bis zum Merge begleiten |
 
-Phase 2 läuft alternativ ohne Interaktion: `bash scripts/run-pipeline.sh <task-id>`.
+Ab `/implement` geht es auch ohne Interaktion: `bash scripts/run-pipeline.sh <task-id>`. Voraussetzung ist die Spec aus
+`/requirements`, sonst bricht der Lauf ab.
+
+**Neue Factory-Version:** Den Update-PR prüfen und mergen; was zu tun ist, steht im [`CHANGELOG.md`](CHANGELOG.md)
+je Version unter „Für Konsumenten zu tun".
 
 ## Bestehendes Projekt?
 
-`--init` ist nur für leere Repos. Ein bestehendes Projekt übernimmt die Factory-Dateien so:
+`--init` ist nur für leere Repos. Ein bestehendes Projekt klont die Version wie in Schritt 2 und übernimmt die
+Factory-Dateien so:
 
 ```bash
-FACTORY_DIR=<projekt> bash /tmp/dev-factory-<version>/scripts/factory-sync.sh <version> --adopt
+FACTORY_DIR=<projekt> bash /tmp/dev-factory-<version>/scripts/factory-sync.sh <version>
 ```
+
+Liegen am selben Pfad schon abweichende Dateien, bricht das Skript ab und listet sie. Mit `--adopt` am Ende
+**überschreibt** es sie – vorher den Stand committen.
 
 Danach `bash scripts/install-hooks.sh` im Projekt ausführen und die Anpassungsstellen anlegen – Details in
 [`OPERATING.md`](docs/factory/OPERATING.md) §5.5a.
