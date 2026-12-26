@@ -8455,11 +8455,11 @@ FACTORY_DIR="$TMP_NOGIT_123" bash "$ADR_COLLISION_123" > /dev/null 2>&1
 assert_exit 2 $? "Factory-Issue #123 fail-closed: Verzeichnis ohne git-Repo → Exit 2 (nicht still grün)"
 rm -rf "$TMP_NOGIT_123"
 
-# Gegen den echten Baum: die Dublette 040 ist aufgelöst
+# Gegen den echten Baum: die Dublette 040 ist aufgelöst. Nur docs/factory/adr/ zählt – ADRs unter docs/adr/ gehören
+# dem Konsumenten, die ausgelieferte Suite bleibt davon unabhängig (Factory-ADR-064 D6).
 out_123="$(bash "$ADR_COLLISION_123" 2>&1)"
-adr_collision_rc_123=$?
-assert_exit 0 "$adr_collision_rc_123" "Factory-Issue #123: in docs/factory/adr/ ist keine Nummer doppelt vergeben"
-[ "$adr_collision_rc_123" -eq 0 ] || echo "$out_123" | grep '^✗' | sed 's/^/      /'
+[ $? -ne 2 ] && ! grep -qF '✗ docs/factory/adr/' <<< "$out_123"
+assert_exit 0 $? "Factory-Issue #123: in docs/factory/adr/ ist keine Nummer doppelt vergeben"
 
 # Verdrahtung: pre-push.sh ruft das Gate auf und setzt bei Rot FAILED=1 (Block zwischen Aufruf und Check 6b)
 adr_wiring_123="$(sed -n '/adr-number-collision-check.sh"/,/Check 6b/p' "$CHECKS_DIR/pre-push.sh")"
@@ -8483,6 +8483,57 @@ adr_readme_123="$(cat "$ADR_DIR_123/README.md")"
 assert_contains_286 "$adr_readme_123" "adr-number-collision-check.sh" "Factory-Issue #123 AK5: ADR-README nennt das Kollisions-Gate"
 adr_069_123="$(cat "$ADR_DIR_123/069-idempotenter-issue-seam-fuer-pipeline-retries.md")"
 assert_contains_286 "$adr_069_123" "bis Factory v0.11.0 als ADR-040 geführt" "Factory-Issue #123 AK5: ADR-069 nennt ihre alte Nummer 040"
+
+# ── Factory-Issue #147 · Kollisions-Gate prüft auch die Projekt-ADRs in docs/adr/ ───────────────────────────────────
+echo ""
+echo "Factory-Issue #147 adr-number-collision-check.sh für docs/adr/:"
+TMP_ADR_147="$(mktemp -d)"
+FACTORY_ADR_147="$TMP_ADR_147/docs/factory/adr"
+PROJECT_ADR_147="$TMP_ADR_147/docs/adr"
+mkdir -p "$FACTORY_ADR_147"
+git -C "$TMP_ADR_147" init -q
+: > "$FACTORY_ADR_147/040-factory.md"
+git -C "$TMP_ADR_147" add -A
+out_147="$(FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" 2>&1)"
+assert_exit 0 $? "Factory-Issue #147: docs/adr/ fehlt (neues Projekt) → Exit 0"
+
+mkdir -p "$PROJECT_ADR_147"
+: > "$PROJECT_ADR_147/README.md"
+git -C "$TMP_ADR_147" add -A
+FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 0 $? "Factory-Issue #147: docs/adr/ ohne nummerierte ADR → Exit 0"
+
+: > "$PROJECT_ADR_147/040-app.md"
+git -C "$TMP_ADR_147" add -A
+out_147="$(FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" 2>&1)"
+assert_exit 0 $? "Factory-Issue #147: gleiche Nummer je einmal in beiden Verzeichnissen → Exit 0"
+assert_contains_286 "$out_147" "1 ADRs in docs/factory/adr/, 1 ADRs in docs/adr/" \
+  "Factory-Issue #147: Erfolgsmeldung zählt beide Verzeichnisse getrennt"
+
+: > "$PROJECT_ADR_147/040-entwurf.md"
+FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 0 $? "Factory-Issue #147: ungetrackte Datei in docs/adr/ zählt nicht → Exit 0"
+
+: > "$PROJECT_ADR_147/040-prüfung.md"
+rm "$PROJECT_ADR_147/040-entwurf.md"
+git -C "$TMP_ADR_147" add -A
+out_147="$(FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" 2>&1)"
+assert_exit 1 $? "Factory-Issue #147: Dublette in docs/adr/ (auch mit Umlaut) → Exit 1"
+assert_contains_286 "$out_147" "✗ docs/adr/: ADR-Nummer 040 doppelt vergeben: 040-app.md 040-prüfung.md" \
+  "Factory-Issue #147: Meldung nennt Verzeichnis, Nummer und beide Dateien"
+
+: > "$FACTORY_ADR_147/040-zweite.md"
+git -C "$TMP_ADR_147" add -A
+out_147="$(FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" 2>&1)"
+assert_exit 1 $? "Factory-Issue #147: Dubletten in beiden Verzeichnissen → Exit 1"
+assert_contains_286 "$out_147" "✗ docs/factory/adr/: ADR-Nummer 040" "Factory-Issue #147: ein Lauf meldet docs/factory/adr/ …"
+assert_contains_286 "$out_147" "✗ docs/adr/: ADR-Nummer 040" "Factory-Issue #147: … und im selben Lauf docs/adr/"
+
+: > "$PROJECT_ADR_147/"$'041-a\n042-b.md'
+git -C "$TMP_ADR_147" add -A
+FACTORY_DIR="$TMP_ADR_147" bash "$ADR_COLLISION_123" > /dev/null 2>&1
+assert_exit 2 $? "Factory-Issue #147 fail-closed: Zeilenumbruch im Dateinamen unter docs/adr/ → Exit 2"
+rm -rf "$TMP_ADR_147"
 
 # ── Factory-Issue #27 · keine Zuordnungsregel über die Tabelle in ausgelieferten Dateien (AK5–AK7, F1–F3) ────────────
 # Die Tabelle gehört dem Repo (Factory-ADR-064 D5) und fehlt im Konsumenten. Die Dateimenge der Seite `factory` kommt aus

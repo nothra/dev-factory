@@ -7,6 +7,10 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ### Geändert
 
+- **Kollisions-Gate prüft auch Projekt-ADRs (#147, Factory-ADR-063 Nachtrag 2026-12-26):**
+  `scripts/checks/adr-number-collision-check.sh` prüft neben `docs/factory/adr/` auch `docs/adr/`, je mit eigener
+  Nummernfolge. **Für Konsumenten:** doppelte Nummern in `docs/adr/` blockieren nach dem Update den Push; ein
+  eigener Check dafür kann entfallen.
 - **Dauerkontext verschlankt (#145, Factory-ADR-047 Nachtrag 2026-12-26):** `docs/factory/FACTORY.md` und
   `guidelines/clean-code.md` sind zusammen 2.949 Bytes kleiner; ein Konsument gewinnt so viel Luft bis zum Deckel des
   `@import`-Kontexts. Keine Regel entfällt: Doppelungen sind entfernt, Details stehen an ihrem kanonischen Ort, der Volltext der

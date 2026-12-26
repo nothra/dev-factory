@@ -1498,3 +1498,15 @@ Ablehnung dort würde automatisierte Fund-Anlagen scheitern lassen, wo heute nur
 ihrer Config aufrufen, bekommen nach dem Update einen Abbruch statt eines stillen Wegfalls (Release-Notes v0.11.0).
 Die Skill-Texte `review.md`, `codify.md`, `security-review.md` und `OPERATING.md` bieten `factory-pipeline` nicht mehr
 an (Spec #124).
+
+## Nachtrag 2026-12-26 · Kollisions-Gate prüft auch Projekt-ADRs (Spec #147)
+
+- **Deploy-Freeze-ADR (zu Q3):** Die Deploy-Freeze-ADR heißt im Ursprungs-Repo seit nothra/tch-gastro-services#321
+  `ADR-064`; `032` bezeichnet dort nur noch die Session-Rotation.
+- **`docs/adr/` im ausgelieferten Check:** `scripts/checks/adr-number-collision-check.sh` prüft neben
+  `docs/factory/adr/` auch die Projekt-ADRs eines Konsumenten in `docs/adr/`. Die Nummernfolgen bleiben nach D8
+  getrennt; ein fehlendes oder leeres Verzeichnis besteht.
+- **Nicht konfigurierbar:** `docs/adr/` ist in D8, in den Skills und im Lock-Schutz der feste Ort für
+  Projekt-ADRs. Ein Config-Knopf brächte Pflegeaufwand ohne bekannten abweichenden Ablageort und würde erst
+  wirken, wenn ein Konsument ihn einträgt (verworfen).
+- **Konsequenz:** Ein Konsument mit vorhandenen Dubletten in `docs/adr/` wird nach dem Update beim Push blockiert.

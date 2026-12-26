@@ -221,7 +221,7 @@ fi
 # löst dann nicht mehr eindeutig auf. In CI prüft dasselbe die Self-Test-Suite am echten Baum.
 ADR_COLLISION_CHECK="$FACTORY_DIR/scripts/checks/adr-number-collision-check.sh"
 if [ -f "$ADR_COLLISION_CHECK" ]; then
-  echo -e "  ${YELLOW}→${NC} ADR-Nummern: jede Nummer in docs/factory/adr/ nur einmal vergeben?"
+  echo -e "  ${YELLOW}→${NC} ADR-Nummern: jede Nummer in docs/factory/adr/ und docs/adr/ nur einmal vergeben?"
   if ADR_COLLISION_OUTPUT="$(FACTORY_DIR="$FACTORY_DIR" bash "$ADR_COLLISION_CHECK" 2>&1)"; then
     echo "$ADR_COLLISION_OUTPUT" | sed 's/^/  /'
   else
