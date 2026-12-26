@@ -75,6 +75,9 @@ MAX_IMPORT_LINES=750
 # Obergrenze in Bytes (wc -c) für dasselbe Datei-Set – eine lange Zeile zählt sonst als eine (Factory-Issue #44).
 # Herleitung (ADR-047 §4): Ist-Stand nach Factory-Issue #44
 # = 29990 Bytes; + 25 % Puffer = 37487; aufgerundet auf das nächste Vielfache von 1.000 = 38000.
+#
+# Beide Grenzen bleiben trotz des kleineren Ist-Stands nach Factory-Issue #145 stehen (ADR-047, Nachtrag #145): eine neue
+# Herleitung ergäbe eine kleinere Grenze und nähme Konsumenten mit großer PROJECT-CONTEXT.md die gewonnene Luft wieder.
 MAX_IMPORT_BYTES=38000
 
 ENTRY_FILE="CLAUDE.md"

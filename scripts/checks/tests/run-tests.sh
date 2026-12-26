@@ -6867,14 +6867,14 @@ done
 # 920 = 3.648 Bytes Rumpf). Eine spätere versehentliche Kürzung würde die Präsenz-Checks oben
 # nicht röten – deshalb ein Größen-Guard je Abschnitt (Lesson nothra/tch-gastro-services#196: Migration mit
 # Reconstruction-Assertion belegen, nicht mit Titel-Präsenz).
-ic_body_bytes_319() {  # $1 = Titel-Präfix des ### -Abschnitts
+lesson_body_bytes() {  # $1 = Titel-Präfix des ### -Abschnitts, $2 = Lesson-Datei
   awk -v anchor="$1" '
     index($0, "### ") == 1 && index($0, anchor) > 0 { found = 1; next }
     found && index($0, "### ") == 1 { exit }
     found { print }
-  ' "$FACTORY_ROOT/docs/factory/lessons/testing.md" | wc -c | tr -d ' '
+  ' "$FACTORY_ROOT/docs/factory/lessons/$2" | wc -c | tr -d ' '
 }
-assert_true "$([ "$(ic_body_bytes_319 'Coverage-Ausgabe nur in ignorierte Pfade')" -ge 910 ]; echo $?)" \
+assert_true "$([ "$(lesson_body_bytes 'Coverage-Ausgabe nur in ignorierte Pfade' testing.md)" -ge 910 ]; echo $?)" \
   "#319: der ADR-040-Abschnitt ist vollständig migriert (≥ 910 Bytes Rumpf)"
 # Der verschobene Text darf nicht auf seinen alten Kontext zeigen („siehe unten" zeigte in der
 # Lesson ins Leere, weil darunter der Coverage-Abschnitt fehlt – Deixis-Falle, Lesson nothra/tch-gastro-services#315).
@@ -8651,13 +8651,130 @@ FACTORY_MD_431="$FACTORY_ROOT/docs/factory/FACTORY.md"
 assert_true "$([[ -f "$FACTORY_MD_431" ]]; echo $?)" "#431 AK-D1: docs/factory/FACTORY.md existiert"
 for sec_431 in '## Kernprinzip' '## Nicht verhandelbare Prinzipien' '## Pipeline-Übersicht' '## Coding Guidelines' \
                '### Kern-Kurzregeln Git-Workflow (immer geladen)' '## Agent-Rollen' '## Work Tracking' \
-               '## Guardrails' '## Self-Improvement Loop'; do
+               '## Guardrails'; do
   grep -qxF -- "$sec_431" "$FACTORY_MD_431"
   assert_exit 0 "$?" "#431 AK-D1: FACTORY.md enthält den generischen Abschnitt '$sec_431'"
 done
 grep -qE '^# Development Factory · v[0-9]+\.[0-9]+\.[0-9]+$' "$FACTORY_MD_431"
 assert_exit 0 "$?" "#431 AK-D1: FACTORY.md trägt die Versionsangabe"
 
+
+# Factory-Issue #145 AK5: der Abschnitt „Self-Improvement Loop" ist entfallen; die Pflicht zu /codify trägt allein Prinzip 6.
+assert_contains_286 "$(grep -E '^6\. ' "$FACTORY_MD_431")" 'Nach jedem Feature `/codify` ausführen' "#145 AK5: Prinzip 6 trägt die Pflicht zu /codify"
+assert_true "$(! grep -qxF -- '## Self-Improvement Loop' "$FACTORY_MD_431"; echo $?)" "#145 AK5: kein eigener Abschnitt „Self-Improvement Loop“ mehr"
+
+# Factory-Issue #145 AK4: die Regeln, die geladen bleiben müssen, stehen im Abschnitt Guardrails; was die Kern-Kurzregeln 1, 5 und 8
+# schon sagen (Ruleset, commit-msg-Hook, Worktree-Aufräumen), steht dort nicht noch einmal.
+guardrails_145="$(md_section "$FACTORY_MD_431" '## Guardrails')"
+for keep_145 in 'scripts/checks/pre-commit.sh' 'scripts/checks/pre-push.sh' 'scripts/install-hooks.sh' '`commit-msg`-Hook' \
+                'scripts/install-yq.sh' 'import-context-limit-check.sh' 'Circuit Breaker' 'scripts/start-work.sh'; do
+  assert_contains_286 "$guardrails_145" "$keep_145" "#145 AK4: Guardrails nennt weiterhin $keep_145"
+done
+for dup_145 in 'protect-main' '--help' 'git worktree remove'; do
+  assert_absent "$guardrails_145" "$dup_145" "#145 AK4: Guardrails wiederholt die Kern-Kurzregel zu „${dup_145}“ nicht"
+done
+# Teile derselben Regeln, die auf eigenen Zeilen stehen und einzeln wegfallen könnten (Inventar der Task: „behalten“ bzw. „verdichtet“).
+guardrails_flat_145="$(tr '\n' ' ' <<< "$guardrails_145" | tr -s ' ')"
+for part_145 in 'vor dem Merge auf dem Feature-Branch' 'danach nur per neuem PR' 'kein eigener `wget`/`curl`-Block' \
+                'Muster für jedes weitere Fremd-Binary' 'als Lesson auslagern' 'max. 3 Review↔Implement-Iterationen, dann eskalieren' \
+                'Nie manuell branchen' 'einen eigenen Worktree'; do
+  assert_contains_286 "$guardrails_flat_145" "$part_145" "#145 AK1/AK4: Guardrails behält den Regelteil „${part_145}“"
+done
+
+# Factory-Issue #145 AK2/F2: jeder Abschnitt, auf den FACTORY.md für ausgelagerte Details verweist, existiert als Überschrift.
+# missing_sections_145 <FACTORY.md> <OPERATING.md> <git-workflow.md> – je Verweis ohne Ziel eine Zeile; `kein-verweis:…`, wenn
+# FACTORY.md auf eine der beiden Dateien gar nicht mehr mit Abschnitt verweist (der Guard prüft dann nicht ins Leere).
+missing_sections_145() {
+  local num refs title
+  refs="$(grep -F 'OPERATING.md` §' "$1" | grep -oE '§[0-9]+\.[0-9]+' | tr -d '§' | sort -u)"
+  [ -n "$refs" ] || echo "kein-verweis:OPERATING.md"
+  for num in $refs; do
+    awk -v n="$num" '$1 ~ /^#+$/ && $2 == n { ok = 1 } END { exit !ok }' "$2" || echo "OPERATING.md:§$num"
+  done
+  title='Die zwei Phasen der Factory'
+  grep -qF -- "OPERATING.md) → „$title\"" "$1" || echo "kein-verweis:$title"
+  grep -qxF -- "## $title" "$2" || echo "OPERATING.md:$title"
+  title='Eine Task = Eine Session'
+  grep -qF -- "git-workflow.md\` → „$title\"" "$1" || echo "kein-verweis:$title"
+  grep -qxF -- "## $title" "$3" || echo "git-workflow.md:$title"
+}
+OPERATING_145="$FACTORY_ROOT/docs/factory/OPERATING.md"
+GIT_WORKFLOW_145="$FACTORY_ROOT/docs/factory/guidelines/git-workflow.md"
+sections_145="$(missing_sections_145 "$FACTORY_MD_431" "$OPERATING_145" "$GIT_WORKFLOW_145")"
+assert_true "$([ -z "$sections_145" ]; echo $?)" "#145 AK2/F2: alle Abschnittsverweise in FACTORY.md haben ein Ziel${sections_145:+ – fehlt: $sections_145}"
+MUT_SECTIONS_145="$(mktemp)"
+sed 's/^### 5\.2 /### 5.9 /' "$OPERATING_145" > "$MUT_SECTIONS_145"
+assert_contains_286 "$(missing_sections_145 "$FACTORY_MD_431" "$MUT_SECTIONS_145" "$GIT_WORKFLOW_145")" 'OPERATING.md:§5.2' \
+  "#145 AK2/F2 (Mutation): ein umnummerierter Abschnitt macht den Guard rot"
+grep -vF 'OPERATING.md` §' "$FACTORY_MD_431" > "$MUT_SECTIONS_145"
+assert_contains_286 "$(missing_sections_145 "$MUT_SECTIONS_145" "$OPERATING_145" "$GIT_WORKFLOW_145")" 'kein-verweis:OPERATING.md' \
+  "#145 AK2/F2 (Mutation): ohne Abschnittsverweis wird der Guard rot, nicht vakuös grün"
+rm -f "$MUT_SECTIONS_145"
+
+# Factory-Issue #145 AK6: je ausgelagerter Datei nennt der Eintrag dieselben Skills wie vor der Kürzung (Bestand v0.12.0,
+# code-style.md zusätzlich /implement). Der Eintrag reicht von seiner Bullet-Zeile bis zur nächsten.
+trigger_entry_145() {  # $1 = FACTORY.md, $2 = Linkziel → Eintrag ab „**Laden bei:**“, ohne Blockquote-Marker
+  sed 's/^[[:space:]]*>[[:space:]]*//' "$1" | awk -v ziel="]($2)" '
+    /^- / || /^$/ || /^\*\*Factory-Lessons/ { on = 0 }
+    /^- / && index($0, ziel) { on = 1 }
+    on { printf "%s ", $0 }' | sed -n 's/.*\*\*Laden bei:\*\*//p'
+}
+# missing_triggers_145 <FACTORY.md> – je fehlendem Trigger eine Zeile `<datei>:<trigger>`
+missing_triggers_145() {
+  local file words word entry word_list
+  while IFS='|' read -r file words; do
+    entry="$(trigger_entry_145 "$1" "$file")"
+    IFS=';' read -r -a word_list <<< "$words"
+    for word in "${word_list[@]}"; do
+      grep -qF -- "$word" <<< "$entry" || echo "$file:$word"
+    done
+  done <<'TRIGGERS'
+guidelines/git-workflow.md|`/pr-shepherd` (immer);`/review`;/security-review;/codify;Issue-Anlage;Out-of-Scope;jedem Skill;Branch-;Rebase-;Merge-;Label-
+guidelines/architecture-principles.md|`/architecture` (immer);`/review`;Schichtungs-;Kopplungs-
+guidelines/token-efficiency.md|nie automatisch
+guidelines/bash-gotchas.md|/implement;/review;/refactor;/security-review;Shell-Skripten
+lessons/testing.md|/implement;/test;/review;Skripte;Gates;Pipeline
+lessons/build-tooling.md|/implement;/review;Wegwerf-;Ignore-Muster
+lessons/code-style.md|/refactor;/review;Clean-Code;/implement;TypeScript
+lessons/factory-workflow.md|jedem Skill;Git-;Rebase-;CI-Arbeit;Pipeline-Abbruch;Turn-Limit;`.claude/**`-Patch;ADR-;Spec-;Doku-Drift;Review-/Security-Review-Runden;Issue-;`kleinfunde.md`
+TRIGGERS
+}
+missing_145="$(missing_triggers_145 "$FACTORY_MD_431")"
+assert_true "$([ -z "$missing_145" ]; echo $?)" "#145 AK6: kein Skill und keine Situation ist aus einem „Laden bei“-Trigger verschwunden${missing_145:+ – fehlt: $missing_145}"
+MUT_TRIGGERS_145="$(mktemp)"
+# trigger_mutation_145 <sed-Ausdruck> <erwartete Meldung> – entfernt einen Trigger in einer Kopie; der Guard muss ihn melden
+trigger_mutation_145() {
+  sed "$1" "$FACTORY_MD_431" > "$MUT_TRIGGERS_145"
+  assert_contains_286 "$(missing_triggers_145 "$MUT_TRIGGERS_145")" "$2" "#145 AK6 (Mutation): der Guard meldet den entfernten Trigger „$2“"
+}
+trigger_mutation_145 '/](guidelines\/bash-gotchas\.md)/,/^> *$/s#`/security-review`##' 'guidelines/bash-gotchas.md:/security-review'
+trigger_mutation_145 's#Review-/Security-Review-Runden#Security-Review-Runden#' 'lessons/factory-workflow.md:Review-/Security-Review-Runden'
+trigger_mutation_145 's#`/pr-shepherd` (immer)#`/pr-shepherd`#' 'guidelines/git-workflow.md:`/pr-shepherd` (immer)'
+trigger_mutation_145 's#`/architecture` (immer)#`/architecture`#' 'guidelines/architecture-principles.md:`/architecture` (immer)'
+rm -f "$MUT_TRIGGERS_145"
+
+# Factory-Issue #145 AK7/AK8: TypeScript-Regel – Kernsatz geladen, Volltext in der Lesson (Umfang statt nur Titel, vgl. #319).
+CLEAN_CODE_145="$(flat_286 "$FACTORY_ROOT/docs/factory/guidelines/clean-code.md")"
+for core_145 in 'TypeScript' '`undefined` ausschließt' 'echter Unsicherheitsquelle' '](../lessons/code-style.md)'; do
+  assert_contains_286 "$CLEAN_CODE_145" "$core_145" "#145 AK7: clean-code.md behält im Kernsatz „${core_145}“"
+done
+assert_absent "$CLEAN_CODE_145" 'Coverage-Tools erreichen den Zweig nie' "#145 AK7: der Volltext der TypeScript-Regel steht nicht mehr in clean-code.md"
+assert_absent "$CLEAN_CODE_145" '## Keine Fallbacks' "#145 AK7: clean-code.md hat keinen eigenen Abschnitt zur TypeScript-Regel mehr"
+TS_TITLE_145='Keine Fallbacks für vom Typsystem bereits ausgeschlossene Fälle'
+assert_true "$([ "$(lesson_body_bytes "$TS_TITLE_145" code-style.md)" -ge 1150 ]; echo $?)" "#145 AK8: der TypeScript-Abschnitt ist vollständig in lessons/code-style.md (≥ 1150 Bytes Rumpf)"
+assert_true "$(grep -qF -- "- $TS_TITLE_145" "$FACTORY_ROOT/docs/factory/lessons/INDEX.md"; echo $?)" "#145 AK8: lessons/INDEX.md führt den TypeScript-Abschnitt"
+# Die Gruppenzeile in INDEX.md und die Übersichtszeile in FACTORY.md nennen denselben Trigger – sonst fehlt /implement an einer Stelle.
+code_style_trigger_145() { grep -F -- '[`lessons/code-style.md`](' "$1" | sed -n 's/.*\*\*Laden bei:\*\* *//p'; }
+trigger_index_145="$(code_style_trigger_145 "$FACTORY_ROOT/docs/factory/lessons/INDEX.md")"
+assert_contains_286 "$trigger_index_145" '`/implement` (TypeScript' "#145 AK8: lessons/INDEX.md nennt /implement (TypeScript) als Trigger von code-style.md"
+assert_true "$([ "$trigger_index_145" = "$(code_style_trigger_145 "$FACTORY_MD_431")" ]; echo $?)" \
+  "#145 AK8: INDEX.md und FACTORY.md nennen für code-style.md denselben Trigger"
+
+# Factory-Issue #145 AK14: der datierte Nachtrag in Factory-ADR-047 trägt beide Entscheidungen (E1 Deckel, E3 TypeScript-Regel).
+addendum_145="$(awk '/^## / { on = /^## Nachtrag 20[0-9-]+ \(#145\)/ } on' "$FACTORY_ROOT/docs/factory/adr/047-import-kontext-guidelines-nach-erzwungenheit.md" | tr '\n' ' ' | tr -s ' ')"
+for decision_145 in '`MAX_IMPORT_LINES` (750) und `MAX_IMPORT_BYTES` (38.000) bleiben' 'in `lessons/code-style.md`' 'bleibt ihr Kernsatz in `clean-code.md` geladen'; do
+  assert_contains_286 "$addendum_145" "$decision_145" "#145 AK14: ADR-047, Nachtrag #145 hält fest: ${decision_145}"
+done
 
 # AK-D5: dieselben Dateien im Dauerkontext wie vor der Änderung (Baseline in der Task-Datei).
 for g_431 in clean-code tdd-principles testing-standards; do

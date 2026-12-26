@@ -3,6 +3,17 @@
 Format: ein Abschnitt je Version (`## vX.Y.Z – <Datum>`), neueste oben. Ein Abschnitt zum Tag ist
 Voraussetzung für das Release (Factory-ADR-063 D6).
 
+## Unreleased
+
+### Geändert
+
+- **Dauerkontext verschlankt (#145, Factory-ADR-047 Nachtrag 2026-12-26):** `docs/factory/FACTORY.md` und
+  `guidelines/clean-code.md` sind zusammen 2.949 Bytes kleiner; ein Konsument gewinnt so viel Luft bis zum Deckel des
+  `@import`-Kontexts. Keine Regel entfällt: Doppelungen sind entfernt, Details stehen an ihrem kanonischen Ort, der Volltext der
+  TypeScript-Fallback-Regel steht in `lessons/code-style.md` (Laden bei: auch `/implement`). Der Abschnitt „Self-Improvement
+  Loop" ist entfallen, die Pflicht zu `/codify` trägt Prinzip 6. Die Grenzen (750 Zeilen, 38.000 Bytes) bleiben.
+  **Für Konsumenten zu tun:** nichts; wer den entfallenen Abschnitt verlinkt, verweist auf Prinzip 6.
+
 ## v0.12.0 – 2026-12-26
 
 Bündelt alles seit v0.11.0 (#101, #110, #112, #122, #123, #134, #138, #141). `/review` und `/security-review` prüfen in

@@ -250,6 +250,7 @@ rm -rf "$TMP_LNK_319"
 # Der eigentliche Guard über die Dateien dieses Tasks.
 ic_dead_links_found_319=""
 for f in CLAUDE.md CONTRIBUTING.md docs/factory/PROJECT-CONTEXT.md docs/factory/OPERATING.md \
+         docs/factory/FACTORY.md docs/factory/guidelines/clean-code.md \
          docs/factory/kleinfunde.md docs/factory/lessons/testing.md docs/factory/lessons/code-style.md \
          docs/factory/adr/047-import-kontext-guidelines-nach-erzwungenheit.md \
          docs/factory/guidelines/tdd-principles.md docs/factory/guidelines/testing-standards.md \
@@ -309,6 +310,34 @@ for gen_431 in '## Kernprinzip' '## Guardrails' '## Pipeline-Übersicht' '## Age
   assert_absent "$claude_flat_431" "$gen_431" "#431 AK-D2: CLAUDE.md enthält den generischen Abschnitt '$gen_431' nicht mehr"
 done
 assert_true "$([ "$(awk 'END{print NR}' "$CLAUDE_MD_431")" -le 60 ]; echo $?)" "#431 AK-D2: CLAUDE.md bleibt dünn (≤ 60 Zeilen)"
+
+# ── #145 AK9/AK10: je Regel ein Ort – Ownership in CLAUDE.md, Referenzen und Herkunftsbegriffe in PROJECT-CONTEXT.md ──
+context_flat_145="$(flat_286 "$FACTORY_ROOT/docs/factory/PROJECT-CONTEXT.md")"
+assert_contains_286 "$claude_flat_431" 'Jede neue getrackte Datei braucht im selben PR eine Zeile' "#145 AK9: CLAUDE.md formuliert die Ownership-Regel aus"
+assert_absent "$context_flat_145" 'neue getrackte Datei' "#145 AK9: PROJECT-CONTEXT.md wiederholt die Ownership-Regel nicht"
+for rule_145 in 'unqualifiziertes `#<nr>`' 'Keine projektspezifischen Begriffe' 'Erlaubte Stellen für Herkunftsbegriffe'; do
+  assert_contains_286 "$context_flat_145" "$rule_145" "#145 AK9: PROJECT-CONTEXT.md formuliert die Regel „${rule_145}“ aus"
+  assert_absent "$claude_flat_431" "$rule_145" "#145 AK9: CLAUDE.md wiederholt die Regel „${rule_145}“ nicht"
+done
+assert_contains_286 "$claude_flat_431" '`docs/factory/PROJECT-CONTEXT.md` → „Konventionen"' "#145 AK9: CLAUDE.md verweist auf den Ort der Referenz- und Begriffsregel"
+build_145="$(md_section "$FACTORY_ROOT/docs/factory/PROJECT-CONTEXT.md" '## Build, Test, Lint')"
+for phrase_145 in colima FACTORY_FORCE_FULL_SUITE=1 'Kommentar in `factory.config.yml`'; do
+  assert_contains_286 "$build_145" "$phrase_145" "#145 AK10: „Build, Test, Lint“ nennt $phrase_145"
+done
+assert_true "$(! grep_in "$build_145" -qE '[0-9]+ ?(min|Min)'; echo $?)" "#145 AK10: „Build, Test, Lint“ nennt keine Laufzeiten in Minuten (sie stehen in factory.config.yml)"
+
+# #145 AK11: die Vorlage verweist für die Anpassungsstellen auf die ausgelieferte Liste, und beide Vorlagen behalten ihre Platzhalter.
+TPL_CONTEXT_145="$FACTORY_ROOT/templates/docs/factory/PROJECT-CONTEXT.md"
+assert_true "$([ -f "$CHECKS_DIR/customization-points.txt" ] && grep -qF '`scripts/checks/customization-points.txt`' "$TPL_CONTEXT_145"; echo $?)" \
+  "#145 AK11: die Vorlage PROJECT-CONTEXT.md verweist auf die Liste der Anpassungsstellen"
+# placeholders_145 <vorlage> – Platzhalternamen, eindeutig und sortiert, in einer Zeile
+placeholders_145() { grep -oE '\{\{[A-Z0-9_]+\}\}' "$1" | tr -d '{}' | LC_ALL=C sort -u | tr '\n' ' '; }
+assert_true "$([ "$(placeholders_145 "$FACTORY_ROOT/templates/CLAUDE.md")" = "PROJECT_NAME PROJECT_RULES " ]; echo $?)" \
+  "#145 AK11: die Vorlage CLAUDE.md behält alle Platzhalter"
+context_placeholders_145="ARCHITECTURE BUILD_TEST_LINT_COMMANDS CONVENTIONS COVERAGE_THRESHOLD DATABASE FRAMEWORK LOCAL_ENVIRONMENT"
+context_placeholders_145="$context_placeholders_145 PRIMARY_LANGUAGE PROJECT_DESCRIPTION PROJECT_NAME PROJECT_TYPE REPOSITORY_URL START_DATE TEAM_NAME TEST_FRAMEWORK "
+assert_true "$([ "$(placeholders_145 "$TPL_CONTEXT_145")" = "$context_placeholders_145" ]; echo $?)" \
+  "#145 AK11: die Vorlage PROJECT-CONTEXT.md behält alle Platzhalter"
 
 # ── verschoben aus der ausgelieferten Suite: #431 AK-D4: verschachtelte Imports zählen vollständig (echte CLAUDE.md dieses Repos) ──
 # AK-D4: verschachtelte Imports (CLAUDE.md → FACTORY.md → Guideline) zählen vollständig.
