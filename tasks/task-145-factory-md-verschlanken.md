@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 `docs/factory/FACTORY.md` (v0.12.0: 184 Zeilen, 13.363 Bytes) wird in jeder Session und jedem Pipeline-Schritt geladen und enthält Doppelungen und Details, die anderswo kanonisch stehen. v0.12.0 hat gegenüber v0.11.0 rund 0,9 KB hinzugefügt.
@@ -174,6 +174,10 @@ Zwei Factory-Lessons, Details: [`codify-145.md`](codify-145.md).
 
 - `lessons/testing.md`: Suchwörter eines Wortlisten-Guards müssen an der geprüften Stelle eindeutig sein; Mutation je Suchwort.
 - `lessons/factory-workflow.md`: „Doppelung" gilt beim Kürzen nur bei gleicher Reichweite beider Fassungen.
+
+## PR-Shepherd
+PR-Shepherd 2026-12-26: lokale Gates grün, CI ohne roten Check (Selbsttests liefen noch) – Draft wird nach diesem Commit aufgelöst
+und der Merge angefordert.
 
 ---
 Branch: `docs/145-factory-md-verschlanken`
