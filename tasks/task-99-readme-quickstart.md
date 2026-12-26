@@ -22,7 +22,7 @@ Harness-Unabhängigkeit eine mögliche Weiterentwicklung ist. Issue #99.
 - [x] Beide Dokumente weisen auf die Bindung an Claude Code und die mögliche Harness-Unabhängigkeit hin.
 - [x] `QUICKSTART.md` und `INSTALL.md` beschreiben neues und bestehendes Projekt als zwei gleichwertige Wege (Weg A, Weg B); `OPERATING.md` §5.5a nennt beide samt Vorbedingungen.
 - [x] GIVEN ein bestehendes Projekt mit eigenen Dateien WHEN die Befehle aus `INSTALL.md` (Weg B) ausgeführt werden THEN gelingt das Abholen ohne `--adopt`, eigene Dateien bleiben erhalten und der Push läuft durch die Hooks (Test in der Projekt-Suite).
-- [ ] `/setup-project` verweist auf `INSTALL.md` und nennt beide Wege (als `tasks/patch-99.diff` geliefert, ein Mensch wendet ihn an).
+- [x] `/setup-project` verweist auf `INSTALL.md` und nennt beide Wege.
 - [x] Neue Datei steht in `docs/factory/OWNERSHIP.md`; Gates grün.
 
 ## Technische Notizen
@@ -43,8 +43,8 @@ Umbenannt: `NEW-PROJECT.md` → `INSTALL.md`, weil die Datei beide Wege beschrei
 behalten den alten Namen. `.claude/commands/setup-project.md` ist für Agenten gesperrt: `tasks/patch-99.diff` zieht die zwei
 Verweise nach und nennt beide Wege.
 
-Blocker [2026-12-27]: `.claude/**` ist für Agenten gesperrt – der Mensch wendet den Patch mit `git apply tasks/patch-99.diff` an,
-danach Checkbox setzen und die Patch-Datei löschen (vor dem Merge).
+Blocker [2026-12-27], erledigt [2026-12-27]: `.claude/**` ist für Agenten gesperrt – der Mensch wendet den Patch mit `git apply tasks/patch-99.diff` an,
+danach Checkbox setzen und die Patch-Datei löschen. Patch angewendet, Patch-Datei entfernt.
 
 Offen beim Rebase auf `main`: Eintrag im `CHANGELOG.md` unter „Unreleased" (ausgelieferte Doku geändert); hier noch nicht
 gesetzt, weil der Abschnitt auf `main` inzwischen Einträge hat und es sonst einen Konflikt gäbe.
