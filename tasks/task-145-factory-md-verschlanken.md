@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -154,6 +154,9 @@ Beim Konsumenten kommen **2.949 Bytes** an (Seite `factory`). Der Konsument mit 
 ## Offene Fragen
 Keine. Entscheidungen E1–E5 (2026-12-26) stehen in der Spec: Deckel bleibt bei 38.000 Bytes, kein festes Größenziel,
 TypeScript-Kernsatz bleibt geladen, Projektdateien dieses Repos werden gekürzt.
+
+## Testunabhängigkeit
+- Tests: Sub-Agent factory-test
 
 ## Review-Findings
 Runde 1 (2026-12-26): APPROVED, 0 kritisch, 0 wichtig, 7 Nitpicks – alle behoben. Details: [`review-145.md`](review-145.md).
