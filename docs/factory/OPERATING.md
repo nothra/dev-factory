@@ -1,20 +1,20 @@
-# OPERATING – Factory optimal nutzen: Issue → Production, maximal automatisiert
+# OPERATING – Factory optimal nutzen: Issue → Merge, maximal automatisiert
 
 > **Zweck:** Ein Runbook für den Alltag. Es zeigt den kürzesten verlässlichen Weg von einer
-> Idee/einem Issue bis in die Produktion.
+> Idee/einem Issue bis zum Merge auf `main`.
 >
 > **Leitbild:** *Der Mensch schärft die Anforderung, die Automatik führt sie aus.* Dieser Schnitt
 > in **zwei Phasen** (schärfen ↔ umsetzen) ist das Leitmotiv der Factory – als Rahmen erklärt unter
 > [Die zwei Phasen der Factory](#die-zwei-phasen-der-factory). Der
 > **Standardweg ist automatisiert** (Abschnitt 1): ein Kommando fährt die ganze Pipeline bis zum
-> merge-reifen PR, das Deploy-Gate trägt sie nach Production. Von Hand macht der Mensch bewusst nur
+> merge-reifen PR, auf Wunsch bis zum Merge. Von Hand macht der Mensch bewusst nur
 > zwei Dinge: die **Anforderung interaktiv schärfen** (Requirements, ggf. ADR) und die klar
 > markierten **Entscheidungs-Gates** halten (Abschnitt 4). Wer volle Kontrolle über jeden Schritt
 > will, nutzt den manuellen Fallback (Abschnitt 2).
 >
 > **Verhältnis zu anderen Dokumenten:**
-> - **Was** die Factory ist und **warum** (Prinzipien, Pipeline-Übersicht): [`CLAUDE.md`](../../CLAUDE.md)
-> - **Betriebsumgebung** des Projekts (Werkzeuge, Stages, Deploy-Gate): `docs/project/betrieb.md`
+> - **Was** die Factory ist und **warum** (Prinzipien, Pipeline-Übersicht): [`FACTORY.md`](FACTORY.md)
+> - **Einbinden** der Factory in ein Projekt und ihre Werkzeuge: [`INSTALL.md`](INSTALL.md)
 > - **Entscheidungen** (mit Alternativen): `docs/adr/` (Projekt) und [`docs/factory/adr/`](adr/) (Factory)
 > - **Dieses Dokument** ist das prozedurale Bindeglied: die Reihenfolge der Handgriffe.
 
@@ -81,18 +81,6 @@ Wer neu in ein Projekt mit eingebundener Factory kommt, braucht auf seinem Rechn
 
 - **die Werkzeuge der Factory:** Liste, Installation und Prüfung in [`INSTALL.md`](INSTALL.md#1-voraussetzungen).
 - **die Git-Hooks:** nach dem Klonen einmal `bash scripts/install-hooks.sh`.
-- **die Werkzeuge des Projekts:** Laufzeit, Paketmanager, `.env.local`, lokale Datenbank und Dev-Server, siehe
-  `docs/project/betrieb.md` → 0.1.
-
-### 0.2 Secrets für das Deploy-Gate (projektspezifisch)
-
-Ob und welche Repository-Secrets ein Deploy-Gate braucht, ist Sache des Projekts: siehe
-`docs/project/betrieb.md` → 0.2.
-
-### 0.3 Production-Branch scharfschalten (projektspezifisch)
-
-Die Aktivierungsreihenfolge für die Production-Entkopplung steht in
-`docs/project/betrieb.md` → 0.3.
 
 ### 0.4 Entfallen: unbeaufsichtigter Start in CI
 
@@ -263,7 +251,7 @@ Nachtrag „Task-Checkbox-Gate"). Gilt für Konsumenten **und** das Factory-Repo
 
 So läuft ein Feature standardmäßig – **maximal automatisiert**. Der Mensch macht bewusst nur den
 ersten Schritt (Anforderung schärfen) interaktiv; danach orchestriert **ein Kommando** die
-komplette Pipeline bis zum merge-reifen PR, und das Deploy-Gate trägt den Merge nach Production.
+komplette Pipeline bis zum merge-reifen PR, mit `PR_SHEPHERD=true` bis zum Merge.
 
 ```
 [Mensch]  1.1  Anforderung interaktiv schärfen  (/requirements, ggf. /architecture)
@@ -271,7 +259,7 @@ komplette Pipeline bis zum merge-reifen PR, und das Deploy-Gate trägt den Merge
 [Automatik] 1.2  run-pipeline.sh  → implement → review↺ → test → refactor → security → codify → PR
    │              (hält deterministisch an den Menschen-Gates aus Abschnitt 4)
    ▼
-[Automatik] 1.4  Merge → Deploy-Gate → Production
+[Automatik] 1.4  Merge auf main
 ```
 
 ### 1.1 Anforderung schärfen (Mensch, interaktiv) — bleibt Handarbeit
@@ -350,9 +338,8 @@ PR-Lifecycle bis zum (Auto-)Merge. **Eigenschaften:**
 
 ### 1.4 Was nach dem Merge automatisch passiert
 
-Kein Handgriff mehr – der Merge auf `main` löst die Kette nach Production aus: das **Deploy-Gate
-des Projekts** prüft (Gate rot → **kein** Promote, Production bleibt auf dem letzten Stand).
-Ablauf im Einzelnen im Projekt: `docs/project/betrieb.md` → 1.4.
+Mit dem Merge auf `main` ist die Pipeline fertig. Ob danach ein Deployment startet, legt das Projekt fest. Ist ein
+Healthcheck konfiguriert, prüft die Factory die laufende Umgebung ([5.3](#53-post-merge-verifikation)).
 
 ---
 
@@ -412,8 +399,8 @@ git push --force-with-lease                       # nach Rebase
 
 Dann **`/pr-shepherd <id>`** – fährt den PR-Lifecycle bis Auto-Merge: Rebase, CI abwarten,
 Approval, Merge. Läuft ein Schritt gegen eine menschliche Entscheidung, **hält** der Shepherd via
-Interrupt ([Abschnitt 3](#3-interrupts--wenn-die-pipeline-hält)). Danach greift automatisch das
-Deploy-Gate ([1.4](#14-was-nach-dem-merge-automatisch-passiert)).
+Interrupt ([Abschnitt 3](#3-interrupts--wenn-die-pipeline-hält)). Wie es danach
+weitergeht: [1.4](#14-was-nach-dem-merge-automatisch-passiert).
 
 ---
 
@@ -476,7 +463,7 @@ als Backlog-Issue heraus – nie stillschweigend.
 
 Automatisch laufen nur **additive/geprüfte** Migrationen. Destruktive Migrationen mit echtem
 Produktions-Datenbestand sind ein **Menschen-Gate**: eigene ADR, Datensicherung/Rücklaufplan,
-manuell kontrolliert fahren. Die Regeln des Projekts dazu: `docs/project/betrieb.md` → 4.3.
+manuell kontrolliert fahren.
 
 ---
 
@@ -534,16 +521,17 @@ der `--publish`-Report bleibt frei von Telemetriedaten). Die Autonomie-Rate spei
 
 ### 5.3 Post-Merge-Verifikation
 
-Das Deploy-Gate prüft nach dem Promote bereits `/api/health` (DB-Read). Für andere/zusätzliche
-Smoke-Tests gibt es `post-merge-verify.sh` (CI-Stage `verify`, nur auf `main`, ADR-007):
+Nach dem Merge prüft `post-merge-verify.sh` die laufende Umgebung (CI-Stage `verify`, nur auf `main`, ADR-007). Ohne
+Konfiguration überspringt es die Prüfung mit einer Warnung:
 
 - `FACTORY_HEALTHCHECK_CMD` – beliebiger Smoke-Test (Vorrang), **oder**
 - `FACTORY_HEALTHCHECK_URL` (+ `_STATUS`/`_RETRIES`/`_INTERVAL`).
 
 Fehlschlag → `POST_MERGE_FAIL`-Interrupt + roter Job (fail-closed).
 
-> **Hinweis (aus nothra/tch-gastro-services#63):** `FACTORY_HEALTHCHECK_URL` **nicht** auf `/api/health` zeigen lassen –
-> `post-merge-verify` läuft parallel/vor dem Promote und würde einen Fehlalarm erzeugen (Timing).
+> **Hinweis (aus nothra/tch-gastro-services#63):** Die Prüfung läuft direkt beim Push auf `main`. Geht ein Deployment erst später
+> live, trifft `FACTORY_HEALTHCHECK_URL` noch den alten Stand und meldet einen Fehlalarm; dann gehört der Healthcheck in das
+> Deployment selbst.
 
 ### 5.4 Invarianten laufend grün halten
 
@@ -687,4 +675,4 @@ Feedback und umgehbar (`--no-verify`, zweiter Clone); er ersetzt das Ruleset nic
   [0.8](#08-required-check-task-checkboxes-eintragen-jedes-repo-nach-dem-merge-des-workflows).
   Ohne Ruleset gibt es keinen Required Check.
 - **Ein Deploy-Gate** eines Projekts ist eine zusätzliche, nachgelagerte Sicherung nach dem Merge und ersetzt das Ruleset
-  nicht. Projektspezifische Details dazu stehen in `docs/project/betrieb.md` des Projekts.
+  nicht.

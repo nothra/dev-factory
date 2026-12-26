@@ -24,6 +24,7 @@ Harness-Unabhängigkeit eine mögliche Weiterentwicklung ist. Issue #99.
 - [x] GIVEN ein bestehendes Projekt mit eigenen Dateien WHEN die Befehle aus `INSTALL.md` (Weg B) ausgeführt werden THEN gelingt das Abholen ohne `--adopt`, eigene Dateien bleiben erhalten und der Push läuft durch die Hooks (Test in der Projekt-Suite).
 - [x] `/setup-project` verweist auf `INSTALL.md` und nennt beide Wege.
 - [x] `QUICKSTART.md` und `INSTALL.md` erklären die Werkzeuge gleichlautend (wofür, installieren, prüfen); `OPERATING.md` §0.1 verweist darauf.
+- [x] `OPERATING.md` beschreibt nur den Betrieb der Factory; Verweise auf ein Betriebsdokument des Projekts (`docs/project/betrieb.md`) entfallen.
 - [x] Neue Datei steht in `docs/factory/OWNERSHIP.md`; Gates grün.
 
 ## Technische Notizen
@@ -43,6 +44,10 @@ Vorbereitungsblock wörtlich aus `INSTALL.md` aus und hält ihn mit `QUICKSTART.
 Werkzeuge: eine gemeinsame Liste (Wofür, Installieren, Prüfen), gleichlautend in `QUICKSTART.md` und `INSTALL.md` (Drift-Guard in
 der Projekt-Suite); `OPERATING.md` §0.1 verweist darauf. `INSTALL.md` kann nicht auf den Quickstart verweisen, weil der nicht
 ausgeliefert wird.
+
+Betrieb: `OPERATING.md` verweist nicht mehr auf `docs/project/betrieb.md` (stammt aus dem Ursprungs-Projekt, wird nicht mitgeliefert).
+§0.2 und §0.3 bestanden nur aus solchen Verweisen und entfallen; die übrigen Nummern bleiben stabil. Die Assertions
+nothra/tch-gastro-services#432 AK-K2 und eine aus #72 AK4 verlangten die Verweise und sind durch einen Abwesenheits-Test ersetzt.
 
 Umbenannt: `NEW-PROJECT.md` → `INSTALL.md`, weil die Datei beide Wege beschreibt. Historische Texte (CHANGELOG, spec-92, Reviews)
 behalten den alten Namen. `.claude/commands/setup-project.md` ist für Agenten gesperrt: `tasks/patch-99.diff` zieht die zwei

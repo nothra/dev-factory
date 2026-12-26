@@ -48,7 +48,7 @@ Parser und liest nichts anderes:
 | factory | `.github/workflows/factory-update.yml` | Täglicher Auslöser des Update-PRs auf `chore/factory-update` (ADR-063 E10) |
 | factory | `config/otel.env.example` | Vorlage für die Telemetrie-Erhebung |
 | factory | `docs/factory/FACTORY.md` | Generischer Teil der Agenten-Regeln (aus `CLAUDE.md`, nothra/tch-gastro-services#431) |
-| factory | `docs/factory/OPERATING.md` | Betriebshandbuch der Pipeline; projektspezifische Abschnitte stehen im Betriebsdokument des Projekts (`docs/project/betrieb.md`) |
+| factory | `docs/factory/OPERATING.md` | Betriebshandbuch der Factory: Pipeline, Interrupts, Menschen-Gates, Wartung |
 | factory | `docs/factory/kleinfunde.md` | Kleinfunde zu Factory-Dateien (Q6) |
 | factory | `docs/factory/agents/**` | Agenten-Personas |
 | factory | `docs/factory/guidelines/**` | Coding-/Workflow-Guidelines |
