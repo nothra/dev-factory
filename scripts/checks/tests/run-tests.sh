@@ -8673,6 +8673,44 @@ done
 for dup_145 in 'protect-main' 'git worktree remove'; do
   assert_absent "$guardrails_145" "$dup_145" "#145 AK4: Guardrails wiederholt die Kern-Kurzregel zu „${dup_145}“ nicht"
 done
+assert_absent "$guardrails_145" '--help' "#145 AK4: Guardrails wiederholt die Kern-Kurzregel zum commit-msg-Hook („--help“) nicht"
+# Teile derselben Regeln, die auf eigenen Zeilen stehen und einzeln wegfallen könnten (Inventar der Task: „behalten“ bzw. „verdichtet“).
+guardrails_flat_145="$(tr '\n' ' ' <<< "$guardrails_145" | tr -s ' ')"
+for part_145 in 'vor dem Merge auf dem Feature-Branch' 'danach nur per neuem PR' 'kein eigener `wget`/`curl`-Block' \
+                'Muster für jedes weitere Fremd-Binary' 'als Lesson auslagern' 'max. 3 Review↔Implement-Iterationen, dann eskalieren' \
+                'Nie manuell branchen' 'einen eigenen Worktree'; do
+  assert_contains_286 "$guardrails_flat_145" "$part_145" "#145 AK1/AK4: Guardrails behält den Regelteil „${part_145}“"
+done
+
+# Factory-Issue #145 AK2/F2: jeder Abschnitt, auf den FACTORY.md für ausgelagerte Details verweist, existiert als Überschrift.
+# missing_sections_145 <FACTORY.md> <OPERATING.md> <git-workflow.md> – je Verweis ohne Ziel eine Zeile; `kein-verweis:…`, wenn
+# FACTORY.md auf eine der beiden Dateien gar nicht mehr mit Abschnitt verweist (der Guard prüft dann nicht ins Leere).
+missing_sections_145() {
+  local num refs title
+  refs="$(grep -F 'OPERATING.md` §' "$1" | grep -oE '§[0-9]+\.[0-9]+' | tr -d '§' | sort -u)"
+  [ -n "$refs" ] || echo "kein-verweis:OPERATING.md"
+  for num in $refs; do
+    awk -v n="$num" '$1 ~ /^#+$/ && $2 == n { ok = 1 } END { exit !ok }' "$2" || echo "OPERATING.md:§$num"
+  done
+  title='Die zwei Phasen der Factory'
+  grep -qF -- "OPERATING.md) → „$title\"" "$1" || echo "kein-verweis:$title"
+  grep -qxF -- "## $title" "$2" || echo "OPERATING.md:$title"
+  title='Eine Task = Eine Session'
+  grep -qF -- "git-workflow.md\` → „$title\"" "$1" || echo "kein-verweis:$title"
+  grep -qxF -- "## $title" "$3" || echo "git-workflow.md:$title"
+}
+OPERATING_145="$FACTORY_ROOT/docs/factory/OPERATING.md"
+GIT_WORKFLOW_145="$FACTORY_ROOT/docs/factory/guidelines/git-workflow.md"
+sections_145="$(missing_sections_145 "$FACTORY_MD_431" "$OPERATING_145" "$GIT_WORKFLOW_145")"
+assert_true "$([ -z "$sections_145" ]; echo $?)" "#145 AK2/F2: alle Abschnittsverweise in FACTORY.md haben ein Ziel${sections_145:+ – fehlt: $sections_145}"
+MUT_OP_145="$(mktemp)"
+sed 's/^### 5\.2 /### 5.9 /' "$OPERATING_145" > "$MUT_OP_145"
+assert_contains_286 "$(missing_sections_145 "$FACTORY_MD_431" "$MUT_OP_145" "$GIT_WORKFLOW_145")" 'OPERATING.md:§5.2' \
+  "#145 AK2/F2 (Mutation): ein umnummerierter Abschnitt macht den Guard rot"
+grep -vF 'OPERATING.md` §' "$FACTORY_MD_431" > "$MUT_OP_145"
+assert_contains_286 "$(missing_sections_145 "$MUT_OP_145" "$OPERATING_145" "$GIT_WORKFLOW_145")" 'kein-verweis:OPERATING.md' \
+  "#145 AK2/F2 (Mutation): ohne Abschnittsverweis wird der Guard rot, nicht vakuös grün"
+rm -f "$MUT_OP_145"
 
 # Factory-Issue #145 AK6: je ausgelagerter Datei nennt der Eintrag dieselben Skills wie vor der Kürzung (Bestand v0.12.0,
 # code-style.md zusätzlich /implement). Der Eintrag reicht von seiner Bullet-Zeile bis zur nächsten.
@@ -8722,9 +8760,22 @@ for core_145 in 'TypeScript' '`undefined` ausschließt' 'echter Unsicherheitsque
   assert_contains_286 "$CLEAN_CODE_145" "$core_145" "#145 AK7: clean-code.md behält im Kernsatz „${core_145}“"
 done
 assert_absent "$CLEAN_CODE_145" 'Coverage-Tools erreichen den Zweig nie' "#145 AK7: der Volltext der TypeScript-Regel steht nicht mehr in clean-code.md"
+assert_absent "$CLEAN_CODE_145" '## Keine Fallbacks' "#145 AK7: clean-code.md hat keinen eigenen Abschnitt zur TypeScript-Regel mehr"
 TS_TITLE_145='Keine Fallbacks für vom Typsystem bereits ausgeschlossene Fälle'
 assert_true "$([ "$(lesson_body_bytes "$TS_TITLE_145" code-style.md)" -ge 1150 ]; echo $?)" "#145 AK8: der TypeScript-Abschnitt ist vollständig in lessons/code-style.md (≥ 1150 Bytes Rumpf)"
 assert_true "$(grep -qF -- "- $TS_TITLE_145" "$FACTORY_ROOT/docs/factory/lessons/INDEX.md"; echo $?)" "#145 AK8: lessons/INDEX.md führt den TypeScript-Abschnitt"
+# Die Gruppenzeile in INDEX.md und die Übersichtszeile in FACTORY.md nennen denselben Trigger – sonst fehlt /implement an einer Stelle.
+code_style_trigger_145() { grep -F -- '[`lessons/code-style.md`](' "$1" | sed -n 's/.*\*\*Laden bei:\*\* *//p'; }
+trigger_index_145="$(code_style_trigger_145 "$FACTORY_ROOT/docs/factory/lessons/INDEX.md")"
+assert_contains_286 "$trigger_index_145" '`/implement` (TypeScript' "#145 AK8: lessons/INDEX.md nennt /implement (TypeScript) als Trigger von code-style.md"
+assert_true "$([ "$trigger_index_145" = "$(code_style_trigger_145 "$FACTORY_MD_431")" ]; echo $?)" \
+  "#145 AK8: INDEX.md und FACTORY.md nennen für code-style.md denselben Trigger"
+
+# Factory-Issue #145 AK14: der datierte Nachtrag in Factory-ADR-047 trägt beide Entscheidungen (E1 Deckel, E3 TypeScript-Regel).
+addendum_145="$(awk '/^## / { on = /^## Nachtrag 20[0-9-]+ \(#145\)/ } on' "$FACTORY_ROOT/docs/factory/adr/047-import-kontext-guidelines-nach-erzwungenheit.md" | tr '\n' ' ' | tr -s ' ')"
+for decision_145 in '`MAX_IMPORT_LINES` (750) und `MAX_IMPORT_BYTES` (38.000) bleiben' 'in `lessons/code-style.md`' 'bleibt ihr Kernsatz in `clean-code.md` geladen'; do
+  assert_contains_286 "$addendum_145" "$decision_145" "#145 AK14: ADR-047, Nachtrag #145 hält fest: ${decision_145}"
+done
 
 # AK-D5: dieselben Dateien im Dauerkontext wie vor der Änderung (Baseline in der Task-Datei).
 for g_431 in clean-code tdd-principles testing-standards; do
