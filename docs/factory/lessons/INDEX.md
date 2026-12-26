@@ -77,6 +77,8 @@
 - Skip-Meldung eines Hooks nennt nur, was der Absender selbst tut (Signal), nie die Wirkung in fremden `pre-push.d/`-Skripten; Signal und Wirkung getrennt testen, Suchmuster einer Fehler-Assertion darf in der Grün-Ausgabe fehlen (Mutationsbeleg) (aus Factory-Task #101, Review-Runde 2) → `/implement`, `/test`, `/review` – bei Signalen oder Umgebungsvariablen, die ein Gate an `pre-push.d/`- oder andere Fremd-Skripte weitergibt, und bei Skip-Meldungen dazu
 - Wert steht doppelt (Default-Datei und Code-Fallback): Test leert den Datei-Wert, erzwingt so den Fallback und vergleicht mit der echten Default-Datei statt mit einem Literal (aus Factory-Task #141, `/review` und `/test`)
 - Wortlisten-Guard über Prosa: ein Suchwort, das in einem anderen Begriff derselben Stelle steckt (`Review-` in `Security-Review-Runden`), prüft nichts – ganzen Ausdruck suchen, Mutation je Suchwort statt an einem Beispielwort (aus Factory-Task #145, `/review`)
+- Filter-Test: die Fixture muss alle anderen Filter passieren, je Verlustweg eine eigene, per Mutation belegt (aus Factory-Task #147, `/review`)
+- Wird ein Test eingeengt, die Zusagen über ihn (Kommentar, README, CHANGELOG: „in CI prüft“) mit anpassen (aus Factory-Task #147, `/review`)
 
 **[`lessons/build-tooling.md`](build-tooling.md)** – Wegwerf-/Debug-Artefakte und `.gitignore` · **Laden bei:** `/implement`, `/review` bei Wegwerf-Dateien und Ignore-Mustern
 

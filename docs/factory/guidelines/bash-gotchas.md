@@ -630,6 +630,26 @@ Pfeil), steht sie als `${name}`. Prüfen lässt es sich mit
 
 ---
 
+## 25. `sort -u` und `uniq` vergleichen nach Kollation: verschiedene Namen gelten als gleich
+
+In `de_DE.UTF-8` und `en_US.UTF-8` (macOS) setzt `sort -u` z. B. `040-α.md` und `040-β.md` gleich und verwirft
+einen davon. Ein Dubletten-Gate meldet dann grün. Ein Regex wie `.*` übergeht dort außerdem Namen mit ungültigem UTF-8.
+
+```bash
+# FALSCH – Ergebnis hängt von der Locale des Aufrufers ab:
+printf '%s' "$names" | sort -u
+
+# RICHTIG – im Gate-Skript einmal am Anfang, dann byteweise:
+export LC_ALL=C
+printf '%s' "$names" | sort -u
+```
+
+**Regel:** Ein Gate, das Namen oder Pfade sortiert, dedupliziert oder filtert, läuft byteweise (`export LC_ALL=C`).
+Der Test setzt die UTF-8-Locale ausdrücklich und nutzt Namen, die sich nur in Nicht-ASCII-Zeichen unterscheiden.
+Aus Factory-Task #147 (`/review` Runde 3; der Fehler kam mit dem Fix aus Runde 2).
+
+---
+
 ## Querregel
 
 `set -euo pipefail` ist Default, aber **`-e` bewusst weglassen, wo Befehls-Fehler explizit
