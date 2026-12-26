@@ -2,7 +2,7 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
+- [x] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
@@ -155,7 +155,7 @@ Keine. Entscheidungen E1–E5 (2026-12-26) stehen in der Spec: Deckel bleibt bei
 TypeScript-Kernsatz bleibt geladen, Projektdateien dieses Repos werden gekürzt.
 
 ## Review-Findings
-<!-- Wird durch /review befüllt -->
+Runde 1 (2026-12-26): APPROVED, 0 kritisch, 0 wichtig, 7 Nitpicks (optional). Details: [`review-145.md`](review-145.md).
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
