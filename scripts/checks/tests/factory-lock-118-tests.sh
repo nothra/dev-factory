@@ -63,7 +63,8 @@ REPO_118="$TMP_118/repo"
 
 # mk_repo_118 – Wegwerf-Repo mit gepushtem Stand und einem claude-Stub, den Umgebungsvariablen steuern: STUB_REWORK_118=1
 # lehnt das erste Review nach messbaren 2 s ab; STUB_FAIL_118/STUB_INTERRUPT_118 nennen das Skill, das scheitert bzw. einen Interrupt
-# signalisiert; STUB_SECURITY_118 überschreibt den Security-Verdict. Der Aufrufzähler hält die Reports frisch.
+# signalisiert; STUB_FLAKY_118 nennt das Skill, dessen erster Versuch nach messbaren 2 s scheitert; STUB_SECURITY_118
+# überschreibt den Security-Verdict. Der Aufrufzähler hält die Reports frisch.
 mk_repo_118() {
   scaffold_310 "$REPO_118" 118
   printf '# SKILL-pr-shepherd mock\n' > "$REPO_118/.claude/commands/pr-shepherd.md"
@@ -71,6 +72,10 @@ mk_repo_118() {
 #!/bin/sh
 calls=$(cat "$PWD/.stub-calls" 2>/dev/null || echo 0); calls=$((calls + 1)); echo "$calls" > "$PWD/.stub-calls"
 case "$*" in *"SKILL-${STUB_FAIL_118:-keins} "*) exit 1 ;; esac
+case "$*" in
+  *"SKILL-${STUB_FLAKY_118:-keins} "*)
+    [ -f "$PWD/.stub-flaked" ] || { : > "$PWD/.stub-flaked"; /bin/sleep 2; exit 1; } ;;
+esac
 case "$*" in
   *"SKILL-${STUB_INTERRUPT_118:-keins} "*)
     bash "$PWD/scripts/raise-interrupt.sh" 118 MISSING_INFO "Testfall 118" "Angabe ergänzen" >/dev/null ;;
@@ -101,7 +106,7 @@ commit_change_118() { git -C "$REPO_118" -c user.email=t@t -c user.name=t commit
 run_118() {
   local pipeline_args="$1"; shift
   git -C "$REPO_118" checkout -q -- .
-  rm -f "$REPO_118/.stub-reviews"
+  rm -f "$REPO_118/.stub-reviews" "$REPO_118/.stub-flaked"
   # shellcheck disable=SC2086 # Wort-Trennung der Pipeline-Argumente ist gewollt
   OUT_118=$(cd "$REPO_118" && PATH="$REPO_118/bin:$PATH" \
     FACTORY_LINT_COMMAND=true FACTORY_TEST_COMMAND=true FACTORY_COVERAGE_COMMAND=true \
@@ -258,6 +263,37 @@ commit_change_118 "ohne spec"
 run_118 118
 assert_no_lines_118 "gescheiterter Preflight"
 git -C "$REPO_118" reset -q --hard HEAD~1
+
+# Schrittdauer samt Wiederholungsversuch, lokale Uhrzeit (Zone mit 5:45 h Versatz zu UTC) und Gesamtlaufzeit ab
+# Skriptstart, obwohl SECONDS aus der Umgebung vorbelegt ist.
+zone_118='FTY-05:45'
+before_118="$(TZ="$zone_118" date +%H:%M:%S)"
+run_118 118 STUB_FLAKY_118=test TZ="$zone_118" SECONDS=100000
+after_118="$(TZ="$zone_118" date +%H:%M:%S)"
+assert_exit 0 "$RC_118" "#118 AK1: Lauf mit einem Wiederholungsversuch endet mit Exit 0"
+assert_events_118 "$(events_118)" "$happy_118" "#118 AK1: ein Wiederholungsversuch erzeugt keine zusätzliche Zeile"
+assert_true "$(durations_118 | awk '$1 == "/test" && $2 >= 2 { ok = 1 } END { exit !ok }'; echo $?)" \
+  "#118 AK6: der gescheiterte Versuch (2 s) steckt in der Schrittdauer von /test"
+assert_true "$(durations_118 | awk '$3 >= 1000 { late = 1 } END { exit !(NR == 6 && !late) }'; echo $?)" \
+  "#118 AK1: die Gesamtlaufzeit zählt ab Skriptstart, nicht ab einem vorbelegten SECONDS"
+# Der Fall from > to ist der Lauf über Mitternacht.
+assert_true "$(awk -v from="$before_118" -v to="$after_118" '
+  / abgeschlossen \(.* gesamt / { n++; ok = from <= to ? ($1 >= from && $1 <= to) : ($1 >= from || $1 <= to); if (!ok) bad = 1 }
+  END { exit !(n == 6 && !bad) }' <<< "$OUT_118"; echo $?)" "#118 AK1: die Uhrzeit ist die lokale Zeit"
+
+# FS118.1 – die Abbruchzeile nennt die Dauer des abgebrochenen Schritts und daneben die Gesamtlaufzeit: 2 s im ersten
+# Review, weitere 2 s im Gate von /test, das danach scheitert.
+run_118 118 STUB_REWORK_118=1 FACTORY_COVERAGE_COMMAND="/bin/sleep 2; false"
+assert_exit 1 "$RC_118" "#118 FS1: Abbruch nach langsamem Gate endet mit Exit 1"
+abort_times_118="$(awk '
+  function seconds(text,  parts, n, i, total) {
+    gsub(/[()s]/, "", text); n = split(text, parts, /[hm]/); total = 0
+    for (i = 1; i <= n; i++) total = total * 60 + parts[i]
+    return total
+  }
+  / \/test abgebrochen \(.* gesamt / { print seconds($4), seconds($7) }' <<< "$OUT_118")"
+assert_true "$(awk '$1 >= 2 && $2 >= $1 + 2 { ok = 1 } END { exit !ok }' <<< "$abort_times_118"; echo $?)" \
+  "#118 FS1: Abbruchzeile mit eigener Schrittdauer und Gesamtlaufzeit (erhalten: ${abort_times_118})"
 
 # FS118.4 – Mutation: das Erzeugen jeder Zeile scheitert; Exit-Codes und Ablauf bleiben. Zugleich Beleg zu AK118.12: ohne die
 # Ausgabe fehlen genau die Ereignisse, die die Folgen oben verlangen.
