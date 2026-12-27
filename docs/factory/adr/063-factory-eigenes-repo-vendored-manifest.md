@@ -1152,6 +1152,7 @@ Ursprungs-Projekt (nothra/tch-gastro-services#441: Update-PR, Token-Recht, Ende-
   | Lesson (`/codify`) | `create_factory_issue` + `lesson-vorschlag` | `docs/factory/lessons/` | `docs/project/lessons/` |
 
   Der Eigenbetrieb behält seine Datei-Wege (Q1); der Bestand von `kleinfunde.md` wird nicht migriert.
+  Ergänzt im Nachtrag 2026-12-27 (E76).
 - **E44 · `create_factory_issue` delegiert.** Signatur und Kontrakt wie `create_issue`. Ablauf: (1) Inhaltsprüfung
   (E46) auf Titel und Body (Herkunftsfelder je Feld, E45), (2) Eigenbetrieb → unverändert `create_issue_idempotent` im eigenen Repo,
   (3) Konsument → Ziel aus `upstream.repo` (`fl_upstream_repo`, Default `nothra/dev-factory` aus
@@ -1164,7 +1165,8 @@ Ursprungs-Projekt (nothra/tch-gastro-services#441: Update-PR, Token-Recht, Ende-
   `FACTORY_TASK_ID`, sonst aus dem Branch-Namen `<typ>/<id>-…`; PR-Link aus `gh pr view --json url` für den
   aktuellen Branch. Kein Wert bricht die Anlage ab – auch nicht die Inhaltsprüfung (E46): sie prüft jedes Feld einzeln,
   ein abgelehntes Feld steht als `unbekannt` im Block, stderr nennt Feld und Kategorie (aus `/review` Runde 1: der
-  Skill kann ein Herkunftsfeld nicht umformulieren, ein Exit 3 ließe den Fund verloren gehen).
+  Skill kann ein Herkunftsfeld nicht umformulieren, ein Exit 3 ließe den Fund verloren gehen). Ergänzt im Nachtrag
+  2026-12-27 (E75).
 - **E46 · Inhaltsprüfung, eine Heuristik-Quelle.** Neue sourcebare Bibliothek `scripts/lib/content-guard.sh`
   (Seite `factory`): Konstante mit dem Credential-Muster (heute in `pre-commit.sh` Check 4) und Funktion
   `content_guard_check <text>` mit drei Kategorien `credential`, `email`, `env-wert`. `pre-commit.sh` bezieht sein

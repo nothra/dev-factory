@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -55,6 +55,10 @@ Runde 1 (`tasks/review-94.md`), Stand nach `/implement` am 2026-12-27:
 
 ## Testunabhängigkeit
 - Tests: Sub-Agent factory-test
+
+## Refactoring
+Kein neues Verhalten. Aus den Review-Nitpicks: Mutationsprobe zu AK94.4 hängt nicht mehr an der Array-Reihenfolge,
+der Kommentar an `repeats_rule_94` nennt dessen Grenze, E43 und E45 in Factory-ADR-063 verweisen auf den Nachtrag.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

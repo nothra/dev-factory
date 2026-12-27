@@ -116,7 +116,7 @@ assert_true "$([ -z "$(missing_94 "$(prerequisites_94 "$late_94")" "${INSTALL_HI
 
 # ── AK94.4 · die Skills wiederholen die Regel nicht (den Verweis prüft #91 AK2.12) ────────────────────────────────────
 # repeats_rule_94 <datei> – 0, wenn die Datei eine Aussage der Formulierungsregel oder des Sichtbarkeitshinweises trägt;
-# eine fehlende Datei zählt als Verstoß (fail-closed)
+# eine fehlende Datei zählt als Verstoß (fail-closed). Grenze: nur wörtliche Wiederholungen, keine Umformulierungen
 repeats_rule_94() {
   local text statement
   [ -r "$1" ] || return 0
@@ -129,7 +129,7 @@ repeats_rule_94() {
 for sk_94 in review security-review test refactor codify; do
   assert_true "$(! repeats_rule_94 "$FACTORY_ROOT_94/.claude/commands/$sk_94.md"; echo $?)" "#94 AK94.4: /$sk_94 wiederholt die Regel nicht"
 done
-{ cat "$FACTORY_ROOT_94/.claude/commands/review.md"; printf '\nIm Fund stehen %s.\n' "${WORDING_94[1]}"; } > "$TMP_94/skill.md"
+{ cat "$FACTORY_ROOT_94/.claude/commands/review.md"; printf '\nIm Fund stehen keine Fachinhalte.\n'; } > "$TMP_94/skill.md"
 assert_true "$(repeats_rule_94 "$TMP_94/skill.md"; echo $?)" "#94 AK94.4 (Mutation): Regel in einem Skill wiederholt → Guard rot"
 assert_true "$(repeats_rule_94 "$TMP_94/fehlt.md"; echo $?)" "#94 AK94.4: fehlende Skill-Datei zählt als Verstoß (fail-closed)"
 
