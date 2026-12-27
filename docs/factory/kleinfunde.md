@@ -410,13 +410,6 @@
 - **Fix:** In `backup_all_targets` vor `backup_target` auch für `manifest-paths.txt` `check_target_path` aufrufen (wie schon für die Vorlagen-Pfade in derselben Funktion). Eine Zeile plus Test.
 - **Herkunft:** `/security-review` zu Task 92 (out-of-scope, vorbestehend aus dem Abhol-Modus).
 
-### `/codify` scheitert bei umfangreichen Review- und Security-Reports am Turn-Limit
-
-- **Wo:** `factory.defaults.yml:92` (`codify: { tier: light, max_turns: 8 }`), gepinnt in `scripts/checks/tests/run-tests.sh:1399`, verifiziert am 2026-12-05.
-- **Was:** Zu Task 92 (drei Review-Runden, Security-Report mit sieben Punkten) erreichte `/codify` dreimal hintereinander das Limit von 8 Turns; die Pipeline brach vor `/pr-shepherd` ab, Codify wurde interaktiv nachgeholt.
-- **Fix:** `max_turns` für `codify` auf 15 anheben und den Pin im Test nachziehen. Zwei Zeilen.
-- **Herkunft:** `/codify` zu Task 92 (Pipeline-Abbruch `/codify failed after 3 attempts`).
-
 ### Inhaltsprüfung: grep ohne `LC_ALL=C` übersieht Token hinter ungültigem UTF-8-Byte (unverifiziert)
 
 - **Wo:** `scripts/lib/content-guard.sh:78` (`_cg_grep`, linke Grenze `_CG_LEFT_EDGE` in Zeile 53) und `scripts/checks/pre-commit.sh:124` (`diff_check`), verifiziert am 2026-12-08.
