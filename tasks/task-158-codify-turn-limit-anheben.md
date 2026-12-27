@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 `skills.codify.max_turns` in `factory.defaults.yml` von 8 auf 20 anheben. `/codify` riss das Limit in 15 von 22 Läufen
@@ -40,6 +40,9 @@ AK17-Test die Abweichung zu Spec 49. Zahlen gegen `tasks/telemetry-*.csv` nachge
 
 ## Codify-Notizen
 Keine neuen Regeln; Begründung in `codify-158.md`.
+
+## Abschluss-Notizen
+PR-Shepherd 2026-12-27: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `fix/158-codify-turn-limit-anheben`
