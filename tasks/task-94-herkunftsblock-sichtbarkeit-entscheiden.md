@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Der Herkunftsblock und der Fund-Text aus `create_factory_issue` sind im öffentlichen Factory-Repo sichtbar. Das wird
@@ -64,6 +64,9 @@ der Kommentar an `repeats_rule_94` nennt dessen Grenze, E43 und E45 in Factory-A
 
 ## Codify-Notizen
 Report in `tasks/codify-94.md`. Lesson zum Hinweis „vor" einem Schritt ergänzt; Folge-Issues #157 und #158.
+
+## Abschluss-Notiz
+PR-Shepherd 2026-12-27: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `feature/94-herkunftsblock-sichtbarkeit-entscheiden`
