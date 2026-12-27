@@ -24,7 +24,7 @@ Harness-Unabhängigkeit eine mögliche Weiterentwicklung ist. Issue #99.
 - [x] GIVEN ein bestehendes Projekt mit eigenen Dateien WHEN die Befehle aus `INSTALL.md` (Weg B) ausgeführt werden THEN gelingt das Abholen ohne `--adopt`, eigene Dateien bleiben erhalten und der Push läuft durch die Hooks (Test in der Projekt-Suite).
 - [x] `/setup-project` verweist auf `INSTALL.md` und nennt beide Wege.
 - [x] `/setup-project` nennt die Vorlagen-Config auch für bestehende Projekte.
-- [x] Weg B meldet ignorierte Factory-Dateien vor dem Commit und öffnet einen PR, der das Gate `pr-closes-issue` besteht (Test in der Projekt-Suite).
+- [ ] Weg B meldet ignorierte Factory-Dateien vor dem Commit und öffnet einen PR, der das Gate `pr-closes-issue` besteht (Test in der Projekt-Suite).
 - [x] `QUICKSTART.md` und `INSTALL.md` erklären die Werkzeuge gleichlautend (wofür, installieren, prüfen); `OPERATING.md` §0.1 verweist darauf.
 - [x] `OPERATING.md` beschreibt nur den Betrieb der Factory; Verweise auf ein Betriebsdokument des Projekts (`docs/project/betrieb.md`) entfallen.
 - [x] `OPERATING.md` enthält keinen Platzhalter für den entfallenen CI-Start (§0.4) mehr und ist lückenlos nummeriert; alle Verweise auf die Abschnitte stimmen (Test in der Projekt-Suite).
@@ -70,7 +70,8 @@ Der neue Link-Test fand zwei tote Links: ADR-008 auf das alte §0.4 und §2.2, d
 
 ## Review-Findings
 Runde 1 (2026-12-27): NEEDS_REWORK, fünf wichtige Findings, siehe `tasks/review-99.md`. Alle Findings behoben; den Patch für
-`.claude/**` hat der Mensch angewendet, die Patch-Datei ist entfernt. Runde 2 steht aus.
+`.claude/**` hat der Mensch angewendet, die Patch-Datei ist entfernt. 
+Runde 2 (2026-12-27): NEEDS_REWORK, drei wichtige Findings zu Weg B.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
