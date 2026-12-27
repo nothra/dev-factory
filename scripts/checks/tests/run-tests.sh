@@ -6170,8 +6170,8 @@ assert_contains_286 "$rvlib_flat_312" "VIER Funktionen" \
 operating_flat_312=$(flat_286 "$OPERATING_MD")
 assert_contains_286 "$operating_flat_312" 'nur ein eindeutiges `PASSED`' \
   "#312 AK13: OPERATING.md nennt die neue Gate-Polarität in der Eigenschaften-Liste"
-assert_contains_286 "$operating_flat_312" 'ein fehlender oder mehrdeutiger Verdict stoppt genauso' \
-  "#312 AK13: OPERATING.md §4.2 nennt den fehlenden/mehrdeutigen Verdict als Stopp-Grund"
+assert_contains_286 "$operating_flat_312" 'fehlender Report, Report ohne auswertbaren Verdict-Anker) bricht vor dem Merge ab' \
+  "#312 AK13: OPERATING.md §1.2 nennt den fehlenden/mehrdeutigen Verdict als Stopp-Grund"
 
 # ─── Task 314 (ADR-045): Prozess-Messung real betreiben ──────────────────────
 # metrics.sh läuft als Abschluss-Schritt jedes run-pipeline.sh-Laufs (EXIT-Trap, fail-open,

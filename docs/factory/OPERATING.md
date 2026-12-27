@@ -299,14 +299,20 @@ bash scripts/run-pipeline.sh <task-id> --no-telemetry     # ohne Telemetrie-Erhe
 Ohne `PR_SHEPHERD=true` endet der Lauf am merge-reifen Stand; mit ihm fährt er zusätzlich den
 PR-Lifecycle bis zum (Auto-)Merge. **Eigenschaften:**
 
-- **Preflight:** PROJECT-CONTEXT ohne Platzhalter, sauberer Working Tree, Spec empfohlen (fehlt sie,
-  Warnung → erst 1.1), stale Interrupt-Sentinel wird entfernt.
+- **Preflight:** PROJECT-CONTEXT ohne Platzhalter, sauberer Working Tree, Spec vorhanden (siehe unten),
+  stale Interrupt-Sentinel wird entfernt.
 - **Review-Loop** mit **Circuit Breaker**: `MAX_REVIEW_ITERATIONS` (Default 2) – danach `exit 2`,
   Mensch übernimmt.
 - **Security-Gate (fail-closed, nothra/tch-gastro-services#312):** Es passiert **nur ein eindeutiges `PASSED`** – alles
   andere (`NEEDS_FIXES`, fehlender Report, Report ohne auswertbaren Verdict-Anker) bricht vor dem
   Merge ab. Im `--dry-run` wird das Gate übersprungen (dort läuft kein Skill, also entsteht auch
-  kein Report).
+  kein Report). Eine Korrekturschleife wie beim Review gibt es nicht: Du behebst die Findings und startest neu. Bei
+  `PASSED` läuft die Pipeline ohne menschliche Freigabe weiter. Bewusst akzeptierte Restpunkte stehen **begründet** im
+  Report und als Backlog-Issue, nie stillschweigend.
+  Rufst du `/security-review` einzeln auf ([2.1](#21-die-pipeline-schritte-einzeln)), wertet kein Skript das Ergebnis aus.
+  Der Skill hakt bei `PASSED` „Security-Review bestanden" in der Task-Datei ab; ein fehlender Haken verhindert den Merge
+  nur, wenn `task-checkboxes` als Required Check eingetragen ist
+  ([0.5](#05-required-check-task-checkboxes-eintragen-jedes-repo-nach-dem-merge-des-workflows)).
 - **Hält an den Menschen-Gates** (`FACTORY_STAGE=3`): Erkennt ein Agent eine nicht automatisierbare
   Entscheidung, ruft er `raise-interrupt.sh` und die Pipeline **stoppt hart** (ADR-004, Abschnitt 3).
   Kein stiller Durchlauf.
@@ -444,15 +450,7 @@ auch (und gerade) im automatisierten Weg aus Abschnitt 1.
 schon **vorab** interaktiv in [1.1](#11-anforderung-schärfen-mensch-interaktiv--bleibt-handarbeit)
 klären. In Stage 2 fragt der Agent interaktiv; in Stage 3 löst er den `ADR`-Interrupt aus.
 
-### 4.2 Security-Freigabe
-
-`/security-review` ist das **letzte Gate vor Merge**. Ergebnis `NEEDS_FIXES` = **Stopp**:
-kritische/wichtige Findings werden behoben (nicht wegdiskutiert). Allgemeiner gilt seit nothra/tch-gastro-services#312
-fail-closed: weiter geht es nur mit einem eindeutigen `PASSED` – ein fehlender oder mehrdeutiger
-Verdict stoppt genauso. Bewusst akzeptierte Rest-Punkte gehören **begründet** in den Report und
-als Backlog-Issue heraus – nie stillschweigend.
-
-### 4.3 Destruktive Produktions-Migrationen
+### 4.2 Destruktive Produktions-Migrationen
 
 Automatisch laufen nur **additive/geprüfte** Migrationen. Destruktive Migrationen mit echtem
 Produktions-Datenbestand sind ein **Menschen-Gate**: eigene ADR, Datensicherung/Rücklaufplan,

@@ -59,7 +59,8 @@ danach Checkbox setzen und die Patch-Datei löschen. Patch angewendet, Patch-Dat
 
 Rebase auf `main` am 2026-12-27 (Freigabe des Menschen, Force-Push auf den PR-Branch). Danach Nummerierung in `OPERATING.md`: Der
 unbeaufsichtigte Start in CI ist mit #109 entfallen, der Platzhalter §0.4 ist gelöscht. 0.5–0.8 → 0.2–0.5 und 1.4 → 1.3; Verweise in Skripten,
-Workflow, Tests, ADRs und Doku nachgezogen, CHANGELOG-Eintrag gesetzt. ADR-045 und ADR-068 nennen den alten Abschnitt als „damals §0.4".
+Workflow, Tests, ADRs und Doku nachgezogen, CHANGELOG-Eintrag gesetzt. §4.2 „Security-Freigabe" aufgelöst (automatisches Gate, keine menschliche
+Freigabe): Inhalt steht in §1.2, 4.3 → 4.2. Der Widerspruch „Spec empfohlen" in §1.2 ist behoben. ADR-045 und ADR-068 nennen den alten Abschnitt als „damals §0.4".
 Der neue Link-Test fand zwei tote Links: ADR-008 auf das alte §0.4 und §2.2, dessen Anker das ⚠️ in der Überschrift verfälschte.
 
 ## Offene Fragen

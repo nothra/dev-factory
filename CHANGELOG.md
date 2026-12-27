@@ -23,6 +23,7 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
   bestehende Projekte nennt jetzt die nötige Vorbereitung; ohne sie brach `factory-sync.sh` ab. `docs/factory/OPERATING.md`
   beschreibt nur noch den Betrieb der Factory, ohne Verweise auf ein Betriebsdokument des Projekts. Der Platzhalter 0.4 ist
   entfallen, die Abschnitte sind lückenlos nummeriert: 0.5 bis 0.8 heißen jetzt 0.2 bis 0.5, aus 1.4 wird 1.3.
+  Das Security-Gate steht nur noch in 1.2, weil es kein Menschen-Gate ist; aus 4.3 wird 4.2.
   **Für Konsumenten zu tun:** eigene Verweise auf `NEW-PROJECT.md` und auf die umnummerierten Abschnitte anpassen; die alte
   Datei entfernt `factory-sync.sh`.
 
