@@ -24,7 +24,7 @@
 - [x] [qualitaet] `docs/factory/kleinfunde.md:317` – Fundort `OPERATING.md:201` zeigt auf die falsche Zeile.
 - [x] [qualitaet] `QUICKSTART.md:106`, `docs/factory/INSTALL.md:123` – Befehle zum Abholen und für den ersten Commit stehen doppelt und ohne Drift-Guard.
 - [x] [qualitaet] `scripts/project/tests/run-tests.sh:1646` – Variablen tragen weiter das Präfix `np_` (für „new project").
-- [ ] [architektur] `.claude/commands/setup-project.md` – „Vorlage aus `factory-sync.sh --init`" gilt nur für Weg A; Änderung nur über den Patch-Workflow; `tasks/patch-99.diff` liegt bereit.
+- [x] [architektur] `.claude/commands/setup-project.md` – „Vorlage aus `factory-sync.sh --init`" gilt nur für Weg A; Änderung nur über den Patch-Workflow; Patch vom Menschen angewendet.
 - [x] [architektur] `docs/factory/OPERATING.md:386` – `docs/CHANGELOG.md` als „Konvention des Repos" ist eine Projektannahme (Bestand vor dem PR).
 - [x] [architektur] `templates/README.md:14` – Aufruf von `start-work.sh` weicht von `INSTALL.md` und `QUICKSTART.md` ab (Bestand vor dem PR).
 

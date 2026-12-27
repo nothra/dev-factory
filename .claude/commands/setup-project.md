@@ -79,7 +79,7 @@ Ziel: dem Team einen **begründeten** Config-Vorschlag machen, nicht nur eine le
 
 ### a) Ausgangs-Config erkennen
 
-- **Vorlage aus `factory-sync.sh --init`** (Platzhalter-Kommandos mit Kommentar „ANPASSEN"): das ist der erwartete
+- **Vorlage aus `factory-sync.sh --init`** bzw. bei bestehenden Projekten aus `templates/` (Platzhalter-Kommandos mit Kommentar „ANPASSEN"): das ist der erwartete
   Ausgangszustand – die Platzhalter ersetzen und die Datei behalten; keine Rückfrage, ob sie überschrieben werden darf.
 - **Bereits angepasste Config** (keine Platzhalter mehr): **nicht** stillschweigend überschreiben. Hinweisen und um
   Bestätigung bitten; ohne Bestätigung die Datei unangetastet lassen.
@@ -108,7 +108,7 @@ ADR-009 §D) — nicht anbieten; sonst unbekannter Key → Gate fail-closed.
 
 Nach Bestätigung `factory.config.yml` schreiben — **nur** in den Defaults bekannte
 Knöpfe, keine unbekannten Keys, keine Begründungs-Kopie (höchstens ein **Verweis** auf
-`factory.defaults.yml` ohne `@tag:`-Body). Grundlage ist die Vorlage aus `--init`; fehlt sie, dient
+`factory.defaults.yml` ohne `@tag:`-Body). Grundlage ist die Vorlage aus a); fehlt sie, dient
 `factory.config.yml.example` als Vorlage.
 
 ### d) Über das Gate validieren — sonst keine Datei hinterlassen
