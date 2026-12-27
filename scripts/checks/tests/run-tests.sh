@@ -3524,6 +3524,7 @@ if [ "$HAS_YQ" = 1 ]; then
   printf '## Empfehlung\nAPPROVED\n' > "$R49/tasks/review-49.md"
   git -C "$R49" add .; git -C "$R49" -c user.email=t@t -c user.name=t commit -q -m review
   run_dry_49 "$R49"
+  # codify: 20 seit #158; docs/specs/spec-49-turn-limit-implement.md AK17 nennt den früheren Wert 8.
   for case_49 in "review:30" "security-review:30" "test:20" "refactor:20" "codify:20"; do
     grep_in "$OUT_49" -qE "Starte: /${case_49%%:*} 49 \(model: [^,]+, max ${case_49#*:} turns\)"
     assert_true "$?" "#49 AK17: /${case_49%%:*} behält max ${case_49#*:} turns bei einer 18-AK-Spec"

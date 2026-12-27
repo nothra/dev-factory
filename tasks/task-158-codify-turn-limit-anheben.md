@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -32,6 +32,11 @@ drei Versuche und die Pipeline brach ab. `/pr-shepherd` bleibt bei 8: kein Abbru
 
 ## Testunabhängigkeit
 - Tests: Sub-Agent factory-test
+
+## Refactoring-Notizen
+Kein Verhalten geändert, keine Struktur umgebaut. Die drei Nitpicks aus `review-158.md` sind behoben: `@reason` nennt die
+Herkunft der Zahlen (Input-Tokens, Task 66 ohne CSV) und die Wahl von 20, `CHANGELOG.md` die Ableitung, ein Kommentar am
+AK17-Test die Abweichung zu Spec 49. Zahlen gegen `tasks/telemetry-*.csv` nachgerechnet. Suite: 4165 grün, 0 rot.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

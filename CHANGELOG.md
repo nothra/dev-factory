@@ -7,8 +7,8 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ### Geändert
 
-- **`/codify` bekommt 20 statt 8 Turns (#158):** Das alte Limit riss in 15 von 22 gemessenen Pipeline-Läufen mindestens
-  einmal; scheiterten alle drei Versuche, brach die Pipeline vor `/pr-shepherd` ab. `/pr-shepherd` bleibt bei 8.
+- **`/codify` bekommt 20 statt 8 Turns (#158):** Das alte Limit riss in 15 von 22 Pipeline-Läufen mit Telemetrie
+  mindestens einmal (Turns aus den Input-Tokens abgeleitet); scheiterten alle drei Versuche, brach die Pipeline vor `/pr-shepherd` ab. `/pr-shepherd` bleibt bei 8.
   **Für Konsumenten zu tun:** nichts; ein eigenes `skills.codify.max_turns` in `factory.config.yml` gilt weiter.
 
 ## v0.13.0 – 2026-12-27
