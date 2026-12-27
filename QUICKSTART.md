@@ -53,8 +53,8 @@ git clone --depth 1 --branch "$VERSION" https://github.com/nothra/dev-factory.gi
 
 ## 3. Factory einbinden
 
-> **Öffentlich sichtbar:** Findet ein Skill in deinem Projekt einen Fehler der Factory oder ein Learning zur Factory, legt
-> er dafür ein Issue im öffentlichen Repo `nothra/dev-factory` an, auch aus einem privaten Projekt. Damit werden unter
+> **Öffentlich sichtbar:** Findet ein Skill in deinem Projekt etwas zur Factory, etwa einen Fehler, eine Verbesserung oder
+> ein Learning, legt er dafür ein Issue im öffentlichen Repo `nothra/dev-factory` an, auch aus einem privaten Projekt. Damit werden unter
 > anderem der Name deines Repos und die Beschreibung des Funds öffentlich. Das lässt sich nicht abschalten.
 > **Mit dem Einbinden der Factory erklärst du dich damit einverstanden.** Was genau sichtbar wird:
 > [`git-workflow.md` → „Fund-Ablage: Factory oder Projekt"](docs/factory/guidelines/git-workflow.md).

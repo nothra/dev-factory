@@ -51,8 +51,8 @@ Version neue Modelle nicht kennt.
 
 ### Repo
 
-> **Öffentlich sichtbar:** Findet ein Skill in deinem Projekt einen Fehler der Factory oder ein Learning zur Factory, legt
-> er dafür ein Issue im öffentlichen Repo `nothra/dev-factory` an, auch aus einem privaten Projekt. Damit werden unter
+> **Öffentlich sichtbar:** Findet ein Skill in deinem Projekt etwas zur Factory, etwa einen Fehler, eine Verbesserung oder
+> ein Learning, legt er dafür ein Issue im öffentlichen Repo `nothra/dev-factory` an, auch aus einem privaten Projekt. Damit werden unter
 > anderem der Name deines Repos und die Beschreibung des Funds öffentlich. Das lässt sich nicht abschalten.
 > **Mit dem Einbinden der Factory erklärst du dich damit einverstanden.** Lies vorher, was genau sichtbar wird: [`git-workflow.md` → „Fund-Ablage: Factory oder Projekt"](guidelines/git-workflow.md).
 

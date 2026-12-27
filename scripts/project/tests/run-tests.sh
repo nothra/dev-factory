@@ -2072,6 +2072,7 @@ echo "#94 Hinweis auf öffentliche Funde in QUICKSTART und README:"
 
 HINT_94=(
   'Öffentlich sichtbar'
+  'etwas zur Factory, etwa einen Fehler, eine Verbesserung oder ein Learning'
   'öffentlichen Repo `nothra/dev-factory`'
   'auch aus einem privaten Projekt'
   'der Name deines Repos'

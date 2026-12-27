@@ -50,7 +50,7 @@ WORDING_94=(
 )
 INSTALL_HEAD_94='> **Öffentlich sichtbar'
 INSTALL_HINT_94=(
-  'einen Fehler der Factory oder ein Learning'
+  'etwas zur Factory, etwa einen Fehler, eine Verbesserung oder ein Learning'
   'öffentlichen Repo `nothra/dev-factory`'
   'auch aus einem privaten Projekt'
   'der Name deines Repos'

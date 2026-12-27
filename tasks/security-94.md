@@ -12,9 +12,9 @@ Geprüfter Stand: `b6f37fa` (2026-12-27), zweite Prüfung nach der Ergänzung AK
 ## Hinweise
 - [ ] [Information Disclosure] Out of scope, besteht seit #91: Ein Factory-Fund, der eine Schwachstelle beschreibt, wird aus
   einem Konsumenten automatisch als öffentliches Issue angelegt. Erfasst in #157.
-- [ ] [Transparenz] Der Hinweis in `QUICKSTART.md`, `README.md` und `INSTALL.md` nennt nur „einen Fehler der Factory oder ein
+- [x] [Transparenz] Der Hinweis in `QUICKSTART.md`, `README.md` und `INSTALL.md` nennt nur „einen Fehler der Factory oder ein
   Learning". Öffentlich angelegt werden auch andere Funde (Verbesserungen, Testlücken, Kleinfunde, Security-Funde). Die
-  Zustimmungsklausel ist damit enger als das Verhalten.
+  Zustimmungsklausel ist damit enger als das Verhalten. Behoben: Der Hinweis nennt jetzt „etwas zur Factory“.
 - [ ] [Transparenz] Bereits eingebundene Konsumenten erfahren beim Update nichts von der Klausel. Empfehlung: Hinweis im
   `CHANGELOG.md` beim nächsten Release.
 
