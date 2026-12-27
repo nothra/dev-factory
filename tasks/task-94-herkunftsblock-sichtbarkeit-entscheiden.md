@@ -31,7 +31,12 @@ Wortlaut in der Spec.
 ## Technische Notizen
 - Reine Doku-Änderung plus Drift-Guard, kein Eingriff in `create-issue.sh` oder `content-guard.sh`.
 - Vorbild für den Guard: Abschnitt „AK2.12" in `scripts/checks/tests/factory-lock-91-tests.sh`.
-- ADR: Nachtrag in Factory-ADR-063 (zu E45), kein neuer ADR.
+- ADR: Nachtrag 2026-12-27 in Factory-ADR-063 (E75, E76), kein neuer ADR. AK94.6 ist damit inhaltlich erfüllt.
+- `git-workflow.md`: Regel im Abschnitt „Fund-Ablage: Factory oder Projekt" zwischen dem Aufruf-Beispiel und „Ergebnis von
+  `create_factory_issue` auswerten" ergänzen (keine neue Überschrift mit dem Regelnamen, der Guard AK2.12 zählt sie).
+- `INSTALL.md`: Hinweis unter „1. Voraussetzungen" → „Repo". Dort steht auch `gh repo create … --private` (Weg A).
+- Drift-Guard: neue Datei `scripts/checks/tests/factory-lock-94-tests.sh` oder Ergänzung in `factory-lock-91-tests.sh`; vorher
+  prüfen, wie `run-tests.sh` die Dateien einbindet und ob OWNERSHIP sie per Glob abdeckt. Mutationsprobe je Stelle (AK94.7).
 
 ## Offene Fragen
 Keine. Q1 und Q2 sind am 2026-12-27 entschieden (Spec → „Entscheidung").
