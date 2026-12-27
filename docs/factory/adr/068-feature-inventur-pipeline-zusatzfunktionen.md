@@ -51,7 +51,7 @@ Entfernt werden in einer Folge-Task (§7, A):
 - `scripts/factory-poll.sh` und `.github/workflows/factory-poll.yml` samt Tests und `OWNERSHIP.md`-Zeilen
 - die Label-Zustandsmaschine `factory::run/running/done/failed/interrupted`: Doku in `git-workflow.md` („GitHub-Labels“),
   Labels in den Repos nur mit Freigabe
-- `OPERATING.md` §0.4 (Async-Start) und die Verweise darauf, die Zeile „Async-Start“ in `FACTORY.md`
+- `OPERATING.md`, damals §0.4 (Async-Start) und die Verweise darauf, die Zeile „Async-Start“ in `FACTORY.md`
 - **der CI-Weg von `FACTORY_CREATE_ISSUE_TOKEN`:** Er lief im Job `factory-poll` (ADR-063, Nachtrag E67–E72, #103). Mit
   dem Job entfällt der einzige CI-Aufrufer. `create_factory_issue` bleibt für lokale Läufe unverändert. Ob das Token
   ganz entfällt oder für einen künftigen CI-Aufrufer dokumentiert bleibt, entscheidet die Folge-Task.

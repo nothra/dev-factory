@@ -1,13 +1,16 @@
-# /setup-project – Factory-Initialisierung für neues Projekt
+# /setup-project – Factory im Projekt einrichten
 
-Dieser Skill wird **einmalig zu Beginn eines neuen Projekts** ausgeführt – im Regelfall als erste Task in einem Repo,
-das nach `docs/factory/NEW-PROJECT.md` per `factory-sync.sh --init <version>` aufgesetzt wurde. Er analysiert das
+Dieser Skill wird **einmalig nach dem Einbinden der Factory** ausgeführt – im Regelfall als erste Task in einem neuen oder
+bestehenden Repo, in das die Factory nach `docs/factory/INSTALL.md` (Weg A oder Weg B) geholt wurde. Er analysiert das
 Projekt und ersetzt die `{{…}}`-Platzhalter, die die Vorlagen der Anpassungsstellen mitbringen.
 
-**Ausgangszustand nach `--init`:** Die Anpassungsstellen (`scripts/checks/customization-points.txt`) liegen als Vorlage
+**Ausgangszustand nach dem Einbinden:** Die Anpassungsstellen (`scripts/checks/customization-points.txt`) liegen als Vorlage
 vor – `CLAUDE.md`, `README.md`, `docs/factory/PROJECT-CONTEXT.md` mit `{{…}}`-Platzhaltern, `factory.config.yml` und
 `.github/workflows/ci.yml` mit Platzhalter-Kommandos (Kommentar „ANPASSEN"). Alles andere sind übernommene
 Factory-Dateien (`factory.lock`): **nicht ändern** – das Integritäts-Gate schlägt sonst fehl.
+
+In einem bestehenden Projekt (Weg B) können `CLAUDE.md`, `README.md` oder `ci.yml` schon eigene Inhalte haben: diese behalten
+und nur ergänzen, was fehlt.
 
 ## Aufgabe
 
@@ -63,7 +66,7 @@ Factory-Dateien (`factory.lock`): **nicht ändern** – das Integritäts-Gate sc
    ```
    Factory initialisiert für: [Projektname]
    Tech-Stack: [Stack]
-   Nächster Schritt: PR dieser Task mergen, dann Secret und Ruleset einrichten (docs/factory/NEW-PROJECT.md)
+   Nächster Schritt: PR dieser Task mergen, dann Secret und Ruleset einrichten (docs/factory/INSTALL.md)
    ```
 
 ## Factory-Config-Bootstrap
@@ -76,7 +79,7 @@ Ziel: dem Team einen **begründeten** Config-Vorschlag machen, nicht nur eine le
 
 ### a) Ausgangs-Config erkennen
 
-- **Vorlage aus `factory-sync.sh --init`** (Platzhalter-Kommandos mit Kommentar „ANPASSEN"): das ist der erwartete
+- **Vorlage aus `factory-sync.sh --init`** bzw. bei bestehenden Projekten aus `templates/` (Platzhalter-Kommandos mit Kommentar „ANPASSEN"): das ist der erwartete
   Ausgangszustand – die Platzhalter ersetzen und die Datei behalten; keine Rückfrage, ob sie überschrieben werden darf.
 - **Bereits angepasste Config** (keine Platzhalter mehr): **nicht** stillschweigend überschreiben. Hinweisen und um
   Bestätigung bitten; ohne Bestätigung die Datei unangetastet lassen.
@@ -105,7 +108,7 @@ ADR-009 §D) — nicht anbieten; sonst unbekannter Key → Gate fail-closed.
 
 Nach Bestätigung `factory.config.yml` schreiben — **nur** in den Defaults bekannte
 Knöpfe, keine unbekannten Keys, keine Begründungs-Kopie (höchstens ein **Verweis** auf
-`factory.defaults.yml` ohne `@tag:`-Body). Grundlage ist die Vorlage aus `--init`; fehlt sie, dient
+`factory.defaults.yml` ohne `@tag:`-Body). Grundlage ist die Vorlage aus a); fehlt sie, dient
 `factory.config.yml.example` als Vorlage.
 
 ### d) Über das Gate validieren — sonst keine Datei hinterlassen

@@ -145,7 +145,7 @@ read_lock_version() {
 # ─── 2. Token ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 require_token() {
-  local hint="Token anlegen bzw. erneuern: Secret im Environment factory-update (Lauf auf main), nicht als Repository-Secret – docs/factory/OPERATING.md §0.6"
+  local hint="Token anlegen bzw. erneuern: Secret im Environment factory-update (Lauf auf main), nicht als Repository-Secret – docs/factory/OPERATING.md §0.3"
   [ -n "${FACTORY_SYNC_TOKEN:-}" ] || die "FACTORY_SYNC_TOKEN fehlt oder ist leer. $hint"
   printf '%s' "${GITHUB_REPOSITORY:-}" | grep -qE "$FL_SLUG_RE" || die "GITHUB_REPOSITORY ist kein <owner>/<repo>-Slug: '${GITHUB_REPOSITORY:-}'"
   local can_push
@@ -507,7 +507,7 @@ mode_guard() {
   fi
   read_lock_version
   [ -z "${FACTORY_SYNC_TOKEN_REPO_SECRET:-}" ] \
-    || die "FACTORY_SYNC_TOKEN liegt als Repository-Secret – dort sieht es jeder pull_request-Workflow. Als Secret des Environments factory-update hinterlegen und das Repository-Secret löschen: docs/factory/OPERATING.md §0.6"
+    || die "FACTORY_SYNC_TOKEN liegt als Repository-Secret – dort sieht es jeder pull_request-Workflow. Als Secret des Environments factory-update hinterlegen und das Repository-Secret löschen: docs/factory/OPERATING.md §0.3"
   emit_output lock true
 }
 

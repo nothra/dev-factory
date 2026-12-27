@@ -48,7 +48,7 @@ Parser und liest nichts anderes:
 | factory | `.github/workflows/factory-update.yml` | Täglicher Auslöser des Update-PRs auf `chore/factory-update` (ADR-063 E10) |
 | factory | `config/otel.env.example` | Vorlage für die Telemetrie-Erhebung |
 | factory | `docs/factory/FACTORY.md` | Generischer Teil der Agenten-Regeln (aus `CLAUDE.md`, nothra/tch-gastro-services#431) |
-| factory | `docs/factory/OPERATING.md` | Betriebshandbuch der Pipeline; projektspezifische Abschnitte stehen im Betriebsdokument des Projekts (`docs/project/betrieb.md`) |
+| factory | `docs/factory/OPERATING.md` | Betriebshandbuch der Factory: Pipeline, Interrupts, Menschen-Gates, Wartung |
 | factory | `docs/factory/kleinfunde.md` | Kleinfunde zu Factory-Dateien (Q6) |
 | factory | `docs/factory/agents/**` | Agenten-Personas |
 | factory | `docs/factory/guidelines/**` | Coding-/Workflow-Guidelines |
@@ -80,7 +80,7 @@ Parser und liest nichts anderes:
 | factory | `scripts/checks/tests/**` | Self-Test-Suite der Factory |
 | factory | `scripts/checks/tests/lib/**` | gemeinsame Prüf-Helfer der Test-Suiten; Factory- und Projekt-Suite sourcen sie (nothra/tch-gastro-services#432, Q10) |
 | factory | `scripts/factory-sync.sh` | Holt eine Factory-Version ab (`<version>`, ADR-063 E3/E4), setzt ein neues Projekt auf (`--init <version>`, ADR-063 E51–E58) und setzt `settings.json`/`.gitignore` aus Fragmenten zusammen (`--compose`, ADR-063 Q2) |
-| factory | `docs/factory/NEW-PROJECT.md` | Anleitung: neues Projekt per `factory-sync.sh --init` aufsetzen (ADR-063 D10) |
+| factory | `docs/factory/INSTALL.md` | Anleitung: Factory in ein neues oder bestehendes Projekt einbinden (ADR-063 D10, #99) |
 | factory | `.claude/settings.factory.json` | Factory-Anteil der Settings (Hooks, generische Permissions) |
 | factory | `docs/factory/gitignore.factory` | Factory-Anteil der `.gitignore` |
 | factory | `scripts/factory-commit.sh` | Commit/Push-Seam (ADR-019) |
@@ -111,11 +111,12 @@ Parser und liest nichts anderes:
 | project | `CLAUDE.md` | Projekt-Regeln dieses Repos; importiert `FACTORY.md` und `PROJECT-CONTEXT.md` |
 | project | `CONTRIBUTING.md` | Beitragsleitfaden |
 | project | `LICENSE` | Lizenz des Repos (Apache-2.0, wie das Ursprungs-Projekt) |
-| project | `README.md` | Zweck, Herkunftshinweis, Verweis auf `CHANGELOG.md` |
+| project | `QUICKSTART.md` | Kurzanleitung: Voraussetzungen und Einbindung der Factory in ein eigenes Projekt (#99) |
+| project | `README.md` | Zweck, Inhalt, Nutzung und Einbindung, Herkunftshinweis, Verweis auf `CHANGELOG.md` |
 | project | `docs/factory/OWNERSHIP.md` | diese Tabelle; gehört dem Repo, nicht dem Release – ein Konsument bestimmt die Zuordnung über `factory.lock` (Factory-ADR-064 D5) |
 | project | `docs/factory/PROJECT-CONTEXT.md` | Projekt-Gedächtnis dieses Repos (Anpassungsstelle) |
 | project | `docs/specs/**` | Spec-Archiv des Repos |
 | project | `factory.config.yml` | Projekt-Konfiguration (Anpassungsstelle) |
 | project | `scripts/project/**` | Projekt-Erweiterungen dieses Repos: Projekt-Suite `tests/`, Hooks `checks/pre-push.d/` (Factory-ADR-064 D6), Suite-Gate `checks/factory-suite-gate.sh` (commands.test, #51), Container-Lauf der Suiten `lib/` + `container/` und Docker-Prüfung `checks/preflight.d/` (#55) |
 | project | `tasks/**` | Task-, Review- und Telemetrie-Archiv des Repos |
-| project | `templates/**` | Vorlagen der Anpassungsstellen für `factory-sync.sh --init`; Pfad unter `templates/` = Zielpfad im neuen Projekt, gelesen aus der aufrufenden Kopie, nicht ausgeliefert (ADR-063 E53) |
+| project | `templates/**` | Vorlagen der Anpassungsstellen für `factory-sync.sh --init` und Weg B in `INSTALL.md`; Pfad unter `templates/` = Zielpfad im Projekt, gelesen aus der aufrufenden Kopie, nicht ausgeliefert (ADR-063 E53) |

@@ -1784,7 +1784,7 @@ Die Lösung zum Issue aus Factory-Task #24: Der Release-Code läuft in einem eig
 
 ### Ein Prüfer jenseits einer Vertrauensgrenze spiegelt jede Prüfung des Werkzeugs, dessen Ergebnis er prüft – und die Doku nennt die Prüfliste im selben Commit (aus Factory-Task #37, Review-Iteration 1/2)
 
-`publish` prüfte das Bundle gegen Pfade, Modi, Lock und Hashes – aber nicht „keine geschützten Stellen im Manifest", obwohl `factory-sync.sh` genau das ablehnt (Review-Iteration 1, W1): ein böses Release hätte Projektbesitz über das Manifest „legitimieren" können. Der Fix zog ADR-063 E18 und `OPERATING.md` §0.6 nicht mit; das fand erst Iteration 2.
+`publish` prüfte das Bundle gegen Pfade, Modi, Lock und Hashes – aber nicht „keine geschützten Stellen im Manifest", obwohl `factory-sync.sh` genau das ablehnt (Review-Iteration 1, W1): ein böses Release hätte Projektbesitz über das Manifest „legitimieren" können. Der Fix zog ADR-063 E18 und `OPERATING.md` §0.3 nicht mit; das fand erst Iteration 2.
 
 **Regel:** (a) Wird eine Prüfung vom erzeugenden Werkzeug in einen Verifier hinter einer Vertrauensgrenze verlagert, die Prüfliste des Werkzeugs Zeile für Zeile gegen den Verifier legen (Parität), nicht nur gegen die Spec; (b) jede neue Prüfung bekommt Test + Mutationsbeleg **und** die Nennung in ADR, Betriebshandbuch und Doku-Guard im selben Commit.
 
@@ -2135,3 +2135,19 @@ Ausnahmen. Beide Wortlaute nebeneinander lesen; ist der verbleibende enger, dort
 Guard wird nicht abgeschwächt.
 
 → `/implement`, `/review`, `/refactor` – beim Kürzen, Zusammenlegen oder Verschieben von Regeltexten (`FACTORY.md`, `CLAUDE.md`, Guidelines, Skills)
+
+### Abschnitte umnummerieren: Verweise stehen als Link, als `§x.y` und als nackte Zahl (aus Factory-Task #99, `/review` Runde 1)
+
+Nach dem Umnummerieren von `OPERATING.md` prüfte ein neuer Test alle Anker-Links und war grün. Das Ablaufdiagramm nannte
+weiter die alte Nummer, denn dort steht sie ohne Link und ohne `§`. Alle drei Perspektiven fanden es unabhängig.
+
+**Regel:** (1) Nach einer Umnummerierung nach allen drei Formen suchen: Anker (`#14-…`), `§1.4` und die nackte Zahl in Diagrammen,
+Kommentaren und Klammern. (2) Nackte Zahlen im Fließtext zu `§x.y` machen, dann erfasst sie der Guard. (3) Wird eine alte Nummer
+neu belegt, erkennt kein Guard den falschen Verweis: im CHANGELOG nennen und historische Stellen als „damals §x.y" kennzeichnen.
+
+### `git check-ignore -v` meldet auch Ausnahmen (aus Factory-Task #99, `/review` Runde 2)
+
+Eine Prüfung „der Befehl darf nichts ausgeben" nutzte `git check-ignore -v`. Mit `-v` gibt Git auch Treffer auf Ausnahmen
+(`!factory.lock`) aus, obwohl die Datei nicht ignoriert ist. Wer das gemeldete Muster entfernt, ignoriert sie erst dadurch.
+
+**Regel:** Zum Prüfen `git check-ignore` ohne `-v` verwenden, `-v` nur zur Diagnose einer einzelnen Datei.

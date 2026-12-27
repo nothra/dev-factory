@@ -1539,7 +1539,7 @@ echo ""
 echo "#92 Neuprojekt per --init (Vorlagen, Anleitung, Offline-Nachweis):"
 TPL_92="$FACTORY_ROOT/templates"
 POINTS_92="$CHECKS_DIR/customization-points.txt"
-NEW_PROJECT_92="$FACTORY_ROOT/docs/factory/NEW-PROJECT.md"
+INSTALL_DOC_92="$FACTORY_ROOT/docs/factory/INSTALL.md"
 SETUP_92="$FACTORY_ROOT/.claude/commands/setup-project.md"
 NO_TEMPLATE_92="CHANGELOG.md
 .github/workflows/release.yml"   # Anpassungsstellen ohne Vorlage: ein neues Projekt legt sie bei Bedarf selbst an (AK92.1)
@@ -1643,23 +1643,199 @@ else
   skip_yq "#92 AK92.3: Vorlagen parsebar, ci.yml gleichlautend"
 fi
 
-# AK92.9: NEW-PROJECT.md – Abschnitte in Reihenfolge, Verweis auf bestehende Projekte, jeder genannte Pfad existiert
-np_flat_92="$(flat_286 "$NEW_PROJECT_92" 2>/dev/null)"
-np_order_92="$(grep -nE '^## ' "$NEW_PROJECT_92" 2>/dev/null | sed -E 's/^[0-9]+:## //' | tr '\n' '|')"
-np_want_92='1. Voraussetzungen|2. Factory-Kopie: Tag der gewünschten Version klonen|3. Aufsetzen: `factory-sync.sh --init`|4. Erster Commit und Push|5. `/setup-project`|6. Menschliche Schritte: Secret und Ruleset|7. Weitere Tasks|Bestehende Projekte|'
-assert_true "$([ "$np_order_92" = "$np_want_92" ]; echo $?)" "#92 AK92.9: NEW-PROJECT.md – Voraussetzungen, Tag-Klon, --init, erster Commit + Push, /setup-project, menschliche Schritte, weitere Tasks, bestehende Projekte (in Reihenfolge)"
+# AK92.9: INSTALL.md – Abschnitte in Reihenfolge, jeder genannte Pfad existiert
+install_flat_92="$(flat_286 "$INSTALL_DOC_92" 2>/dev/null)"
+install_order_92="$(grep -nE '^## ' "$INSTALL_DOC_92" 2>/dev/null | sed -E 's/^[0-9]+:## //' | tr '\n' '|')"
+install_want_92='1. Voraussetzungen|2. Factory-Kopie: Tag der gewünschten Version klonen|3. Factory einbinden|4. Erster Commit und Push|5. `/setup-project`|6. Menschliche Schritte: Secret und Ruleset|7. Weitere Tasks|'
+assert_true "$([ "$install_order_92" = "$install_want_92" ]; echo $?)" "#92 AK92.9: INSTALL.md – Voraussetzungen, Tag-Klon, Einbinden, erster Commit + Push, /setup-project, menschliche Schritte, weitere Tasks (in Reihenfolge)"
 for frag_92 in 'ohne** README, LICENSE und `.gitignore`' 'FACTORY_SYNC_TOKEN' 'factory-update' 'protect-main' 'factory-sync.sh <version> [--adopt]' 'scripts/start-work.sh' 'factory-sync.sh --init <version>' 'Secret Scanning' 'Push Protection'; do
-  assert_contains_286 "$np_flat_92" "$frag_92" "#92 AK92.9: NEW-PROJECT.md nennt '$frag_92'"
+  assert_contains_286 "$install_flat_92" "$frag_92" "#92 AK92.9: INSTALL.md nennt '$frag_92'"
 done
-np_missing_92=""
-for p_92 in $(grep -oE '(scripts|docs/factory)/[A-Za-z0-9._/-]+\.(sh|md)' "$NEW_PROJECT_92" 2>/dev/null | sort -u); do
-  [ -e "$FACTORY_ROOT/$p_92" ] || np_missing_92="$np_missing_92 $p_92"
+install_missing_92=""
+for p_92 in $(grep -oE '(scripts|docs/factory)/[A-Za-z0-9._/-]+\.(sh|md)' "$INSTALL_DOC_92" 2>/dev/null | sort -u); do
+  [ -e "$FACTORY_ROOT/$p_92" ] || install_missing_92="$install_missing_92 $p_92"
 done
-for p_92 in $(grep -oE '\]\([A-Za-z0-9._/-]+\.md' "$NEW_PROJECT_92" 2>/dev/null | sed 's/^](//' | sort -u); do
-  [ -e "$FACTORY_ROOT/docs/factory/$p_92" ] || np_missing_92="$np_missing_92 $p_92"
+for p_92 in $(grep -oE '\]\([A-Za-z0-9._/-]+\.md' "$INSTALL_DOC_92" 2>/dev/null | sed 's/^](//' | sort -u); do
+  [ -e "$FACTORY_ROOT/docs/factory/$p_92" ] || install_missing_92="$install_missing_92 $p_92"
 done
-grep -qF '/setup-project' "$NEW_PROJECT_92" 2>/dev/null && { [ -e "$SETUP_92" ] || np_missing_92="$np_missing_92 /setup-project"; }
-assert_true "$([ -n "$np_flat_92" ] && [ -z "$np_missing_92" ]; echo $?)" "#92 AK92.9: jeder in NEW-PROJECT.md genannte Skriptpfad, Link und Skill existiert ${np_missing_92:+– fehlt:$np_missing_92}"
+grep -qF '/setup-project' "$INSTALL_DOC_92" 2>/dev/null && { [ -e "$SETUP_92" ] || install_missing_92="$install_missing_92 /setup-project"; }
+assert_true "$([ -n "$install_flat_92" ] && [ -z "$install_missing_92" ]; echo $?)" "#92 AK92.9: jeder in INSTALL.md genannte Skriptpfad, Link und Skill existiert ${install_missing_92:+– fehlt:$install_missing_92}"
+
+# #99: neues und bestehendes Projekt stehen als gleichwertige Wege nebeneinander; die Befehlsblöcke sind in beiden
+# Anleitungen dieselben (die von Weg B werden unten im Offline-Nachweis ausgeführt)
+QUICKSTART_99="$FACTORY_ROOT/QUICKSTART.md"
+OPERATING_99="$FACTORY_ROOT/docs/factory/OPERATING.md"
+# bash_block_99 <datei> <text> → der bash-Block, der <text> enthält
+bash_block_99() {
+  awk -v needle="$2" '/^```bash$/ { block = ""; inside = 1; next }
+       /^```$/ && inside { if (index(block, needle)) printf "%s", block; inside = 0; next }
+       inside { block = block $0 "\n" }' "$1" 2>/dev/null
+}
+# same_block_99 <text> <name> → Test: der Block steht in beiden Anleitungen und ist gleich
+same_block_99() {
+  local install_block; install_block="$(bash_block_99 "$INSTALL_DOC_92" "$1")"
+  assert_true "$([ -n "$install_block" ] && [ "$install_block" = "$(bash_block_99 "$QUICKSTART_99" "$1")" ]; echo $?)" "#99: $2 in INSTALL.md und QUICKSTART.md identisch"
+}
+for doc_99 in "$INSTALL_DOC_92" "$QUICKSTART_99"; do
+  ways_99="$(grep -E '^### Weg [AB]: ' "$doc_99" 2>/dev/null | sort -u | tr '\n' '|')"
+  assert_true "$([ "$ways_99" = '### Weg A: Neues Projekt|### Weg B: Bestehendes Projekt|' ]; echo $?)" "#99: $(basename "$doc_99") beschreibt Weg A (neu) und Weg B (bestehend) gleichrangig"
+done
+same_block_99 'HEAD:main' "erster Commit für Weg A"
+same_block_99 '/templates/.' "Vorbereitungsblock für Weg B"
+same_block_99 'FACTORY_DIR="$PWD"' "Abholen für Weg B"
+same_block_99 'check-ignore' "Prüfung auf ignorierte Factory-Dateien für Weg B"
+same_block_99 'gh pr create' "Commit und Pull Request für Weg B"
+prepare_block_99="$(bash_block_99 "$INSTALL_DOC_92" '/templates/.')"
+fetch_block_99="$(bash_block_99 "$INSTALL_DOC_92" 'FACTORY_DIR="$PWD"')"
+ignore_block_99="$(bash_block_99 "$INSTALL_DOC_92" 'check-ignore')"
+publish_block_99="$(bash_block_99 "$INSTALL_DOC_92" 'gh pr create')"
+
+# #99: eine Werkzeugliste für beide Anleitungen; OPERATING.md verweist darauf, statt eine dritte Fassung zu pflegen
+# tools_block_99 <datei> → Werkzeug-Tabelle samt Prüfbefehlen, bis zum Hinweis auf die richtige yq-Variante
+tools_block_99() { awk '/^\| Werkzeug \| Wofür \|/ { on = 1 } on { print } on && /^Bei `yq`/ { exit }' "$1" 2>/dev/null; }
+tools_99="$(tools_block_99 "$INSTALL_DOC_92")"
+assert_true "$([ -n "$tools_99" ] && [ "$tools_99" = "$(tools_block_99 "$QUICKSTART_99")" ]; echo $?)" "#99: Werkzeugliste in INSTALL.md und QUICKSTART.md identisch"
+for tool_99 in claude gh git jq yq; do
+  assert_contains_286 "$tools_99" "\`$tool_99\`" "#99: die Werkzeugliste nennt $tool_99"
+done
+operating_tools_99="$(sed -n '/^### 0.1 /,/^### 0.2 /p' "$OPERATING_99")"
+assert_contains_286 "$operating_tools_99" 'INSTALL.md#1-voraussetzungen' "#99: OPERATING.md §0.1 verweist auf die Werkzeugliste in INSTALL.md"
+quick_way_b_99="$(sed -n '/^### Weg B: /,/^## 4\. /p' "$QUICKSTART_99" | tr '\n' ' ')"
+for hint_99 in '.env.local' 'core.hooksPath' 'ohne Sicherung' 'den ganzen Block noch einmal'; do
+  assert_contains_286 "$quick_way_b_99" "$hint_99" "#99: der Quickstart nennt bei Weg B den Hinweis '$hint_99'"
+done
+assert_absent "$operating_tools_99" 'yq --version' "#99: OPERATING.md §0.1 führt keine eigene Werkzeugliste"
+
+# #99: Kapitel und Abschnitte in OPERATING.md sind lückenlos nummeriert (5.5a zählt als Unterpunkt von 5.5), Verweise
+# auf Abschnitte treffen eine Überschrift – als Link und als Nummer im Klartext
+# numbering_gaps_99 <datei> → je Lücke eine Zeile „erwartet x.y, gefunden x.z"
+numbering_gaps_99() {
+  sed -nE 's/^## ([0-9]+)\. .*/\1 0/p; s/^### ([0-9]+)\.([0-9]+) .*/\1 \2/p' "$1" 2>/dev/null \
+    | awk 'BEGIN { chapter = -1 }
+           $2 == 0 { if ($1 != chapter + 1) print "erwartet Kapitel " chapter + 1 ", gefunden " $1; chapter = $1; want = 1; next }
+           $1 != chapter || $2 != want { print "erwartet " chapter "." want ", gefunden " $1 "." $2 }
+           { want = $2 + 1 }'
+}
+# section_numbers_99 <datei> → Nummern der vorhandenen Abschnitte (0.1 … 5.5a)
+section_numbers_99() { sed -nE 's/^### ([0-9]+\.[0-9]+a?) .*/\1/p' "$1" 2>/dev/null; }
+# operating_refs_99 <repo> → im Klartext genannte Abschnittsnummern: das Ablaufdiagramm und § in OPERATING.md, sonst jedes §
+# hinter „OPERATING.md" in derselben Zeile. „damals §x.y" bezeichnet einen entfallenen Abschnitt und zählt nicht.
+# Grenzen: ein § nach einem Zeilenumbruch fehlt, und ein Verweis auf den falschen, aber vorhandenen Abschnitt fällt nicht auf.
+operating_refs_99() {
+  local doc="$1/docs/factory/OPERATING.md"
+  { sed -nE 's/^\[(Mensch|Automatik)\] +([0-9]+\.[0-9]+) .*/§\2/p' "$doc"
+    cat "$doc"
+    git -C "$1" grep -hF 'OPERATING.md' -- '*.md' '*.sh' '*.yml' ':!docs/factory/OPERATING.md' ':!tasks' ':!docs/specs' ':!CHANGELOG.md' ':!scripts/project/tests' \
+      | grep -oE 'OPERATING\.md.*'
+  } 2>/dev/null | sed -E 's/damals §[0-9.]+//g' | grep -oE '§[0-9]+\.[0-9]+a?' | tr -d '§' | sort -u
+}
+# dead_refs_99 <repo> → genannte Nummern ohne Überschrift
+dead_refs_99() {
+  local numbers; numbers="$(section_numbers_99 "$1/docs/factory/OPERATING.md")"
+  operating_refs_99 "$1" | while IFS= read -r ref; do grep -qxF -- "$ref" <<< "$numbers" || printf ' %s' "$ref"; done
+}
+# heading_anchors_99 <datei> → GitHub-Anker der nummerierten Überschriften
+heading_anchors_99() {
+  sed -nE 's/^#{2,3} ([0-9]+\..*)/\1/p' "$1" 2>/dev/null | perl -CSD -pe '$_ = lc; s/[^\p{L}\p{N}\p{M}_ \n-]//g; s/ /-/g'
+}
+gaps_99="$(numbering_gaps_99 "$OPERATING_99")"
+assert_true "$([ -s "$OPERATING_99" ] && [ -z "$gaps_99" ]; echo $?)" "#99: OPERATING.md ist lückenlos nummeriert ${gaps_99:+– $(printf '%s' "$gaps_99" | tr '\n' ';')}"
+anchors_99="$(heading_anchors_99 "$OPERATING_99")"
+links_99="$({ grep -oE '\]\(#[0-9][^)]*\)' "$OPERATING_99"; git -C "$FACTORY_ROOT" grep -hoE 'OPERATING\.md#[0-9][^)]*\)' -- '*.md' ':!tasks' ':!docs/specs' ':!CHANGELOG.md'; } | sed -E 's/^[^#]*#//; s/\)$//' | sort -u)"
+dead_99=""
+while IFS= read -r link_99; do
+  grep -qxF -- "$link_99" <<< "$anchors_99" || dead_99="$dead_99 #$link_99"
+done <<< "$links_99"
+assert_true "$([ -n "$links_99" ] && [ -z "$dead_99" ]; echo $?)" "#99: jeder Link auf einen nummerierten Abschnitt in OPERATING.md trifft eine Überschrift ${dead_99:+– tot:$dead_99}"
+refs_99="$(operating_refs_99 "$FACTORY_ROOT")"; missing_refs_99="$(dead_refs_99 "$FACTORY_ROOT")"
+assert_true "$([ -n "$refs_99" ] && [ -z "$missing_refs_99" ]; echo $?)" "#99: jede im Klartext genannte Abschnittsnummer von OPERATING.md existiert ${missing_refs_99:+– fehlt:$missing_refs_99}"
+
+# Mutationen: die Guards melden Lücken, alte Nummern im Diagramm und in anderen Dateien, einen abweichenden Anker
+MUT_NUM_99="$(mktemp -d)"; mkdir -p "$MUT_NUM_99/docs/factory" && git -C "$MUT_NUM_99" init -q
+printf '## 0. A\n### 0.1 x\n### 0.3 y\n## 2. B\n### 2.1 z\n' > "$MUT_NUM_99/docs/factory/OPERATING.md"
+assert_true "$([ "$(numbering_gaps_99 "$MUT_NUM_99/docs/factory/OPERATING.md")" = "$(printf 'erwartet 0.2, gefunden 0.3\nerwartet Kapitel 1, gefunden 2')" ]; echo $?)" "#99 (Mutation): Lücken bei Abschnitten und Kapiteln werden gemeldet"
+printf '## 0. A\n### 0.1 Über x\n[Automatik] 1.4  Merge\n' > "$MUT_NUM_99/docs/factory/OPERATING.md"
+printf 'siehe `OPERATING.md` §0.1, §0.6; `OPERATING.md`, damals §0.4\n' > "$MUT_NUM_99/a.md"; git -C "$MUT_NUM_99" add -A
+assert_true "$([ "$(dead_refs_99 "$MUT_NUM_99")" = ' 0.6 1.4' ]; echo $?)" "#99 (Mutation): alte Nummern im Diagramm und in Verweisen werden gemeldet, „damals §x.y“ nicht"
+assert_true "$([ "$(heading_anchors_99 "$MUT_NUM_99/docs/factory/OPERATING.md" | tr '\n' ' ')" = '0-a 01-über-x ' ]; echo $?)" "#99 (Mutation): Anker folgen der GitHub-Regel, auch bei Umlauten"
+printf '```bash\neins\n```\n```bash\nzwei\n```\n' > "$MUT_NUM_99/b.md"
+assert_true "$([ "$(bash_block_99 "$MUT_NUM_99/b.md" zwei)" = zwei ] && [ -z "$(bash_block_99 "$MUT_NUM_99/b.md" drei)" ]; echo $?)" "#99 (Mutation): nur der Block mit dem gesuchten Text wird gelesen"
+rm -rf "$MUT_NUM_99"
+
+# #99: README.md und QUICKSTART.md – Links, Pfade und Skills existieren, der Stand der Factory ist richtig beschrieben
+README_99="$FACTORY_ROOT/README.md"
+# link_target_exists_99 <datei> <anker> → 0, wenn die Datei und (falls angegeben) ihr nummerierter Abschnitt existieren
+link_target_exists_99() {
+  [ -e "$1" ] || return 1
+  [ -z "$2" ] || grep -qxF -- "$2" <<< "$(heading_anchors_99 "$1")"
+}
+# dead_links_99 <datei> → relative Links, deren Datei oder nummerierter Abschnitt fehlt (http-Links zählen nicht)
+dead_links_99() {
+  local dir target path anchor; dir="$(dirname -- "$1")"
+  { grep -oE '\]\([^)]+\)' "$1" | sed -E 's/^\]\(//; s/\)$//' | grep -vE '^https?://' | sort -u; } 2>/dev/null | while IFS= read -r target; do
+    path="${target%%#*}"
+    if [ -n "$path" ]; then path="$dir/$path"; else path="$1"; fi
+    anchor=""; case "$target" in *'#'*) anchor="${target#*#}" ;; esac
+    link_target_exists_99 "$path" "$anchor" || printf ' %s' "$target"
+  done
+}
+# missing_named_99 <repo> <datei> → genannte Skriptpfade und Skills, die es im Repo nicht gibt
+missing_named_99() {
+  local name
+  for name in $(grep -oE '(^|[^/A-Za-z0-9])scripts/[A-Za-z0-9._/-]+\.sh' "$2" 2>/dev/null | sed -E 's/^.*(scripts\/)/\1/' | sort -u); do
+    [ -e "$1/$name" ] || printf ' %s' "$name"
+  done
+  for name in $(grep -oE '`/[a-z][a-z-]+( [0-9]+)?`' "$2" 2>/dev/null | sed -E 's/^`\///; s/[ `].*$//' | sort -u); do
+    [ -e "$1/.claude/commands/$name.md" ] || printf ' /%s' "$name"
+  done
+}
+for doc_99 in "$README_99" "$QUICKSTART_99" "$INSTALL_DOC_92"; do
+  dead_99="$(dead_links_99 "$doc_99")"
+  assert_true "$([ -s "$doc_99" ] && [ -z "$dead_99" ]; echo $?)" "#99: jeder relative Link in $(basename "$doc_99") trifft Datei und Abschnitt ${dead_99:+– tot:$dead_99}"
+done
+for doc_99 in "$README_99" "$QUICKSTART_99"; do
+  doc_name_99="$(basename "$doc_99")"; doc_flat_99="$(flat_286 "$doc_99" 2>/dev/null)"
+  missing_99="$(missing_named_99 "$FACTORY_ROOT" "$doc_99")"
+  assert_true "$([ -s "$doc_99" ] && [ -z "$missing_99" ]; echo $?)" "#99: jedes in $doc_name_99 genannte Skript und jeder Skill existiert ${missing_99:+– fehlt:$missing_99}"
+  assert_contains_286 "$doc_flat_99" 'ür Claude Code ' "#99: $doc_name_99 nennt die Bindung an Claude Code"
+  assert_contains_286 "$doc_flat_99" 'mögliche Weiterentwicklung' "#99: $doc_name_99 nennt die Harness-Unabhängigkeit als mögliche Weiterentwicklung"
+  assert_contains_286 "$doc_flat_99" 'Für Konsumenten zu tun' "#99: $doc_name_99 verweist beim Update auf „Für Konsumenten zu tun“"
+done
+readme_flat_99="$(flat_286 "$README_99" 2>/dev/null)"; quick_flat_99="$(flat_286 "$QUICKSTART_99" 2>/dev/null)"
+for link_99 in QUICKSTART.md docs/factory/INSTALL.md docs/factory/FACTORY.md docs/factory/OPERATING.md; do
+  assert_contains_286 "$readme_flat_99" "]($link_99)" "#99: README.md verlinkt $link_99"
+done
+assert_contains_286 "$readme_flat_99" '`.claude/agents/`' "#99: README.md nennt die Sub-Agenten samt Pfad"
+assert_contains_286 "$readme_flat_99" 'startet lokal und braucht die Spec' "#99: README.md nennt den lokalen Start der Pipeline und die Spec als Vorbedingung"
+assert_contains_286 "$quick_flat_99" 'Nach `/requirements` erledigt dieser Befehl' "#99: QUICKSTART.md nennt /requirements als Vorbedingung der Pipeline"
+assert_contains_286 "$quick_flat_99" 'unabhängige Agenten prüfen' "#99: QUICKSTART.md nennt die unabhängigen Prüfer im Review"
+assert_contains_286 "$quick_flat_99" 'Lint und Tests **deines Projekts** (`commands.lint` und `commands.test`' "#99: QUICKSTART.md erklärt commands.test als Tests des Projekts"
+for command_99 in 'bash "$FACTORY/scripts/factory-sync.sh" --init "$VERSION"' 'git clone --depth 1 --branch "$VERSION" https://github.com/nothra/dev-factory.git "$FACTORY"'; do
+  assert_true "$(grep -qxF -- "$command_99" "$INSTALL_DOC_92" && grep -qxF -- "$command_99" "$QUICKSTART_99"; echo $?)" "#99: INSTALL.md und QUICKSTART.md nennen denselben Befehl: ${command_99%% https*}"
+done
+
+# #99: /setup-project gilt für beide Wege, OPERATING.md §5.5a nur für den Betrieb, der alte Dateiname ist abgelöst
+setup_flat_99="$(flat_286 "$SETUP_92" 2>/dev/null)"
+assert_true "$([ "$(head -1 "$SETUP_92")" = '# /setup-project – Factory im Projekt einrichten' ]; echo $?)" "#99: die Überschrift von /setup-project gilt für neue und bestehende Projekte"
+assert_contains_286 "$setup_flat_99" '`docs/factory/INSTALL.md` (Weg A oder Weg B)' "#99: /setup-project verweist auf INSTALL.md und nennt beide Wege"
+assert_contains_286 "$setup_flat_99" 'bei bestehenden Projekten aus `templates/`' "#99: /setup-project nennt die Vorlagen-Config auch für bestehende Projekte"
+assert_contains_286 "$setup_flat_99" 'schon eigene Inhalte haben: diese behalten' "#99: /setup-project behält eigene Inhalte bestehender Projekte"
+section_55a_99="$(sed -n '/^### 5\.5a /,/^### 5\.6 /p' "$OPERATING_99")"
+assert_contains_286 "$section_55a_99" '](INSTALL.md)' "#99: OPERATING.md §5.5a verweist für das erste Einbinden auf INSTALL.md"
+assert_absent "$section_55a_99" '--init' "#99: OPERATING.md §5.5a beschreibt das Aufsetzen nicht selbst"
+own_side_426 project QUICKSTART.md
+assert_exit 0 $? "#99: QUICKSTART.md steht auf Seite project"
+old_doc_99="$(git -C "$FACTORY_ROOT" grep -lF 'NEW-PROJECT.md' -- ':!CHANGELOG.md' ':!docs/specs' ':!tasks' ':!docs/factory/adr' ':!scripts/project/tests' | tr '\n' ' ')"
+assert_true "$([ ! -e "$FACTORY_ROOT/docs/factory/NEW-PROJECT.md" ] && [ -z "$old_doc_99" ]; echo $?)" "#99: außerhalb historischer Texte nennt keine Datei mehr NEW-PROJECT.md ${old_doc_99:+– $old_doc_99}"
+
+# Mutationen: tote Datei, toter Abschnitt (eigene und fremde Datei), fehlendes Skript und fehlender Skill werden gemeldet
+MUT_DOC_99="$(mktemp -d)"; mkdir -p "$MUT_DOC_99/scripts" "$MUT_DOC_99/.claude/commands"
+touch "$MUT_DOC_99/scripts/da.sh" "$MUT_DOC_99/.claude/commands/da.md"; printf '## 1. Ziel\n' > "$MUT_DOC_99/ziel.md"
+printf '%s\n' '## 2. Hier' '[a](ziel.md) [b](ziel.md#1-ziel) [c](#2-hier) [d](https://example.invalid/x)' '[e](fehlt.md) [f](ziel.md#9-weg) [g](#3-weg)' \
+  '`bash scripts/da.sh` `/da` `/da 42`' '`bash scripts/fehlt.sh` `/fehlt 42`' > "$MUT_DOC_99/doc.md"
+assert_true "$([ "$(dead_links_99 "$MUT_DOC_99/doc.md" | tr ' ' '\n' | LC_ALL=C sort | tr '\n' ' ')" = ' #3-weg fehlt.md ziel.md#9-weg ' ]; echo $?)" "#99 (Mutation): tote Dateien und Abschnitte werden gemeldet, gültige Links nicht"
+assert_true "$([ "$(missing_named_99 "$MUT_DOC_99" "$MUT_DOC_99/doc.md")" = ' scripts/fehlt.sh /fehlt' ]; echo $?)" "#99 (Mutation): fehlende Skripte und Skills werden gemeldet, vorhandene nicht"
+rm -rf "$MUT_DOC_99"
 
 # AK92.10/AK92.11: nur ADRs erwähnen das frühere Init-Skript noch; Zuordnung in OWNERSHIP.md. Dass die Datei fehlt, prüft
 # die ausgelieferte Gruppe factory-lock-92-tests.sh (dort mit geteiltem Literal, weil sie selbst ausgeliefert und gescannt wird).
@@ -1673,8 +1849,8 @@ assert_true "$([ -z "$refs_92" ]; echo $?)" "#92 AK92.10: keine ausgelieferte Da
 assert_contains_286 "$(flat_286 "$FACTORY_ROOT/docs/factory/guidelines/git-workflow.md")" '`factory-sync.sh --init <version>` ruft als letzten Schritt `install-hooks.sh`' "#92 AK92.10: git-workflow.md nennt --init als Aufrufer von install-hooks.sh"
 own_side_426 project templates/README.md
 assert_exit 0 $? "#92 AK92.11: templates/** steht auf Seite project"
-own_side_426 factory docs/factory/NEW-PROJECT.md
-assert_exit 0 $? "#92 AK92.11: docs/factory/NEW-PROJECT.md steht auf Seite factory"
+own_side_426 factory docs/factory/INSTALL.md
+assert_exit 0 $? "#92 AK92.11: docs/factory/INSTALL.md steht auf Seite factory"
 assert_absent "$(cat "$FACTORY_ROOT/docs/factory/OWNERSHIP.md")" "scripts/$old_92" "#92 AK92.11: die OWNERSHIP-Zeile scripts/$old_92 ist entfernt"
 
 # AK92.12: /setup-project auf Konsumenten-Stand (Endzustand der Live-Datei, Lesson factory-workflow.md, nothra/tch-gastro-services#212)
@@ -1720,7 +1896,7 @@ if [ "$HAS_YQ" -eq 1 ]; then
   assert_exit 0 "$rc_92" "#92 AK2.7b: erster Commit mit installiertem pre-commit-Hook → Exit 0"
   [ "$rc_92" -eq 0 ] || printf '%s\n' "$out_92" | tail -15 | sed 's/^/      /'
   (cd "$NEU_92" && git push -q --no-verify -u origin HEAD:main) >/dev/null 2>&1
-  assert_exit 0 "$?" "#92 AK2.7b: erster Push auf main (NEW-PROJECT.md Schritt 4)"
+  assert_exit 0 "$?" "#92 AK2.7b: erster Push auf main (INSTALL.md Schritt 4)"
   mkdir -p "$E2E_92/bin"
   # gh-Stub: jeder gh-Aufruf von start-work.sh gelingt (offline)
   printf '#!/usr/bin/env bash\nexit 0\n' > "$E2E_92/bin/gh"; chmod +x "$E2E_92/bin/gh"
@@ -1737,9 +1913,98 @@ if [ "$HAS_YQ" -eq 1 ]; then
     assert_exit 0 "$rc_92" "#92 AK2.7b: $gate_92 im Worktree des neuen Projekts → Exit 0"
     [ "$rc_92" -eq 0 ] || printf '%s\n' "$out_92" | tail -15 | sed 's/^/      /'
   done
+
+  echo ""
+  echo "#99 Offline-Nachweis Weg B (nutzt das Fixture-Release von #92):"
+  # Bestehendes Projekt mit eigenen Dateien; der Vorbereitungsblock kommt wörtlich aus INSTALL.md
+  ALT_99="$E2E_92/alt"; ORIGIN_99="$E2E_92/alt.git"
+  mkdir -p "$ALT_99/.claude" && git -C "$ALT_99" init -q -b main && git init -q --bare -b main "$ORIGIN_99"
+  git -C "$ALT_99" config user.email t@example.invalid; git -C "$ALT_99" config user.name t
+  git -C "$ALT_99" remote add origin "file://$ORIGIN_99"
+  echo "eigenes readme" > "$ALT_99/README.md"; echo "eigene regeln" > "$ALT_99/CLAUDE.md"; echo "node_modules" > "$ALT_99/.gitignore"
+  echo '{"permissions":{"allow":["Bash(eigenes-tool)"]}}' > "$ALT_99/.claude/settings.json"
+  (cd "$ALT_99" && git add -A && git commit -q -m init && git push -q origin main && git switch -q -c chore/factory-einbinden) >/dev/null 2>&1
+  STUB_99="$E2E_92/bin-99"; mkdir -p "$STUB_99"
+  # way_b_99 <block> [verzeichnis] → führt einen Befehlsblock aus INSTALL.md im bestehenden Projekt aus
+  way_b_99() { (cd "${2:-$ALT_99}" && e2e_env_92 PATH="$STUB_99:$PATH" FACTORY="$FACTORY_ROOT" VERSION="$VER_92" GH_BODY_99="$E2E_92/pr-body" bash -c "$1" 2>&1); }
+  # show_failure_99 <exit-code> <ausgabe> → bei Fehlschlag das Ende der Ausgabe, eingerückt unter der Testzeile
+  show_failure_99() { [ "$1" -eq 0 ] || printf '%s\n' "$2" | tail -15 | sed 's/^/      /'; }
+  # set_ignore_99 [muster...] → .gitignore.project = Ausgangsstand plus Muster, danach .gitignore neu zusammensetzen
+  set_ignore_99() {
+    { cat "$E2E_92/ignore.bak"; [ $# -eq 0 ] || printf '%s\n' "$@"; } > "$ALT_99/.gitignore.project"
+    way_b_99 'bash scripts/factory-sync.sh --compose' >/dev/null
+  }
+  # gh-Stub: legt Issue 7 an und hält den Body des Pull Requests fest
+  printf '%s\n' '#!/usr/bin/env bash' 'case "$1 $2" in' '  "issue create") [ -z "${GH_FAIL_99:-}" ] || exit 1; echo "https://github.com/acme/alt/issues/7" ;;' \
+    '  "pr create") while [ $# -gt 0 ]; do [ "$1" = --body ] && printf "%s" "$2" > "$GH_BODY_99"; shift; done ;;' 'esac' > "$STUB_99/gh"; chmod +x "$STUB_99/gh"
+  way_b_99 "$prepare_block_99" >/dev/null
+  # kein Exit-Code: `cp -n` meldet je nach Plattform 1, wenn es vorhandene Dateien überspringt
+  missing_99=""
+  for f_99 in factory.defaults.yml factory.config.yml .gitignore.project .claude/settings.project.json docs/factory/PROJECT-CONTEXT.md; do
+    [ -f "$ALT_99/$f_99" ] || missing_99="$missing_99 $f_99"
+  done
+  assert_true "$([ -z "$missing_99" ]; echo $?)" "#99 Weg B: der Vorbereitungsblock legt Defaults, Fragmente und Vorlagen an ${missing_99:+– fehlt:$missing_99}"
+  out_99="$(way_b_99 "set -e; $fetch_block_99")"; rc_99=$?
+  assert_exit 0 "$rc_99" "#99 Weg B: factory-sync.sh $VER_92 ohne --adopt und install-hooks.sh im bestehenden Projekt → Exit 0"
+  show_failure_99 "$rc_99" "$out_99"
+  assert_true "$([ "$(cat "$ALT_99/README.md" "$ALT_99/CLAUDE.md")" = "$(printf 'eigenes readme\neigene regeln')" ]; echo $?)" "#99 Weg B: README.md und CLAUDE.md des Projekts bleiben unverändert"
+  assert_contains_286 "$(cat "$ALT_99/.gitignore")" 'node_modules' "#99 Weg B: eigene .gitignore-Einträge bleiben erhalten"
+  assert_contains_286 "$(cat "$ALT_99/.claude/settings.json")" 'Bash(eigenes-tool)' "#99 Weg B: eigene Claude-Einstellungen bleiben erhalten"
+  assert_true "$([ -n "$ignore_block_99" ] && [ -z "$(way_b_99 "$ignore_block_99")" ]; echo $?)" "#99 Weg B: ohne störende Ignore-Muster meldet die Prüfung nichts"
+  cp "$ALT_99/.gitignore.project" "$E2E_92/ignore.bak"
+  set_ignore_99 '.claude/' '*.lock'
+  out_99="$(way_b_99 "$ignore_block_99")"
+  assert_contains_286 "$out_99" 'factory.lock' "#99 Weg B: ein Ignore-Muster *.lock wird vor dem Commit gemeldet"
+  assert_contains_286 "$out_99" '.claude/commands/' "#99 Weg B: ein Ignore-Muster .claude/ wird vor dem Commit gemeldet"
+  for pattern_99 in CLAUDE.md .claude/settings.json factory.config.yml; do
+    set_ignore_99 "$pattern_99"
+    # im Fixture schon getrackte Dateien ignoriert Git nicht; der Fall zählt für noch nicht getrackte
+    (cd "$ALT_99" && git rm -q --cached --ignore-unmatch "$pattern_99")
+    assert_contains_286 "$(way_b_99 "$ignore_block_99")" "$pattern_99" "#99 Weg B: ein Ignore-Muster $pattern_99 wird vor dem Commit gemeldet"
+  done
+  set_ignore_99 '*.lock' '!factory.lock' '.claude/*' '!.claude/commands' '!.claude/agents' '!.claude/hooks' '!.claude/settings*.json'
+  out_99="$(way_b_99 "$ignore_block_99")"
+  assert_true "$([ -n "$ignore_block_99" ] && [ -z "$out_99" ]; echo $?)" "#99 Weg B: Ausnahmen wie !factory.lock werden nicht gemeldet ${out_99:+– $(head -3 <<< "$out_99" | tr '\n' ';')}"
+  set_ignore_99
+  assert_true "$([ -n "$ignore_block_99" ] && [ -z "$(way_b_99 "$ignore_block_99")" ]; echo $?)" "#99 Weg B: nach dem Bereinigen von .gitignore.project und --compose ist die Prüfung wieder leer"
+  out_99="$(way_b_99 "set -e; $publish_block_99")"; rc_99=$?
+  assert_exit 0 "$rc_99" "#99 Weg B: Commit und Push des Branches mit installierten Hooks → Exit 0"
+  show_failure_99 "$rc_99" "$out_99"
+  PR_BODY="$(cat "$E2E_92/pr-body" 2>/dev/null)" PR_HEAD_REF=chore/factory-einbinden bash "$FACTORY_ROOT/scripts/checks/pr-closes-keyword-check.sh" >/dev/null 2>&1
+  assert_exit 0 "$?" "#99 Weg B: der Pull Request schließt sein Issue, das Gate pr-closes-issue ist grün"
+  rm -f "$E2E_92/pr-body"
+  issue_and_pr_99="$(sed -n '/gh issue create/,$p' <<< "$publish_block_99")"
+  GH_FAIL_99=1 way_b_99 "$issue_and_pr_99" >/dev/null
+  assert_true "$([ -n "$issue_and_pr_99" ] && [ ! -e "$E2E_92/pr-body" ]; echo $?)" "#99 Weg B: scheitert das Anlegen des Issues, entsteht kein Pull Request"
+  # Konfliktfall: eine gleichnamige Datei stoppt den ganzen Block; mit --adopt wiederholt, sind auch die Hooks da
+  KONFLIKT_99="$E2E_92/konflikt"; mkdir -p "$KONFLIKT_99/scripts" && git -C "$KONFLIKT_99" init -q -b main
+  echo "echo eigenes skript" > "$KONFLIKT_99/scripts/start-work.sh"
+  way_b_99 "$prepare_block_99" "$KONFLIKT_99" >/dev/null
+  out_99="$(way_b_99 "$fetch_block_99" "$KONFLIKT_99")"; rc_99=$?
+  assert_true "$([ "$rc_99" -ne 0 ] && grep -qF 'scripts/start-work.sh' <<< "$out_99" && ! grep -qF 'install-hooks.sh' <<< "$out_99"; echo $?)" "#99 Weg B: eine gleichnamige Datei bricht den Block mit Dateiliste ab, ohne Folgefehler"
+  adopt_block_99="$(sed 's/"$VERSION"/"$VERSION" --adopt/' <<< "$fetch_block_99")"
+  out_99="$(way_b_99 "$adopt_block_99" "$KONFLIKT_99")"; rc_99=$?
+  assert_true "$([ "$rc_99" -eq 0 ] && [ "$adopt_block_99" != "$fetch_block_99" ] && [ -x "$KONFLIKT_99/.git/hooks/pre-push" ]; echo $?)" "#99 Weg B: derselbe Block mit --adopt holt die Version und installiert die Hooks"
+  show_failure_99 "$rc_99" "$out_99"
+  # Projekt mit eigener CI, eigener Config und fremder Hook-Verwaltung (husky): Vorlagen überschreiben nichts, der Block
+  # endet mit Fehler und nennt die Auswege, statt ein Projekt ohne Hooks als fertig zu melden
+  HUSKY_99="$E2E_92/husky"; mkdir -p "$HUSKY_99/.github/workflows" && git -C "$HUSKY_99" init -q -b main
+  git -C "$HUSKY_99" config core.hooksPath .husky
+  echo "name: eigene-ci" > "$HUSKY_99/.github/workflows/ci.yml"; printf 'commands:\n  lint: "eigener-lint"\n' > "$HUSKY_99/factory.config.yml"
+  way_b_99 "$prepare_block_99" "$HUSKY_99" >/dev/null
+  assert_true "$([ "$(cat "$HUSKY_99/.github/workflows/ci.yml" "$HUSKY_99/factory.config.yml")" = "$(printf 'name: eigene-ci\ncommands:\n  lint: "eigener-lint"')" ]; echo $?)" "#99 Weg B: eigene ci.yml und factory.config.yml bleiben unverändert"
+  out_99="$(way_b_99 "$fetch_block_99" "$HUSKY_99")"; rc_99=$?
+  assert_true "$([ "$rc_99" -ne 0 ] && [ -f "$HUSKY_99/factory.lock" ] && [ ! -x "$HUSKY_99/.git/hooks/pre-push" ]; echo $?)" "#99 Weg B: bei gesetztem core.hooksPath ist die Version da, der Block endet aber mit Fehler"
+  assert_contains_286 "$out_99" "git config --unset core.hooksPath" "#99 Weg B: die Meldung nennt den Ausweg, core.hooksPath zu entfernen"
+  assert_contains_286 "$out_99" "in '.husky' einbinden" "#99 Weg B: die Meldung nennt den Ausweg, die Checks in husky einzubinden"
+  # Projekt ohne .gitignore: die Vorlage mit .env.local kommt an
+  LEER_99="$E2E_92/ohne-gitignore"; mkdir -p "$LEER_99"
+  (cd "$LEER_99" && FACTORY="$FACTORY_ROOT" bash -c "$prepare_block_99") >/dev/null 2>&1
+  assert_contains_286 "$(cat "$LEER_99/.gitignore.project" 2>/dev/null)" '.env.local' "#99 Weg B: ohne eigene .gitignore gilt die Vorlage mit .env.local"
   rm -rf "$E2E_92"
 else
   skip_yq "#92 AK2.7b: Offline-Nachweis --init"
+  skip_yq "#99 Weg B: Offline-Nachweis bestehendes Projekt"
 fi
 
 # ─── Factory-Issue #109: Poll-Skript, Label-Zustandsmaschine und Token entfernt (Factory-ADR-068 §2) ───────────────────

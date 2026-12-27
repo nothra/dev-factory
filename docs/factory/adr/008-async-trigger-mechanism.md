@@ -31,8 +31,8 @@
 > `factory::running`-Labels zurück) lebt in `factory-poll.sh` und läuft damit ebenfalls nur noch
 > bei manuellem Dispatch – heute ohne Wirkung, weil nie ein `factory::run`-Issue existierte.
 > Job, `permissions`, `concurrency` und beide Steps bleiben unverändert – das
-> Scharfschalten trägt den `schedule`-Block in einem Schritt wieder ein (Checkliste in
-> [OPERATING.md §0.4](../OPERATING.md#04-async-trigger-scharfschalten-unbeaufsichtigte-pipeline-in-ci),
+> Scharfschalten trägt den `schedule`-Block in einem Schritt wieder ein (Checkliste im
+> früheren Abschnitt „Async-Trigger scharfschalten“ von `OPERATING.md`, mit Factory-ADR-068 entfallen;
 > Vorbedingung: gepinnte claude-CLI, nothra/tch-gastro-services#290).
 
 ## Datum

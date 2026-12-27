@@ -79,6 +79,7 @@
 - Wortlisten-Guard über Prosa: ein Suchwort, das in einem anderen Begriff derselben Stelle steckt (`Review-` in `Security-Review-Runden`), prüft nichts – ganzen Ausdruck suchen, Mutation je Suchwort statt an einem Beispielwort (aus Factory-Task #145, `/review`)
 - Filter-Test: die Fixture muss alle anderen Filter passieren, je Verlustweg eine eigene, per Mutation belegt (aus Factory-Task #147, `/review`)
 - Wird ein Test eingeengt, die Zusagen über ihn (Kommentar, README, CHANGELOG: „in CI prüft“) mit anpassen (aus Factory-Task #147, `/review`)
+- Anleitung mit Befehlen: Blöcke wörtlich aus der Datei ausführen, auch den Abbruch samt der beschriebenen Reaktion; aufbauende Befehle mit `&&` verketten (aus Factory-Task #99, `/review` Runde 1–3)
 
 **[`lessons/build-tooling.md`](build-tooling.md)** – Wegwerf-/Debug-Artefakte und `.gitignore` · **Laden bei:** `/implement`, `/review` bei Wegwerf-Dateien und Ignore-Mustern
 
@@ -201,3 +202,5 @@
 - Neue Datei mit gemeinsamem Namenspräfix (`factory-test.md` neben `factory-review-*`): Glob-Verweise als Gruppenbezeichnung per `git grep` auf `<präfix>-*` prüfen und einengen, sonst beschreibt `OPERATING.md` den Interrupt-Fall zu weit (aus Factory-Task #138, Review-Runde 4) → `/implement`, `/review` – beim Anlegen einer Datei, die ein bestehendes Namensmuster erweitert
 - zsh verstümmelt `$VAR:text` (`:` = Modifikator): Refspec und `--force-with-lease` immer mit `${VAR}:` schreiben, Force-Push vorab per `git push --dry-run --no-verify` prüfen, echter Push mit Hook (aus Factory-Task #141, Force-Push nach Rebase) → `/pr-shepherd`, jeder Skill – bei Force-Push, Refspecs oder `$VAR:…` in direkt eingegebenen Befehlen
 - „Steht schon anderswo“ beim Kürzen von Regeln: Reichweite beider Fassungen vergleichen, nicht nur das Thema; Inventar alter Ort → neuer Ort, engere Fassung erst ergänzen, dann streichen, Guards am alten Ort vorab suchen (aus Factory-Task #145, `/implement`) → `/implement`, `/review`, `/refactor` – beim Kürzen, Zusammenlegen oder Verschieben von Regeltexten
+- Abschnitte umnummerieren: Verweise als Anker, als `§x.y` und als nackte Zahl (Diagramm, Kommentar) suchen; neu belegte Nummern im CHANGELOG nennen, historische als „damals §x.y“ (aus Factory-Task #99, `/review` Runde 1) → `/implement`, `/review` – beim Umnummerieren oder Streichen von Abschnitten
+- `git check-ignore -v` meldet auch Ausnahmen (`!datei`): zum Prüfen ohne `-v`, `-v` nur zur Diagnose (aus Factory-Task #99, `/review` Runde 2) → `/implement`, `/review` – bei Prüfungen auf ignorierte Dateien

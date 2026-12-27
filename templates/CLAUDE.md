@@ -17,7 +17,7 @@ Projekts. Diese Datei gehört dem Projekt und wird bei einem Factory-Update nie 
 ## Projekt-Regeln ({{PROJECT_NAME}})
 
 - **Arbeitsweise:** Änderungen laufen über Issue → `bash scripts/start-work.sh` → Feature-Branch → PR. Direkt auf
-  `main` zu pushen lehnt das Ruleset `protect-main` serverseitig ab (Anleitung: `docs/factory/NEW-PROJECT.md`).
+  `main` zu pushen lehnt das Ruleset `protect-main` serverseitig ab (Anleitung: `docs/factory/INSTALL.md`).
 - **Übernommene Dateien nicht ändern:** Was in `factory.lock` steht, gehört der Factory – Änderungen gehen als Issue an
   das Factory-Repo; Anpassungen des Projekts gehören an die Anpassungsstellen (`scripts/checks/customization-points.txt`).
 - {{PROJECT_RULES}}

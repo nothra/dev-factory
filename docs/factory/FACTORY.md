@@ -55,7 +55,7 @@ Bug/Stacktrace statt von einer Spec (Reproduzieren → Isolieren → Beheben →
 
 **Messen:** Die Prozess-Messung läuft automatisch als Abschluss-Schritt jedes `run-pipeline.sh`-Laufs (manuell
 `/daily-metrics`, Veröffentlichung an `FACTORY_METRICS_ISSUE`). Telemetrie läuft seit nothra/tch-gastro-services#334 automatisch je Pipeline-Lauf
-(abschaltbar mit `--no-telemetry`), personenfrei nach `tasks/telemetry-<task-id>-<zeitstempel>.csv`. Details: `OPERATING.md` §0.5, §5.2.
+(abschaltbar mit `--no-telemetry`), personenfrei nach `tasks/telemetry-<task-id>-<zeitstempel>.csv`. Details: `OPERATING.md` §0.2, §5.2.
 
 **Nach dem Merge:** `/post-merge-verify` prüft die Umgebung (`OPERATING.md` §5.3).
 

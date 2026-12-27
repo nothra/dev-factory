@@ -6170,8 +6170,8 @@ assert_contains_286 "$rvlib_flat_312" "VIER Funktionen" \
 operating_flat_312=$(flat_286 "$OPERATING_MD")
 assert_contains_286 "$operating_flat_312" 'nur ein eindeutiges `PASSED`' \
   "#312 AK13: OPERATING.md nennt die neue Gate-Polarität in der Eigenschaften-Liste"
-assert_contains_286 "$operating_flat_312" 'ein fehlender oder mehrdeutiger Verdict stoppt genauso' \
-  "#312 AK13: OPERATING.md §4.2 nennt den fehlenden/mehrdeutigen Verdict als Stopp-Grund"
+assert_contains_286 "$operating_flat_312" 'fehlender Report, Report ohne auswertbaren Verdict-Anker) bricht vor dem Merge ab' \
+  "#312 AK13: OPERATING.md §1.2 nennt fehlenden Report und fehlenden Verdict-Anker als Stopp-Grund"
 
 # ─── Task 314 (ADR-045): Prozess-Messung real betreiben ──────────────────────
 # metrics.sh läuft als Abschluss-Schritt jedes run-pipeline.sh-Laufs (EXIT-Trap, fail-open,
@@ -7650,7 +7650,7 @@ assert_absent "$daily_metrics_flat_334" 'die liefert die Telemetrie-Ebene (OTEL,
 
 operating_flat_334=$(flat_286 "$OPERATING_MD")
 assert_contains_286 "$operating_flat_334" 'Telemetrie (Token/Kosten) – Default an' \
-  "#334 Doku: OPERATING.md §0.5 nennt den neuen Default"
+  "#334 Doku: OPERATING.md §0.2 nennt den neuen Default"
 assert_contains_286 "$operating_flat_334" 'run-pipeline.sh <task-id> --no-telemetry' \
   "#334 Doku: OPERATING.md nennt den Abschalt-Aufruf vollständig"
 assert_contains_286 "$operating_flat_334" 'Jeder Task-PR trägt darum eine Telemetrie-CSV im Diff.' \
@@ -9301,11 +9301,11 @@ IMPL_432="$FACTORY_ROOT/.claude/commands/implement.md"
 grep -qE "$STACK_RE_432" "$IMPL_432"
 assert_exit 1 "$?" "#432 AK-K1: .claude/commands/implement.md nennt keine Stack-Begriffe des Ursprungs-Projekts mehr (Endzustand der Live-Datei)"
 
-# (AK-K2 – Inhalt von docs/project/betrieb.md – entfällt: das Betriebsdokument gehört dem adoptierenden Projekt.)
-operating_flat_432="$(flat_286 "$FACTORY_ROOT/docs/factory/OPERATING.md")"
-for ref_432 in '0.1' '0.2' '0.3' '1.4' '4.3'; do
-  assert_contains_286 "$operating_flat_432" "project/betrieb.md\` → $ref_432" "#432 AK-K2: OPERATING.md verweist für $ref_432 auf betrieb.md"
-done
+# AK-K2 abgelöst durch nothra/dev-factory#99: OPERATING.md beschreibt nur den Betrieb der Factory und verweist auf kein
+# Betriebsdokument des Projekts – die Factory liefert keins mit, der Verweis liefe beim Konsumenten ins Leere.
+operating_flat_99="$(flat_286 "$FACTORY_ROOT/docs/factory/OPERATING.md")"
+assert_true "$([ -n "$operating_flat_99" ]; echo $?)" "nothra/dev-factory#99 Vorbedingung: OPERATING.md ist lesbar und nicht leer"
+assert_absent "$operating_flat_99" 'betrieb.md' "nothra/dev-factory#99: OPERATING.md verweist auf kein Betriebsdokument des Projekts"
 
 # (AK-K1a – Abschnitt „Lokale Umgebung & Oberflächentests" in PROJECT-CONTEXT.md – entfällt: das Factory-Repo hat keine App-Umgebung.)
 
@@ -9778,12 +9778,12 @@ guard_out_70="$(pipe_grep_q_lines "$TMP_70/pre-commit-mutant.sh")"
 assert_exit 1 "$?" "#70 AK8: Mutation (Pipe in grep -q in einer Kopie von pre-commit.sh) → Guard rot"
 rm -rf "$TMP_70"
 
-# ─── Factory-Issue #72: OPERATING-Anhang „Branch-Protection richtig einordnen" folgt Factory-ADR-029 und §0.7 ─────
+# ─── Factory-Issue #72: OPERATING-Anhang „Branch-Protection richtig einordnen" folgt Factory-ADR-029 und §0.4 ─────
 # Der Anhang stufte `protect-main` früher als optionale Hygiene ein und begründete das mit dem Deploy-Gate eines
 # einzelnen Projekts. Geprüft wird nur der ausgeschnittene Anhang (Überschrift bis zur nächsten `## `-Überschrift):
 # positive Anker über flat_286, Abwesenheit kleingeschrieben, damit „Optional" am Satzanfang nicht durchrutscht.
 echo ""
-echo "#72 OPERATING-Anhang Branch-Protection (Factory-ADR-029, §0.7):"
+echo "#72 OPERATING-Anhang Branch-Protection (Factory-ADR-029, §0.4):"
 appendix_section_72() {
   awk '/^## Anhang: Branch-Protection richtig einordnen$/ { inside = 1; print; next }
        inside && /^## / { exit }
@@ -9806,12 +9806,10 @@ for anchor_72 in 'Voraussetzung' 'fail-closed' 'auch für Admins' 'umgehbar' 'Fa
 done
 assert_contains_286 "$appendix_flat_72" '`factory-integrity` als Required Check' \
   "#72 AK3: der Anhang nennt factory-integrity als Required Check im Konsumenten"
-assert_contains_286 "$appendix_flat_72" '(#07-required-check-factory-integrity-eintragen-je-konsumenten-repo-nach-dem-ersten-merge)' \
-  "#72 AK3: der Anhang verweist auf §0.7"
+assert_contains_286 "$appendix_flat_72" '(#04-required-check-factory-integrity-eintragen-je-konsumenten-repo-nach-dem-ersten-merge)' \
+  "#72 AK3: der Anhang verweist auf §0.4"
 assert_contains_286 "$appendix_flat_72" 'ersetzt das Ruleset nicht' \
   "#72 AK4: ein Deploy-Gate wird nur als zusätzliche Sicherung genannt, die das Ruleset nicht ersetzt"
-assert_contains_286 "$appendix_flat_72" '`docs/project/betrieb.md`' \
-  "#72 AK4: projektspezifische Deploy-Gate-Details verweisen auf docs/project/betrieb.md"
 for banned_72 in 'production' 'e2e' 'prd-' 'nothra/tch-gastro-services#38' \
   'optional' 'priorität: niedrig' 'komfort obendrauf' 'kein produktions-sicherheitsthema' \
   '```' '`issue-sync`'; do
