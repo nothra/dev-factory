@@ -3,7 +3,12 @@
 Format: ein Abschnitt je Version (`## vX.Y.Z – <Datum>`), neueste oben. Ein Abschnitt zum Tag ist
 Voraussetzung für das Release (Factory-ADR-063 D6).
 
-## Unreleased
+## v0.13.0 – 2026-12-27
+
+Bündelt alles seit v0.12.0 (#99, #145, #147). Die Einbindung ist neu beschrieben (`INSTALL.md`, Quickstart), der
+`@import`-Dauerkontext ist kleiner, und das Kollisions-Gate prüft auch Projekt-ADRs. **Für Konsumenten zu tun:** doppelte
+Nummern in `docs/adr/` vor dem nächsten Push auflösen und eigene Verweise auf `NEW-PROJECT.md` sowie auf die
+umnummerierten Abschnitte in `OPERATING.md` anpassen.
 
 ### Geändert
 
@@ -18,6 +23,8 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
   TypeScript-Fallback-Regel steht in `lessons/code-style.md` (Laden bei: auch `/implement`). Der Abschnitt „Self-Improvement
   Loop" ist entfallen, die Pflicht zu `/codify` trägt Prinzip 6. Die Grenzen (750 Zeilen, 38.000 Bytes) bleiben.
   **Für Konsumenten zu tun:** nichts; wer den entfallenen Abschnitt verlinkt, verweist auf Prinzip 6.
+- **README überarbeitet, Quickstart ergänzt (#99):** Die neue `QUICKSTART.md` führt durch Voraussetzungen und
+  Einbindung.
 - **Anleitung zum Einbinden und Betriebshandbuch überarbeitet (#99):** `docs/factory/INSTALL.md` ersetzt
   `docs/factory/NEW-PROJECT.md` und beschreibt neues und bestehendes Projekt als zwei gleichwertige Wege. Der Weg für
   bestehende Projekte nennt jetzt die nötige Vorbereitung (ohne sie brach `factory-sync.sh` ab), prüft auf ignorierte
