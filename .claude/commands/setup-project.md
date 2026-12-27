@@ -1,4 +1,4 @@
-# /setup-project – Factory-Initialisierung für neues Projekt
+# /setup-project – Factory im Projekt einrichten
 
 Dieser Skill wird **einmalig nach dem Einbinden der Factory** ausgeführt – im Regelfall als erste Task in einem neuen oder
 bestehenden Repo, in das die Factory nach `docs/factory/INSTALL.md` (Weg A oder Weg B) geholt wurde. Er analysiert das

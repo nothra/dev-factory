@@ -26,7 +26,7 @@ Runde 2 (2026-12-27). Runde 1 (17 Findings, alle behoben) steht in der Git-Histo
 - [x] [qualitaet] `docs/factory/OPERATING.md:306` – Der Punkt „Security-Gate" ist lang; zwei Unterpunkte lesen sich leichter.
 - [x] [architektur] `docs/factory/OWNERSHIP.md:122`, `templates/factory.config.yml:7` – Beide nennen die Vorlagen nur für `--init`, nicht für Weg B.
 - [x] [architektur] `scripts/factory-sync.sh:8` – Der Kopfkommentar nennt `FACTORY_DIR` nur als Test-Override, Weg B nutzt es regulär.
-- [ ] [architektur] `.claude/commands/setup-project.md:1` – Überschrift „für neues Projekt"; Änderung nur über den Patch-Workflow; `tasks/patch-99.diff` liegt bereit.
+- [x] [architektur] `.claude/commands/setup-project.md:1` – Überschrift „für neues Projekt"; Änderung nur über den Patch-Workflow; Patch vom Menschen angewendet.
 - [x] [architektur] `CHANGELOG.md:27` – „Das Security-Gate steht nur noch in 1.2" stimmt nicht mehr, 2.1 beschreibt den Einzelaufruf.
 - [x] [architektur] `QUICKSTART.md:49` – Bis zum nächsten Release lädt der Quickstart v0.12.0, dort heißt `INSTALL.md` noch `NEW-PROJECT.md`. Löst sich mit dem Release, keine Änderung in diesem PR.
 
