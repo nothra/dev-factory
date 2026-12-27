@@ -1701,7 +1701,7 @@ done
 operating_tools_99="$(sed -n '/^### 0.1 /,/^### 0.2 /p' "$OPERATING_99")"
 assert_contains_286 "$operating_tools_99" 'INSTALL.md#1-voraussetzungen' "#99: OPERATING.md §0.1 verweist auf die Werkzeugliste in INSTALL.md"
 quick_way_b_99="$(sed -n '/^### Weg B: /,/^## 4\. /p' "$QUICKSTART_99" | tr '\n' ' ')"
-for hint_99 in '.env.local' 'core.hooksPath' 'ohne Sicherung'; do
+for hint_99 in '.env.local' 'core.hooksPath' 'ohne Sicherung' 'den ganzen Block noch einmal'; do
   assert_contains_286 "$quick_way_b_99" "$hint_99" "#99: der Quickstart nennt bei Weg B den Hinweis '$hint_99'"
 done
 assert_absent "$operating_tools_99" 'yq --version' "#99: OPERATING.md §0.1 führt keine eigene Werkzeugliste"
@@ -1747,8 +1747,8 @@ while IFS= read -r link_99; do
   grep -qxF -- "$link_99" <<< "$anchors_99" || dead_99="$dead_99 #$link_99"
 done <<< "$links_99"
 assert_true "$([ -n "$links_99" ] && [ -z "$dead_99" ]; echo $?)" "#99: jeder Link auf einen nummerierten Abschnitt in OPERATING.md trifft eine Überschrift ${dead_99:+– tot:$dead_99}"
-refs_99="$(operating_refs_99 "$FACTORY_ROOT")"; dead_refs_99="$(dead_refs_99 "$FACTORY_ROOT")"
-assert_true "$([ -n "$refs_99" ] && [ -z "$dead_refs_99" ]; echo $?)" "#99: jede im Klartext genannte Abschnittsnummer von OPERATING.md existiert ${dead_refs_99:+– fehlt:$dead_refs_99}"
+refs_99="$(operating_refs_99 "$FACTORY_ROOT")"; missing_refs_99="$(dead_refs_99 "$FACTORY_ROOT")"
+assert_true "$([ -n "$refs_99" ] && [ -z "$missing_refs_99" ]; echo $?)" "#99: jede im Klartext genannte Abschnittsnummer von OPERATING.md existiert ${missing_refs_99:+– fehlt:$missing_refs_99}"
 
 # Mutationen: die Guards melden Lücken, alte Nummern im Diagramm und in anderen Dateien, einen abweichenden Anker
 MUT_NUM_99="$(mktemp -d)"; mkdir -p "$MUT_NUM_99/docs/factory" && git -C "$MUT_NUM_99" init -q
@@ -1839,7 +1839,9 @@ if [ "$HAS_YQ" -eq 1 ]; then
     [ "$rc_92" -eq 0 ] || printf '%s\n' "$out_92" | tail -15 | sed 's/^/      /'
   done
 
-  # #99: Weg B – bestehendes Projekt mit eigenen Dateien; der Vorbereitungsblock kommt wörtlich aus INSTALL.md
+  echo ""
+  echo "#99 Offline-Nachweis Weg B (nutzt das Fixture-Release von #92):"
+  # Bestehendes Projekt mit eigenen Dateien; der Vorbereitungsblock kommt wörtlich aus INSTALL.md
   ALT_99="$E2E_92/alt"; ORIGIN_99="$E2E_92/alt.git"
   mkdir -p "$ALT_99/.claude" && git -C "$ALT_99" init -q -b main && git init -q --bare -b main "$ORIGIN_99"
   git -C "$ALT_99" config user.email t@example.invalid; git -C "$ALT_99" config user.name t
@@ -1848,8 +1850,8 @@ if [ "$HAS_YQ" -eq 1 ]; then
   echo '{"permissions":{"allow":["Bash(eigenes-tool)"]}}' > "$ALT_99/.claude/settings.json"
   (cd "$ALT_99" && git add -A && git commit -q -m init && git push -q origin main && git switch -q -c chore/factory-einbinden) >/dev/null 2>&1
   STUB_99="$E2E_92/bin-99"; mkdir -p "$STUB_99"
-  # way_b_99 <block> → führt einen Befehlsblock aus INSTALL.md im bestehenden Projekt aus
-  way_b_99() { (cd "$ALT_99" && e2e_env_92 PATH="$STUB_99:$PATH" FACTORY="$FACTORY_ROOT" VERSION="$VER_92" GH_BODY_99="$E2E_92/pr-body" bash -c "$1" 2>&1); }
+  # way_b_99 <block> [verzeichnis] → führt einen Befehlsblock aus INSTALL.md im bestehenden Projekt aus
+  way_b_99() { (cd "${2:-$ALT_99}" && e2e_env_92 PATH="$STUB_99:$PATH" FACTORY="$FACTORY_ROOT" VERSION="$VER_92" GH_BODY_99="$E2E_92/pr-body" bash -c "$1" 2>&1); }
   # gh-Stub: legt Issue 7 an und hält den Body des Pull Requests fest
   printf '%s\n' '#!/usr/bin/env bash' 'case "$1 $2" in' '  "issue create") [ -z "${GH_FAIL_99:-}" ] || exit 1; echo "https://github.com/acme/alt/issues/7" ;;' \
     '  "pr create") while [ $# -gt 0 ]; do [ "$1" = --body ] && printf "%s" "$2" > "$GH_BODY_99"; shift; done ;;' 'esac' > "$STUB_99/gh"; chmod +x "$STUB_99/gh"
@@ -1890,8 +1892,19 @@ if [ "$HAS_YQ" -eq 1 ]; then
   PR_BODY="$(cat "$E2E_92/pr-body" 2>/dev/null)" PR_HEAD_REF=chore/factory-einbinden bash "$FACTORY_ROOT/scripts/checks/pr-closes-keyword-check.sh" >/dev/null 2>&1
   assert_exit 0 "$?" "#99 Weg B: der Pull Request schließt sein Issue, das Gate pr-closes-issue ist grün"
   rm -f "$E2E_92/pr-body"
-  GH_FAIL_99=1 way_b_99 "$(grep -A9 '^ISSUE=' <<< "$publish_block_99")" >/dev/null
-  assert_true "$([ ! -e "$E2E_92/pr-body" ]; echo $?)" "#99 Weg B: scheitert das Anlegen des Issues, entsteht kein Pull Request"
+  issue_and_pr_99="$(sed -n '/gh issue create/,$p' <<< "$publish_block_99")"
+  GH_FAIL_99=1 way_b_99 "$issue_and_pr_99" >/dev/null
+  assert_true "$([ -n "$issue_and_pr_99" ] && [ ! -e "$E2E_92/pr-body" ]; echo $?)" "#99 Weg B: scheitert das Anlegen des Issues, entsteht kein Pull Request"
+  # Konfliktfall: eine gleichnamige Datei stoppt den ganzen Block; mit --adopt wiederholt, sind auch die Hooks da
+  KONFLIKT_99="$E2E_92/konflikt"; mkdir -p "$KONFLIKT_99/scripts" && git -C "$KONFLIKT_99" init -q -b main
+  echo "echo eigenes skript" > "$KONFLIKT_99/scripts/start-work.sh"
+  way_b_99 "$prepare_block_99" "$KONFLIKT_99" >/dev/null
+  out_99="$(way_b_99 "$fetch_block_99" "$KONFLIKT_99")"; rc_99=$?
+  assert_true "$([ "$rc_99" -ne 0 ] && grep -qF 'scripts/start-work.sh' <<< "$out_99" && ! grep -qF 'install-hooks.sh' <<< "$out_99"; echo $?)" "#99 Weg B: eine gleichnamige Datei bricht den Block mit Dateiliste ab, ohne Folgefehler"
+  adopt_block_99="$(sed 's/"$VERSION"/"$VERSION" --adopt/' <<< "$fetch_block_99")"
+  out_99="$(way_b_99 "$adopt_block_99" "$KONFLIKT_99")"; rc_99=$?
+  assert_true "$([ "$rc_99" -eq 0 ] && [ "$adopt_block_99" != "$fetch_block_99" ] && [ -x "$KONFLIKT_99/.git/hooks/pre-push" ]; echo $?)" "#99 Weg B: derselbe Block mit --adopt holt die Version und installiert die Hooks"
+  [ "$rc_99" -eq 0 ] || printf '%s\n' "$out_99" | tail -15 | sed 's/^/      /'
   # Projekt ohne .gitignore: die Vorlage mit .env.local kommt an
   LEER_99="$E2E_92/ohne-gitignore"; mkdir -p "$LEER_99"
   (cd "$LEER_99" && FACTORY="$FACTORY_ROOT" bash -c "$prepare_block_99") >/dev/null 2>&1

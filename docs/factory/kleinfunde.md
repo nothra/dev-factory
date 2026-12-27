@@ -479,3 +479,10 @@
 - **Was:** ESC oder CR im Namen einer ADR erreichen das Terminal und können die Meldung optisch verfälschen; der Exit-Code bleibt richtig. Nur mit Commit-Zugriff auslösbar.
 - **Fix:** Steuerzeichen je Name vor der Ausgabe entfernen (`tr -d '[:cntrl:]'`), mit Test. Etwa vier Zeilen.
 - **Herkunft:** `/security-review` zu Task 147 (Hinweis; bestand vor dem PR).
+
+### Kopfkommentar der Factory-CI beschreibt das Deployment des Ursprungs-Projekts
+
+- **Wo:** `.github/workflows/factory-ci.yml:10-12` („Deploy-Gate", „Promote", `/api/health`), verifiziert am 2026-12-27.
+- **Was:** `OPERATING.md` §5.3 beschreibt den Zeitpunkt des Healthchecks projektneutral, der Kommentar der ausgelieferten Workflow-Datei nicht. Kein Widerspruch, aber für Konsumenten missverständlich.
+- **Fix:** Den Kommentar neutral formulieren und auf §5.3 verweisen. Etwa drei Zeilen.
+- **Herkunft:** `/review` zu Task 99, Runde 3 (Out-of-Scope).

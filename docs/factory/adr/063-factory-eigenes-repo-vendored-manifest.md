@@ -1299,7 +1299,8 @@ wie unter „Konsequenzen" Q4 vorgesehen); `scripts/init-factory.sh` entfällt; 
 `pre-commit.sh` (E59), `git-workflow.md`, `OPERATING.md` §5.5a, ADR-042 (Nachtrag), beiden Suiten und `/setup-project`
 (Patch-Workflow). Bestehende, nicht leere
 Projekte bleiben auf `factory-sync.sh <version> [--adopt]`; ein Retrofit-Weg mit Vorlagen und Hooks wäre ein eigenes Issue
-(umgesetzt mit #99 als Anleitung ohne neuen Skript-Modus: `INSTALL.md` → Weg B).
+(umgesetzt mit #99 als Anleitung ohne neuen Skript-Modus: `INSTALL.md` → Weg B, Aufruf von `<version>` aus der
+Factory-Kopie mit `FACTORY_DIR` = Projektwurzel; `--init` bleibt beim Arbeitsverzeichnis).
 
 ---
 

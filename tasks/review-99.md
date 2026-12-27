@@ -1,6 +1,7 @@
 # Review: Task 99
 
-Runde 2 (2026-12-27). Runde 1 (17 Findings, alle behoben) steht in der Git-Historie dieser Datei.
+Runde 3 (2026-12-27), Stand `99546a0`. Runde 1 und 2 (je 17 Findings, alle erledigt) stehen in der Git-Historie dieser Datei.
+Abgehakt heißt: nach der Runde behoben. Das Ergebnis unten beschreibt den geprüften Stand vor den Korrekturen.
 
 ## Isolation
 - Perspektive logik: Sub-Agent factory-review-logik
@@ -10,31 +11,21 @@ Runde 2 (2026-12-27). Runde 1 (17 Findings, alle behoben) steht in der Git-Histo
 ## Kritische Findings (müssen behoben werden)
 
 ## Wichtige Findings (sollten behoben werden)
-- [x] [logik] `docs/factory/INSTALL.md:165`, `QUICKSTART.md:124` – Die Ignore-Prüfung meldet auch Dateien, die nicht ignoriert sind: `git check-ignore -v` gibt Treffer auf Ausnahmen (`!factory.lock`) aus. Nachgeprüft. Wer der Anleitung folgt und das gemeldete Muster entfernt, macht die Datei erst dadurch ignoriert.
-- [x] [logik] `docs/factory/INSTALL.md:165`, `QUICKSTART.md:124` – Die Ignore-Prüfung erfasst `.claude/settings.json` und die Anpassungsstellen (`CLAUDE.md`, Fragmente, `factory.config.yml`, `PROJECT-CONTEXT.md`) nicht. Nachgeprüft: beide Testdateien fehlen nach `git add` ohne Meldung. Ohne `.claude/settings.json` wird `factory-integrity` in CI rot. Verletzt das AK zur Meldung ignorierter Dateien.
-- [x] [logik] `QUICKSTART.md:106` – Der Quickstart warnt nicht, dass `install-hooks.sh` vorhandene Git-Hooks ohne Sicherung ersetzt, und erklärt einen Abbruch nur mit gleichnamigen Dateien; bei gesetztem `core.hooksPath` (husky) hilft `--adopt` nicht. Nachgeprüft im Skript.
+- [x] [logik] `QUICKSTART.md:113`, `docs/factory/INSTALL.md:128` – Weg B ohne Git-Hooks im Konfliktfall: Bricht das Abholen an gleichnamigen Dateien ab, wiederholt man laut Anleitung nur den ersten Befehl mit `--adopt`; `install-hooks.sh` läuft dann nie. Nachgeprüft per Test (rot vor der Korrektur). Behoben: Befehle mit `&&` verkettet, der ganze Block wird wiederholt.
 
 ## Nitpicks (optional)
-- [x] [logik, architektur] `QUICKSTART.md:95` – Der Hinweis aus `INSTALL.md`, `.env.local` in `.gitignore.project` zu ergänzen, fehlt.
-- [x] [logik] `docs/factory/INSTALL.md:175`, `QUICKSTART.md:137` – Scheitert `gh issue create`, öffnet der nächste Befehl trotzdem einen PR mit leerem `Closes #`.
-- [x] [logik] `CHANGELOG.md:21` – Der Entfall der alten Abschnitte 0.2 und 0.3 fehlt; ihre Nummern sind jetzt anders belegt.
-- [x] [qualitaet] `scripts/project/tests/run-tests.sh:1732` – `heading_anchors_99` schreibt nur ASCII klein, GitHub auch Umlaute.
-- [x] [qualitaet] `scripts/project/tests/run-tests.sh:1715` – Der Kommentar zu `operating_refs_99` nennt die Grenzen nicht: Verweise auf einen falschen, aber vorhandenen Abschnitt und Umbrüche nach `OPERATING.md` bleiben unbemerkt.
-- [x] [qualitaet] `scripts/project/tests/run-tests.sh:1850` – Exit-Codes des Vorbereitungsblocks und von `factory-sync.sh` gehen verloren; `set -e` fehlt.
-- [x] [qualitaet] `scripts/project/tests/run-tests.sh:1836` – Der Weg-B-Nachweis überschreibt den `gh`-Stub von #92; ein eigener Stub-Ordner trennt das.
-- [x] [qualitaet] `scripts/project/tests/run-tests.sh:1735` – `OPERATING_99` erst hier definiert, Zeile 1700 schreibt den Pfad aus.
-- [x] [qualitaet] `docs/factory/OPERATING.md:306` – Der Punkt „Security-Gate" ist lang; zwei Unterpunkte lesen sich leichter.
-- [x] [architektur] `docs/factory/OWNERSHIP.md:122`, `templates/factory.config.yml:7` – Beide nennen die Vorlagen nur für `--init`, nicht für Weg B.
-- [x] [architektur] `scripts/factory-sync.sh:8` – Der Kopfkommentar nennt `FACTORY_DIR` nur als Test-Override, Weg B nutzt es regulär.
-- [x] [architektur] `.claude/commands/setup-project.md:1` – Überschrift „für neues Projekt"; Änderung nur über den Patch-Workflow; Patch vom Menschen angewendet.
-- [x] [architektur] `CHANGELOG.md:27` – „Das Security-Gate steht nur noch in 1.2" stimmt nicht mehr, 2.1 beschreibt den Einzelaufruf.
-- [x] [architektur] `QUICKSTART.md:49` – Bis zum nächsten Release lädt der Quickstart v0.12.0, dort heißt `INSTALL.md` noch `NEW-PROJECT.md`. Löst sich mit dem Release, keine Änderung in diesem PR.
+- [x] [logik] `scripts/project/tests/run-tests.sh` – Der Konfliktfall war nicht getestet.
+- [x] [qualitaet] `scripts/project/tests/run-tests.sh:1893` – Der Negativtest „kein Pull Request ohne Issue" konnte leer laufen.
+- [x] [qualitaet] `scripts/project/tests/run-tests.sh:1750` – `dead_refs_99` war zugleich Funktion und Variable.
+- [x] [qualitaet] `scripts/project/tests/run-tests.sh:1842` – Der Weg-B-Nachweis steckt im Block von #92; er hat jetzt eine eigene Überschrift, das Fixture bleibt bewusst geteilt.
+- [x] [qualitaet] `docs/factory/INSTALL.md:172`, `CHANGELOG.md` – Ungleichmäßiger Zeilenumbruch.
+- [x] [architektur] `docs/factory/adr/063-factory-eigenes-repo-vendored-manifest.md:1301` – Der Zusatz nannte den Mechanismus (`FACTORY_DIR` = Projektwurzel) nicht.
+- [x] [architektur] `.github/workflows/factory-ci.yml:9` – Kopfkommentar nennt „Deploy-Gate" und „Promote" aus dem Ursprungs-Projekt (out of scope, als Kleinfund in `docs/factory/kleinfunde.md` abgelegt).
 
 ## Positives
-- Die Befehlsblöcke von Weg B laufen im Test wörtlich aus `INSTALL.md`; der PR-Body wird gegen das echte Gate geprüft.
-- Zwei Perspektiven haben die Projekt-Suite im isolierten Klon ausgeführt: 589 grün, 0 rot.
-- Umnummerierung vollständig, keine veralteten Verweise gefunden; Guards mit Mutationsbelegen.
-- ADR-063, Ownership und die Trennung der beiden Suiten sind eingehalten.
+- Die Befehlsblöcke von Weg B laufen im Test wörtlich aus `INSTALL.md`; zwei Perspektiven haben die Projekt-Suite im eigenen Klon ausgeführt (598 grün, 0 rot).
+- Umnummerierung und Umbenennung vollständig, Guards mit Mutationsbelegen.
+- Besitzgrenzen, Suite-Trennung und Dauerkontext-Grenze eingehalten.
 
 ## Empfehlung
 NEEDS_REWORK

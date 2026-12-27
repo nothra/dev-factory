@@ -106,12 +106,12 @@ cp -Rn "$FACTORY/templates/." .
    ohne Sicherung. Kopiere eigene vorher aus `.git/hooks`:
 
 ```bash
-FACTORY_DIR="$PWD" bash "$FACTORY/scripts/factory-sync.sh" "$VERSION"
-bash scripts/install-hooks.sh
+FACTORY_DIR="$PWD" bash "$FACTORY/scripts/factory-sync.sh" "$VERSION" &&
+  bash scripts/install-hooks.sh
 ```
 
-Bricht der erste Befehl ab, gibt es bei dir meist schon andere Dateien mit gleichem Namen; er listet sie auf. Mit `--adopt` am
-Ende **überschreibt** er sie. Bricht der zweite Befehl ab, verwaltet ein anderes Werkzeug wie husky deine Hooks
+Bricht der erste Befehl ab, gibt es bei dir meist schon andere Dateien mit gleichem Namen; er listet sie auf. Sichere sie, setze
+`--adopt` hinter `"$VERSION"` und führe den ganzen Block noch einmal aus. `--adopt` **überschreibt** die Dateien. Bricht der zweite Befehl ab, verwaltet ein anderes Werkzeug wie husky deine Hooks
 (`core.hooksPath`); die Meldung nennt die Auswege.
 
 4. Hattest du schon eine `CLAUDE.md`? Dann ergänze darin diese zwei Zeilen, damit Claude die Regeln der Factory kennt:

@@ -121,13 +121,13 @@ cp -Rn "$FACTORY/templates/." .
 **Abholen und Hooks installieren:**
 
 ```bash
-FACTORY_DIR="$PWD" bash "$FACTORY/scripts/factory-sync.sh" "$VERSION"
-bash scripts/install-hooks.sh
+FACTORY_DIR="$PWD" bash "$FACTORY/scripts/factory-sync.sh" "$VERSION" &&
+  bash scripts/install-hooks.sh
 ```
 
 - **Gleichnamige Dateien:** Weicht eine Datei des Projekts von der gleichnamigen Factory-Datei ab, bricht das Abholen mit einer
-  Liste ab und schreibt nichts. Eigene Inhalte zuerst sichern oder umbenennen, dann mit `--adopt` am Ende des ersten Befehls
-  wiederholen: das **überschreibt** die gelisteten Dateien. `--adopt` gilt nur für dieses erste Mal; sobald `factory.lock`
+  Liste ab und schreibt nichts. Eigene Inhalte zuerst sichern oder umbenennen, dann `--adopt` hinter `"$VERSION"` setzen und
+  den ganzen Block noch einmal ausführen: das **überschreibt** die gelisteten Dateien. `--adopt` gilt nur für dieses erste Mal; sobald `factory.lock`
   existiert, lehnt das Skript es ab.
 - **Zusammengesetzte Dateien:** `.gitignore` und `.claude/settings.json` entstehen neu aus Factory- und Projekt-Fragment.
   Eigene Einträge gehören ab jetzt in die Fragmente ([`OPERATING.md`](OPERATING.md) §5.5).
@@ -169,7 +169,8 @@ prüft das Integritäts-Gate nichts. Der Befehl darf nichts ausgeben:
 ```
 
 Gibt er Dateien aus, zeigt `git check-ignore -v <datei>` die Fundstelle des Musters. Das Muster aus
-`.gitignore.project` entfernen oder enger fassen (z. B. `.claude/settings.local.json` statt `.claude/`), `bash scripts/factory-sync.sh --compose` ausführen und erneut prüfen. Danach:
+`.gitignore.project` entfernen oder enger fassen (z. B. `.claude/settings.local.json` statt `.claude/`),
+`bash scripts/factory-sync.sh --compose` ausführen und erneut prüfen. Danach:
 
 ```bash
 git add -A

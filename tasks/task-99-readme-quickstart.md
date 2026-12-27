@@ -73,7 +73,8 @@ Der neue Link-Test fand zwei tote Links: ADR-008 auf das alte §0.4 und §2.2, d
 Runde 1 (2026-12-27): NEEDS_REWORK, fünf wichtige Findings, siehe `tasks/review-99.md`. Alle Findings behoben; den Patch für
 `.claude/**` hat der Mensch angewendet, die Patch-Datei ist entfernt. 
 Runde 2 (2026-12-27): NEEDS_REWORK, drei wichtige Findings zu Weg B. Alle behoben; den Patch für die
-Überschrift von `/setup-project` hat der Mensch angewendet, die Patch-Datei ist entfernt. Runde 3 steht aus.
+Überschrift von `/setup-project` hat der Mensch angewendet, die Patch-Datei ist entfernt. 
+Runde 3 (2026-12-27): NEEDS_REWORK, ein wichtiges Finding (Weg B ohne Git-Hooks nach `--adopt`), behoben samt Test.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
