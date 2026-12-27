@@ -25,7 +25,7 @@ Harness-Unabhängigkeit eine mögliche Weiterentwicklung ist. Issue #99.
 - [x] `/setup-project` verweist auf `INSTALL.md` und nennt beide Wege.
 - [x] `QUICKSTART.md` und `INSTALL.md` erklären die Werkzeuge gleichlautend (wofür, installieren, prüfen); `OPERATING.md` §0.1 verweist darauf.
 - [x] `OPERATING.md` beschreibt nur den Betrieb der Factory; Verweise auf ein Betriebsdokument des Projekts (`docs/project/betrieb.md`) entfallen.
-- [x] `OPERATING.md` enthält keinen Platzhalter für den entfallenen CI-Start (§0.4) mehr und ist lückenlos nummeriert; alle Verweise auf die Abschnitte stimmen (Test in der Projekt-Suite).
+- [ ] `OPERATING.md` enthält keinen Platzhalter für den entfallenen CI-Start (§0.4) mehr und ist lückenlos nummeriert; alle Verweise auf die Abschnitte stimmen (Test in der Projekt-Suite).
 - [x] Neue Datei steht in `docs/factory/OWNERSHIP.md`; Gates grün.
 
 ## Technische Notizen
@@ -67,7 +67,7 @@ Der neue Link-Test fand zwei tote Links: ADR-008 auf das alte §0.4 und §2.2, d
 <!-- Fragen, die noch geklärt werden müssen -->
 
 ## Review-Findings
-<!-- Wird durch /review befüllt -->
+Runde 1 (2026-12-27): NEEDS_REWORK, fünf wichtige Findings, siehe `tasks/review-99.md`.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
