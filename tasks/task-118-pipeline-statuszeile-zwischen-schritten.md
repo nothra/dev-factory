@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 `scripts/run-pipeline.sh` gibt an jedem Übergang zwischen zwei Skills eine einzeilige Statusinformation aus (Uhrzeit, Schritt,
@@ -84,6 +84,10 @@ Refactoring (2026-12-28), beide für `/refactor` offenen Punkte erledigt:
 
 ## Testunabhängigkeit
 - Tests: Sub-Agent factory-test
+
+## PR-Shepherd
+PR-Shepherd 2026-12-28: keine offenen Review-Kommentare, Branch auf Stand von `main`, CI läuft noch – Draft wird nach
+diesem Commit aufgelöst und der Merge angefordert.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
