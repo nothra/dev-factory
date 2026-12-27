@@ -732,7 +732,7 @@ echo ""
 
 preflight_checks
 
-# ─── Prozess-Metriken (ADR-045) ──────────────────────────────────────────────
+# ─── EXIT-Trap: Abbruchzeile, Telemetrie, Prozess-Metriken (ADR-045) ─────────
 # Trap statt explizitem Aufruf am regulären Ende: genau EIN Aufrufort deckt damit auch
 # jeden Abbruchpfad ab (Interrupt, Gate-Fehler, jeder `exit`/`set -e`-Abbruch) – der
 # abgebrochene Lauf ist der Lauf, über den die Autonomie-Rate am meisten aussagt.
@@ -745,7 +745,7 @@ preflight_checks
 # ihn sonst überschreiben (empirisch geprüft, Präzedenz K-1/#261). Die `return
 # "$_exit_code"`-Zeilen sind bewusst defensiv (Absicherung gegen einen künftigen Branch
 # ohne `|| true`-Schutz als letzten Befehl), nicht der eigentliche Erhaltungsmechanismus.
-measure_process_metrics_on_exit() {
+on_pipeline_exit() {
   local _exit_code=$?
   # Abbruchzeile (#118) direkt hinter der Fehlermeldung, vor Telemetrie und Metriken
   if [ -n "$CURRENT_STEP" ]; then
@@ -772,7 +772,7 @@ measure_process_metrics_on_exit() {
   fi
   return "$_exit_code"
 }
-trap measure_process_metrics_on_exit EXIT
+trap on_pipeline_exit EXIT
 
 # Quality-Gate-Befehle – echte Befehle, konsistent mit scripts/checks/pre-commit.sh und
 # pre-push.sh (dieselbe Quelle: commands.* in factory.config.yml, FACTORY_*_COMMAND hat

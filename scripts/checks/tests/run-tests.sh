@@ -6261,7 +6261,7 @@ if [ "$HAS_YQ" = 1 ]; then
   # registriert sein – Positionsvergleich der beiden echten Zeilen, kein Präsenz-Grep (Lesson
   # factory-workflow.md, "Reihenfolge-/Präsenz-Guards: Kommando ≠ Prosa-Erwähnung").
   preflight_call_line_314=$(grep -n '^preflight_checks$' "$PIPELINE" | head -1 | cut -d: -f1)
-  trap_line_314=$(grep -n 'trap measure_process_metrics_on_exit EXIT' "$PIPELINE" | head -1 | cut -d: -f1)
+  trap_line_314=$(grep -n 'trap on_pipeline_exit EXIT' "$PIPELINE" | head -1 | cut -d: -f1)
   assert_true "$([ -n "$preflight_call_line_314" ] && [ -n "$trap_line_314" ] && [ "$trap_line_314" -gt "$preflight_call_line_314" ]; echo $?)" \
     "#314: Trap-Registrierung steht NACH dem preflight_checks-Aufruf"
 
@@ -6325,8 +6325,8 @@ STUB_314A
   # Retry-Pfad aus nothra/tch-gastro-services#310/#312.
   TMP_314B2="$(mktemp -d)"
   scaffold_310 "$TMP_314B2" 901
-  awk '/^trap measure_process_metrics_on_exit EXIT$/{next} {print}' "$PIPELINE" > "$TMP_314B2/scripts/run-pipeline.sh"
-  assert_true "$([ "$(grep -c 'trap measure_process_metrics_on_exit EXIT' "$TMP_314B2/scripts/run-pipeline.sh")" -eq 0 ]; echo $?)" \
+  awk '/^trap on_pipeline_exit EXIT$/{next} {print}' "$PIPELINE" > "$TMP_314B2/scripts/run-pipeline.sh"
+  assert_true "$([ "$(grep -c 'trap on_pipeline_exit EXIT' "$TMP_314B2/scripts/run-pipeline.sh")" -eq 0 ]; echo $?)" \
     "#314 AK2: Mutation greift wirklich (Trap-Registrierung entfernt)"
   printf '#!/bin/sh\nexit 1\n' > "$TMP_314B2/bin/claude"; chmod +x "$TMP_314B2/bin/claude"
   commit_310 "$TMP_314B2"
@@ -7486,7 +7486,7 @@ CSV341
   # ── Fehlerszenario 2 (spec-334): Lauf bricht vorzeitig ab (hier: Quality-Gate „Tests"
   # scheitert nach Phase 1) – die bis dahin angefallene Telemetrie (der /implement-Schritt)
   # wird trotzdem persistiert. Das ist NICHT der reguläre Aufrufort zwischen /codify und
-  # /pr-shepherd, sondern ausschließlich der EXIT-Trap-Fallback (measure_process_metrics_on_exit).
+  # /pr-shepherd, sondern ausschließlich der EXIT-Trap-Fallback (on_pipeline_exit).
   TMP_334I="$(mktemp -d)"; TMP_334I_ORIGIN="$(mktemp -d)"
   scaffold_310 "$TMP_334I" 912
   cp "$TELE_FIXTURE" "$TMP_334I/bin/otel-fixture.txt"
