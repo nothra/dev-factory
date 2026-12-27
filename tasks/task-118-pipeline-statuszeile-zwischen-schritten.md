@@ -4,9 +4,9 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -87,6 +87,7 @@ Refactoring (2026-12-28), beide für `/refactor` offenen Punkte erledigt:
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Zwei Factory-Lessons und zwei Kleinfunde, siehe `tasks/codify-118.md`.
 
 ---
 Branch: `feature/118-pipeline-statuszeile-zwischen-schritten`
