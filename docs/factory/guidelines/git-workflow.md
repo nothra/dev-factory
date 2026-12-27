@@ -242,10 +242,10 @@ Abschaltung braucht (z. B. für ein privates Projekt), meldet das als Issue im F
 
 **Formulierung eines Factory-Funds im Konsumenten (E76):** Titel und Body beschreiben das Factory-Verhalten: betroffene
 Factory-Datei, beobachtetes und erwartetes Verhalten. Hinein gehören keine Fachinhalte, kein Projekt-Code und keine Namen
-von Personen, Kunden oder internen Systemen. Darauf achtest du selbst: Die Inhaltsprüfung (Exit-Code `3`, siehe unten)
-erkennt nur Credentials, E-Mail-Adressen und Env-Werte. Ist der Fund ohne Projektinhalt nicht verständlich, nimm ein
-abstrahiertes Beispiel. Gelingt das nicht, leg nichts an: Dann bleibt der Fund im Report des Skills, und der Mensch
-entscheidet über die Ablage.
+von Personen, Kunden oder internen Systemen. Das gilt auch für Lessons (`lesson-vorschlag`), deren Volltext im Issue
+steht. Darauf achtest du selbst: Die Inhaltsprüfung (Exit-Code `3`, siehe unten) erkennt nur Credentials, E-Mail-Adressen
+und Env-Werte. Ist der Fund ohne Projektinhalt nicht verständlich, nimm ein abstrahiertes Beispiel. Gelingt das nicht, leg
+nichts an: Dann bleibt der Fund im Report bzw. in der Task-Datei, und der Mensch entscheidet über die Ablage.
 
 **Ergebnis von `create_factory_issue` auswerten (Exit-Code):**
 

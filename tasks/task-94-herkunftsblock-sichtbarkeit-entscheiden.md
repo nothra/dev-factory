@@ -47,6 +47,11 @@ Keine. Q1 und Q2 sind am 2026-12-27 entschieden (Spec → „Entscheidung").
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+Runde 1 (`tasks/review-94.md`), Stand nach `/implement` am 2026-12-27:
+- Behoben: beide wichtigen Findings (Ablageort bei FS94.1 „Report bzw. Task-Datei", auch in der Spec; `INSTALL.md` nennt
+  Learnings) und die Nitpicks zu Lessons in E76, `test_group_trap`, Absatz-Helfer, Aussagen und Neuumbruch in `INSTALL.md`.
+- Nicht umgesetzt: gemeinsamer Helfer für `rule_section_94` und `fund_rule_flat_91`. Er würde die Tests zu #91 ändern, die
+  nach AK94.8 ohne Anpassung grün bleiben sollen.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

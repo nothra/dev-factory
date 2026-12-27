@@ -22,7 +22,7 @@ echo ""
 echo "Factory-Issue #94: Sichtbarkeit von Herkunftsblock und Fund-Text:"
 
 TMP_94="$(mktemp -d)"
-trap 'rm -rf "$TMP_94"' EXIT
+test_group_trap "$TMP_94"
 
 # Je Absatz: Anfang (Anker der Mutationsprobe) und die Aussagen, die er tragen muss
 VISIBILITY_HEAD_94='**Sichtbarkeit'
@@ -38,27 +38,33 @@ VISIBILITY_94=(
 WORDING_HEAD_94='**Formulierung'
 WORDING_94=(
   'Titel und Body beschreiben das Factory-Verhalten'
+  'gilt auch für Lessons'
   'keine Fachinhalte'
   'kein Projekt-Code'
   'keine Namen von Personen, Kunden oder internen Systemen'
   'erkennt nur Credentials, E-Mail-Adressen und Env-Werte'
   'abstrahiertes Beispiel'
-  'bleibt der Fund im Report'
+  'bleibt der Fund im Report bzw. in der Task-Datei'
   'der Mensch entscheidet über die Ablage'
 )
 INSTALL_HEAD_94='> **Öffentlich sichtbar'
 INSTALL_HINT_94=(
+  'einen Fehler der Factory oder ein Learning'
   'öffentlichen Repo `nothra/dev-factory`'
   'auch aus einem privaten Projekt'
+  'der Name deines Repos'
+  'Das lässt sich nicht abschalten'
   '„Fund-Ablage: Factory oder Projekt"](guidelines/git-workflow.md)'
 )
 
+# flat_94 – stdin einzeilig, ohne Blockzitat-Zeichen am Zeilenanfang (ein Neuumbruch ändert das Ergebnis nicht)
+flat_94() { sed 's/^> //' | tr '\n' ' ' | tr -s ' '; }
 # rule_section_94 <datei> – Abschnitt „Fund-Ablage" bis zur nächsten Überschrift, geflacht; leer, wenn er fehlt
 rule_section_94() {
-  awk '/^###? / { on = ($0 == "### Fund-Ablage: Factory oder Projekt") } on' "$1" | tr '\n' ' ' | tr -s ' '
+  awk '/^###? / { on = ($0 == "### Fund-Ablage: Factory oder Projekt") } on' "$1" | flat_94
 }
 # prerequisites_94 <datei> – INSTALL.md-Abschnitt vor dem ersten Einbindungsschritt, geflacht
-prerequisites_94() { md_section "$1" '## 1. Voraussetzungen' | tr '\n' ' ' | tr -s ' '; }
+prerequisites_94() { md_section "$1" '## 1. Voraussetzungen' | flat_94; }
 
 # missing_94 <text> <aussage>… – je fehlender Aussage eine Zeile; leer = vollständig
 missing_94() {
@@ -71,6 +77,8 @@ missing_94() {
 
 # without_paragraph_94 <datei> <absatz-anfang> – Datei ohne den Absatz, der so beginnt
 without_paragraph_94() { head="$2" awk -v RS= -v ORS='\n\n' 'index($0, ENVIRON["head"]) != 1' "$1"; }
+# only_paragraph_94 <datei> <absatz-anfang> – nur der Absatz, der so beginnt
+only_paragraph_94() { head="$2" awk -v RS= 'index($0, ENVIRON["head"]) == 1' "$1"; }
 
 # assert_guarded_94 <beschreibung> <datei> <abschnitts-funktion> <absatz-anfang> <aussage>…
 # Realstand vollständig; ohne den Absatz fehlt jede Aussage (keine wird anderswo im Abschnitt zufällig erfüllt)
@@ -91,9 +99,9 @@ assert_guarded_94 "#94 AK94.3/FS94.1: Formulierungsregel in der Fund-Ablage" "$G
 assert_guarded_94 "#94 AK94.5: Hinweis in INSTALL.md vor dem ersten Einbindungsschritt" "$INSTALL_94" prerequisites_94 "$INSTALL_HEAD_94" "${INSTALL_HINT_94[@]}"
 
 late_94="$TMP_94/install-late.md"
-{ without_paragraph_94 "$INSTALL_94" "$INSTALL_HEAD_94"; grep -F -A5 -- "$INSTALL_HEAD_94" "$INSTALL_94"; } > "$late_94"
-assert_true "$([ -z "$(missing_94 "$(flat_286 "$late_94")" "${INSTALL_HINT_94[0]}")" ] \
-    && [ -n "$(missing_94 "$(prerequisites_94 "$late_94")" "${INSTALL_HINT_94[0]}")" ]; echo $?)" \
+{ without_paragraph_94 "$INSTALL_94" "$INSTALL_HEAD_94"; only_paragraph_94 "$INSTALL_94" "$INSTALL_HEAD_94"; } > "$late_94"
+assert_true "$([ -z "$(missing_94 "$(flat_94 < "$late_94")" "${INSTALL_HINT_94[@]}")" ] \
+    && [ -n "$(missing_94 "$(prerequisites_94 "$late_94")" "${INSTALL_HINT_94[@]}")" ]; echo $?)" \
   "#94 AK94.5 (Mutation): Hinweis erst hinter den Einbindungsschritten → Guard rot"
 
 # ── AK94.4 · die Skills wiederholen die Regel nicht (den Verweis prüft #91 AK2.12) ────────────────────────────────────

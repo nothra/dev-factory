@@ -65,7 +65,7 @@ Getroffen vom Entwickler am 2026-12-27:
 
 - [ ] **FS94.1 · Fund ohne Projektinhalt nicht verständlich** GIVEN ein Factory-Fund lässt sich nur mit Projektinhalten
   erklären WHEN der Skill ihn ablegen will THEN verlangt die Regel ein abstrahiertes Beispiel; gelingt das nicht, bleibt der
-  Fund im Report des Skills, und der Mensch entscheidet über die Ablage.
+  Fund im Report bzw. in der Task-Datei, und der Mensch entscheidet über die Ablage.
 
 ## Offene Fragen
 
