@@ -6,7 +6,7 @@
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -28,7 +28,7 @@ drei Versuche und die Pipeline brach ab. `/pr-shepherd` bleibt bei 8: kein Abbru
 <!-- Fragen, die noch geklärt werden müssen -->
 
 ## Review-Findings
-<!-- Wird durch /review befüllt -->
+Runde 1: APPROVED, nur drei Nitpicks (behoben); Details in `review-158.md`.
 
 ## Testunabhängigkeit
 - Tests: Sub-Agent factory-test
@@ -39,7 +39,7 @@ Herkunft der Zahlen (Input-Tokens, Task 66 ohne CSV) und die Wahl von 20, `CHANG
 AK17-Test die Abweichung zu Spec 49. Zahlen gegen `tasks/telemetry-*.csv` nachgerechnet. Suite: 4165 grün, 0 rot.
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Keine neuen Regeln; Begründung in `codify-158.md`.
 
 ---
 Branch: `fix/158-codify-turn-limit-anheben`
