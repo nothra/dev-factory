@@ -26,7 +26,7 @@ Wortlaut in der Spec.
 - [x] AK118.7 · Dry-Run
 - [x] AK118.8 · Bestand unverändert
 - [x] AK118.9 · Portabel
-- [~] AK118.10 · Weitergabe durch die Session (Nachbesserung als Patch geliefert, siehe Blocker)
+- [x] AK118.10 · Weitergabe durch die Session
 - [x] AK118.11 · Reihenfolge in `pipeline.md`
 - [x] AK118.12 · Verhaltenstest
 - [x] FS118.1 · Abbruch in einem Schritt
@@ -45,16 +45,13 @@ Wortlaut in der Spec.
 - Schritt und Startzeit liegen in `CURRENT_STEP`/`STEP_STARTED_AT`. `finish_step` meldet den Schritt und setzt den Nachfolger;
   die Abbruchzeile kommt aus dem bestehenden EXIT-Trap und entfällt, sobald der Endzustand verifiziert ist.
 - Die Telemetrie-Ernte nach `/codify` läuft hinter der Statuszeile und zählt nicht zur Schrittdauer.
-- Stand der Prüfungen nach dem Rework (2026-12-27, zweiter Patch noch nicht angewendet): ausgelieferte Suite im Container
+- Stand der Prüfungen nach dem Rework (2026-12-27, vor dem zweiten Patch): ausgelieferte Suite im Container
   4213 grün, 2 rot, Gruppe #118 auf macOS 48 grün, 2 rot – beide Male dieselben zwei AK118.10-Prüfungen, die der Patch
   bedient. Projekt-Suite 668 grün, 0 rot, `pre-commit.sh` samt Lint grün.
+  Nach Anwenden des Patches: Gruppe #118 auf macOS 50 grün, 0 rot.
 
 ## Blocker
-- Blocker 2026-12-27: `.claude/commands/pipeline.md` ist für Agenten gesperrt, die Nachbesserung zu AK118.10 liegt als
-  `tasks/patch-118.diff` vor. Der Mensch muss `git apply --check tasks/patch-118.diff` und `git apply tasks/patch-118.diff`
-  ausführen (die Vorabprüfung war in der Session nicht freigegeben), die Patch-Datei löschen, AK118.10 abhaken, committen
-  und die Pipeline neu starten. Bis dahin sind zwei Prüfungen in `factory-lock-118-tests.sh` rot und blockieren Test-Gate und Push.
-- Erledigt 2026-12-27: Der erste Patch für dieselbe Datei wurde von Hand angewendet.
+Keine offenen. 2026-12-27: Beide Patches für die gesperrte `.claude/commands/pipeline.md` wurden von Hand angewendet.
 
 ## Offene Fragen
 Keine.
@@ -62,7 +59,7 @@ Keine.
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
 Rework zu `tasks/review-118.md` (2026-12-27):
-- Per Patch, noch nicht angewendet: Zeitlimit beim Hintergrundstart und Einleitung von `pipeline.md` (beide wichtigen Findings).
+- Per Patch angewendet: Zeitlimit beim Hintergrundstart und Einleitung von `pipeline.md` (beide wichtigen Findings).
 - Umgesetzt: Kommentar an `begin_step` in `run_skill`, eigene Dauer je Rework-Runde getestet, AK118.10-Prüfung am ganzen
   Anweisungssatz, FS118.3-Prüfung über `assert_events_118`, Statuszeile in `OPERATING.md`, Verweis auf `commit_310`.
 - Offen für `/refactor`: `measure_process_metrics_on_exit` umbenennen, Prädikat für `PR_SHEPHERD`.
