@@ -5,6 +5,12 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ## Unreleased
 
+### Neu
+
+- **Statuszeile zwischen den Pipeline-Schritten (#118):** `run-pipeline.sh` meldet nach jedem Skill samt Gates in einer
+  Zeile Uhrzeit, Schrittdauer, Gesamtlaufzeit und nächsten Schritt, bei einem Abbruch den betroffenen Schritt. `/pipeline`
+  weist die Session an, das Skript im Hintergrund zu starten und diese Zeilen weiterzugeben. **Für Konsumenten zu tun:** nichts.
+
 ### Geändert
 
 - **`/codify` bekommt 20 statt 8 Turns (#158):** Das alte Limit riss in 15 von 22 Pipeline-Läufen mit Telemetrie

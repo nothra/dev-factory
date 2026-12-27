@@ -7,7 +7,8 @@
 #
 # Stellt bereit: die Zähler PASS/FAIL, die Farben, assert_exit/assert_true/assert_contains_286/
 # assert_absent, grep_in, pipe_grep_q_lines, flat_286, label_drift_431, mk_feature_repo, mk_start_work_fixture_431,
-# run_start_work_431, ls_mode_matches, HAS_YQ/skip_yq, ci_job_block, cp_pipeline_libs, bare_factory_adr_426,
+# run_start_work_431, ls_mode_matches, HAS_YQ/skip_yq, ci_job_block, cp_pipeline_libs, _mk_pipe_repo,
+# scaffold_310, commit_310, bare_factory_adr_426,
 # lessons_index_guard_44, node20_action_refs_43 und print_summary (Ergebnis-Fußzeile samt Exit-Code).
 GREEN='\033[0;32m'
 RED='\033[0;31m'
@@ -234,6 +235,57 @@ cp_pipeline_libs() {
      "$SCRIPTS_DIR/lib/telemetry-harvest.sh" \
      "$SCRIPTS_DIR/lib/gate-config.sh" \
      "$1/scripts/lib/"
+}
+
+# _mk_pipe_repo <dir> – minimale Repo-Kopie, in der run-pipeline.sh startet; kanonische Liste der dafür nötigen Dateien.
+# Setzt PIPELINE, SCRIPTS_DIR, CHECKS_DIR und DEFAULTS (factory.defaults.yml) des Aufrufers voraus.
+_mk_pipe_repo() {
+  mkdir -p "$1/scripts/checks" "$1/scripts/lib" "$1/tasks" "$1/docs/factory" "$1/docs/specs"
+  cp "$PIPELINE" "$1/scripts/"
+  cp "$SCRIPTS_DIR/metrics.sh" "$1/scripts/"  # run-pipeline ruft metrics.sh im EXIT-Trap (ADR-045)
+  cp "$CHECKS_DIR/config-validation-check.sh" "$1/scripts/checks/"
+  cp_pipeline_libs "$1"
+  cp "$DEFAULTS" "$1/"
+  echo "# ctx" > "$1/docs/factory/PROJECT-CONTEXT.md"
+}
+
+# scaffold_310 <dir> <task_id> – Wegwerf-Repo mit der ECHTEN run-pipeline.sh, Skill-Mocks und
+# no-op-`sleep` (der Retry-Backoff aus run_skill würde die Suite sonst 30 s pro Fehl-Lauf
+# blockieren). Die Skill-Dateien tragen einen SKILL-<name>-Marker: daran erkennt der
+# `claude`-Stub im Prompt, welches Skill gerade läuft ('SKILL-review' ist kein Teilstring von
+# 'SKILL-security-review'). Der Aufrufer legt danach Report-Dateien + Stub an und committet.
+#
+# Die Repo-Kopie selbst kommt aus `_mk_pipe_repo`; hier wird nur die Differenz ergänzt (Interrupt-Pfad, Skill-Mocks,
+# Task-Datei, sleep-Stub). Kein paralleler Zweitaufbau derselben Struktur (Lesson testing.md,
+# nothra/tch-gastro-services#240/#267).
+scaffold_310() {
+  local dir="$1" task_id="$2" s
+  _mk_pipe_repo "$dir"
+  mkdir -p "$dir/.claude/commands" "$dir/bin"
+  cp "$CHECKS_DIR/interrupt-check.sh" "$dir/scripts/checks/"
+  cp "$SCRIPTS_DIR/raise-interrupt.sh" "$dir/scripts/"
+  for s in implement review test refactor security-review codify; do
+    printf '# SKILL-%s mock\n' "$s" > "$dir/.claude/commands/$s.md"
+  done
+  printf '# Task %s: report-guard\n' "$task_id" > "$dir/tasks/task-${task_id}-guard.md"
+  mk_spec_fixture "$dir" "$task_id"
+  printf '#!/bin/sh\nexit 0\n' > "$dir/bin/sleep"; chmod +x "$dir/bin/sleep"
+  # gh immer fehlschlagen lassen (nothra/tch-gastro-services#314-Nitpick, Review-Runde-1-Finding): der Aufrufer setzt
+  # "$dir/bin" vor den Rest von PATH, damit reicht ein Stub, um den ambienten System-`gh`
+  # zu überschatten. Ohne ihn hinge der EXIT-Trap-Aufruf von `metrics.sh --quiet --publish`
+  # (ADR-045) an der lokalen gh-Installation/-Authentifizierung – heute folgenlos, weil der
+  # Bare-Remote dieser Wegwerf-Repos keinen bekannten GitHub-Host hat (gh scheitert sofort),
+  # aber eine unausgesprochene Umgebungsannahme statt einer deterministischen Fixture.
+  printf '#!/bin/sh\nexit 1\n' > "$dir/bin/gh"; chmod +x "$dir/bin/gh"
+}
+
+# commit_310 <dir> – Wegwerf-Repo committen (preflight_checks verlangt einen sauberen Baum).
+# Explizite git-Identität: ohne sie schlägt der Commit in einer identitätslosen Umgebung
+# fehl (Lesson testing.md, nothra/tch-gastro-services#265).
+commit_310() {
+  git -C "$1" init -q
+  git -C "$1" -c user.email=t@t -c user.name=t add . >/dev/null 2>&1
+  git -C "$1" -c user.email=t@t -c user.name=t commit -q -m init
 }
 
 # bare_factory_adr_426 <datei> <nummernliste> – Treffer `ADR-NNN` ohne Präfix (Spec nothra/tch-gastro-services#426 AK-B5); geteilt zwischen

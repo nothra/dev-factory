@@ -26,6 +26,8 @@
 
 set -euo pipefail
 
+RUN_STARTED_AT=$SECONDS   # Bezug der Gesamtlaufzeit in den Statuszeilen (#118); SECONDS kann aus der Umgebung vorbelegt sein
+
 FACTORY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -124,6 +126,39 @@ if [ "$TELEMETRY" = true ] && [ "$DRY_RUN" = false ]; then
 fi
 
 # ─── Hilfsfunktionen ─────────────────────────────────────────────────────────
+
+# Statuszeilen zwischen den Schritten (#118). Ein Schritt ist ein Skill-Aufruf samt Gates und Verdict-Auswertung; nach dem
+# letzten Skill heißt der laufende Schritt „Abschluss". Leer = kein Schritt läuft, also auch keine Abbruchzeile.
+CURRENT_STEP=""
+STEP_STARTED_AT=0
+
+# format_duration <sekunden> – `4m12s`, ab einer Stunde `1h02m03s`
+format_duration() {
+  local hours=$(($1 / 3600)) minutes=$(($1 % 3600 / 60)) seconds=$(($1 % 60))
+  if [ "$hours" -gt 0 ]; then
+    printf '%dh%02dm%02ds' "$hours" "$minutes" "$seconds"
+  else
+    printf '%dm%02ds' "$minutes" "$seconds"
+  fi
+}
+
+# print_step_status <abgeschlossen|abgebrochen> [zusatz] – eine Zeile zum laufenden Schritt. Farbfrei, damit sie sich
+# unverändert weitergeben lässt. Aufrufer hängen `|| true` an: die Anzeige darf den Lauf nicht beeinflussen.
+print_step_status() {
+  printf '%s %s %s (%s) · gesamt %s%s\n' "$(date +%H:%M:%S)" "$CURRENT_STEP" "$1" \
+    "$(format_duration $((SECONDS - STEP_STARTED_AT)))" "$(format_duration $((SECONDS - RUN_STARTED_AT)))" "${2:-}"
+}
+
+begin_step() {
+  CURRENT_STEP="$1"
+  STEP_STARTED_AT=$SECONDS
+}
+
+# finish_step <nächster-schritt> – laufenden Schritt melden und den nächsten beginnen
+finish_step() {
+  print_step_status "abgeschlossen" " · als Nächstes: $1" || true
+  begin_step "$1"
+}
 
 # Farbfreie Kopie der Schritt-Marker-Zeile in den Roh-Log. Der Ernte-Seam ordnet die
 # darauf folgenden Messwerte diesem Schritt zu (AK3) – die Terminal-Zeile trägt
@@ -430,6 +465,7 @@ report_is_fresh_and_valid() {
 run_skill() {
   local skill="$1"
   local task_id="$2"
+  begin_step "/$skill"
   local turns="${MAX_TURNS:-$(get_max_turns "$skill" "$task_id")}"
   local model
   model="$(get_model "$skill" "$task_id")"
@@ -709,7 +745,11 @@ preflight_checks
 # ohne `|| true`-Schutz als letzten Befehl), nicht der eigentliche Erhaltungsmechanismus.
 measure_process_metrics_on_exit() {
   local _exit_code=$?
-  # Telemetrie zuerst (ADR-049): Bei einem Abbruch ist dies der EINZIGE Ort, an dem die bis
+  # Abbruchzeile (#118) direkt hinter der Fehlermeldung, vor Telemetrie und Metriken
+  if [ -n "$CURRENT_STEP" ]; then
+    print_step_status "abgebrochen" || true
+  fi
+  # Telemetrie vor den Metriken (ADR-049): Bei einem Abbruch ist dies der EINZIGE Ort, an dem die bis
   # dahin angefallenen Messwerte noch persistiert werden – und ein abgebrochener Lauf ist
   # der teuerste. Nach einem regulären Lauf hat telemetry_persist zwischen /codify und
   # /pr-shepherd bereits gegriffen und kehrt hier sofort zurück (TELEMETRY_PERSISTED).
@@ -747,6 +787,7 @@ run_skill "implement" "$TASK_ID"
 # Quality Gate: Lint + Tests
 quality_gate "Lint" "$LINT_CMD"
 quality_gate "Tests" "$TEST_CMD"
+finish_step "/review"
 
 # Phase 2: Review-Loop (mit Circuit Breaker)
 REVIEW_APPROVED=false
@@ -761,13 +802,16 @@ while [ "$REVIEW_APPROVED" = false ]; do
   if [ "$(report_verdict review "$TASK_ID")" = "APPROVED" ]; then
     echo -e "${GREEN}✓${NC} Review bestanden"
     REVIEW_APPROVED=true
+    finish_step "/test"
   else
     circuit_breaker_check
     echo -e "${YELLOW}Review: NEEDS_REWORK – Iteration $REVIEW_ITERATION von $MAX_REVIEW_ITERATIONS${NC}"
+    finish_step "/implement"
     echo ""
     echo -e "${BLUE}Phase 2b: Rework${NC}"
     run_skill "implement" "$TASK_ID"
     quality_gate "Tests nach Rework" "$TEST_CMD"
+    finish_step "/review"
   fi
 done
 
@@ -776,12 +820,14 @@ echo ""
 echo -e "${BLUE}Phase 3: Test-Vervollständigung${NC}"
 run_skill "test" "$TASK_ID"
 quality_gate "Coverage" "$COVERAGE_CMD"
+finish_step "/refactor"
 
 # Phase 4: Refactoring
 echo ""
 echo -e "${BLUE}Phase 4: Refactoring${NC}"
 run_skill "refactor" "$TASK_ID"
 quality_gate "Tests nach Refactoring" "$TEST_CMD"
+finish_step "/security-review"
 
 # Phase 5: Security Review – letztes Gate vor Merge, prüft den finalen
 # (refaktorierten) Code (ADR-005)
@@ -807,11 +853,17 @@ else
     exit 1
   fi
 fi
+finish_step "/codify"
 
 # Phase 6: Codify
 echo ""
 echo -e "${BLUE}Phase 6: Codify – Learnings extrahieren${NC}"
 run_skill "codify" "$TASK_ID"
+if [ "${PR_SHEPHERD:-false}" = "true" ]; then
+  finish_step "/pr-shepherd"
+else
+  finish_step "Abschluss"
+fi
 
 # ─── Telemetrie persistieren (ADR-049 §E4) ───────────────────────────────────
 # Genau hier, zwischen /codify und /pr-shepherd: Läuft PR_SHEPHERD=true, ist der PR danach
@@ -825,6 +877,7 @@ if [ "${PR_SHEPHERD:-false}" = "true" ]; then
   echo ""
   echo -e "${BLUE}Phase 7: PR Shepherd – PR-Lifecycle bis Auto-Merge${NC}"
   run_skill "pr-shepherd" "$TASK_ID"
+  finish_step "Abschluss"
 fi
 
 # ─── Abschluss ───────────────────────────────────────────────────────────────
@@ -853,6 +906,7 @@ else
   [ "${PR_SHEPHERD:-false}" = "true" ] && VERIFY_SCOPE="$VERIFY_SCOPE, PR merge-ready/gemergt"
   echo -e "${GREEN}✓${NC} Endzustand verifiziert (${VERIFY_SCOPE})"
 fi
+CURRENT_STEP=""   # Lauf gelungen – ab hier meldet der EXIT-Trap keinen Abbruch mehr
 
 echo -e "${GREEN}╔═══════════════════════════════════════╗${NC}"
 echo -e "${GREEN}║     Pipeline erfolgreich abgeschlossen ║${NC}"

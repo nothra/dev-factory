@@ -1,7 +1,7 @@
 # Task 118: pipeline-statuszeile-zwischen-schritten
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -17,28 +17,43 @@ Spec: `docs/specs/spec-118-pipeline-statuszeile-zwischen-schritten.md`
 
 ## Akzeptanzkriterien
 Wortlaut in der Spec.
-- [ ] AK118.1 · Eine Zeile je Schritt
-- [ ] AK118.2 · Richtiger Nachfolger
-- [ ] AK118.3 · Rework
-- [ ] AK118.4 · PR Shepherd
-- [ ] AK118.5 · Letzter Schritt
-- [ ] AK118.6 · Dauer
-- [ ] AK118.7 · Dry-Run
-- [ ] AK118.8 · Bestand unverändert
-- [ ] AK118.9 · Portabel
-- [ ] AK118.10 · Weitergabe durch die Session
-- [ ] AK118.11 · Reihenfolge in `pipeline.md`
-- [ ] AK118.12 · Verhaltenstest
-- [ ] FS118.1 · Abbruch in einem Schritt
-- [ ] FS118.2 · Abbruch im Abschluss
-- [ ] FS118.3 · Abbruch vor dem ersten Schritt
-- [ ] FS118.4 · Kein Einfluss auf den Lauf
+- [x] AK118.1 · Eine Zeile je Schritt
+- [x] AK118.2 · Richtiger Nachfolger
+- [x] AK118.3 · Rework
+- [x] AK118.4 · PR Shepherd
+- [x] AK118.5 · Letzter Schritt
+- [x] AK118.6 · Dauer
+- [x] AK118.7 · Dry-Run
+- [x] AK118.8 · Bestand unverändert
+- [x] AK118.9 · Portabel
+- [~] AK118.10 · Weitergabe durch die Session (Patch geliefert, siehe Blocker)
+- [~] AK118.11 · Reihenfolge in `pipeline.md` (Patch geliefert, siehe Blocker)
+- [x] AK118.12 · Verhaltenstest
+- [x] FS118.1 · Abbruch in einem Schritt
+- [x] FS118.2 · Abbruch im Abschluss
+- [x] FS118.3 · Abbruch vor dem ersten Schritt
+- [x] FS118.4 · Kein Einfluss auf den Lauf
 
 ## Technische Notizen
 - `.claude/commands/pipeline.md` (AK118.10, AK118.11) ist für Agenten gesperrt: Patch-Workflow, ein Mensch wendet ihn an
   (`docs/factory/lessons/factory-workflow.md`).
 - Der nächste Schritt nach `/review` steht erst nach der Verdict-Auswertung und `circuit_breaker_check` fest.
 - `--dry-run` ohne vorhandenen `APPROVED`-Report endet wie bisher im Circuit Breaker (Exit 2), also mit Abbruchzeile.
+- Die Tests stehen als eigene Gruppe in `scripts/checks/tests/factory-lock-118-tests.sh`, die `run-tests.sh` per Glob startet
+  (die Spec nennt nur `run-tests.sh`): so sind sie allein startbar. `_mk_pipe_repo`, `scaffold_310` und `commit_310` sind
+  dafür inhaltlich unverändert nach `scripts/checks/tests/lib/assert-helpers.sh` umgezogen.
+- Schritt und Startzeit liegen in `CURRENT_STEP`/`STEP_STARTED_AT`. `finish_step` meldet den Schritt und setzt den Nachfolger;
+  die Abbruchzeile kommt aus dem bestehenden EXIT-Trap und entfällt, sobald der Endzustand verifiziert ist.
+- Die Telemetrie-Ernte nach `/codify` läuft hinter der Statuszeile und zählt nicht zur Schrittdauer.
+- Stand der Prüfungen (2026-12-27): ausgelieferte Suite im Container 4210 grün, 3 rot (nur AK118.10/AK118.11, siehe Blocker),
+  Projekt-Suite 669 grün, 0 rot, `pre-commit.sh` samt Lint grün, Gruppe #118 auch auf macOS mit bash 3.2 gelaufen.
+
+## Blocker
+Blocker 2026-12-27: `tasks/patch-118.diff` ändert die gesperrte `.claude/commands/pipeline.md` – ein Mensch muss ihn anwenden.
+Bis dahin sind drei Prüfungen rot und blockieren Test-Gate und Push. `git apply --check` war in der Session nicht freigegeben
+und ist deshalb noch nicht gelaufen. Ablauf: `git apply --check tasks/patch-118.diff && git apply tasks/patch-118.diff`,
+`rm tasks/patch-118.diff`, `bash scripts/checks/tests/factory-lock-118-tests.sh` (erwartet 0 rot), `[~]` → `[x]`,
+`bash scripts/factory-commit.sh "docs: pipeline-skill um statuszeilen ergänzen (#118)"`, Pipeline neu starten.
 
 ## Offene Fragen
 Keine.
