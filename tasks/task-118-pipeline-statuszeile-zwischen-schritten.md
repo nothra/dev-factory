@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -47,6 +47,8 @@ Wortlaut in der Spec.
 - Die Telemetrie-Ernte nach `/codify` läuft hinter der Statuszeile und zählt nicht zur Schrittdauer.
 - Stand der Prüfungen nach der zweiten Rework-Runde (2026-12-27, macOS): ausgelieferte Suite samt Gruppe #118 4216 grün,
   0 rot, Projekt-Suite 669 grün, 0 rot, `pre-commit.sh` samt Lint grün.
+- Stand nach `/test` (2026-12-28, macOS): ausgelieferte Suite 4223 grün, 0 rot, Projekt-Suite 669 grün, 0 rot. Die 7 neuen
+  Prüfungen sind nicht per Mutation belegt. Eine Coverage-Zahl gibt es nicht, die Suite steht stellvertretend.
 
 ## Blocker
 Keine offenen. 2026-12-27: Beide Patches für die gesperrte `.claude/commands/pipeline.md` wurden von Hand angewendet.
@@ -72,6 +74,9 @@ Rework zur zweiten Review-Runde (2026-12-27):
   `.claude/commands/pipeline.md:23` nach „`BASH_MAX_TIMEOUT_MS` zu erhöhen" ergänzen: „; setze `timeout` dann auf den
   erhöhten Wert".
 - Bewusst belassen: Namen und Voraussetzungen der geteilten Test-Helfer, sie entsprechen dem Bestand.
+
+## Testunabhängigkeit
+- Tests: Sub-Agent factory-test
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
