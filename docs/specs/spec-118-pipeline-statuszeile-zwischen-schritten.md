@@ -40,7 +40,7 @@ Getroffen vom Entwickler am 2026-12-27:
 **Inbegriffen:**
 - Status- und Abbruchzeile in `scripts/run-pipeline.sh`, immer an, ohne Schalter
 - `.claude/commands/pipeline.md`: Anweisung zum Weitergeben der Statuszeilen, Reihenfolge der Phasen wie im Skript
-- Verhaltenstests in `scripts/checks/tests/run-tests.sh`
+- Verhaltenstests in `scripts/checks/tests/factory-lock-118-tests.sh`, gestartet von `run-tests.sh`
 
 **Nicht inbegriffen:**
 - Positionsangabe, Fortschrittsbalken, Restzeitschätzung

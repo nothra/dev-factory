@@ -46,6 +46,10 @@ assert_contains_286 "$skill_flat_118" "Gib jede Status- und Abbruchzeile unverä
 # shellcheck disable=SC2016 # wie oben
 assert_absent "$skill_flat_118" 'von `scripts/run-pipeline.sh` aufgerufen' \
   "#118 AK10: pipeline.md behauptet nicht, das Skript rufe den Skill auf"
+# shellcheck disable=SC2016 # wie oben
+assert_contains_286 "$(flat_286 "$FACTORY_ROOT_118/docs/factory/FACTORY.md")" \
+  'Einzige Ausnahme: Auf Wunsch des Benutzers startet eine interaktive Session `scripts/run-pipeline.sh` über `/pipeline`' \
+  "#118 AK10: das Kernprinzip in FACTORY.md erlaubt den Start der Pipeline über /pipeline"
 want_phases_118='Phase 1: /implement
 Phase 2: /review
 Phase 3: /test
@@ -170,7 +174,8 @@ start /review
 fertig /review > /test
 $after_review_118"
 
-# AK118.7 (Abbruch) – vor dem ersten echten Lauf, solange kein APPROVED-Report existiert
+# AK118.7 (Abbruch) – ohne Review-Report
+rm -f "$REPO_118/tasks/review-118.md"
 run_118 "118 --dry-run"
 assert_exit 2 "$RC_118" "#118 AK7: Dry-Run ohne APPROVED-Report endet weiter im Circuit Breaker (exit 2)"
 assert_events_118 "$(events_118 | tail -2)" "abbruch /review
@@ -189,7 +194,8 @@ assert_true "$(durations_118 | awk '$1 == "/test" && $2 >= 2 { ok = 1 } END { ex
 assert_true "$(durations_118 | awk '{ sum += $2; total = $3 } END { exit !(NR == 6 && sum <= total) }'; echo $?)" \
   "#118 AK6: jede Zeile trägt nur ihre eigene Dauer (Summe <= Gesamtlaufzeit)"
 
-# AK118.7 – Dry-Run mit dem APPROVED-Report aus dem Lauf darüber: dieselbe Folge
+# AK118.7 – Dry-Run mit APPROVED-Report: dieselbe Folge
+printf '## Empfehlung\nAPPROVED\n' > "$REPO_118/tasks/review-118.md"
 run_118 "118 --dry-run"
 assert_exit 0 "$RC_118" "#118 AK7: Dry-Run mit APPROVED-Report endet mit Exit 0"
 assert_events_118 "$(events_118)" "$happy_118" "#118 AK7: der Dry-Run zeigt dieselbe Folge wie der echte Lauf"

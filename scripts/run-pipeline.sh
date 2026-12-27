@@ -154,7 +154,8 @@ begin_step() {
   STEP_STARTED_AT=$SECONDS
 }
 
-# finish_step <nächster-schritt> – laufenden Schritt melden und den nächsten beginnen
+# finish_step <nächster-schritt> – laufenden Schritt melden und den nächsten beginnen. Der Beginn schon hier (nicht erst in
+# run_skill) deckt „Abschluss" ab, der kein Skill ist, und Abbrüche zwischen zwei Schritten.
 finish_step() {
   print_step_status "abgeschlossen" " · als Nächstes: $1" || true
   begin_step "$1"

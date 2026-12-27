@@ -45,8 +45,8 @@ Wortlaut in der Spec.
 - Schritt und Startzeit liegen in `CURRENT_STEP`/`STEP_STARTED_AT`. `finish_step` meldet den Schritt und setzt den Nachfolger;
   die Abbruchzeile kommt aus dem bestehenden EXIT-Trap und entfällt, sobald der Endzustand verifiziert ist.
 - Die Telemetrie-Ernte nach `/codify` läuft hinter der Statuszeile und zählt nicht zur Schrittdauer.
-- Stand der Prüfungen nach Rework und beiden Patches (2026-12-27, Commit 3446116): ausgelieferte Suite 4215 grün, 0 rot,
-  Projekt-Suite 668 grün, 0 rot, Gruppe #118 auf macOS 50 grün, 0 rot, `pre-commit.sh` samt Lint grün.
+- Stand der Prüfungen nach der zweiten Rework-Runde (2026-12-27, macOS): ausgelieferte Suite samt Gruppe #118 4216 grün,
+  0 rot, Projekt-Suite 669 grün, 0 rot, `pre-commit.sh` samt Lint grün.
 
 ## Blocker
 Keine offenen. 2026-12-27: Beide Patches für die gesperrte `.claude/commands/pipeline.md` wurden von Hand angewendet.
@@ -62,6 +62,16 @@ Rework zu `tasks/review-118.md` (2026-12-27):
   Anweisungssatz, FS118.3-Prüfung über `assert_events_118`, Statuszeile in `OPERATING.md`, Verweis auf `commit_310`.
 - Offen für `/refactor`: `measure_process_metrics_on_exit` umbenennen, Prädikat für `PR_SHEPHERD`.
 - Bewusst belassen: Die Prüfungen an `format_duration` und `print_step_status` scheitern bei einer Umbenennung laut.
+
+Rework zur zweiten Review-Runde (2026-12-27):
+- Wichtiges Finding umgesetzt: `FACTORY.md` nennt beim Kernprinzip den Start über `/pipeline` als einzige Ausnahme (mit Test).
+  Factory-ADR-002 und -004 bleiben als historische Entscheidungen unverändert.
+- Umgesetzt: Kommentar an `finish_step`, Testort in der Spec, Dry-Run-Fälle unabhängig von der Reihenfolge.
+- Offen für `/refactor`: unverändert die beiden Punkte oben.
+- Offen, optional, nur von Hand möglich (`.claude/**` gesperrt, auch der Patch-Entwurf wurde abgelehnt): in
+  `.claude/commands/pipeline.md:23` nach „`BASH_MAX_TIMEOUT_MS` zu erhöhen" ergänzen: „; setze `timeout` dann auf den
+  erhöhten Wert".
+- Bewusst belassen: Namen und Voraussetzungen der geteilten Test-Helfer, sie entsprechen dem Bestand.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
