@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -74,6 +74,13 @@ Rework zur zweiten Review-Runde (2026-12-27):
   `.claude/commands/pipeline.md:23` nach „`BASH_MAX_TIMEOUT_MS` zu erhöhen" ergänzen: „; setze `timeout` dann auf den
   erhöhten Wert".
 - Bewusst belassen: Namen und Voraussetzungen der geteilten Test-Helfer, sie entsprechen dem Bestand.
+
+Refactoring (2026-12-28), beide für `/refactor` offenen Punkte erledigt:
+- `measure_process_metrics_on_exit` heißt `on_pipeline_exit`; die Namensprüfungen in `run-tests.sh` und die Erwähnung in
+  `bash-gotchas.md` §12 sind nachgezogen.
+- `pr_shepherd_enabled` bündelt die Auswertung von `PR_SHEPHERD`.
+- Dazu ein Kommentar zur Rückreferenz `\4` in `events_118`.
+- Stand danach (macOS): ausgelieferte Suite 4223 grün, 0 rot, Projekt-Suite 669 grün, 0 rot, `pre-commit.sh` grün.
 
 ## Testunabhängigkeit
 - Tests: Sub-Agent factory-test
