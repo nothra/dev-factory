@@ -88,8 +88,8 @@ if [ "$HAS_YQ" = 1 ]; then
   # Kanonische Werte (= heutiges Verhalten, via Config)
   [ "$(yq '.skills.implement.tier' "$DEFAULTS")" = "heavy" ] && [ "$(yq '.skills.implement.max_turns' "$DEFAULTS")" = "20" ]
   assert_true "$?" "Config: implement = heavy/20"
-  [ "$(yq '.skills.codify.tier' "$DEFAULTS")" = "light" ] && [ "$(yq '.skills.codify.max_turns' "$DEFAULTS")" = "8" ]
-  assert_true "$?" "Config: codify = light/8"
+  [ "$(yq '.skills.codify.tier' "$DEFAULTS")" = "light" ] && [ "$(yq '.skills.codify.max_turns' "$DEFAULTS")" = "20" ]
+  assert_true "$?" "Config: codify = light/20"
   [ "$(yq '.default.max_turns' "$DEFAULTS")" = "10" ]
   assert_true "$?" "Config: default max_turns = 10 (unbekannte Skills)"
 

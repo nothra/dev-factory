@@ -91,7 +91,7 @@ skills:
   security-review: { tier: heavy, max_turns: 30 }  # @reason: bewusst FIX heavy, KEIN tier_by_size — ein übersehenes Finding ist teurer als der Token-Aufpreis, unabhängig von der Diff-Größe (ADR-038, token-efficiency.md §6); 14 riss bei größeren Diffs vor dem Verdict-Report (Task 241, validierter Wert), 8 schon früher (Task 91).
   test:            { tier: light, max_turns: 20 }  # @reason: Test-Suite vervollständigen, wenig schweres Reasoning.
   refactor:        { tier: light, max_turns: 20 }  # @reason: Clean-Code-Pass, kein neues Verhalten.
-  codify:          { tier: light, max_turns: 8 }   # @reason: Learnings extrahieren.
+  codify:          { tier: light, max_turns: 20 }  # @reason: Learnings extrahieren; liest Reports und Lessons, bevor es schreibt. 8 riss in 15 von 22 Läufen mindestens einmal, bei Task 55, 66, 92 und 94 dreimal bis zum Pipeline-Abbruch (#158).
   pr-shepherd:     { tier: light, max_turns: 8 }   # @reason: PR-Lifecycle-Orchestrierung.
 
   # Phase-1-Skills (requirements/architecture/release-notes) tragen bewusst KEINEN eigenen
