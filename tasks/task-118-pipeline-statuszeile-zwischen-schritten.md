@@ -45,10 +45,8 @@ Wortlaut in der Spec.
 - Schritt und Startzeit liegen in `CURRENT_STEP`/`STEP_STARTED_AT`. `finish_step` meldet den Schritt und setzt den Nachfolger;
   die Abbruchzeile kommt aus dem bestehenden EXIT-Trap und entfällt, sobald der Endzustand verifiziert ist.
 - Die Telemetrie-Ernte nach `/codify` läuft hinter der Statuszeile und zählt nicht zur Schrittdauer.
-- Stand der Prüfungen nach dem Rework (2026-12-27, vor dem zweiten Patch): ausgelieferte Suite im Container
-  4213 grün, 2 rot, Gruppe #118 auf macOS 48 grün, 2 rot – beide Male dieselben zwei AK118.10-Prüfungen, die der Patch
-  bedient. Projekt-Suite 668 grün, 0 rot, `pre-commit.sh` samt Lint grün.
-  Nach Anwenden des Patches: Gruppe #118 auf macOS 50 grün, 0 rot.
+- Stand der Prüfungen nach Rework und beiden Patches (2026-12-27, Commit 3446116): ausgelieferte Suite 4215 grün, 0 rot,
+  Projekt-Suite 668 grün, 0 rot, Gruppe #118 auf macOS 50 grün, 0 rot, `pre-commit.sh` samt Lint grün.
 
 ## Blocker
 Keine offenen. 2026-12-27: Beide Patches für die gesperrte `.claude/commands/pipeline.md` wurden von Hand angewendet.
