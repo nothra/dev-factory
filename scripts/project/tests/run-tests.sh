@@ -1689,6 +1689,27 @@ operating_tools_99="$(sed -n '/^### 0.1 /,/^### 0.2 /p' "$FACTORY_ROOT/docs/fact
 assert_contains_286 "$operating_tools_99" 'INSTALL.md#1-voraussetzungen' "#99: OPERATING.md §0.1 verweist auf die Werkzeugliste in INSTALL.md"
 assert_absent "$operating_tools_99" 'yq --version' "#99: OPERATING.md §0.1 führt keine eigene Werkzeugliste"
 
+# #99: Abschnitte in OPERATING.md sind lückenlos nummeriert (5.5a zählt als Unterpunkt von 5.5), Verweise treffen ihre Überschrift
+# numbering_gaps_99 <datei> → je Lücke eine Zeile „erwartet x.y, gefunden x.z"
+numbering_gaps_99() {
+  sed -nE 's/^### ([0-9]+)\.([0-9]+) .*/\1 \2/p' "$1" 2>/dev/null \
+    | awk 'NR == 1 || $1 != chapter { chapter = $1; want = 1 } $2 != want { print "erwartet " $1 "." want ", gefunden " $1 "." $2 } { want = $2 + 1 }'
+}
+# heading_anchors_99 <datei> → GitHub-Anker der nummerierten Überschriften
+heading_anchors_99() {
+  sed -nE 's/^#{2,3} ([0-9]+\..*)/\1/p' "$1" 2>/dev/null | tr 'A-Z' 'a-z' | perl -CSD -pe 's/[^\p{L}\p{N}\p{M}_ \n-]//g; s/ /-/g'
+}
+OPERATING_99="$FACTORY_ROOT/docs/factory/OPERATING.md"
+gaps_99="$(numbering_gaps_99 "$OPERATING_99")"
+assert_true "$([ -s "$OPERATING_99" ] && [ -z "$gaps_99" ]; echo $?)" "#99: OPERATING.md ist lückenlos nummeriert ${gaps_99:+– $(printf '%s' "$gaps_99" | tr '\n' ';')}"
+anchors_99="$(heading_anchors_99 "$OPERATING_99")"
+links_99="$({ grep -oE '\]\(#[0-9][^)]*\)' "$OPERATING_99"; git -C "$FACTORY_ROOT" grep -hoE 'OPERATING\.md#[0-9][^)]*\)' -- '*.md' ':!tasks' ':!docs/specs' ':!CHANGELOG.md'; } | sed -E 's/^[^#]*#//; s/\)$//' | sort -u)"
+dead_99=""
+while IFS= read -r link_99; do
+  grep -qxF -- "$link_99" <<< "$anchors_99" || dead_99="$dead_99 #$link_99"
+done <<< "$links_99"
+assert_true "$([ -n "$links_99" ] && [ -z "$dead_99" ]; echo $?)" "#99: jeder Link auf einen nummerierten Abschnitt in OPERATING.md trifft eine Überschrift ${dead_99:+– tot:$dead_99}"
+
 # AK92.10/AK92.11: nur ADRs erwähnen das frühere Init-Skript noch; Zuordnung in OWNERSHIP.md. Dass die Datei fehlt, prüft
 # die ausgelieferte Gruppe factory-lock-92-tests.sh (dort mit geteiltem Literal, weil sie selbst ausgeliefert und gescannt wird).
 old_92="init-factory.sh"

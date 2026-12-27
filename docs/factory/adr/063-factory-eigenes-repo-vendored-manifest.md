@@ -687,7 +687,7 @@ Repository-Secret für `pull_request`-Workflows des Update-PRs.
      (kein Lock → die übrigen Jobs entfallen, grüner No-op ohne Token und ohne Freigabe, F-37.3) und
      (b) dass **kein Repository-Secret** `FACTORY_SYNC_TOKEN` existiert. Ein Job ohne Environment sieht
      nur Repository-Secrets; er reicht den Wert als `FACTORY_SYNC_TOKEN_REPO_SECRET` an
-     `factory-update.sh guard`, das bei nicht-leerem Wert mit Verweis auf `OPERATING.md` §0.6 rot endet
+     `factory-update.sh guard`, das bei nicht-leerem Wert mit Verweis auf `OPERATING.md` §0.3 rot endet
      (AK-37f, Q-37.4: **hart rot**, nicht nur Doku – ein Environment-Secret gleichen Namens überstimmt das
      Repository-Secret nur im Environment-Job, PR-Workflows sähen es weiter).
   2. `preflight` – `environment: factory-update`, nur Code aus `main`: Token-Prüfung (FS-T2.3, E11.2),
@@ -728,7 +728,7 @@ Repository-Secret für `pull_request`-Workflows des Update-PRs.
   und unbeaufsichtigt), **nicht** als Repository-Secret. `pull_request`-Workflows auf
   `chore/factory-update` laufen auf einem Branch ≠ `main`: ein Job mit diesem Environment wird
   abgelehnt, ein Job ohne es sieht das Secret nicht. Ein manueller `workflow_dispatch` von einem anderen
-  Branch scheitert aus demselben Grund (gewollt). `OPERATING.md` §0.6 wird entsprechend umgeschrieben
+  Branch scheitert aus demselben Grund (gewollt). `OPERATING.md` §0.3 wird entsprechend umgeschrieben
   (Environment anlegen, Branch-Regel, Secret dort, Umzug eines bestehenden Repository-Secrets). Voraussetzung:
   Environments mit Branch-Regel – für private Repos plan-abhängig, **vor der Einbindung je Konsument
   prüfen** (menschlicher Schritt); wo sie fehlen, bleibt nur die manuelle Abholung (`factory-sync.sh`),
@@ -779,7 +779,7 @@ Repository-Secret für `pull_request`-Workflows des Update-PRs.
    Branch-Regel).
 
 **Konsequenzen:** geändert `.github/workflows/factory-update.yml` (vier Jobs), `scripts/factory-update.sh`
-(vier Aufrufformen, Übergabe per Bundle, kein Checkout im Arbeitsbaum), `docs/factory/OPERATING.md` §0.6,
+(vier Aufrufformen, Übergabe per Bundle, kein Checkout im Arbeitsbaum), `docs/factory/OPERATING.md` §0.3,
 E4/E10/E12 dieses ADR (Verweise statt „Restrisiko akzeptiert"), Tests in `scripts/checks/tests/factory-lock-tests.sh`
 (seit #52 aufgeteilt in `factory-lock-23/24a/24b/37a/37b-tests.sh` mit `lib/factory-lock-fixtures.sh`, Factory-ADR-066).
 Keine neue Datei (kein `OWNERSHIP.md`-Eintrag nötig). Bestehende Konsumenten müssen das Secret **vor** dem
@@ -966,7 +966,7 @@ Nicht praktisch nachgestellt.
 
 **Konsequenzen:** geändert `scripts/factory-update.sh` (Modus `fetch-isolated`, Sperre für `fetch` in CI),
 `.github/workflows/factory-update.yml` (Job `fetch`), `.github/workflows/factory-ci.yml` (Smoke-Job E34 f),
-`docs/factory/OPERATING.md` §0.6 („Aufbau des Workflows": Container, Docker-Voraussetzung, Restrisiko für Caches),
+`docs/factory/OPERATING.md` §0.3 („Aufbau des Workflows": Container, Docker-Voraussetzung, Restrisiko für Caches),
 E17 dieses ADR (Verweis bei der `sudo`-Aussage), Tests in `scripts/checks/tests/factory-lock-37a/37b-tests.sh` bzw.
 einer neuen Gruppe `factory-lock-41-tests.sh` (dann mit `OWNERSHIP.md`-Zeile und Eintrag in `run-tests.sh`).
 Konsumenten brauchen nichts einzurichten (GitHub-gehostete Runner haben Docker). Selbst gehostete Runner ohne Docker
@@ -1119,7 +1119,7 @@ und HTTPS ins öffentliche Internet.
 **Konsequenzen:** geändert `scripts/factory-update.sh` (Netz, Regeln, Lebenszyklus, Lock, `docker run`-Optionen,
 Smoke-Probe), `.github/workflows/factory-ci.yml` (Kommentar im Smoke-Job), Tests in der neuen Gruppe
 `scripts/checks/tests/factory-lock-66-tests.sh` (per Glob in `run-tests.sh`, von `scripts/checks/tests/**` in
-`OWNERSHIP.md` gedeckt) mit gemeinsamen Fakes in `lib/factory-lock-fixtures.sh`, `docs/factory/OPERATING.md` §0.6
+`OWNERSHIP.md` gedeckt) mit gemeinsamen Fakes in `lib/factory-lock-fixtures.sh`, `docs/factory/OPERATING.md` §0.3
 (Voraussetzungen passwortloses `sudo`, `iptables` und `flock`, Restrisiko), Verweise in E31 und im Restrisiko des
 Nachtrags zu #41, `tasks/security-41.md` (Hinweis „Netz" → #66). Konsumenten auf GitHub-gehosteten Runnern brauchen
 nichts einzurichten. Selbst gehostete Runner ohne passwortloses `sudo`, `iptables` oder `flock` werden in `fetch` rot; das
@@ -1437,7 +1437,7 @@ ausgewählten Repos dieselben Rechte hat und er im Factory-Repo dann auch Code, 
   unverhältnismäßig.
 - **E71 · Kein Guard-Job gegen ein Repository-Secret.** Anders als `factory-update.yml` (Job `guard`) bekommt
   `factory-poll.yml` keinen eigenen Prüf-Job. Der Wirkradius eines versehentlich als Repository-Secret angelegten Tokens
-  ist E70, nicht Schreibzugriff auf Code. Die Regel steht in `OPERATING.md` §0.6.
+  ist E70, nicht Schreibzugriff auf Code. Die Regel steht in `OPERATING.md` §0.3.
 - **E72 · Tests.** Ausgelieferte Suite, neue Gruppe neben `factory-lock-91-tests.sh`: Ein `gh`-Stub protokolliert je
   Aufruf Unterbefehl, `--repo` und den gesehenen `GH_TOKEN` (gesetzt oder ungesetzt). Daraus folgen die Belege für
   AK103.1–103.5 und FS103.1–103.4. Der Token-Wert entsteht zur Laufzeit, und FS103.2 sucht ihn in stdout, stderr,
@@ -1456,7 +1456,7 @@ ausgewählten Repos dieselben Rechte hat und er im Factory-Repo dann auch Code, 
   eigenen Repo verlören ihr Recht.
 
 **Konsequenzen:** Geändert werden `scripts/lib/create-issue.sh` (Override und Meldung, Kopfkommentar),
-`.github/workflows/factory-poll.yml` (Environment, Secret, Einrichtungs-Checkliste), `docs/factory/OPERATING.md` §0.6
+`.github/workflows/factory-poll.yml` (Environment, Secret, Einrichtungs-Checkliste), `docs/factory/OPERATING.md` §0.3
 (zweites Token) und Tests in der ausgelieferten Suite. In jedem Konsumenten referenziert `factory-poll.yml` nach dem
 nächsten Update das Environment `factory-poll` (Release-Notes). Ohne eingerichtetes Secret bleibt das Verhalten gleich. Mit
 Branch-Regel startet der Poll-Job nur noch von `main`. Konsumenten, die das Secret schon in `factory-update` hinterlegt

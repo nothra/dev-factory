@@ -310,7 +310,7 @@ adr_ok_41() { # $1 = geglätteter Text von ADR-063
 }
 adr_41="$(tr '\n' ' ' < "$FACTORY_ROOT/docs/factory/adr/063-factory-eigenes-repo-vendored-manifest.md" | tr -s ' ')"
 ops_41="$(tr '\n' ' ' < "$FACTORY_ROOT/docs/factory/OPERATING.md" | tr -s ' ')"
-ops_ok_41 "$ops_41"; assert_exit 0 "$?" "#41 AK5.2: OPERATING.md §0.6 nennt Container, Docker-Voraussetzung und Restrisiko für Caches"
+ops_ok_41 "$ops_41"; assert_exit 0 "$?" "#41 AK5.2: OPERATING.md §0.3 nennt Container, Docker-Voraussetzung und Restrisiko für Caches"
 ops_ok_41 "$(strip_literal_37 "$ops_41" 'Restrisiko für Caches')"; assert_exit 1 "$?" "#41 AK5.2 (Mutation): ohne „Restrisiko für Caches“ ist derselbe Guard rot"
 adr_ok_41 "$adr_41"; assert_exit 0 "$?" "#41 AK5.1: ADR-063 Nachtrag 2026-11-20 Accepted, E17 berichtigt, Restrisiko benannt"
 adr_ok_41 "$(strip_literal_37 "$adr_41" '**Berichtigt:**')"; assert_exit 1 "$?" "#41 AK5.1 (Mutation): ohne die Berichtigung in E17 ist derselbe Guard rot"

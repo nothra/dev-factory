@@ -111,7 +111,7 @@ world_24 gd1; : > "$W24/gh-output"; REPOSEC_37=''; guard_37 "$C1_23"
 assert_true "$([ "$rc_24" -eq 0 ] && grep -qxF 'lock=true' "$W24/gh-output"; echo $?)" "#37 guard: Lock vorhanden, kein Repository-Secret → grün, Ausgabe lock=true"
 assert_true "$([ ! -s "$GS_24/calls.log" ]; echo $?)" "#37 guard: braucht weder Token noch gh (kein Aufruf)"
 REPOSEC_37='altes-secret'; guard_37 "$C1_23"
-assert_true "$([ "$rc_24" -eq 1 ] && grep -qF 'Repository-Secret' <<< "$out_24" && grep -qF 'OPERATING.md §0.6' <<< "$out_24"; echo $?)" "#37 AK-37f: Repository-Secret FACTORY_SYNC_TOKEN vorhanden → rot mit Verweis auf OPERATING.md §0.6"
+assert_true "$([ "$rc_24" -eq 1 ] && grep -qF 'Repository-Secret' <<< "$out_24" && grep -qF 'OPERATING.md §0.3' <<< "$out_24"; echo $?)" "#37 AK-37f: Repository-Secret FACTORY_SYNC_TOKEN vorhanden → rot mit Verweis auf OPERATING.md §0.3"
 mutant_37 wachter 's#\[ -z "\$\{FACTORY_SYNC_TOKEN_REPO_SECRET:-\}" \]#true#'
 guard_37 "$C1_23" "$MUT37"
 assert_exit 0 "$rc_24" "#37 AK-37f (Mutation): ohne Wächter bleibt der Lauf mit Repository-Secret grün – der Wächter ist wirksam"

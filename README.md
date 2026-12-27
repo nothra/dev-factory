@@ -69,7 +69,7 @@ Beide Wege sind gleichwertig und enden mit `/setup-project` in Claude Code. Kurz
 alle Einzelheiten: [`docs/factory/INSTALL.md`](docs/factory/INSTALL.md).
 
 - **Aktualisieren:** ein täglicher Update-Workflow öffnet einen PR, sobald eine neue Version vorliegt
-  ([`OPERATING.md`](docs/factory/OPERATING.md) §0.6). Was dabei zu tun ist, steht je Version im
+  ([`OPERATING.md`](docs/factory/OPERATING.md) §0.3). Was dabei zu tun ist, steht je Version im
   [`CHANGELOG.md`](CHANGELOG.md) unter „Für Konsumenten zu tun".
 
 Welche Datei der Factory und welche dem Projekt gehört: [`docs/factory/OWNERSHIP.md`](docs/factory/OWNERSHIP.md).

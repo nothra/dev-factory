@@ -18,6 +18,13 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
   TypeScript-Fallback-Regel steht in `lessons/code-style.md` (Laden bei: auch `/implement`). Der Abschnitt „Self-Improvement
   Loop" ist entfallen, die Pflicht zu `/codify` trägt Prinzip 6. Die Grenzen (750 Zeilen, 38.000 Bytes) bleiben.
   **Für Konsumenten zu tun:** nichts; wer den entfallenen Abschnitt verlinkt, verweist auf Prinzip 6.
+- **Anleitung zum Einbinden und Betriebshandbuch überarbeitet (#99):** `docs/factory/INSTALL.md` ersetzt
+  `docs/factory/NEW-PROJECT.md` und beschreibt neues und bestehendes Projekt als zwei gleichwertige Wege. Der Weg für
+  bestehende Projekte nennt jetzt die nötige Vorbereitung; ohne sie brach `factory-sync.sh` ab. `docs/factory/OPERATING.md`
+  beschreibt nur noch den Betrieb der Factory, ohne Verweise auf ein Betriebsdokument des Projekts. Der Platzhalter 0.4 ist
+  entfallen, die Abschnitte sind lückenlos nummeriert: 0.5 bis 0.8 heißen jetzt 0.2 bis 0.5, aus 1.4 wird 1.3.
+  **Für Konsumenten zu tun:** eigene Verweise auf `NEW-PROJECT.md` und auf die umnummerierten Abschnitte anpassen; die alte
+  Datei entfernt `factory-sync.sh`.
 
 ## v0.12.0 – 2026-12-26
 

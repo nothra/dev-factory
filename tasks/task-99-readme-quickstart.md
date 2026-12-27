@@ -25,11 +25,12 @@ Harness-Unabhängigkeit eine mögliche Weiterentwicklung ist. Issue #99.
 - [x] `/setup-project` verweist auf `INSTALL.md` und nennt beide Wege.
 - [x] `QUICKSTART.md` und `INSTALL.md` erklären die Werkzeuge gleichlautend (wofür, installieren, prüfen); `OPERATING.md` §0.1 verweist darauf.
 - [x] `OPERATING.md` beschreibt nur den Betrieb der Factory; Verweise auf ein Betriebsdokument des Projekts (`docs/project/betrieb.md`) entfallen.
+- [x] `OPERATING.md` enthält keinen Platzhalter für den entfallenen CI-Start (§0.4) mehr und ist lückenlos nummeriert; alle Verweise auf die Abschnitte stimmen (Test in der Projekt-Suite).
 - [x] Neue Datei steht in `docs/factory/OWNERSHIP.md`; Gates grün.
 
 ## Technische Notizen
 Doku-Änderung: `README.md`, neue `QUICKSTART.md` (Seite `project`), dazu `INSTALL.md` und `OPERATING.md` (Seite `factory`,
-werden ausgeliefert). Tests nur in der Projekt-Suite, keine Skript-Änderung, kein ADR-Trigger.
+werden ausgeliefert). Neue Tests vor allem in der Projekt-Suite; in den Skripten ändern sich nur Meldungstexte und Kommentare. Kein ADR-Trigger.
 `QUICKSTART.md` ist Kurzfassung von `docs/factory/INSTALL.md` und verweist für Details dorthin.
 
 Abgleich mit `main` am 2026-12-26 (v0.12.0 plus Unreleased): Sub-Agenten `.claude/agents/` (Factory-ADR-071/072),
@@ -46,7 +47,7 @@ der Projekt-Suite); `OPERATING.md` §0.1 verweist darauf. `INSTALL.md` kann nich
 ausgeliefert wird.
 
 Betrieb: `OPERATING.md` verweist nicht mehr auf `docs/project/betrieb.md` (stammt aus dem Ursprungs-Projekt, wird nicht mitgeliefert).
-§0.2 und §0.3 bestanden nur aus solchen Verweisen und entfallen; die übrigen Nummern bleiben stabil. Die Assertions
+§0.2 und §0.3 bestanden nur aus solchen Verweisen und entfallen. Die Assertions
 nothra/tch-gastro-services#432 AK-K2 und eine aus #72 AK4 verlangten die Verweise und sind durch einen Abwesenheits-Test ersetzt.
 
 Umbenannt: `NEW-PROJECT.md` → `INSTALL.md`, weil die Datei beide Wege beschreibt. Historische Texte (CHANGELOG, spec-92, Reviews)
@@ -56,8 +57,10 @@ Verweise nach und nennt beide Wege.
 Blocker [2026-12-27], erledigt [2026-12-27]: `.claude/**` ist für Agenten gesperrt – der Mensch wendet den Patch mit `git apply tasks/patch-99.diff` an,
 danach Checkbox setzen und die Patch-Datei löschen. Patch angewendet, Patch-Datei entfernt.
 
-Offen beim Rebase auf `main`: Eintrag im `CHANGELOG.md` unter „Unreleased" (ausgelieferte Doku geändert); hier noch nicht
-gesetzt, weil der Abschnitt auf `main` inzwischen Einträge hat und es sonst einen Konflikt gäbe.
+Rebase auf `main` am 2026-12-27 (Freigabe des Menschen, Force-Push auf den PR-Branch). Danach Nummerierung in `OPERATING.md`: Der
+unbeaufsichtigte Start in CI ist mit #109 entfallen, der Platzhalter §0.4 ist gelöscht. 0.5–0.8 → 0.2–0.5 und 1.4 → 1.3; Verweise in Skripten,
+Workflow, Tests, ADRs und Doku nachgezogen, CHANGELOG-Eintrag gesetzt. ADR-045 und ADR-068 nennen den alten Abschnitt als „damals §0.4".
+Der neue Link-Test fand zwei tote Links: ADR-008 auf das alte §0.4 und §2.2, dessen Anker das ⚠️ in der Überschrift verfälschte.
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->

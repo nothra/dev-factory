@@ -16,7 +16,7 @@
 #
 # Einrichtung (einmalig, je Konsumenten-Repo): Environment `factory-update` mit Deployment-Branch-Regel `main` und darin das
 # Secret FACTORY_SYNC_TOKEN (Fine-grained PAT) – bewusst KEIN Repository-Secret, damit pull_request-Workflows des Update-PRs
-# es nicht sehen. Rechte, Laufzeit, Rotation und Umzug: docs/factory/OPERATING.md §0.6.
+# es nicht sehen. Rechte, Laufzeit, Rotation und Umzug: docs/factory/OPERATING.md §0.3.
 # Alle Schreibzugriffe laufen über diesen PAT; der eingebaute Token des Laufs bleibt lesend
 # (permissions unten), weil Pushes mit ihm keine pull_request-Workflows auslösen würden.
 

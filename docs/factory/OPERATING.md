@@ -82,14 +82,7 @@ Wer neu in ein Projekt mit eingebundener Factory kommt, braucht auf seinem Rechn
 - **die Werkzeuge der Factory:** Liste, Installation und Prüfung in [`INSTALL.md`](INSTALL.md#1-voraussetzungen).
 - **die Git-Hooks:** nach dem Klonen einmal `bash scripts/install-hooks.sh`.
 
-### 0.4 Entfallen: unbeaufsichtigter Start in CI
-
-Den Start der Pipeline in CI über ein Issue-Label gibt es nicht mehr ([ADR-068](adr/068-feature-inventur-pipeline-zusatzfunktionen.md),
-#109). Phase 2 startet lokal mit `run-pipeline.sh` ([1.2](#12-automatik-laufen-lassen--ein-kommando-bis-zum-merge)). Die
-Überschrift bleibt als Platzhalter, damit die Nummern der folgenden Abschnitte 0.5 bis 0.8 stabil bleiben; die
-ebenfalls entfallenen Abschnitte 1.3 und 4.4 hinterlassen nur eine Lücke in der Nummerierung.
-
-### 0.5 Telemetrie (Token/Kosten) – Default an, nichts einzurichten
+### 0.2 Telemetrie (Token/Kosten) – Default an, nichts einzurichten
 
 Seit nothra/tch-gastro-services#334 ist die Telemetrie **Teil jedes `run-pipeline.sh`-Laufs** und standardmäßig
 **eingeschaltet** ([ADR-049](adr/049-telemetrie-persistenz-je-pipeline-lauf.md)). Es ist
@@ -114,7 +107,7 @@ Commit vor diesem Schritt liegen muss.
 bestehen; `run-pipeline.sh` sourct sie **nicht**. Die **Prozess**-Kennzahlen (Abschnitt 5)
 brauchen die Telemetrie **nicht** – die zwei Ebenen aus ADR-006 bleiben getrennt.
 
-### 0.6 Update-Workflow: Token `FACTORY_SYNC_TOKEN` (je Konsumenten-Repo)
+### 0.3 Update-Workflow: Token `FACTORY_SYNC_TOKEN` (je Konsumenten-Repo)
 
 Der Workflow `factory-update.yml` läuft täglich (und per `workflow_dispatch`), erkennt eine neuere
 Factory-Version in `upstream.repo` und pflegt dafür **einen** PR auf dem Branch `chore/factory-update`
@@ -210,7 +203,7 @@ selben Repo).
 `FACTORY_SYNC_TOKEN` wird dafür nicht genutzt. Fehlt das Recht (etwa in CI mit dem eingebauten `GITHUB_TOKEN`), landet der
 Fund per F8 in der Task-Datei, Abschnitt „Factory-Funde (nicht übertragen)" (Factory-ADR-068 E-A1, #109).
 
-### 0.7 Required Check `factory-integrity` eintragen (je Konsumenten-Repo, nach dem ersten Merge)
+### 0.4 Required Check `factory-integrity` eintragen (je Konsumenten-Repo, nach dem ersten Merge)
 
 Das Integritäts-Gate (Job `factory-integrity`, §5.5a) schützt erst, wenn das Ruleset `protect-main` den Merge davon abhängig
 macht – lokale Hooks sind per `--no-verify` umgehbar (Factory-ADR-029, Nachtrag „ADR-063 / `factory-integrity`"). Im
@@ -230,7 +223,7 @@ Factory-Repo selbst entfällt der Schritt: dort ist der Job ein No-op und kein R
 Begründung der Reihenfolge, Abhilfe bei zu frühem Eintragen und das **Notfallverfahren** (Factory-Repo, Tag oder
 Release-Manifest nicht erreichbar → Check blockiert fail-closed alle PRs) stehen kanonisch im Nachtrag in Factory-ADR-029.
 
-### 0.8 Required Check `task-checkboxes` eintragen (jedes Repo, nach dem Merge des Workflows)
+### 0.5 Required Check `task-checkboxes` eintragen (jedes Repo, nach dem Merge des Workflows)
 
 Das Task-Checkbox-Gate (Workflow `factory-task-checkboxes.yml`, Job `task-checkboxes`) lehnt einen Nicht-Draft-PR ab, solange
 die Task-Datei eine offene Checkbox hat – blockierend aber erst als Required Check in `protect-main` (Factory-ADR-029,
@@ -300,7 +293,7 @@ Wenn die Anforderung steht, orchestriert **ein** deterministisches Skript die re
 ```bash
 PR_SHEPHERD=true bash scripts/run-pipeline.sh <task-id>   # implement→review↺→test→refactor→security→codify→PR-Lifecycle
 bash scripts/run-pipeline.sh <task-id> --dry-run          # zeigt nur, was liefe (keine Claude-Aufrufe)
-bash scripts/run-pipeline.sh <task-id> --no-telemetry     # ohne Telemetrie-Erhebung (Default: an, 0.5)
+bash scripts/run-pipeline.sh <task-id> --no-telemetry     # ohne Telemetrie-Erhebung (Default: an, 0.2)
 ```
 
 Ohne `PR_SHEPHERD=true` endet der Lauf am merge-reifen Stand; mit ihm fährt er zusätzlich den
@@ -332,11 +325,11 @@ PR-Lifecycle bis zum (Auto-)Merge. **Eigenschaften:**
 > **Kosten:** Der Lauf fährt 6+ Claude-Sessions pro Feature hintereinander – deutlich mehr Token als
 > interaktive Nutzung. Die **Task-Datei** wird von der Automatik abgeschlossen; die letzte Checkbox
 > `Fertig / PR erstellt` muss **vor** dem Merge im Branch stehen (Guardrail aus nothra/tch-gastro-services#63) – bei
-> `PR_SHEPHERD=true` setzt sie `/pr-shepherd` (Schritt 6), sonst setzt du sie selbst vor dem Merge ([2.2](#22-vor-dem-merge-task-datei-auf-dem-branch-abschließen-)).
+> `PR_SHEPHERD=true` setzt sie `/pr-shepherd` (Schritt 6), sonst setzt du sie selbst vor dem Merge ([2.2](#22-vor-dem-merge-task-datei-auf-dem-branch-abschließen)).
 > Der Required Check `task-checkboxes` (Workflow `factory-task-checkboxes.yml`, Factory-Issue #76) lehnt einen
 > Nicht-Draft-PR ab, solange die Task-Datei eine offene Checkbox hat.
 
-### 1.4 Was nach dem Merge automatisch passiert
+### 1.3 Was nach dem Merge automatisch passiert
 
 Mit dem Merge auf `main` ist die Pipeline fertig. Ob danach ein Deployment startet, legt das Projekt fest. Ist ein
 Healthcheck konfiguriert, prüft die Factory die laufende Umgebung ([5.3](#53-post-merge-verifikation)).
@@ -373,7 +366,7 @@ Gesprächsgedächtnis nötig).
 Alternativer Einstieg statt 1: **`/bug-fix <id>`** – von Bug/Stacktrace statt Spec
 (Reproduzieren → Isolieren → Beheben → Verifizieren).
 
-### 2.2 Vor dem Merge: Task-Datei **auf dem Branch** abschließen ⚠️
+### 2.2 Vor dem Merge: Task-Datei **auf dem Branch** abschließen
 
 **Guardrail (aus nothra/tch-gastro-services#63):** Die letzte Checkbox `Fertig / PR erstellt` und alle Abschluss-Notizen
 müssen **im Feature-Branch** gesetzt sein, **bevor** der Merge läuft. Nach dem Merge liegt die
@@ -400,7 +393,7 @@ git push --force-with-lease                       # nach Rebase
 Dann **`/pr-shepherd <id>`** – fährt den PR-Lifecycle bis Auto-Merge: Rebase, CI abwarten,
 Approval, Merge. Läuft ein Schritt gegen eine menschliche Entscheidung, **hält** der Shepherd via
 Interrupt ([Abschnitt 3](#3-interrupts--wenn-die-pipeline-hält)). Wie es danach
-weitergeht: [1.4](#14-was-nach-dem-merge-automatisch-passiert).
+weitergeht: [1.3](#13-was-nach-dem-merge-automatisch-passiert).
 
 ---
 
@@ -510,7 +503,7 @@ bash scripts/metrics.sh --no-api              # nur lokale Kennzahlen (ohne GitH
 FACTORY_METRICS_ISSUE=<nr> bash scripts/metrics.sh --publish   # + Job-Summary/Issue-Kommentar
 ```
 
-Quelle: Git/GitHub (ADR-006) – **kein** Token-Accounting (das ist die Telemetrie-Ebene, 0.5;
+Quelle: Git/GitHub (ADR-006) – **kein** Token-Accounting (das ist die Telemetrie-Ebene, 0.2;
 der `--publish`-Report bleibt frei von Telemetriedaten). Die Autonomie-Rate speist sich aus
 `tasks/interrupt-log.jsonl`.
 
@@ -597,14 +590,14 @@ gescannt, und bei jedem Fehler der Prüfung wird alles gescannt.
 
 **Automatisch abholen:** Der Workflow `factory-update.yml` ruft `factory-sync.sh` täglich für die neueste veröffentlichte Version
 auf und legt das Ergebnis als Update-PR auf `chore/factory-update` vor (`scripts/factory-update.sh`). Einrichtung des Tokens und
-Verhalten im Fehlerfall: [0.6](#06-update-workflow-token-factory_sync_token-je-konsumenten-repo).
+Verhalten im Fehlerfall: [0.3](#03-update-workflow-token-factory_sync_token-je-konsumenten-repo).
 
 **Gate:** `bash scripts/checks/factory-integrity-check.sh` (lokale Stufe, offline; fester Check in `pre-commit.sh` und
 `pre-push.sh`) prüft Hashes gegen `factory.lock` und `--compose --check`; `--ci` (Job `factory-integrity`) vergleicht zusätzlich
 den Lock mit dem Release-Manifest des Tags und schlägt fail-closed fehl, wenn dieses nicht erreichbar ist. Exit 0 = ok bzw.
 No-op (kein `factory.lock`, z. B. im Factory-Repo), 1 = Abweichung (Datei + Hinweis „Änderung gehört nach `nothra/dev-factory`“),
 2 = Umgebungs-/Netzfehler oder ungültiger Lock. Im Konsumenten ist `factory-integrity` Required Check von `protect-main`;
-Einrichtung und Reihenfolge: [0.7](#07-required-check-factory-integrity-eintragen-je-konsumenten-repo-nach-dem-ersten-merge).
+Einrichtung und Reihenfolge: [0.4](#04-required-check-factory-integrity-eintragen-je-konsumenten-repo-nach-dem-ersten-merge).
 
 **Self-Test beim Konsumenten** (Factory-ADR-068, Nachtrag 2026-12-13): Der Required Check `factory-self-test` behält seinen
 Namen, aber `scripts/checks/factory-self-test.sh` wählt den Umfang. Ohne `factory.lock` (Factory-Repo) läuft die volle Suite,
@@ -670,9 +663,9 @@ Feedback und umgehbar (`--no-verify`, zweiter Clone); er ersetzt das Ruleset nic
   Required Checks, Schutz vor Force-Push und Löschung. Definition, Check-Liste und `gh api`-Befehle stehen kanonisch in
   [Factory-ADR-029](adr/029-branch-protection-main-ruleset.md) – hier bewusst keine Kopie.
 - **Im Konsumenten-Repo** wirkt das Integritäts-Gate nur mit `factory-integrity` als Required Check in `protect-main`:
-  Einrichtung und Reihenfolge in [0.7](#07-required-check-factory-integrity-eintragen-je-konsumenten-repo-nach-dem-ersten-merge).
+  Einrichtung und Reihenfolge in [0.4](#04-required-check-factory-integrity-eintragen-je-konsumenten-repo-nach-dem-ersten-merge).
 - **In jedem Repo** blockiert das Task-Checkbox-Gate erst mit `task-checkboxes` als Required Check: Einrichtung in
-  [0.8](#08-required-check-task-checkboxes-eintragen-jedes-repo-nach-dem-merge-des-workflows).
+  [0.5](#05-required-check-task-checkboxes-eintragen-jedes-repo-nach-dem-merge-des-workflows).
   Ohne Ruleset gibt es keinen Required Check.
 - **Ein Deploy-Gate** eines Projekts ist eine zusätzliche, nachgelagerte Sicherung nach dem Merge und ersetzt das Ruleset
   nicht.

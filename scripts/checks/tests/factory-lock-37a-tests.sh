@@ -76,7 +76,7 @@ mut_wf_37 publish-ohne-fetch '.jobs.publish.needs = "preflight"'
 mut_wf_37 artefakt-ohne-overwrite 'del(.jobs.fetch.steps[] | select((.uses // "") | test("upload-artifact")) | .with.overwrite)'
 mut_wf_37 noop-pfad-im-environment-job '.jobs.preflight.if = "true"'
 
-# ── Doku-Guards: OPERATING.md §0.6 (AK-37e/g), ADR-063 (AK-37h) ───────────────────────────────────────────────────────
+# ── Doku-Guards: OPERATING.md §0.3 (AK-37e/g), ADR-063 (AK-37h) ───────────────────────────────────────────────────────
 # Fließtext auf eine Zeile (Zeilenumbrüche der Prosa dürfen die Anker nicht lautlos brechen)
 flat_37() { tr '\n' ' ' < "$1" | tr -s ' '; }
 ops_ok_37() { # $1 = geglätteter Text von OPERATING.md
@@ -96,7 +96,7 @@ adr_ok_37() { # $1 = geglätteter Text von ADR-063
   ! grep -qF -- 'Status: Proposed, wird mit der Umsetzung' <<< "$1"
 }
 ops_37="$(flat_37 "$FACTORY_ROOT/docs/factory/OPERATING.md")"; adr_37="$(flat_37 "$FACTORY_ROOT/docs/factory/adr/063-factory-eigenes-repo-vendored-manifest.md")"
-ops_ok_37 "$ops_37"; assert_exit 0 "$?" "#37 AK-37e/g: OPERATING.md §0.6 beschreibt Environment, Branch-Regel main, Umzug des Bestands, Test-Lauf – und nicht mehr „als Repository-Secret“"
+ops_ok_37 "$ops_37"; assert_exit 0 "$?" "#37 AK-37e/g: OPERATING.md §0.3 beschreibt Environment, Branch-Regel main, Umzug des Bestands, Test-Lauf – und nicht mehr „als Repository-Secret“"
 # Mutanten per strip_literal_37 statt ${v//x/}: gleiches Ergebnis, aber linear (Factory-ADR-066 D7)
 ops_ok_37 "$(strip_literal_37 "$ops_37" 'keine geschützten Stellen im Manifest')"; assert_exit 1 "$?" "#37 AK-37c (Mutation): ohne „keine geschützten Stellen im Manifest“ in OPERATING.md ist derselbe Guard rot"
 ops_ok_37 "$(strip_literal_37 "$ops_37" 'Bestand umziehen')"; assert_exit 1 "$?" "#37 AK-37g (Mutation): ohne den Abschnitt „Bestand umziehen“ ist derselbe Guard rot"

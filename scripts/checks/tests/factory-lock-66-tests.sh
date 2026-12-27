@@ -328,7 +328,7 @@ adr_ok_66() { # $1 = geglätteter Text von ADR-063
 sec_ok_66() { grep -qF -- '**Ablage: #66**' "$1" && ! grep -qF -- 'Ablage (ADR-043, Zweifelsregel → Issue): offen.' "$1"; }
 ops_66="$(tr '\n' ' ' < "$FACTORY_ROOT/docs/factory/OPERATING.md" | tr -s ' ')"
 adr_66="$(tr '\n' ' ' < "$FACTORY_ROOT/docs/factory/adr/063-factory-eigenes-repo-vendored-manifest.md" | tr -s ' ')"
-ops_ok_66 "$ops_66"; assert_exit 0 "$?" "#66 AK5.2: OPERATING.md §0.6 nennt die Netz-Sperre, die Voraussetzung (passwortloses sudo, iptables) und das Restrisiko"
+ops_ok_66 "$ops_66"; assert_exit 0 "$?" "#66 AK5.2: OPERATING.md §0.3 nennt die Netz-Sperre, die Voraussetzung (passwortloses sudo, iptables) und das Restrisiko"
 ops_ok_66 "$(strip_literal_37 "$ops_66" 'passwortloses `sudo` und `iptables`')"; assert_exit 1 "$?" "#66 AK5.2 (Mutation): ohne die Voraussetzung ist derselbe Guard rot"
 adr_ok_66 "$adr_66"; assert_exit 0 "$?" "#66 AK5.1: ADR-063 Nachtrag 2026-11-21 Accepted, E31 Q3 und Restrisiko 2 verweisen auf #66"
 adr_ok_66 "$(strip_literal_37 "$adr_66" '**Ersetzt** durch den Nachtrag 2026-11-21 (#66,')"; assert_exit 1 "$?" "#66 AK5.1 (Mutation): ohne den Verweis in E31 ist derselbe Guard rot"

@@ -25,7 +25,7 @@ nie:
   `scripts/checks/tests/run-tests.sh` und im manuellen Skill `/daily-metrics`.
 - Ein `schedule`-Trigger existiert im Repo nirgends. Der halbstündliche cron in
   `factory-poll.yml` ist seit nothra/tch-gastro-services#284 stillgelegt; sein Wiedereintragen ist Teil der
-  Scharfschalt-Checkliste (`OPERATING.md` §0.4) und damit an eine bewusste Mensch-Entscheidung
+  Scharfschalt-Checkliste (`OPERATING.md`, damals §0.4) und damit an eine bewusste Mensch-Entscheidung
   über den **Auto-Trigger** gebunden – eine Kopplung, die eine reine Messung nicht braucht.
 
 Damit sind die Dark-Factory-Leitkennzahlen (Autonomie-Rate, Lead-Time, CI-Quote) nicht Messwerte,
@@ -106,7 +106,7 @@ keine `issues: write`-Rechte für den Kommentar-Weg.
 
 **Vorteile:** kein neuer Workflow, ein Trigger für Auto-Pipeline und Messung.
 **Nachteile:** koppelt die Messung an die Scharfschaltung des Auto-Triggers samt Budget-Guard
-und Tageskappe (§0.4). Eine reine Lese-Messung müsste dann auf eine Entscheidung über
+und Tageskappe (damals §0.4). Eine reine Lese-Messung müsste dann auf eine Entscheidung über
 unbeaufsichtigte Agenten-Läufe warten. nothra/tch-gastro-services#284 hat den cron bewusst stillgelegt – ihn für die
 Messung zu reaktivieren würde diese Entscheidung durch die Hintertür aufweichen.
 

@@ -1784,7 +1784,7 @@ Die Lösung zum Issue aus Factory-Task #24: Der Release-Code läuft in einem eig
 
 ### Ein Prüfer jenseits einer Vertrauensgrenze spiegelt jede Prüfung des Werkzeugs, dessen Ergebnis er prüft – und die Doku nennt die Prüfliste im selben Commit (aus Factory-Task #37, Review-Iteration 1/2)
 
-`publish` prüfte das Bundle gegen Pfade, Modi, Lock und Hashes – aber nicht „keine geschützten Stellen im Manifest", obwohl `factory-sync.sh` genau das ablehnt (Review-Iteration 1, W1): ein böses Release hätte Projektbesitz über das Manifest „legitimieren" können. Der Fix zog ADR-063 E18 und `OPERATING.md` §0.6 nicht mit; das fand erst Iteration 2.
+`publish` prüfte das Bundle gegen Pfade, Modi, Lock und Hashes – aber nicht „keine geschützten Stellen im Manifest", obwohl `factory-sync.sh` genau das ablehnt (Review-Iteration 1, W1): ein böses Release hätte Projektbesitz über das Manifest „legitimieren" können. Der Fix zog ADR-063 E18 und `OPERATING.md` §0.3 nicht mit; das fand erst Iteration 2.
 
 **Regel:** (a) Wird eine Prüfung vom erzeugenden Werkzeug in einen Verifier hinter einer Vertrauensgrenze verlagert, die Prüfliste des Werkzeugs Zeile für Zeile gegen den Verifier legen (Parität), nicht nur gegen die Spec; (b) jede neue Prüfung bekommt Test + Mutationsbeleg **und** die Nennung in ADR, Betriebshandbuch und Doku-Guard im selben Commit.
 

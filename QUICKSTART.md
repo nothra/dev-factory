@@ -182,7 +182,7 @@ Diese Einstellungen machst du von Hand. Die Anleitung steht jeweils hinter dem L
 - **`main` schützen**, damit nur geprüfte Änderungen hineinkommen:
   [Ruleset `protect-main`](docs/factory/INSTALL.md#6-menschliche-schritte-secret-und-ruleset)
 - **Automatische Updates**, damit neue Factory-Versionen als Pull Request ankommen:
-  [Token `FACTORY_SYNC_TOKEN`](docs/factory/OPERATING.md#06-update-workflow-token-factory_sync_token-je-konsumenten-repo)
+  [Token `FACTORY_SYNC_TOKEN`](docs/factory/OPERATING.md#03-update-workflow-token-factory_sync_token-je-konsumenten-repo)
 
 Kommt ein Update, sagt dir der [`CHANGELOG`](CHANGELOG.md) unter „Für Konsumenten zu tun", ob du etwas tun musst.
 

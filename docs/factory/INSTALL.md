@@ -186,10 +186,10 @@ einträgt.
 Nicht automatisiert, je Repo einmal:
 
 - **Secret `FACTORY_SYNC_TOKEN`** im Environment `factory-update` (nicht als Repository-Secret) für den täglichen
-  Update-PR: [`OPERATING.md`](OPERATING.md) §0.6.
+  Update-PR: [`OPERATING.md`](OPERATING.md) §0.3.
 - **Ruleset `protect-main`** mit Required Checks – einzige serverseitige Durchsetzung der Regeln für `main`
   ([Factory-ADR-029](adr/029-branch-protection-main-ruleset.md), Check-Liste dort); dazu `factory-integrity`
-  ([`OPERATING.md`](OPERATING.md) §0.7) und `task-checkboxes` (§0.8).
+  ([`OPERATING.md`](OPERATING.md) §0.4) und `task-checkboxes` (§0.5).
 - **Secret Scanning und Push Protection** einschalten (Repo → Settings → Advanced Security) – serverseitige Rückfallebene
   für das umgehbare lokale pre-commit-Gate (`--no-verify`, zweiter Klon): GitHub lehnt einen Push mit erkennbarem Token
   ab und meldet Funde in der Historie. Bei öffentlichen Repos meist schon aktiv und kostenlos, bei privaten Repos ggf.
