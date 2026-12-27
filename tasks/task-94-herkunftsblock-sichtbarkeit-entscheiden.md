@@ -6,7 +6,7 @@
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -42,7 +42,7 @@ Wortlaut in der Spec.
   Die Mutationsprobe entfernt je Stelle den ganzen Absatz und verlangt, dass **jede** Aussage als fehlend gemeldet wird;
   so fällt auch eine Aussage auf, die ein anderer Text im Abschnitt zufällig erfüllt.
 - AK94.9 hat der Mensch nach dem Security-Review am 2026-12-27 ergänzt: Hinweis mit Zustimmungsklausel in `QUICKSTART.md`,
-  `README.md` und `INSTALL.md`. Review, Test und Security-Review der Pipeline haben diese Ergänzung nicht gesehen.
+  `README.md` und `INSTALL.md`. Das Security-Review wurde dafür nachgeholt; Review und Test der Pipeline haben die Ergänzung nicht gesehen.
 
 ## Offene Fragen
 Keine. Q1 und Q2 sind am 2026-12-27 entschieden (Spec → „Entscheidung").
@@ -63,7 +63,7 @@ Kein neues Verhalten. Aus den Review-Nitpicks: Mutationsprobe zu AK94.4 hängt n
 der Kommentar an `repeats_rule_94` nennt dessen Grenze, E43 und E45 in Factory-ADR-063 verweisen auf den Nachtrag.
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Report in `tasks/codify-94.md`. Lesson zum Hinweis „vor" einem Schritt ergänzt; Folge-Issues #157 und #158.
 
 ---
 Branch: `feature/94-herkunftsblock-sichtbarkeit-entscheiden`
