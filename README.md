@@ -62,6 +62,12 @@ das Projekt nicht – ein Integritäts-Gate prüft das. Eigenes steht in den **A
 `factory.config.yml` und `docs/factory/PROJECT-CONTEXT.md` (Liste:
 [`customization-points.txt`](scripts/checks/customization-points.txt)).
 
+> **Öffentlich sichtbar:** Findet ein Skill in deinem Projekt einen Fehler der Factory oder ein Learning zur Factory, legt
+> er dafür ein Issue im öffentlichen Repo `nothra/dev-factory` an, auch aus einem privaten Projekt. Damit werden unter
+> anderem der Name deines Repos und die Beschreibung des Funds öffentlich. Das lässt sich nicht abschalten.
+> **Mit dem Einbinden der Factory erklärst du dich damit einverstanden.** Was genau sichtbar wird:
+> [`git-workflow.md` → „Fund-Ablage: Factory oder Projekt"](docs/factory/guidelines/git-workflow.md).
+
 - **Neues Projekt:** in einem leeren Repo `factory-sync.sh --init <version>` ausführen.
 - **Bestehendes Projekt:** auf einem Branch die Vorlagen dazulegen, dann `factory-sync.sh <version>` ausführen.
 

@@ -1532,7 +1532,8 @@ Der bekannte Konsument ist selbst öffentlich. `INSTALL.md` legt ein neues Proje
 
 - **E75 · Sichtbarkeit akzeptiert und dokumentiert.** Der Herkunftsblock bleibt wie in E45 und ist nicht abschaltbar.
   `git-workflow.md` → „Fund-Ablage: Factory oder Projekt" nennt, was sichtbar wird; `INSTALL.md` weist vor dem ersten
-  Einbindungsschritt darauf hin und verweist auf den Abschnitt.
+  Einbindungsschritt darauf hin und verweist auf den Abschnitt. `INSTALL.md`, `QUICKSTART.md` und `README.md` sagen dazu:
+  Mit dem Einbinden der Factory erklärt man sich damit einverstanden.
 - **E76 · Fund-Text neutral formulieren.** Titel und Body beschreiben das Factory-Verhalten, ohne Fachinhalte, Code oder
   Namen aus dem Projekt. Die Regel steht allein in der „Fund-Ablage" (E43: eine Stelle). Sie bindet die Skills als
   Anweisung; die Inhaltsprüfung erkennt Projektinhalte nicht.

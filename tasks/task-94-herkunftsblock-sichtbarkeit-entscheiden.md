@@ -4,7 +4,7 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
@@ -26,6 +26,7 @@ Wortlaut in der Spec.
 - [x] AK94.6 · ADR-Nachtrag
 - [x] AK94.7 · Drift-Guard
 - [x] AK94.8 · Verhalten unverändert
+- [x] AK94.9 · Hinweis und Klausel in der Kurzanleitung
 - [x] FS94.1 · Fund ohne Projektinhalt nicht verständlich
 
 ## Technische Notizen
@@ -40,7 +41,8 @@ Wortlaut in der Spec.
 - Umgesetzt als eigene Gruppe `factory-lock-94-tests.sh` (Glob in `run-tests.sh`, OWNERSHIP deckt `scripts/checks/tests/**`).
   Die Mutationsprobe entfernt je Stelle den ganzen Absatz und verlangt, dass **jede** Aussage als fehlend gemeldet wird;
   so fällt auch eine Aussage auf, die ein anderer Text im Abschnitt zufällig erfüllt.
-- `QUICKSTART.md` beschreibt die Einbindung ebenfalls, trägt den Hinweis aber nicht (Spec-Scope nennt nur `INSTALL.md`).
+- AK94.9 hat der Mensch nach dem Security-Review am 2026-12-27 ergänzt: Hinweis mit Zustimmungsklausel in `QUICKSTART.md`,
+  `README.md` und `INSTALL.md`. Review, Test und Security-Review der Pipeline haben diese Ergänzung nicht gesehen.
 
 ## Offene Fragen
 Keine. Q1 und Q2 sind am 2026-12-27 entschieden (Spec → „Entscheidung").

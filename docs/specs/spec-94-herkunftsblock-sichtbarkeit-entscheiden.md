@@ -19,6 +19,8 @@ Getroffen vom Entwickler am 2026-12-27:
   wird. Einen Config-Schalter gibt es erst, wenn ein privater Konsument ihn braucht.
 - **D2 · Fund-Text neutral formulieren.** Skills beschreiben im Fund das Factory-Verhalten, ohne Fachinhalte, Code oder Namen
   aus dem Projekt. Die Regel wird nicht maschinell geprüft.
+- **D3 · Hinweis mit Zustimmungsklausel** (Nachtrag 2026-12-27, nach dem Security-Review). `QUICKSTART.md`, `README.md` und
+  `INSTALL.md` weisen auf die Sichtbarkeit hin und sagen: Mit dem Einbinden der Factory erklärt man sich damit einverstanden.
 
 ## Scope
 
@@ -27,6 +29,7 @@ Getroffen vom Entwickler am 2026-12-27:
 - `docs/factory/INSTALL.md`: Hinweis vor der Einbindung, mit Verweis auf die Regel
 - Nachtrag in Factory-ADR-063 zu E45 mit D1 und D2
 - Drift-Guard in der ausgelieferten Self-Test-Suite
+- `QUICKSTART.md` und `README.md`: derselbe Hinweis, Drift-Guard in der Projekt-Suite
 
 **Nicht inbegriffen:**
 - Config-Schalter oder automatische Erkennung der Repo-Sichtbarkeit
@@ -60,6 +63,10 @@ Getroffen vom Entwickler am 2026-12-27:
   Mutationsprobe je Stelle).
 - [ ] **AK94.8 · Verhalten unverändert** GIVEN die Änderung WHEN die bestehenden Tests zu #91 und #104 laufen THEN sind sie
   ohne Anpassung grün, und `create-issue.sh` und `content-guard.sh` sind im Diff nicht enthalten.
+
+- [ ] **AK94.9 · Hinweis und Klausel in der Kurzanleitung** GIVEN `QUICKSTART.md` und `README.md` WHEN jemand die Factory
+  einbinden will THEN steht vor dem ersten Einbindungsschritt der Hinweis auf die öffentliche Sichtbarkeit samt Klausel und
+  Verweis auf die Regel; ohne ihn wird die Projekt-Suite rot. Die Klausel steht auch im Hinweis in `INSTALL.md`.
 
 ## Fehlerszenarien
 

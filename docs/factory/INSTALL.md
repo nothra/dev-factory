@@ -53,8 +53,8 @@ Version neue Modelle nicht kennt.
 
 > **Öffentlich sichtbar:** Findet ein Skill in deinem Projekt einen Fehler der Factory oder ein Learning zur Factory, legt
 > er dafür ein Issue im öffentlichen Repo `nothra/dev-factory` an, auch aus einem privaten Projekt. Damit werden unter
-> anderem der Name deines Repos und die Beschreibung des Funds öffentlich. Das lässt sich nicht abschalten. Lies vor dem
-> Einbinden, was genau sichtbar wird: [`git-workflow.md` → „Fund-Ablage: Factory oder Projekt"](guidelines/git-workflow.md).
+> anderem der Name deines Repos und die Beschreibung des Funds öffentlich. Das lässt sich nicht abschalten.
+> **Mit dem Einbinden der Factory erklärst du dich damit einverstanden.** Lies vorher, was genau sichtbar wird: [`git-workflow.md` → „Fund-Ablage: Factory oder Projekt"](guidelines/git-workflow.md).
 
 - **GitHub-Tarif:** Ruleset und Environment-Secret (Schritt 6) gibt es in privaten Repos nur mit einem bezahlten Tarif
   (z. B. Pro oder Team), in öffentlichen Repos auch mit GitHub Free.

@@ -55,6 +55,7 @@ INSTALL_HINT_94=(
   'auch aus einem privaten Projekt'
   'der Name deines Repos'
   'Das lässt sich nicht abschalten'
+  'Mit dem Einbinden der Factory erklärst du dich damit einverstanden'
   '„Fund-Ablage: Factory oder Projekt"](guidelines/git-workflow.md)'
 )
 

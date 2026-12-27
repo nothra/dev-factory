@@ -2066,5 +2066,41 @@ assert_contains_286 "$addendum_147" 'auch die Projekt-ADRs eines Konsumenten in 
 assert_contains_286 "$addendum_147" 'Nummernfolgen bleiben nach D8 getrennt' "#147: der Nachtrag hält die getrennten Nummernfolgen fest"
 assert_contains_286 "$addendum_147" '**Nicht konfigurierbar:**' "#147: der Nachtrag begründet, warum das Verzeichnis fest ist"
 
+# ─── Factory-Issue #94: Hinweis auf öffentliche Funde in QUICKSTART.md und README.md (AK94.9) ──────────────────────
+echo ""
+echo "#94 Hinweis auf öffentliche Funde in QUICKSTART und README:"
+
+HINT_94=(
+  'Öffentlich sichtbar'
+  'öffentlichen Repo `nothra/dev-factory`'
+  'auch aus einem privaten Projekt'
+  'der Name deines Repos'
+  'Das lässt sich nicht abschalten'
+  'Mit dem Einbinden der Factory erklärst du dich damit einverstanden'
+  '(docs/factory/guidelines/git-workflow.md)'
+)
+# before_step_94 <datei> <überschrift> <anker> – Abschnitt bis zum ersten Einbindungsschritt, geflacht und ohne
+# Blockzitat-Zeichen; leer, wenn der Anker fehlt (fail-closed)
+before_step_94() {
+  local text
+  text="$(md_section "$1" "$2" | sed 's/^> //' | tr '\n' ' ' | tr -s ' ')"
+  if [[ "$text" == *"$3"* ]]; then printf '%s\n' "${text%%"$3"*}"; fi
+}
+# assert_hint_94 <datei> <überschrift> <anker> – jede Aussage steht vor dem Anker; ohne das Blockzitat fehlt jede
+assert_hint_94() {
+  local file="$FACTORY_ROOT/$1" text mutant statement
+  text="$(before_step_94 "$file" "$2" "$3")"
+  mutant="$(mktemp)"
+  grep -v '^>' "$file" > "$mutant"
+  for statement in "${HINT_94[@]}"; do
+    assert_contains_286 "$text" "$statement" "#94 AK94.9: $1 nennt '$statement' vor dem ersten Einbindungsschritt"
+    assert_true "$(! grep_in "$(before_step_94 "$mutant" "$2" "$3")" -qF -- "$statement"; echo $?)" \
+      "#94 AK94.9 (Mutation): $1 ohne Hinweis → '$statement' fehlt"
+  done
+  rm -f "$mutant"
+}
+assert_hint_94 QUICKSTART.md '## 3. Factory einbinden' '### Weg A'
+assert_hint_94 README.md '## Wie man die Factory einbindet' '- **Neues Projekt:**'
+
 # ─── Ergebnis ────────────────────────────────────────────────────────────────
 print_summary
