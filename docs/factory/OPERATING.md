@@ -299,6 +299,8 @@ bash scripts/run-pipeline.sh <task-id> --no-telemetry     # ohne Telemetrie-Erhe
 Ohne `PR_SHEPHERD=true` endet der Lauf am merge-reifen Stand; mit ihm fährt er zusätzlich den
 PR-Lifecycle bis zum (Auto-)Merge. **Eigenschaften:**
 
+- **Statuszeile je Schritt:** z. B. `14:32:07 /review abgeschlossen (4m12s) · gesamt 18m03s · als Nächstes: /test`. Bricht
+  der Lauf ab, nennt eine Abbruchzeile den Schritt: `14:41:30 /test abgebrochen (5m11s) · gesamt 27m26s`.
 - **Preflight:** PROJECT-CONTEXT ohne Platzhalter, sauberer Working Tree, Spec vorhanden (siehe unten),
   stale Interrupt-Sentinel wird entfernt.
 - **Review-Loop** mit **Circuit Breaker**: `MAX_REVIEW_ITERATIONS` (Default 2) – danach `exit 2`,

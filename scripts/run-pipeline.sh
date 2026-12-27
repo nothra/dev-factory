@@ -465,6 +465,7 @@ report_is_fresh_and_valid() {
 run_skill() {
   local skill="$1"
   local task_id="$2"
+  # Nicht doppelt zu finish_step: beginnt den ersten Schritt und startet die Zeit nach der Telemetrie-Ernte neu (#118)
   begin_step "/$skill"
   local turns="${MAX_TURNS:-$(get_max_turns "$skill" "$task_id")}"
   local model

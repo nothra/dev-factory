@@ -6265,7 +6265,7 @@ if [ "$HAS_YQ" = 1 ]; then
   assert_true "$([ -n "$preflight_call_line_314" ] && [ -n "$trap_line_314" ] && [ "$trap_line_314" -gt "$preflight_call_line_314" ]; echo $?)" \
     "#314: Trap-Registrierung steht NACH dem preflight_checks-Aufruf"
 
-  # commit_314_pushed <dir> <origin> – wie commit_310 (oben, nothra/tch-gastro-services#310-Block), zusätzlich MIT
+  # commit_314_pushed <dir> <origin> – wie commit_310 (lib/assert-helpers.sh), zusätzlich MIT
   # gepushtem origin-Remote: die Endzustands-Verifikation (ADR-040) verlangt "sauber, gepusht"
   # für ein grünes Ende – ohne Remote bräche AK1/AK3 schon dort ab, nicht an der Messung.
   commit_314_pushed() {

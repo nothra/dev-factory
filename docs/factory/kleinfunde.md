@@ -493,3 +493,10 @@
 - **Was:** Der Absatz beschreibt die Anlage im Factory-Repo, ohne zu sagen, dass Herkunftsblock und Fund-Text dort öffentlich sind. Der Hinweis steht nur in `INSTALL.md` und `git-workflow.md`; bereits eingebundene Projekte lesen `INSTALL.md` kaum noch einmal.
 - **Fix:** Einen Satz mit Verweis auf `guidelines/git-workflow.md` → „Fund-Ablage: Factory oder Projekt" ergänzen. Etwa zwei Zeilen.
 - **Herkunft:** `/review` zu Task 94 (Perspektive architektur; Out-of-Scope laut Spec).
+
+### `/pipeline` beschreibt Security- und Circuit-Breaker-Verhalten, das das Skript nicht hat
+
+- **Wo:** `.claude/commands/pipeline.md:60` (`NEEDS_FIXES: zurück zu Phase 1`) und `:68-73` (Abschnitt „Circuit Breaker"), verifiziert am 2026-12-27.
+- **Was:** `scripts/run-pipeline.sh` endet bei einem Security-Verdict ungleich `PASSED` mit Exit 1, statt zu Phase 1 zurückzukehren. Beim Circuit Breaker legt es weder einen `WIP:`-Commit noch `tasks/pipeline-stuck-<id>.md` an. Seit Task 118 startet der Skill das Skript; damit ist offen, ob die Session diese Schritte nachholen soll.
+- **Fix:** Beide Stellen an das Skript angleichen (Stopp mit Exit-Code, Mensch entscheidet) und den Stuck-Report streichen; die Zeile `tasks/pipeline-stuck-*.md` in `docs/factory/gitignore.factory:17` dabei prüfen. Etwa sechs Zeilen, per Patch-Workflow (`.claude/commands/**` gesperrt).
+- **Herkunft:** `/review` zu Task 118 (Perspektiven logik und architektur; Out-of-Scope laut Spec, bestand vor dem PR).

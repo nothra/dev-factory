@@ -38,9 +38,14 @@ done
 # AK118.10/AK118.11: Anweisung und Phasen-Reihenfolge im Skill
 PIPELINE_SKILL_118="$FACTORY_ROOT_118/.claude/commands/pipeline.md"
 skill_flat_118="$(flat_286 "$PIPELINE_SKILL_118")"
-assert_contains_286 "$skill_flat_118" "im Hintergrund" "#118 AK10: pipeline.md weist an, das Skript im Hintergrund zu starten"
-assert_contains_286 "$skill_flat_118" "jede Status- und Abbruchzeile" \
+# shellcheck disable=SC2016 # Backticks und $ARGUMENTS sind wörtlicher Skill-Text
+assert_contains_286 "$skill_flat_118" 'Starte `bash scripts/run-pipeline.sh $ARGUMENTS` im Hintergrund, mit `timeout: 7200000`' \
+  "#118 AK10: pipeline.md weist an, das Skript im Hintergrund und mit dem höchsten Zeitlimit zu starten"
+assert_contains_286 "$skill_flat_118" "Gib jede Status- und Abbruchzeile unverändert an den Benutzer weiter, sobald sie erscheint" \
   "#118 AK10: pipeline.md weist an, jede Status- und Abbruchzeile weiterzugeben"
+# shellcheck disable=SC2016 # wie oben
+assert_absent "$skill_flat_118" 'von `scripts/run-pipeline.sh` aufgerufen' \
+  "#118 AK10: pipeline.md behauptet nicht, das Skript rufe den Skill auf"
 want_phases_118='Phase 1: /implement
 Phase 2: /review
 Phase 3: /test
@@ -53,7 +58,7 @@ assert_true "$([ "$(grep -oE '^Phase [0-9]+: /[a-z-]+' "$PIPELINE_SKILL_118")" =
 REPO_118="$TMP_118/repo"
 
 # mk_repo_118 – Wegwerf-Repo mit gepushtem Stand und einem claude-Stub, den Umgebungsvariablen steuern: STUB_REWORK_118=1
-# lehnt das erste Review ab; STUB_FAIL_118/STUB_INTERRUPT_118 nennen das Skill, das scheitert bzw. einen Interrupt
+# lehnt das erste Review nach messbaren 2 s ab; STUB_FAIL_118/STUB_INTERRUPT_118 nennen das Skill, das scheitert bzw. einen Interrupt
 # signalisiert; STUB_SECURITY_118 überschreibt den Security-Verdict. Der Aufrufzähler hält die Reports frisch.
 mk_repo_118() {
   scaffold_310 "$REPO_118" 118
@@ -72,7 +77,7 @@ case "$*" in
   *SKILL-review*)
     reviews=$(cat "$PWD/.stub-reviews" 2>/dev/null || echo 0); reviews=$((reviews + 1)); echo "$reviews" > "$PWD/.stub-reviews"
     verdict=APPROVED
-    [ "${STUB_REWORK_118:-0}" = 1 ] && [ "$reviews" -eq 1 ] && verdict=NEEDS_REWORK
+    [ "${STUB_REWORK_118:-0}" = 1 ] && [ "$reviews" -eq 1 ] && { verdict=NEEDS_REWORK; /bin/sleep 2; }
     printf '## Empfehlung\n%s\nAufruf %s\n' "$verdict" "$calls" > "$PWD/tasks/review-118.md" ;;
 esac
 exit 0
@@ -136,8 +141,8 @@ durations_118() {
 # assert_no_lines_118 <lage> – FS118.3: Exit 1, aber weder Schritt-Start noch Status-/Abbruchzeile
 assert_no_lines_118() {
   assert_exit 1 "$RC_118" "#118 FS3: $1 endet mit Exit 1"
-  grep_in "$(events_118)" -qE '^(start|fertig|abbruch|formatfehler)'
-  assert_true "$([ $? -ne 0 ]; echo $?)" "#118 FS3: $1 erzeugt weder Status- noch Abbruchzeile"
+  # Die Metrik-Erhebung zählt nicht: sie läuft, sobald der Preflight bestanden ist.
+  assert_events_118 "$(events_118 | grep -v '^metriken$')" "" "#118 FS3: $1 erzeugt weder Status- noch Abbruchzeile"
 }
 
 echo ""
@@ -200,6 +205,10 @@ fertig /implement > /review
 start /review
 fertig /review > /test
 $after_review_118" "#118 AK3: jede Rework-Runde bekommt eigene Zeilen mit richtigem Nachfolger"
+# Die 2 s des ersten Reviews dürfen in keiner späteren Zeile noch einmal stecken (Summe wie bei AK118.6).
+assert_true "$(durations_118 | awk 'NR == 2 { first_review = $2 } { sum += $2; total = $3 }
+  END { exit !(NR == 8 && first_review >= 2 && sum <= total) }'; echo $?)" \
+  "#118 AK3: jede Wiederholung trägt nur ihre eigene Dauer"
 
 # AK118.4 + FS118.2 – PR Shepherd läuft, danach scheitert die Endzustands-Verifikation (der gh-Stub liefert keinen PR)
 run_118 118 PR_SHEPHERD=true

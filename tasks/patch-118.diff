@@ -1,0 +1,32 @@
+diff --git a/.claude/commands/pipeline.md b/.claude/commands/pipeline.md
+index fd839b8..f018b59 100644
+--- a/.claude/commands/pipeline.md
++++ b/.claude/commands/pipeline.md
+@@ -1,8 +1,8 @@
+ # /pipeline – Vollständige Pipeline (Stage 3)
+
+-Dieser Skill ist der Entry Point für die automatisierte Pipeline.
+-Er wird primär von `scripts/run-pipeline.sh` aufgerufen, kann aber auch
+-manuell gestartet werden.
++Dieser Skill ist der Einstieg in die automatisierte Pipeline aus einer interaktiven Session: Er startet
++`scripts/run-pipeline.sh` und gibt dessen Statuszeilen weiter. Die Orchestrierung bleibt im Skript, das sich ebenso
++direkt im Terminal starten lässt.
+
+ **Argument:** Task-ID (z.B. `/pipeline 42`)
+
+@@ -17,8 +17,13 @@ Falls Voraussetzungen nicht erfüllt: Stoppen und Entwickler informieren.
+
+ ## Pipeline-Ausführung
+
+-Starte `bash scripts/run-pipeline.sh $ARGUMENTS` im Hintergrund und verfolge die Ausgabe, solange der Lauf dauert. Gib
+-jede Status- und Abbruchzeile unverändert an den Benutzer weiter, sobald sie erscheint:
++Starte `bash scripts/run-pipeline.sh $ARGUMENTS` im Hintergrund, mit `timeout: 7200000` (2 Stunden, das höchste zulässige
++Zeitlimit). Ohne diese Angabe beendet das Bash-Werkzeug den Lauf nach 10 Minuten mitten in einem Schritt, und eine
++Abbruchzeile ist dann nicht zugesichert. Dauert der Lauf voraussichtlich länger als 2 Stunden, bitte den Benutzer vor dem
++Start, ihn im eigenen Terminal zu starten oder `BASH_MAX_TIMEOUT_MS` zu erhöhen.
++
++Verfolge die Ausgabe, solange der Lauf dauert. Gib jede Status- und Abbruchzeile unverändert an den Benutzer weiter, sobald
++sie erscheint:
+
+ ```
+ 14:32:07 /review abgeschlossen (4m12s) · gesamt 18m03s · als Nächstes: /test
