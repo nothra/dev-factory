@@ -3,7 +3,7 @@
 ## Status
 - [ ] In Bearbeitung
 - [ ] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -75,6 +75,9 @@ Runde 1 (2026-12-27): NEEDS_REWORK, fünf wichtige Findings, siehe `tasks/review
 Runde 2 (2026-12-27): NEEDS_REWORK, drei wichtige Findings zu Weg B. Alle behoben; den Patch für die
 Überschrift von `/setup-project` hat der Mensch angewendet, die Patch-Datei ist entfernt. 
 Runde 3 (2026-12-27): NEEDS_REWORK, ein wichtiges Finding (Weg B ohne Git-Hooks nach `--adopt`), behoben samt Test.
+
+## Testunabhängigkeit
+- Tests: Sub-Agent factory-test
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
