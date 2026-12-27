@@ -1,7 +1,7 @@
 # Task 94: herkunftsblock-sichtbarkeit-entscheiden
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -18,15 +18,15 @@ Spec: [`docs/specs/spec-94-herkunftsblock-sichtbarkeit-entscheiden.md`](../docs/
 ## Akzeptanzkriterien
 Wortlaut in der Spec.
 
-- [ ] AK94.1 · Sichtbarkeit benannt
-- [ ] AK94.2 · Bewusst akzeptiert
-- [ ] AK94.3 · Formulierungsregel
-- [ ] AK94.4 · Eine Stelle
-- [ ] AK94.5 · Hinweis vor der Einbindung
-- [ ] AK94.6 · ADR-Nachtrag
-- [ ] AK94.7 · Drift-Guard
-- [ ] AK94.8 · Verhalten unverändert
-- [ ] FS94.1 · Fund ohne Projektinhalt nicht verständlich
+- [x] AK94.1 · Sichtbarkeit benannt
+- [x] AK94.2 · Bewusst akzeptiert
+- [x] AK94.3 · Formulierungsregel
+- [x] AK94.4 · Eine Stelle
+- [x] AK94.5 · Hinweis vor der Einbindung
+- [x] AK94.6 · ADR-Nachtrag
+- [x] AK94.7 · Drift-Guard
+- [x] AK94.8 · Verhalten unverändert
+- [x] FS94.1 · Fund ohne Projektinhalt nicht verständlich
 
 ## Technische Notizen
 - Reine Doku-Änderung plus Drift-Guard, kein Eingriff in `create-issue.sh` oder `content-guard.sh`.
@@ -37,6 +37,10 @@ Wortlaut in der Spec.
 - `INSTALL.md`: Hinweis unter „1. Voraussetzungen" → „Repo". Dort steht auch `gh repo create … --private` (Weg A).
 - Drift-Guard: neue Datei `scripts/checks/tests/factory-lock-94-tests.sh` oder Ergänzung in `factory-lock-91-tests.sh`; vorher
   prüfen, wie `run-tests.sh` die Dateien einbindet und ob OWNERSHIP sie per Glob abdeckt. Mutationsprobe je Stelle (AK94.7).
+- Umgesetzt als eigene Gruppe `factory-lock-94-tests.sh` (Glob in `run-tests.sh`, OWNERSHIP deckt `scripts/checks/tests/**`).
+  Die Mutationsprobe entfernt je Stelle den ganzen Absatz und verlangt, dass **jede** Aussage als fehlend gemeldet wird;
+  so fällt auch eine Aussage auf, die ein anderer Text im Abschnitt zufällig erfüllt.
+- `QUICKSTART.md` beschreibt die Einbindung ebenfalls, trägt den Hinweis aber nicht (Spec-Scope nennt nur `INSTALL.md`).
 
 ## Offene Fragen
 Keine. Q1 und Q2 sind am 2026-12-27 entschieden (Spec → „Entscheidung").

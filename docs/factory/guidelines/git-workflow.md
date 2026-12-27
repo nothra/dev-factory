@@ -234,6 +234,19 @@ Im Konsumenten ist jede Datei der Seite `factory` gesperrt (`factory-integrity`)
 create_factory_issue "<Titel im Imperativ>" "<Kontext>" enhancement "kleinfund"
 ```
 
+**Sichtbarkeit (Factory-ADR-063 E75):** Ein Fund aus einem Konsumenten landet als Issue in `upstream.repo`. Das
+Standardziel `nothra/dev-factory` ist öffentlich. Für alle sichtbar werden Projekt-Slug, Task-ID und PR-URL (der
+Herkunftsblock), dazu Titel, Fund-Text und der GitHub-Account, der das Issue anlegt. Ein angelegtes Issue lässt sich
+nicht verlässlich zurückholen, auch nicht durch Löschen. Der Herkunftsblock ist bewusst nicht abschaltbar; wer eine
+Abschaltung braucht (z. B. für ein privates Projekt), meldet das als Issue im Factory-Repo.
+
+**Formulierung eines Factory-Funds im Konsumenten (E76):** Titel und Body beschreiben das Factory-Verhalten: betroffene
+Factory-Datei, beobachtetes und erwartetes Verhalten. Hinein gehören keine Fachinhalte, kein Projekt-Code und keine Namen
+von Personen, Kunden oder internen Systemen. Darauf achtest du selbst: Die Inhaltsprüfung (Exit-Code `3`, siehe unten)
+erkennt nur Credentials, E-Mail-Adressen und Env-Werte. Ist der Fund ohne Projektinhalt nicht verständlich, nimm ein
+abstrahiertes Beispiel. Gelingt das nicht, leg nichts an: Dann bleibt der Fund im Report des Skills, und der Mensch
+entscheidet über die Ablage.
+
 **Ergebnis von `create_factory_issue` auswerten (Exit-Code):**
 
 - `0` mit Nummer auf stdout → im Report bzw. in der Task-Datei qualifiziert vermerken (`<upstream.repo>#<nr>`,
