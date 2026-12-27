@@ -4,7 +4,7 @@
 #
 # Anpassungsstelle: gehört dem Projekt, ein Factory-Update überschreibt sie nie. Erlaubt sind nur Keys, die
 # factory.defaults.yml kennt (dort stehen Begründung und Trade-off je Knopf: @reason/@tradeoff); geprüft von
-# scripts/checks/config-validation-check.sh. Angelegt von `factory-sync.sh --init`, befüllt von /setup-project.
+# scripts/checks/config-validation-check.sh. Vorlage der Factory, befüllt von /setup-project.
 #
 # ── Knöpfe: commands.* ───────────────────────────────────────────────────────
 # Die Gate-Kommandos des Projekts (pre-commit: lint · pre-push: test, typecheck, format · Pipeline: coverage).

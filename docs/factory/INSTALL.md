@@ -157,23 +157,26 @@ pre-push-Hook lehnt jeden Push auf `main` ab, das Repo braucht aber einen ersten
 
 ### Weg B: Bestehendes Projekt
 
-**Vor dem Commit** prüfen, ob Ignore-Muster des Projekts Dateien der Factory ausschließen. `git add` lässt sie sonst ohne
-Hinweis weg: Mit `.claude/` fehlen die Skills in jedem Klon und Worktree, ohne `factory.lock` prüft das Integritäts-Gate
-nichts. Der Befehl darf nichts ausgeben:
+**Vor dem Commit** prüfen, ob Ignore-Muster des Projekts nötige Dateien ausschließen: übernommene Dateien, `factory.lock`,
+`.claude/settings.json` und die Anpassungsstellen. `git add` lässt sie sonst ohne Hinweis weg: Mit `.claude/` fehlen die
+Skills in jedem Klon und Worktree, ohne `.claude/settings.json` wird `factory-integrity` in CI rot, ohne `factory.lock`
+prüft das Integritäts-Gate nichts. Der Befehl darf nichts ausgeben:
 
 ```bash
-jq -r '"factory.lock", .files[].path' factory.lock | git check-ignore -v --stdin
+{ echo factory.lock; echo .claude/settings.json
+  jq -r '.files[].path' factory.lock
+  grep -v '^#' scripts/checks/customization-points.txt; } | git check-ignore --stdin
 ```
 
-Gibt er etwas aus, steht vorn die Fundstelle des Musters. Das Muster aus `.gitignore.project` entfernen oder enger fassen (z. B.
-`.claude/settings.local.json` statt `.claude/`), `bash scripts/factory-sync.sh --compose` ausführen und erneut prüfen. Danach:
+Gibt er Dateien aus, zeigt `git check-ignore -v <datei>` die Fundstelle des Musters. Das Muster aus
+`.gitignore.project` entfernen oder enger fassen (z. B. `.claude/settings.local.json` statt `.claude/`), `bash scripts/factory-sync.sh --compose` ausführen und erneut prüfen. Danach:
 
 ```bash
 git add -A
 git commit -m "chore: factory $VERSION einbinden"
 git push -u origin HEAD
-ISSUE=$(gh issue create --title "Development Factory einbinden" --body "Version $VERSION")
-gh pr create --title "chore: factory $VERSION einbinden" --body "Closes #${ISSUE##*/}"
+ISSUE=$(gh issue create --title "Development Factory einbinden" --body "Version $VERSION") &&
+  gh pr create --title "chore: factory $VERSION einbinden" --body "Closes #${ISSUE##*/}"
 ```
 
 Beide Hooks laufen regulär, `--no-verify` ist hier nicht nötig. Das Issue braucht der PR, weil der mitgelieferte Check

@@ -7,7 +7,9 @@
 #                                                   Datei von der Zusammensetzung abweicht
 #   bash scripts/factory-sync.sh <version> [--adopt] holt die Version <version> (Tag vX.Y.Z) aus dem Factory-Repo:
 #                                                   Dateien gegen das Release-Manifest prüfen, atomar übernehmen,
-#                                                   zusammengesetzte Dateien neu zusammensetzen, factory.lock schreiben
+#                                                   zusammengesetzte Dateien neu zusammensetzen, factory.lock schreiben.
+#                                                   Erstes Mal im bestehenden Projekt: aus der Factory-Kopie mit
+#                                                   FACTORY_DIR="$PWD" (Anleitung: docs/factory/INSTALL.md, Weg B)
 #   bash <kopie>/scripts/factory-sync.sh --init <version>
 #                                                   neues Projekt: im Wurzelverzeichnis eines leeren Repos (nur .git)
 #                                                   aufrufen – Abholen wie <version>, dazu die Vorlagen der
@@ -39,7 +41,7 @@
 # die Projekt-Fragmente fürs Zusammensetzen kommen aus den Vorlagen, die Vorlagen werden in Phase 2 mitgeschrieben (Rückbau
 # inklusive). Scheitert install-hooks.sh, bleiben die Dateien – Exit 1 mit Banner „Bootstrap unvollständig".
 #
-# Projektwurzel: FACTORY_DIR (Tests/Override), sonst eine Ebene über scripts/. Test-Seams: FACTORY_UPSTREAM_GIT_URL,
+# Projektwurzel: FACTORY_DIR (Erstabholung im bestehenden Projekt, Tests), sonst eine Ebene über scripts/. Test-Seams: FACTORY_UPSTREAM_GIT_URL,
 # FACTORY_RELEASE_BASE_URL (scripts/lib/factory-lock.sh).
 # Fail-closed: fehlendes Fragment, fehlendes Werkzeug oder ungültige Eingabe → exit 1, nichts geschrieben.
 

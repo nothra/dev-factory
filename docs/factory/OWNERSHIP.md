@@ -119,4 +119,4 @@ Parser und liest nichts anderes:
 | project | `factory.config.yml` | Projekt-Konfiguration (Anpassungsstelle) |
 | project | `scripts/project/**` | Projekt-Erweiterungen dieses Repos: Projekt-Suite `tests/`, Hooks `checks/pre-push.d/` (Factory-ADR-064 D6), Suite-Gate `checks/factory-suite-gate.sh` (commands.test, #51), Container-Lauf der Suiten `lib/` + `container/` und Docker-Prüfung `checks/preflight.d/` (#55) |
 | project | `tasks/**` | Task-, Review- und Telemetrie-Archiv des Repos |
-| project | `templates/**` | Vorlagen der Anpassungsstellen für `factory-sync.sh --init`; Pfad unter `templates/` = Zielpfad im neuen Projekt, gelesen aus der aufrufenden Kopie, nicht ausgeliefert (ADR-063 E53) |
+| project | `templates/**` | Vorlagen der Anpassungsstellen für `factory-sync.sh --init` und Weg B in `INSTALL.md`; Pfad unter `templates/` = Zielpfad im Projekt, gelesen aus der aufrufenden Kopie, nicht ausgeliefert (ADR-063 E53) |

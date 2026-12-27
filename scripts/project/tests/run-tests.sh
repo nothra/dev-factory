@@ -1664,6 +1664,7 @@ assert_true "$([ -n "$install_flat_92" ] && [ -z "$install_missing_92" ]; echo $
 # #99: neues und bestehendes Projekt stehen als gleichwertige Wege nebeneinander; die Befehlsblöcke sind in beiden
 # Anleitungen dieselben (die von Weg B werden unten im Offline-Nachweis ausgeführt)
 QUICKSTART_99="$FACTORY_ROOT/QUICKSTART.md"
+OPERATING_99="$FACTORY_ROOT/docs/factory/OPERATING.md"
 # bash_block_99 <datei> <text> → der bash-Block, der <text> enthält
 bash_block_99() {
   awk -v needle="$2" '/^```bash$/ { block = ""; inside = 1; next }
@@ -1697,8 +1698,12 @@ assert_true "$([ -n "$tools_99" ] && [ "$tools_99" = "$(tools_block_99 "$QUICKST
 for tool_99 in claude gh git jq yq; do
   assert_contains_286 "$tools_99" "\`$tool_99\`" "#99: die Werkzeugliste nennt $tool_99"
 done
-operating_tools_99="$(sed -n '/^### 0.1 /,/^### 0.2 /p' "$FACTORY_ROOT/docs/factory/OPERATING.md")"
+operating_tools_99="$(sed -n '/^### 0.1 /,/^### 0.2 /p' "$OPERATING_99")"
 assert_contains_286 "$operating_tools_99" 'INSTALL.md#1-voraussetzungen' "#99: OPERATING.md §0.1 verweist auf die Werkzeugliste in INSTALL.md"
+quick_way_b_99="$(sed -n '/^### Weg B: /,/^## 4\. /p' "$QUICKSTART_99" | tr '\n' ' ')"
+for hint_99 in '.env.local' 'core.hooksPath' 'ohne Sicherung'; do
+  assert_contains_286 "$quick_way_b_99" "$hint_99" "#99: der Quickstart nennt bei Weg B den Hinweis '$hint_99'"
+done
 assert_absent "$operating_tools_99" 'yq --version' "#99: OPERATING.md §0.1 führt keine eigene Werkzeugliste"
 
 # #99: Kapitel und Abschnitte in OPERATING.md sind lückenlos nummeriert (5.5a zählt als Unterpunkt von 5.5), Verweise
@@ -1715,6 +1720,7 @@ numbering_gaps_99() {
 section_numbers_99() { sed -nE 's/^### ([0-9]+\.[0-9]+a?) .*/\1/p' "$1" 2>/dev/null; }
 # operating_refs_99 <repo> → im Klartext genannte Abschnittsnummern: das Ablaufdiagramm und § in OPERATING.md, sonst jedes §
 # hinter „OPERATING.md" in derselben Zeile. „damals §x.y" bezeichnet einen entfallenen Abschnitt und zählt nicht.
+# Grenzen: ein § nach einem Zeilenumbruch fehlt, und ein Verweis auf den falschen, aber vorhandenen Abschnitt fällt nicht auf.
 operating_refs_99() {
   local doc="$1/docs/factory/OPERATING.md"
   { sed -nE 's/^\[(Mensch|Automatik)\] +([0-9]+\.[0-9]+) .*/§\2/p' "$doc"
@@ -1730,9 +1736,8 @@ dead_refs_99() {
 }
 # heading_anchors_99 <datei> → GitHub-Anker der nummerierten Überschriften
 heading_anchors_99() {
-  sed -nE 's/^#{2,3} ([0-9]+\..*)/\1/p' "$1" 2>/dev/null | tr 'A-Z' 'a-z' | perl -CSD -pe 's/[^\p{L}\p{N}\p{M}_ \n-]//g; s/ /-/g'
+  sed -nE 's/^#{2,3} ([0-9]+\..*)/\1/p' "$1" 2>/dev/null | perl -CSD -pe '$_ = lc; s/[^\p{L}\p{N}\p{M}_ \n-]//g; s/ /-/g'
 }
-OPERATING_99="$FACTORY_ROOT/docs/factory/OPERATING.md"
 gaps_99="$(numbering_gaps_99 "$OPERATING_99")"
 assert_true "$([ -s "$OPERATING_99" ] && [ -z "$gaps_99" ]; echo $?)" "#99: OPERATING.md ist lückenlos nummeriert ${gaps_99:+– $(printf '%s' "$gaps_99" | tr '\n' ';')}"
 anchors_99="$(heading_anchors_99 "$OPERATING_99")"
@@ -1749,10 +1754,10 @@ assert_true "$([ -n "$refs_99" ] && [ -z "$dead_refs_99" ]; echo $?)" "#99: jede
 MUT_NUM_99="$(mktemp -d)"; mkdir -p "$MUT_NUM_99/docs/factory" && git -C "$MUT_NUM_99" init -q
 printf '## 0. A\n### 0.1 x\n### 0.3 y\n## 2. B\n### 2.1 z\n' > "$MUT_NUM_99/docs/factory/OPERATING.md"
 assert_true "$([ "$(numbering_gaps_99 "$MUT_NUM_99/docs/factory/OPERATING.md")" = "$(printf 'erwartet 0.2, gefunden 0.3\nerwartet Kapitel 1, gefunden 2')" ]; echo $?)" "#99 (Mutation): Lücken bei Abschnitten und Kapiteln werden gemeldet"
-printf '## 0. A\n### 0.1 x\n[Automatik] 1.4  Merge\n' > "$MUT_NUM_99/docs/factory/OPERATING.md"
+printf '## 0. A\n### 0.1 Über x\n[Automatik] 1.4  Merge\n' > "$MUT_NUM_99/docs/factory/OPERATING.md"
 printf 'siehe `OPERATING.md` §0.1, §0.6; `OPERATING.md`, damals §0.4\n' > "$MUT_NUM_99/a.md"; git -C "$MUT_NUM_99" add -A
 assert_true "$([ "$(dead_refs_99 "$MUT_NUM_99")" = ' 0.6 1.4' ]; echo $?)" "#99 (Mutation): alte Nummern im Diagramm und in Verweisen werden gemeldet, „damals §x.y“ nicht"
-assert_true "$([ "$(heading_anchors_99 "$MUT_NUM_99/docs/factory/OPERATING.md" | tr '\n' ' ')" = '0-a 01-x ' ]; echo $?)" "#99 (Mutation): Anker folgen der GitHub-Regel"
+assert_true "$([ "$(heading_anchors_99 "$MUT_NUM_99/docs/factory/OPERATING.md" | tr '\n' ' ')" = '0-a 01-über-x ' ]; echo $?)" "#99 (Mutation): Anker folgen der GitHub-Regel, auch bei Umlauten"
 printf '```bash\neins\n```\n```bash\nzwei\n```\n' > "$MUT_NUM_99/b.md"
 assert_true "$([ "$(bash_block_99 "$MUT_NUM_99/b.md" zwei)" = zwei ] && [ -z "$(bash_block_99 "$MUT_NUM_99/b.md" drei)" ]; echo $?)" "#99 (Mutation): nur der Block mit dem gesuchten Text wird gelesen"
 rm -rf "$MUT_NUM_99"
@@ -1842,14 +1847,21 @@ if [ "$HAS_YQ" -eq 1 ]; then
   echo "eigenes readme" > "$ALT_99/README.md"; echo "eigene regeln" > "$ALT_99/CLAUDE.md"; echo "node_modules" > "$ALT_99/.gitignore"
   echo '{"permissions":{"allow":["Bash(eigenes-tool)"]}}' > "$ALT_99/.claude/settings.json"
   (cd "$ALT_99" && git add -A && git commit -q -m init && git push -q origin main && git switch -q -c chore/factory-einbinden) >/dev/null 2>&1
+  STUB_99="$E2E_92/bin-99"; mkdir -p "$STUB_99"
   # way_b_99 <block> → führt einen Befehlsblock aus INSTALL.md im bestehenden Projekt aus
-  way_b_99() { (cd "$ALT_99" && e2e_env_92 PATH="$E2E_92/bin:$PATH" FACTORY="$FACTORY_ROOT" VERSION="$VER_92" GH_BODY_99="$E2E_92/pr-body" bash -c "$1" 2>&1); }
+  way_b_99() { (cd "$ALT_99" && e2e_env_92 PATH="$STUB_99:$PATH" FACTORY="$FACTORY_ROOT" VERSION="$VER_92" GH_BODY_99="$E2E_92/pr-body" bash -c "$1" 2>&1); }
   # gh-Stub: legt Issue 7 an und hält den Body des Pull Requests fest
-  printf '%s\n' '#!/usr/bin/env bash' 'case "$1 $2" in' '  "issue create") echo "https://github.com/acme/alt/issues/7" ;;' \
-    '  "pr create") while [ $# -gt 0 ]; do [ "$1" = --body ] && printf "%s" "$2" > "$GH_BODY_99"; shift; done ;;' 'esac' > "$E2E_92/bin/gh"
+  printf '%s\n' '#!/usr/bin/env bash' 'case "$1 $2" in' '  "issue create") [ -z "${GH_FAIL_99:-}" ] || exit 1; echo "https://github.com/acme/alt/issues/7" ;;' \
+    '  "pr create") while [ $# -gt 0 ]; do [ "$1" = --body ] && printf "%s" "$2" > "$GH_BODY_99"; shift; done ;;' 'esac' > "$STUB_99/gh"; chmod +x "$STUB_99/gh"
   way_b_99 "$prepare_block_99" >/dev/null
-  out_99="$(way_b_99 "$fetch_block_99")"; rc_99=$?
-  assert_exit 0 "$rc_99" "#99 Weg B: factory-sync.sh $VER_92 im bestehenden Projekt ohne --adopt → Exit 0"
+  # kein Exit-Code: `cp -n` meldet je nach Plattform 1, wenn es vorhandene Dateien überspringt
+  missing_99=""
+  for f_99 in factory.defaults.yml factory.config.yml .gitignore.project .claude/settings.project.json docs/factory/PROJECT-CONTEXT.md; do
+    [ -f "$ALT_99/$f_99" ] || missing_99="$missing_99 $f_99"
+  done
+  assert_true "$([ -z "$missing_99" ]; echo $?)" "#99 Weg B: der Vorbereitungsblock legt Defaults, Fragmente und Vorlagen an ${missing_99:+– fehlt:$missing_99}"
+  out_99="$(way_b_99 "set -e; $fetch_block_99")"; rc_99=$?
+  assert_exit 0 "$rc_99" "#99 Weg B: factory-sync.sh $VER_92 ohne --adopt und install-hooks.sh im bestehenden Projekt → Exit 0"
   [ "$rc_99" -eq 0 ] || printf '%s\n' "$out_99" | tail -15 | sed 's/^/      /'
   assert_true "$([ "$(cat "$ALT_99/README.md" "$ALT_99/CLAUDE.md")" = "$(printf 'eigenes readme\neigene regeln')" ]; echo $?)" "#99 Weg B: README.md und CLAUDE.md des Projekts bleiben unverändert"
   assert_contains_286 "$(cat "$ALT_99/.gitignore")" 'node_modules' "#99 Weg B: eigene .gitignore-Einträge bleiben erhalten"
@@ -1860,6 +1872,16 @@ if [ "$HAS_YQ" -eq 1 ]; then
   out_99="$(way_b_99 "$ignore_block_99")"
   assert_contains_286 "$out_99" 'factory.lock' "#99 Weg B: ein Ignore-Muster *.lock wird vor dem Commit gemeldet"
   assert_contains_286 "$out_99" '.claude/commands/' "#99 Weg B: ein Ignore-Muster .claude/ wird vor dem Commit gemeldet"
+  for pattern_99 in CLAUDE.md .claude/settings.json factory.config.yml; do
+    { cat "$E2E_92/ignore.bak"; echo "$pattern_99"; } > "$ALT_99/.gitignore.project"; way_b_99 'bash scripts/factory-sync.sh --compose' >/dev/null
+    # im Fixture schon getrackte Dateien ignoriert Git nicht; der Fall zählt für noch nicht getrackte
+    (cd "$ALT_99" && git rm -q --cached --ignore-unmatch "$pattern_99")
+    assert_contains_286 "$(way_b_99 "$ignore_block_99")" "$pattern_99" "#99 Weg B: ein Ignore-Muster $pattern_99 wird vor dem Commit gemeldet"
+  done
+  { cat "$E2E_92/ignore.bak"; printf '*.lock\n!factory.lock\n.claude/*\n!.claude/commands\n!.claude/agents\n!.claude/hooks\n!.claude/settings*.json\n'; } > "$ALT_99/.gitignore.project"
+  way_b_99 'bash scripts/factory-sync.sh --compose' >/dev/null
+  out_99="$(way_b_99 "$ignore_block_99")"
+  assert_true "$([ -n "$ignore_block_99" ] && [ -z "$out_99" ]; echo $?)" "#99 Weg B: Ausnahmen wie !factory.lock werden nicht gemeldet ${out_99:+– $(head -3 <<< "$out_99" | tr '\n' ';')}"
   cp "$E2E_92/ignore.bak" "$ALT_99/.gitignore.project"; way_b_99 'bash scripts/factory-sync.sh --compose' >/dev/null
   assert_true "$([ -n "$ignore_block_99" ] && [ -z "$(way_b_99 "$ignore_block_99")" ]; echo $?)" "#99 Weg B: nach dem Bereinigen von .gitignore.project und --compose ist die Prüfung wieder leer"
   out_99="$(way_b_99 "set -e; $publish_block_99")"; rc_99=$?
@@ -1867,6 +1889,9 @@ if [ "$HAS_YQ" -eq 1 ]; then
   [ "$rc_99" -eq 0 ] || printf '%s\n' "$out_99" | tail -15 | sed 's/^/      /'
   PR_BODY="$(cat "$E2E_92/pr-body" 2>/dev/null)" PR_HEAD_REF=chore/factory-einbinden bash "$FACTORY_ROOT/scripts/checks/pr-closes-keyword-check.sh" >/dev/null 2>&1
   assert_exit 0 "$?" "#99 Weg B: der Pull Request schließt sein Issue, das Gate pr-closes-issue ist grün"
+  rm -f "$E2E_92/pr-body"
+  GH_FAIL_99=1 way_b_99 "$(grep -A9 '^ISSUE=' <<< "$publish_block_99")" >/dev/null
+  assert_true "$([ ! -e "$E2E_92/pr-body" ]; echo $?)" "#99 Weg B: scheitert das Anlegen des Issues, entsteht kein Pull Request"
   # Projekt ohne .gitignore: die Vorlage mit .env.local kommt an
   LEER_99="$E2E_92/ohne-gitignore"; mkdir -p "$LEER_99"
   (cd "$LEER_99" && FACTORY="$FACTORY_ROOT" bash -c "$prepare_block_99") >/dev/null 2>&1

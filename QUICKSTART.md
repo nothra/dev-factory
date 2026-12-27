@@ -92,7 +92,8 @@ Weiter mit [Schritt 4](#4-projekt-einrichten-mit-setup-project).
 git switch -c chore/factory-einbinden
 ```
 
-2. Bereite die Dateien vor, die deinem Projekt gehören. Was du schon hast, bleibt erhalten:
+2. Bereite die Dateien vor, die deinem Projekt gehören. Was du schon hast, bleibt erhalten.
+   Führst du schon eine `.gitignore`, ergänze danach `.env.local` in `.gitignore.project`, falls der Eintrag fehlt:
 
 ```bash
 [ -f .gitignore ] && cp .gitignore .gitignore.project
@@ -101,15 +102,17 @@ cp "$FACTORY/factory.defaults.yml" .
 cp -Rn "$FACTORY/templates/." .
 ```
 
-3. Richte die Factory ein:
+3. Richte die Factory ein. Achtung: Der zweite Befehl ersetzt vorhandene Git-Hooks (`pre-commit`, `pre-push`, `commit-msg`)
+   ohne Sicherung. Kopiere eigene vorher aus `.git/hooks`:
 
 ```bash
 FACTORY_DIR="$PWD" bash "$FACTORY/scripts/factory-sync.sh" "$VERSION"
 bash scripts/install-hooks.sh
 ```
 
-Bricht das Skript ab, gibt es bei dir schon andere Dateien mit gleichem Namen; es listet sie auf. Mit `--adopt` am
-Ende des ersten Befehls **überschreibt** es sie.
+Bricht der erste Befehl ab, gibt es bei dir meist schon andere Dateien mit gleichem Namen; er listet sie auf. Mit `--adopt` am
+Ende **überschreibt** er sie. Bricht der zweite Befehl ab, verwaltet ein anderes Werkzeug wie husky deine Hooks
+(`core.hooksPath`); die Meldung nennt die Auswege.
 
 4. Hattest du schon eine `CLAUDE.md`? Dann ergänze darin diese zwei Zeilen, damit Claude die Regeln der Factory kennt:
 
@@ -118,14 +121,16 @@ Ende des ersten Befehls **überschreibt** es sie.
 @docs/factory/PROJECT-CONTEXT.md
 ```
 
-5. Prüfe, ob deine `.gitignore` Dateien der Factory ausschließt. Der Befehl darf nichts ausgeben:
+5. Prüfe, ob deine `.gitignore` nötige Dateien ausschließt. Der Befehl darf nichts ausgeben:
 
 ```bash
-jq -r '"factory.lock", .files[].path' factory.lock | git check-ignore -v --stdin
+{ echo factory.lock; echo .claude/settings.json
+  jq -r '.files[].path' factory.lock
+  grep -v '^#' scripts/checks/customization-points.txt; } | git check-ignore --stdin
 ```
 
-Gibt er etwas aus, steht vorn das störende Muster, zum Beispiel `.claude/`. Entferne es aus `.gitignore.project`, führe
-`bash scripts/factory-sync.sh --compose` aus und prüfe noch einmal.
+Gibt er Dateien aus, zeigt `git check-ignore -v <datei>` das störende Muster, zum Beispiel `.claude/`. Entferne es aus
+`.gitignore.project`, führe `bash scripts/factory-sync.sh --compose` aus und prüfe noch einmal.
 
 6. Speichere den Stand, lege ein Issue an, öffne den Pull Request und merge ihn. Der Pull Request muss ein Issue schließen,
    sonst wird eine Prüfung der Factory rot:
@@ -134,8 +139,8 @@ Gibt er etwas aus, steht vorn das störende Muster, zum Beispiel `.claude/`. Ent
 git add -A
 git commit -m "chore: factory $VERSION einbinden"
 git push -u origin HEAD
-ISSUE=$(gh issue create --title "Development Factory einbinden" --body "Version $VERSION")
-gh pr create --title "chore: factory $VERSION einbinden" --body "Closes #${ISSUE##*/}"
+ISSUE=$(gh issue create --title "Development Factory einbinden" --body "Version $VERSION") &&
+  gh pr create --title "chore: factory $VERSION einbinden" --body "Closes #${ISSUE##*/}"
 ```
 
 Weiter mit [Schritt 4](#4-projekt-einrichten-mit-setup-project).

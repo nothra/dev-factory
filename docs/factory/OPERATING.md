@@ -306,10 +306,10 @@ PR-Lifecycle bis zum (Auto-)Merge. **Eigenschaften:**
 - **Security-Gate (fail-closed, nothra/tch-gastro-services#312):** Es passiert **nur ein eindeutiges `PASSED`** – alles
   andere (`NEEDS_FIXES`, fehlender Report, Report ohne auswertbaren Verdict-Anker) bricht vor dem
   Merge ab. Im `--dry-run` wird das Gate übersprungen (dort läuft kein Skill, also entsteht auch
-  kein Report). Eine Korrekturschleife wie beim Review gibt es nicht: Du behebst die Findings und startest neu. Bei
-  `PASSED` läuft die Pipeline ohne menschliche Freigabe weiter. Bewusst akzeptierte Restpunkte stehen **begründet** im
-  Report und als Backlog-Issue, nie stillschweigend.
-  Zum einzelnen Aufruf: [2.1](#21-die-pipeline-schritte-einzeln).
+  kein Report).
+  - **Danach:** Bei `PASSED` läuft die Pipeline ohne menschliche Freigabe weiter. Sonst behebst du die Findings und startest
+    neu; eine Korrekturschleife wie beim Review gibt es nicht. Zum einzelnen Aufruf: [2.1](#21-die-pipeline-schritte-einzeln).
+  - **Bewusst akzeptierte Restpunkte** stehen **begründet** im Report und als Backlog-Issue, nie stillschweigend.
 - **Hält an den Menschen-Gates** (`FACTORY_STAGE=3`): Erkennt ein Agent eine nicht automatisierbare
   Entscheidung, ruft er `raise-interrupt.sh` und die Pipeline **stoppt hart** (ADR-004, Abschnitt 3).
   Kein stiller Durchlauf.
