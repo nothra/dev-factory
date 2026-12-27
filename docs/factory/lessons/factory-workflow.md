@@ -2151,3 +2151,13 @@ Eine Prüfung „der Befehl darf nichts ausgeben" nutzte `git check-ignore -v`. 
 (`!factory.lock`) aus, obwohl die Datei nicht ignoriert ist. Wer das gemeldete Muster entfernt, ignoriert sie erst dadurch.
 
 **Regel:** Zum Prüfen `git check-ignore` ohne `-v` verwenden, `-v` nur zur Diagnose einer einzelnen Datei.
+
+### Hinweis „vor der Einbindung“: alle Einstiege suchen, nicht nur das Handbuch (aus Factory-Task #94)
+
+Die Spec nannte für den Hinweis auf öffentliche Factory-Funde nur `INSTALL.md`. Wer der Kurzanleitung oder der README
+folgte, band die Factory ein, ohne ihn gesehen zu haben. Das Review fand die Lücke, stufte sie wegen des Spec-Scopes als
+Kleinfund ein; der Hinweis kam erst nach dem Security-Review dazu und lief an Review und Test vorbei.
+
+**Regel:** Verlangt ein AK einen Hinweis „vor“ einem Schritt, vor dem Schreiben der Spec per `git grep` alle Dokumente suchen,
+die zu diesem Schritt führen (z. B. nach dem Befehl selbst), und jedes im Scope nennen oder begründet ausschließen.
+

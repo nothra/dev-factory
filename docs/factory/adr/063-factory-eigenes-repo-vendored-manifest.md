@@ -1152,6 +1152,7 @@ Ursprungs-Projekt (nothra/tch-gastro-services#441: Update-PR, Token-Recht, Ende-
   | Lesson (`/codify`) | `create_factory_issue` + `lesson-vorschlag` | `docs/factory/lessons/` | `docs/project/lessons/` |
 
   Der Eigenbetrieb behält seine Datei-Wege (Q1); der Bestand von `kleinfunde.md` wird nicht migriert.
+  Ergänzt im Nachtrag 2026-12-27 (E76).
 - **E44 · `create_factory_issue` delegiert.** Signatur und Kontrakt wie `create_issue`. Ablauf: (1) Inhaltsprüfung
   (E46) auf Titel und Body (Herkunftsfelder je Feld, E45), (2) Eigenbetrieb → unverändert `create_issue_idempotent` im eigenen Repo,
   (3) Konsument → Ziel aus `upstream.repo` (`fl_upstream_repo`, Default `nothra/dev-factory` aus
@@ -1164,7 +1165,8 @@ Ursprungs-Projekt (nothra/tch-gastro-services#441: Update-PR, Token-Recht, Ende-
   `FACTORY_TASK_ID`, sonst aus dem Branch-Namen `<typ>/<id>-…`; PR-Link aus `gh pr view --json url` für den
   aktuellen Branch. Kein Wert bricht die Anlage ab – auch nicht die Inhaltsprüfung (E46): sie prüft jedes Feld einzeln,
   ein abgelehntes Feld steht als `unbekannt` im Block, stderr nennt Feld und Kategorie (aus `/review` Runde 1: der
-  Skill kann ein Herkunftsfeld nicht umformulieren, ein Exit 3 ließe den Fund verloren gehen).
+  Skill kann ein Herkunftsfeld nicht umformulieren, ein Exit 3 ließe den Fund verloren gehen). Ergänzt im Nachtrag
+  2026-12-27 (E75).
 - **E46 · Inhaltsprüfung, eine Heuristik-Quelle.** Neue sourcebare Bibliothek `scripts/lib/content-guard.sh`
   (Seite `factory`): Konstante mit dem Credential-Muster (heute in `pre-commit.sh` Check 4) und Funktion
   `content_guard_check <text>` mit drei Kategorien `credential`, `email`, `env-wert`. `pre-commit.sh` bezieht sein
@@ -1514,3 +1516,40 @@ an (Spec #124).
 - **Konsequenz:** Ein Konsument mit vorhandenen Dubletten in `docs/adr/` wird nach dem Update beim Push blockiert.
   Im Factory-Repo prüft CI (ausgelieferte Suite) nur `docs/factory/adr/`, im Konsumenten läuft in CI kein Test des
   Gates; `docs/adr/` deckt allein der pre-push-Hook ab.
+
+## Nachtrag 2026-12-27 · Sichtbarkeit von Herkunftsblock und Fund-Text (Spec #94)
+
+Status: Accepted (2026-12-27), E75 und E76 hat der Mensch entschieden. **Ergänzt** E45 (Herkunftsblock) und E43
+(Zuordnungsregel); der Seam und die Inhaltsprüfung (E46, E60–E66) bleiben unverändert.
+Verhalten: `docs/specs/spec-94-herkunftsblock-sichtbarkeit-entscheiden.md`.
+
+**Kontext:** Das Factory-Repo ist öffentlich, ein dort angelegtes Issue lässt sich nicht verlässlich zurückholen. Bei einem
+privaten Konsumenten werden so Projektname, Factory-Nutzung und der Inhalt des Funds öffentlich (Security-Review zu #91, H1).
+Der bekannte Konsument ist selbst öffentlich. `INSTALL.md` legt ein neues Projekt (Weg A) aber mit
+`gh repo create … --private` an, ein privater Konsument ist also ein vorgesehener Fall.
+
+**Entscheidung (Maintainer, 2026-12-27):**
+
+- **E75 · Sichtbarkeit akzeptiert und dokumentiert.** Der Herkunftsblock bleibt wie in E45 und ist nicht abschaltbar.
+  `git-workflow.md` → „Fund-Ablage: Factory oder Projekt" nennt, was sichtbar wird; `INSTALL.md` weist vor dem ersten
+  Einbindungsschritt darauf hin und verweist auf den Abschnitt. `INSTALL.md`, `QUICKSTART.md` und `README.md` sagen dazu:
+  Mit dem Einbinden der Factory erklärt man sich damit einverstanden.
+- **E76 · Fund-Text neutral formulieren.** Titel und Body beschreiben das Factory-Verhalten, ohne Fachinhalte, Code oder
+  Namen aus dem Projekt. Die Regel steht allein in der „Fund-Ablage" (E43: eine Stelle). Sie bindet die Skills als
+  Anweisung; die Inhaltsprüfung erkennt Projektinhalte nicht.
+
+**Begründung:** Ein Schalter verbirgt nur Slug und PR-URL. Der Fund-Text und der anlegende GitHub-Account blieben sichtbar,
+ein privater Konsument wäre also nur scheinbar anonym. Den fachlichen Inhalt schützt allein die Formulierung (E76). Zugleich
+braucht die Factory die Herkunft, um einen Fund nachzuvollziehen und Rückfragen zu stellen.
+
+**Alternativen (verworfen):**
+- *Config-Schalter, Standard sichtbar* – verändert für bestehende Konsumenten nichts, wirkt aber nur, wenn ein privater
+  Konsument ihn kennt und setzt; bis dahin ist er ein Knopf ohne Nutzer.
+- *Config-Schalter, Standard verborgen* – sicher ab Werk, nimmt aber auch öffentlichen Konsumenten die Rückverfolgbarkeit,
+  bis sie ihn umstellen.
+- *Automatisch nach Sichtbarkeit des Konsumenten-Repos* – ohne Einstellung, braucht aber je Fund einen weiteren `gh`-Aufruf
+  und eine Regel für den Fall, dass die Sichtbarkeit nicht ermittelbar ist.
+
+**Konsequenzen:** Geändert werden `git-workflow.md`, `INSTALL.md` und die ausgelieferte Suite (Drift-Guard). Ein privater
+Konsument, der die Sichtbarkeit nicht hinnehmen will, hat bis auf Weiteres keine Abschaltung. **Neu zu entscheiden** beim
+ersten privaten Konsumenten; ein Schalter ließe sich dann in `_cri_herkunft` ergänzen, ohne den Kontrakt zu ändern.

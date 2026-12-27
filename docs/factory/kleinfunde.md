@@ -493,3 +493,10 @@
 - **Was:** Die Datei enthält persönliche Einstellungen, unter Umständen mit Zugangsdaten in `env`. Ausgeschlossen ist sie nur über eine globale Ignore-Datei des Rechners, nicht durch die Factory.
 - **Fix:** Die Zeile `.claude/settings.local.json` in `gitignore.factory` ergänzen und `--compose` ausführen. Etwa zwei Zeilen.
 - **Herkunft:** `/security-review` zu Task 99 (Hinweis, Out-of-Scope).
+
+### Betriebshandbuch nennt die Sichtbarkeit von Factory-Funden nicht
+
+- **Wo:** `docs/factory/OPERATING.md:202` (Absatz „Factory-Funde"), verifiziert am 2026-12-27.
+- **Was:** Der Absatz beschreibt die Anlage im Factory-Repo, ohne zu sagen, dass Herkunftsblock und Fund-Text dort öffentlich sind. Der Hinweis steht nur in `INSTALL.md` und `git-workflow.md`; bereits eingebundene Projekte lesen `INSTALL.md` kaum noch einmal.
+- **Fix:** Einen Satz mit Verweis auf `guidelines/git-workflow.md` → „Fund-Ablage: Factory oder Projekt" ergänzen. Etwa zwei Zeilen.
+- **Herkunft:** `/review` zu Task 94 (Perspektive architektur; Out-of-Scope laut Spec).
