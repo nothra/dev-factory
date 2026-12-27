@@ -116,7 +116,8 @@ run_118() {
 
 # events_118 [meldung] – Ereignisfolge des letzten Laufs: Skill-Starts, Status- und Abbruchzeilen im vollen Format (Uhrzeit,
 # Dauern, keine Farbcodes), Metrik-Erhebung und optional die Fehlermeldung. Eine Zeile mit „gesamt <zahl>", die das Format
-# verfehlt, erscheint als „formatfehler".
+# verfehlt, erscheint als „formatfehler". `dur` bringt eine eigene Gruppe mit und steht zweimal im Muster – daher ist der
+# Nachfolger `\4`.
 events_118() {
   local esc clock='[0-2][0-9]:[0-5][0-9]:[0-5][0-9]' dur='([0-9]+h[0-5][0-9]m|[0-9]+m)[0-5][0-9]s'
   esc="$(printf '\033')"

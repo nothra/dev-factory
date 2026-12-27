@@ -161,6 +161,11 @@ finish_step() {
   begin_step "$1"
 }
 
+# Ein Prädikat, damit angekündigter Nachfolger und tatsächlicher Start von Phase 7 nicht auseinanderlaufen.
+pr_shepherd_enabled() {
+  [ "${PR_SHEPHERD:-false}" = "true" ]
+}
+
 # Farbfreie Kopie der Schritt-Marker-Zeile in den Roh-Log. Der Ernte-Seam ordnet die
 # darauf folgenden Messwerte diesem Schritt zu (AK3) – die Terminal-Zeile trägt
 # ANSI-Codes und taugt als Anker nicht.
@@ -861,7 +866,7 @@ finish_step "/codify"
 echo ""
 echo -e "${BLUE}Phase 6: Codify – Learnings extrahieren${NC}"
 run_skill "codify" "$TASK_ID"
-if [ "${PR_SHEPHERD:-false}" = "true" ]; then
+if pr_shepherd_enabled; then
   finish_step "/pr-shepherd"
 else
   finish_step "Abschluss"
@@ -875,7 +880,7 @@ fi
 telemetry_persist || true
 
 # Phase 7: PR Shepherd (optional – nur wenn PR_SHEPHERD=true gesetzt)
-if [ "${PR_SHEPHERD:-false}" = "true" ]; then
+if pr_shepherd_enabled; then
   echo ""
   echo -e "${BLUE}Phase 7: PR Shepherd – PR-Lifecycle bis Auto-Merge${NC}"
   run_skill "pr-shepherd" "$TASK_ID"
@@ -905,7 +910,7 @@ else
     exit 1
   fi
   VERIFY_SCOPE="sauber, gepusht"
-  [ "${PR_SHEPHERD:-false}" = "true" ] && VERIFY_SCOPE="$VERIFY_SCOPE, PR merge-ready/gemergt"
+  pr_shepherd_enabled && VERIFY_SCOPE="$VERIFY_SCOPE, PR merge-ready/gemergt"
   echo -e "${GREEN}✓${NC} Endzustand verifiziert (${VERIFY_SCOPE})"
 fi
 CURRENT_STEP=""   # Lauf gelungen – ab hier meldet der EXIT-Trap keinen Abbruch mehr
@@ -915,7 +920,7 @@ echo -e "${GREEN}║     Pipeline erfolgreich abgeschlossen ║${NC}"
 echo -e "${GREEN}╚═══════════════════════════════════════╝${NC}"
 echo ""
 echo "Task ${TASK_ID} ist fertig."
-if [ "${PR_SHEPHERD:-false}" = "true" ]; then
+if pr_shepherd_enabled; then
   echo "PR Shepherd wurde ausgeführt – PR sollte merge-ready oder bereits gemergt sein."
 else
   echo "Nächster Schritt: Pull Request erstellen (oder PR_SHEPHERD=true neu starten)"
