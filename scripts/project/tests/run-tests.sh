@@ -1764,13 +1764,19 @@ rm -rf "$MUT_NUM_99"
 
 # #99: README.md und QUICKSTART.md – Links, Pfade und Skills existieren, der Stand der Factory ist richtig beschrieben
 README_99="$FACTORY_ROOT/README.md"
+# link_target_exists_99 <datei> <anker> → 0, wenn die Datei und (falls angegeben) ihr nummerierter Abschnitt existieren
+link_target_exists_99() {
+  [ -e "$1" ] || return 1
+  [ -z "$2" ] || grep -qxF -- "$2" <<< "$(heading_anchors_99 "$1")"
+}
 # dead_links_99 <datei> → relative Links, deren Datei oder nummerierter Abschnitt fehlt (http-Links zählen nicht)
 dead_links_99() {
   local dir target path anchor; dir="$(dirname -- "$1")"
   { grep -oE '\]\([^)]+\)' "$1" | sed -E 's/^\]\(//; s/\)$//' | grep -vE '^https?://' | sort -u; } 2>/dev/null | while IFS= read -r target; do
-    path="${target%%#*}"; anchor=""; case "$target" in *'#'*) anchor="${target#*#}" ;; esac
+    path="${target%%#*}"
     if [ -n "$path" ]; then path="$dir/$path"; else path="$1"; fi
-    if [ ! -e "$path" ] || { [ -n "$anchor" ] && ! grep -qxF -- "$anchor" <<< "$(heading_anchors_99 "$path")"; }; then printf ' %s' "$target"; fi
+    anchor=""; case "$target" in *'#'*) anchor="${target#*#}" ;; esac
+    link_target_exists_99 "$path" "$anchor" || printf ' %s' "$target"
   done
 }
 # missing_named_99 <repo> <datei> → genannte Skriptpfade und Skills, die es im Repo nicht gibt
@@ -1814,9 +1820,9 @@ assert_true "$([ "$(head -1 "$SETUP_92")" = '# /setup-project – Factory im Pro
 assert_contains_286 "$setup_flat_99" '`docs/factory/INSTALL.md` (Weg A oder Weg B)' "#99: /setup-project verweist auf INSTALL.md und nennt beide Wege"
 assert_contains_286 "$setup_flat_99" 'bei bestehenden Projekten aus `templates/`' "#99: /setup-project nennt die Vorlagen-Config auch für bestehende Projekte"
 assert_contains_286 "$setup_flat_99" 'schon eigene Inhalte haben: diese behalten' "#99: /setup-project behält eigene Inhalte bestehender Projekte"
-operation_99="$(sed -n '/^### 5\.5a /,/^### 5\.6 /p' "$OPERATING_99")"
-assert_contains_286 "$operation_99" '](INSTALL.md)' "#99: OPERATING.md §5.5a verweist für das erste Einbinden auf INSTALL.md"
-assert_absent "$operation_99" '--init' "#99: OPERATING.md §5.5a beschreibt das Aufsetzen nicht selbst"
+section_55a_99="$(sed -n '/^### 5\.5a /,/^### 5\.6 /p' "$OPERATING_99")"
+assert_contains_286 "$section_55a_99" '](INSTALL.md)' "#99: OPERATING.md §5.5a verweist für das erste Einbinden auf INSTALL.md"
+assert_absent "$section_55a_99" '--init' "#99: OPERATING.md §5.5a beschreibt das Aufsetzen nicht selbst"
 own_side_426 project QUICKSTART.md
 assert_exit 0 $? "#99: QUICKSTART.md steht auf Seite project"
 old_doc_99="$(git -C "$FACTORY_ROOT" grep -lF 'NEW-PROJECT.md' -- ':!CHANGELOG.md' ':!docs/specs' ':!tasks' ':!docs/factory/adr' ':!scripts/project/tests' | tr '\n' ' ')"
@@ -1921,6 +1927,13 @@ if [ "$HAS_YQ" -eq 1 ]; then
   STUB_99="$E2E_92/bin-99"; mkdir -p "$STUB_99"
   # way_b_99 <block> [verzeichnis] → führt einen Befehlsblock aus INSTALL.md im bestehenden Projekt aus
   way_b_99() { (cd "${2:-$ALT_99}" && e2e_env_92 PATH="$STUB_99:$PATH" FACTORY="$FACTORY_ROOT" VERSION="$VER_92" GH_BODY_99="$E2E_92/pr-body" bash -c "$1" 2>&1); }
+  # show_failure_99 <exit-code> <ausgabe> → bei Fehlschlag das Ende der Ausgabe, eingerückt unter der Testzeile
+  show_failure_99() { [ "$1" -eq 0 ] || printf '%s\n' "$2" | tail -15 | sed 's/^/      /'; }
+  # set_ignore_99 [muster...] → .gitignore.project = Ausgangsstand plus Muster, danach .gitignore neu zusammensetzen
+  set_ignore_99() {
+    { cat "$E2E_92/ignore.bak"; [ $# -eq 0 ] || printf '%s\n' "$@"; } > "$ALT_99/.gitignore.project"
+    way_b_99 'bash scripts/factory-sync.sh --compose' >/dev/null
+  }
   # gh-Stub: legt Issue 7 an und hält den Body des Pull Requests fest
   printf '%s\n' '#!/usr/bin/env bash' 'case "$1 $2" in' '  "issue create") [ -z "${GH_FAIL_99:-}" ] || exit 1; echo "https://github.com/acme/alt/issues/7" ;;' \
     '  "pr create") while [ $# -gt 0 ]; do [ "$1" = --body ] && printf "%s" "$2" > "$GH_BODY_99"; shift; done ;;' 'esac' > "$STUB_99/gh"; chmod +x "$STUB_99/gh"
@@ -1933,31 +1946,30 @@ if [ "$HAS_YQ" -eq 1 ]; then
   assert_true "$([ -z "$missing_99" ]; echo $?)" "#99 Weg B: der Vorbereitungsblock legt Defaults, Fragmente und Vorlagen an ${missing_99:+– fehlt:$missing_99}"
   out_99="$(way_b_99 "set -e; $fetch_block_99")"; rc_99=$?
   assert_exit 0 "$rc_99" "#99 Weg B: factory-sync.sh $VER_92 ohne --adopt und install-hooks.sh im bestehenden Projekt → Exit 0"
-  [ "$rc_99" -eq 0 ] || printf '%s\n' "$out_99" | tail -15 | sed 's/^/      /'
+  show_failure_99 "$rc_99" "$out_99"
   assert_true "$([ "$(cat "$ALT_99/README.md" "$ALT_99/CLAUDE.md")" = "$(printf 'eigenes readme\neigene regeln')" ]; echo $?)" "#99 Weg B: README.md und CLAUDE.md des Projekts bleiben unverändert"
   assert_contains_286 "$(cat "$ALT_99/.gitignore")" 'node_modules' "#99 Weg B: eigene .gitignore-Einträge bleiben erhalten"
   assert_contains_286 "$(cat "$ALT_99/.claude/settings.json")" 'Bash(eigenes-tool)' "#99 Weg B: eigene Claude-Einstellungen bleiben erhalten"
   assert_true "$([ -n "$ignore_block_99" ] && [ -z "$(way_b_99 "$ignore_block_99")" ]; echo $?)" "#99 Weg B: ohne störende Ignore-Muster meldet die Prüfung nichts"
   cp "$ALT_99/.gitignore.project" "$E2E_92/ignore.bak"
-  printf '.claude/\n*.lock\n' >> "$ALT_99/.gitignore.project"; way_b_99 'bash scripts/factory-sync.sh --compose' >/dev/null
+  set_ignore_99 '.claude/' '*.lock'
   out_99="$(way_b_99 "$ignore_block_99")"
   assert_contains_286 "$out_99" 'factory.lock' "#99 Weg B: ein Ignore-Muster *.lock wird vor dem Commit gemeldet"
   assert_contains_286 "$out_99" '.claude/commands/' "#99 Weg B: ein Ignore-Muster .claude/ wird vor dem Commit gemeldet"
   for pattern_99 in CLAUDE.md .claude/settings.json factory.config.yml; do
-    { cat "$E2E_92/ignore.bak"; echo "$pattern_99"; } > "$ALT_99/.gitignore.project"; way_b_99 'bash scripts/factory-sync.sh --compose' >/dev/null
+    set_ignore_99 "$pattern_99"
     # im Fixture schon getrackte Dateien ignoriert Git nicht; der Fall zählt für noch nicht getrackte
     (cd "$ALT_99" && git rm -q --cached --ignore-unmatch "$pattern_99")
     assert_contains_286 "$(way_b_99 "$ignore_block_99")" "$pattern_99" "#99 Weg B: ein Ignore-Muster $pattern_99 wird vor dem Commit gemeldet"
   done
-  { cat "$E2E_92/ignore.bak"; printf '*.lock\n!factory.lock\n.claude/*\n!.claude/commands\n!.claude/agents\n!.claude/hooks\n!.claude/settings*.json\n'; } > "$ALT_99/.gitignore.project"
-  way_b_99 'bash scripts/factory-sync.sh --compose' >/dev/null
+  set_ignore_99 '*.lock' '!factory.lock' '.claude/*' '!.claude/commands' '!.claude/agents' '!.claude/hooks' '!.claude/settings*.json'
   out_99="$(way_b_99 "$ignore_block_99")"
   assert_true "$([ -n "$ignore_block_99" ] && [ -z "$out_99" ]; echo $?)" "#99 Weg B: Ausnahmen wie !factory.lock werden nicht gemeldet ${out_99:+– $(head -3 <<< "$out_99" | tr '\n' ';')}"
-  cp "$E2E_92/ignore.bak" "$ALT_99/.gitignore.project"; way_b_99 'bash scripts/factory-sync.sh --compose' >/dev/null
+  set_ignore_99
   assert_true "$([ -n "$ignore_block_99" ] && [ -z "$(way_b_99 "$ignore_block_99")" ]; echo $?)" "#99 Weg B: nach dem Bereinigen von .gitignore.project und --compose ist die Prüfung wieder leer"
   out_99="$(way_b_99 "set -e; $publish_block_99")"; rc_99=$?
   assert_exit 0 "$rc_99" "#99 Weg B: Commit und Push des Branches mit installierten Hooks → Exit 0"
-  [ "$rc_99" -eq 0 ] || printf '%s\n' "$out_99" | tail -15 | sed 's/^/      /'
+  show_failure_99 "$rc_99" "$out_99"
   PR_BODY="$(cat "$E2E_92/pr-body" 2>/dev/null)" PR_HEAD_REF=chore/factory-einbinden bash "$FACTORY_ROOT/scripts/checks/pr-closes-keyword-check.sh" >/dev/null 2>&1
   assert_exit 0 "$?" "#99 Weg B: der Pull Request schließt sein Issue, das Gate pr-closes-issue ist grün"
   rm -f "$E2E_92/pr-body"
@@ -1973,7 +1985,7 @@ if [ "$HAS_YQ" -eq 1 ]; then
   adopt_block_99="$(sed 's/"$VERSION"/"$VERSION" --adopt/' <<< "$fetch_block_99")"
   out_99="$(way_b_99 "$adopt_block_99" "$KONFLIKT_99")"; rc_99=$?
   assert_true "$([ "$rc_99" -eq 0 ] && [ "$adopt_block_99" != "$fetch_block_99" ] && [ -x "$KONFLIKT_99/.git/hooks/pre-push" ]; echo $?)" "#99 Weg B: derselbe Block mit --adopt holt die Version und installiert die Hooks"
-  [ "$rc_99" -eq 0 ] || printf '%s\n' "$out_99" | tail -15 | sed 's/^/      /'
+  show_failure_99 "$rc_99" "$out_99"
   # Projekt mit eigener CI, eigener Config und fremder Hook-Verwaltung (husky): Vorlagen überschreiben nichts, der Block
   # endet mit Fehler und nennt die Auswege, statt ein Projekt ohne Hooks als fertig zu melden
   HUSKY_99="$E2E_92/husky"; mkdir -p "$HUSKY_99/.github/workflows" && git -C "$HUSKY_99" init -q -b main
