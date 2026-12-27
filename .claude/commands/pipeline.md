@@ -17,6 +17,16 @@ Falls Voraussetzungen nicht erfüllt: Stoppen und Entwickler informieren.
 
 ## Pipeline-Ausführung
 
+Starte `bash scripts/run-pipeline.sh $ARGUMENTS` im Hintergrund und verfolge die Ausgabe, solange der Lauf dauert. Gib
+jede Status- und Abbruchzeile unverändert an den Benutzer weiter, sobald sie erscheint:
+
+```
+14:32:07 /review abgeschlossen (4m12s) · gesamt 18m03s · als Nächstes: /test
+14:41:30 /test abgebrochen (5m11s) · gesamt 27m26s
+```
+
+Das Skript durchläuft diese Phasen:
+
 ```
 Phase 1: /implement $ARGUMENTS
   → Quality Gate: Lint + Tests grün?
@@ -35,15 +45,15 @@ Phase 3: /test $ARGUMENTS
   → Nein: Lücken schließen, nochmal
   → Ja: weiter
 
-Phase 4: /security-review $ARGUMENTS
-  → Ergebnis: PASSED oder NEEDS_FIXES
-  → NEEDS_FIXES: zurück zu Phase 1
-  → PASSED: weiter
-
-Phase 5: /refactor $ARGUMENTS
+Phase 4: /refactor $ARGUMENTS
   → Quality Gate: Tests noch grün?
   → Ja: weiter
   → Nein: Refactoring rückgängig, eskalieren
+
+Phase 5: /security-review $ARGUMENTS
+  → Ergebnis: PASSED oder NEEDS_FIXES
+  → NEEDS_FIXES: zurück zu Phase 1
+  → PASSED: weiter
 
 Phase 6: /codify $ARGUMENTS
   → Immer ausführen

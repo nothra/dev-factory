@@ -26,8 +26,8 @@ Wortlaut in der Spec.
 - [x] AK118.7 · Dry-Run
 - [x] AK118.8 · Bestand unverändert
 - [x] AK118.9 · Portabel
-- [~] AK118.10 · Weitergabe durch die Session (Patch geliefert, siehe Blocker)
-- [~] AK118.11 · Reihenfolge in `pipeline.md` (Patch geliefert, siehe Blocker)
+- [x] AK118.10 · Weitergabe durch die Session
+- [x] AK118.11 · Reihenfolge in `pipeline.md`
 - [x] AK118.12 · Verhaltenstest
 - [x] FS118.1 · Abbruch in einem Schritt
 - [x] FS118.2 · Abbruch im Abschluss
@@ -45,15 +45,12 @@ Wortlaut in der Spec.
 - Schritt und Startzeit liegen in `CURRENT_STEP`/`STEP_STARTED_AT`. `finish_step` meldet den Schritt und setzt den Nachfolger;
   die Abbruchzeile kommt aus dem bestehenden EXIT-Trap und entfällt, sobald der Endzustand verifiziert ist.
 - Die Telemetrie-Ernte nach `/codify` läuft hinter der Statuszeile und zählt nicht zur Schrittdauer.
-- Stand der Prüfungen (2026-12-27): ausgelieferte Suite im Container 4210 grün, 3 rot (nur AK118.10/AK118.11, siehe Blocker),
+- Stand der Prüfungen (2026-12-27): ausgelieferte Suite im Container 4210 grün, 3 rot (nur AK118.10/AK118.11, vor dem Patch),
   Projekt-Suite 669 grün, 0 rot, `pre-commit.sh` samt Lint grün, Gruppe #118 auch auf macOS mit bash 3.2 gelaufen.
+  Nach Anwenden des Patches: Gruppe #118 auf macOS 48 grün, 0 rot.
 
 ## Blocker
-Blocker 2026-12-27: `tasks/patch-118.diff` ändert die gesperrte `.claude/commands/pipeline.md` – ein Mensch muss ihn anwenden.
-Bis dahin sind drei Prüfungen rot und blockieren Test-Gate und Push. `git apply --check` war in der Session nicht freigegeben
-und ist deshalb noch nicht gelaufen. Ablauf: `git apply --check tasks/patch-118.diff && git apply tasks/patch-118.diff`,
-`rm tasks/patch-118.diff`, `bash scripts/checks/tests/factory-lock-118-tests.sh` (erwartet 0 rot), `[~]` → `[x]`,
-`bash scripts/factory-commit.sh "docs: pipeline-skill um statuszeilen ergänzen (#118)"`, Pipeline neu starten.
+Keine offenen. 2026-12-27: Der Patch für die gesperrte `.claude/commands/pipeline.md` wurde von Hand angewendet.
 
 ## Offene Fragen
 Keine.
