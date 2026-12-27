@@ -44,6 +44,7 @@ WORDING_94=(
   'keine Namen von Personen, Kunden oder internen Systemen'
   'erkennt nur Credentials, E-Mail-Adressen und Env-Werte'
   'abstrahiertes Beispiel'
+  'Gelingt das nicht, leg nichts an'
   'bleibt der Fund im Report bzw. in der Task-Datei'
   'der Mensch entscheidet über die Ablage'
 )
@@ -63,8 +64,15 @@ flat_94() { sed 's/^> //' | tr '\n' ' ' | tr -s ' '; }
 rule_section_94() {
   awk '/^###? / { on = ($0 == "### Fund-Ablage: Factory oder Projekt") } on' "$1" | flat_94
 }
-# prerequisites_94 <datei> – INSTALL.md-Abschnitt vor dem ersten Einbindungsschritt, geflacht
+# prerequisites_94 <datei> – INSTALL.md-Abschnitt „Voraussetzungen", geflacht
 prerequisites_94() { md_section "$1" '## 1. Voraussetzungen' | flat_94; }
+# before_first_step_94 <datei> – „Voraussetzungen" bis zum ersten Einbindungsschritt (Weg A: Repo anlegen); leer, wenn
+# dieser Anker fehlt (fail-closed)
+before_first_step_94() {
+  local text step='**Weg A'
+  text="$(prerequisites_94 "$1")"
+  if [[ "$text" == *"$step"* ]]; then printf '%s\n' "${text%%"$step"*}"; fi
+}
 
 # missing_94 <text> <aussage>… – je fehlender Aussage eine Zeile; leer = vollständig
 missing_94() {
@@ -96,13 +104,15 @@ assert_guarded_94() {
 # ── AK94.1–AK94.3, AK94.5, AK94.7, FS94.1 ───────────────────────────────────────────────────────────────────────────
 assert_guarded_94 "#94 AK94.1/AK94.2: Sichtbarkeit in der Fund-Ablage" "$GITWF_94" rule_section_94 "$VISIBILITY_HEAD_94" "${VISIBILITY_94[@]}"
 assert_guarded_94 "#94 AK94.3/FS94.1: Formulierungsregel in der Fund-Ablage" "$GITWF_94" rule_section_94 "$WORDING_HEAD_94" "${WORDING_94[@]}"
-assert_guarded_94 "#94 AK94.5: Hinweis in INSTALL.md vor dem ersten Einbindungsschritt" "$INSTALL_94" prerequisites_94 "$INSTALL_HEAD_94" "${INSTALL_HINT_94[@]}"
+assert_guarded_94 "#94 AK94.5: Hinweis in INSTALL.md vor dem ersten Einbindungsschritt" "$INSTALL_94" before_first_step_94 "$INSTALL_HEAD_94" "${INSTALL_HINT_94[@]}"
 
+# Hinweis ans Ende der Voraussetzungen verschoben, also hinter `gh repo create`
 late_94="$TMP_94/install-late.md"
-{ without_paragraph_94 "$INSTALL_94" "$INSTALL_HEAD_94"; only_paragraph_94 "$INSTALL_94" "$INSTALL_HEAD_94"; } > "$late_94"
-assert_true "$([ -z "$(missing_94 "$(flat_94 < "$late_94")" "${INSTALL_HINT_94[@]}")" ] \
-    && [ -n "$(missing_94 "$(prerequisites_94 "$late_94")" "${INSTALL_HINT_94[@]}")" ]; echo $?)" \
-  "#94 AK94.5 (Mutation): Hinweis erst hinter den Einbindungsschritten → Guard rot"
+without_paragraph_94 "$INSTALL_94" "$INSTALL_HEAD_94" \
+  | hint="$(only_paragraph_94 "$INSTALL_94" "$INSTALL_HEAD_94")" awk '/^## 2\. / { print ENVIRON["hint"]; print "" } 1' > "$late_94"
+assert_true "$([ -z "$(missing_94 "$(prerequisites_94 "$late_94")" "${INSTALL_HINT_94[@]}")" ] \
+    && [ -n "$(missing_94 "$(before_first_step_94 "$late_94")" "${INSTALL_HINT_94[@]}")" ]; echo $?)" \
+  "#94 AK94.5 (Mutation): Hinweis erst hinter dem ersten Einbindungsschritt → Guard rot"
 
 # ── AK94.4 · die Skills wiederholen die Regel nicht (den Verweis prüft #91 AK2.12) ────────────────────────────────────
 # repeats_rule_94 <datei> – 0, wenn die Datei eine Aussage der Formulierungsregel oder des Sichtbarkeitshinweises trägt;
@@ -121,6 +131,7 @@ for sk_94 in review security-review test refactor codify; do
 done
 { cat "$FACTORY_ROOT_94/.claude/commands/review.md"; printf '\nIm Fund stehen %s.\n' "${WORDING_94[1]}"; } > "$TMP_94/skill.md"
 assert_true "$(repeats_rule_94 "$TMP_94/skill.md"; echo $?)" "#94 AK94.4 (Mutation): Regel in einem Skill wiederholt → Guard rot"
+assert_true "$(repeats_rule_94 "$TMP_94/fehlt.md"; echo $?)" "#94 AK94.4: fehlende Skill-Datei zählt als Verstoß (fail-closed)"
 
 # ── AK94.6 · Nachtrag in Factory-ADR-063 ────────────────────────────────────────────────────────────────────────────
 adr_flat_94="$(flat_286 "$ADR_94")"
