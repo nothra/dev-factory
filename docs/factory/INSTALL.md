@@ -71,7 +71,7 @@ Klon **des Tags** der Version, die eingebunden werden soll (Releases: `gh releas
 
 ```bash
 VERSION=<version>
-FACTORY="/tmp/dev-factory-$VERSION"
+FACTORY="$(mktemp -d)/dev-factory-$VERSION"
 git clone --depth 1 --branch "$VERSION" https://github.com/nothra/dev-factory.git "$FACTORY"
 ```
 
@@ -130,7 +130,9 @@ FACTORY_DIR="$PWD" bash "$FACTORY/scripts/factory-sync.sh" "$VERSION" &&
   den ganzen Block noch einmal ausführen: das **überschreibt** die gelisteten Dateien. `--adopt` gilt nur für dieses erste Mal; sobald `factory.lock`
   existiert, lehnt das Skript es ab.
 - **Zusammengesetzte Dateien:** `.gitignore` und `.claude/settings.json` entstehen neu aus Factory- und Projekt-Fragment.
-  Eigene Einträge gehören ab jetzt in die Fragmente ([`OPERATING.md`](OPERATING.md) §5.5).
+  Eigene Einträge gehören ab jetzt in die Fragmente ([`OPERATING.md`](OPERATING.md) §5.5). Die Freigaben für Claude aus
+  `.claude/settings.factory.json` (z. B. `gh pr merge`) kommen hinzu; was du nicht willst, sperrt ein `deny`-Eintrag in
+  `.claude/settings.project.json`.
 - **Vorhandene `CLAUDE.md`:** `@docs/factory/FACTORY.md` und `@docs/factory/PROJECT-CONTEXT.md` als eigene Zeilen ergänzen,
   sonst kennt Claude die Regeln der Factory nicht.
 - **Vorhandene CI:** Heißt dein Workflow nicht `.github/workflows/ci.yml`, liegt die Vorlage jetzt zusätzlich im Repo. In
@@ -169,7 +171,8 @@ prüft das Integritäts-Gate nichts. Der Befehl darf nichts ausgeben:
 ```
 
 Gibt er Dateien aus, zeigt `git check-ignore -v <datei>` die Fundstelle des Musters. Das Muster aus
-`.gitignore.project` entfernen oder enger fassen (z. B. `.claude/settings.local.json` statt `.claude/`),
+`.gitignore.project` enger fassen (z. B. `.claude/settings.local.json` statt `.claude/`; die Datei enthält persönliche
+Einstellungen und gehört nie ins Repo) oder entfernen,
 `bash scripts/factory-sync.sh --compose` ausführen und erneut prüfen. Danach:
 
 ```bash

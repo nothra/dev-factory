@@ -486,3 +486,10 @@
 - **Was:** `OPERATING.md` §5.3 beschreibt den Zeitpunkt des Healthchecks projektneutral, der Kommentar der ausgelieferten Workflow-Datei nicht. Kein Widerspruch, aber für Konsumenten missverständlich.
 - **Fix:** Den Kommentar neutral formulieren und auf §5.3 verweisen. Etwa drei Zeilen.
 - **Herkunft:** `/review` zu Task 99, Runde 3 (Out-of-Scope).
+
+### `.claude/settings.local.json` fehlt im Factory-Anteil der `.gitignore`
+
+- **Wo:** `docs/factory/gitignore.factory`, verifiziert am 2026-12-27.
+- **Was:** Die Datei enthält persönliche Einstellungen, unter Umständen mit Zugangsdaten in `env`. Ausgeschlossen ist sie nur über eine globale Ignore-Datei des Rechners, nicht durch die Factory.
+- **Fix:** Die Zeile `.claude/settings.local.json` in `gitignore.factory` ergänzen und `--compose` ausführen. Etwa zwei Zeilen.
+- **Herkunft:** `/security-review` zu Task 99 (Hinweis, Out-of-Scope).

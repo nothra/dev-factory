@@ -47,7 +47,7 @@ Das lädt die neueste Version in einen temporären Ordner. Bleib danach im selbe
 
 ```bash
 VERSION=$(gh release view -R nothra/dev-factory --json tagName -q .tagName)
-FACTORY="/tmp/dev-factory-$VERSION"
+FACTORY="$(mktemp -d)/dev-factory-$VERSION"
 git clone --depth 1 --branch "$VERSION" https://github.com/nothra/dev-factory.git "$FACTORY"
 ```
 
@@ -129,8 +129,9 @@ Bricht der erste Befehl ab, gibt es bei dir meist schon andere Dateien mit gleic
   grep -v '^#' scripts/checks/customization-points.txt; } | git check-ignore --stdin
 ```
 
-Gibt er Dateien aus, zeigt `git check-ignore -v <datei>` das störende Muster, zum Beispiel `.claude/`. Entferne es aus
-`.gitignore.project`, führe `bash scripts/factory-sync.sh --compose` aus und prüfe noch einmal.
+Gibt er Dateien aus, zeigt `git check-ignore -v <datei>` das störende Muster, zum Beispiel `.claude/`. Ersetze es in
+`.gitignore.project` durch ein engeres, hier `.claude/settings.local.json` (persönliche Einstellungen,
+nie committen), führe `bash scripts/factory-sync.sh --compose` aus und prüfe noch einmal.
 
 6. Speichere den Stand, lege ein Issue an, öffne den Pull Request und merge ihn. Der Pull Request muss ein Issue schließen,
    sonst wird eine Prüfung der Factory rot:

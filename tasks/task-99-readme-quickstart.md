@@ -1,13 +1,13 @@
 # Task 99: readme-quickstart
 
 ## Status
-- [ ] In Bearbeitung
-- [ ] Review bestanden
+- [x] In Bearbeitung
+- [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Security-Review bestanden
+- [x] Refactoring abgeschlossen
+- [x] Codify ausgeführt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 README überarbeiten: einfache Beschreibung des Repo-Inhalts, der Nutzung und der Einbindung. Neue `QUICKSTART.md`
@@ -75,12 +75,18 @@ Runde 1 (2026-12-27): NEEDS_REWORK, fünf wichtige Findings, siehe `tasks/review
 Runde 2 (2026-12-27): NEEDS_REWORK, drei wichtige Findings zu Weg B. Alle behoben; den Patch für die
 Überschrift von `/setup-project` hat der Mensch angewendet, die Patch-Datei ist entfernt. 
 Runde 3 (2026-12-27): NEEDS_REWORK, ein wichtiges Finding (Weg B ohne Git-Hooks nach `--adopt`), behoben samt Test.
+Circuit Breaker nach drei Runden: Der Mensch hat am 2026-12-27 entschieden, das Review mit der getesteten Korrektur als bestanden zu
+werten; die Korrektur selbst hat kein Reviewer mehr geprüft.
+
+Refactoring: Hilfsfunktionen im #99-Teil der Projekt-Suite herausgezogen, 637 Prüfungen vorher und nachher grün.
 
 ## Testunabhängigkeit
 - Tests: Sub-Agent factory-test
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Drei neue Lessons, siehe `tasks/codify-99.md`.
+
+PR-Shepherd 2026-12-27: Pipeline-Schritte abgeschlossen – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `docs/99-readme-quickstart`

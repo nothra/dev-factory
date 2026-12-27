@@ -1103,3 +1103,15 @@ und der CHANGELOG sagten danach weiter zu, CI prüfe dasselbe wie der Hook.
 
 **Regel:** Ändert sich, was ein Test oder CI-Job prüft, per `git grep` die Aussagen dazu suchen („in CI prüft“, der
 Name des Gates) und je Umgebung (Factory-Repo, Konsument) richtigstellen.
+
+## Anleitung mit Befehlen: Blöcke wörtlich aus der Datei ausführen, auch den Abbruch (aus Factory-Task #99, `/review` Runde 1–3)
+
+Die Anleitung zum Einbinden in ein bestehendes Projekt beschrieb einen Befehl, der dort immer abbrach. Auch nach der
+Korrektur fand jede Review-Runde einen Fehler im selben Ablauf: Der PR war in CI rot, eigene Ignore-Muster ließen Dateien
+still weg, und nach einem Konflikt fehlten die Git-Hooks. Der Test bildete nur den Weg ohne Störung ab und baute einen Teil
+der Befehle selbst nach.
+
+**Regel:** (1) Der Test liest jeden Befehlsblock aus der Anleitung und führt ihn aus, statt ihn nachzubauen; vorher prüft er,
+dass der Block nicht leer ist. (2) Zu jedem Satz „bricht ab, dann …" gehört ein Testfall, der abbricht und genau dieser
+Anweisung folgt. (3) Befehle, die aufeinander aufbauen, mit `&&` verketten: Beim Einfügen ins Terminal läuft der zweite sonst
+trotz Fehler weiter. (4) Das Ergebnis gegen die Gates halten, die es danach trifft (hier `pr-closes-issue`, `factory-integrity`).

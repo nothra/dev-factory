@@ -2135,3 +2135,19 @@ Ausnahmen. Beide Wortlaute nebeneinander lesen; ist der verbleibende enger, dort
 Guard wird nicht abgeschwächt.
 
 → `/implement`, `/review`, `/refactor` – beim Kürzen, Zusammenlegen oder Verschieben von Regeltexten (`FACTORY.md`, `CLAUDE.md`, Guidelines, Skills)
+
+### Abschnitte umnummerieren: Verweise stehen als Link, als `§x.y` und als nackte Zahl (aus Factory-Task #99, `/review` Runde 1)
+
+Nach dem Umnummerieren von `OPERATING.md` prüfte ein neuer Test alle Anker-Links und war grün. Das Ablaufdiagramm nannte
+weiter die alte Nummer, denn dort steht sie ohne Link und ohne `§`. Alle drei Perspektiven fanden es unabhängig.
+
+**Regel:** (1) Nach einer Umnummerierung nach allen drei Formen suchen: Anker (`#14-…`), `§1.4` und die nackte Zahl in Diagrammen,
+Kommentaren und Klammern. (2) Nackte Zahlen im Fließtext zu `§x.y` machen, dann erfasst sie der Guard. (3) Wird eine alte Nummer
+neu belegt, erkennt kein Guard den falschen Verweis: im CHANGELOG nennen und historische Stellen als „damals §x.y" kennzeichnen.
+
+### `git check-ignore -v` meldet auch Ausnahmen (aus Factory-Task #99, `/review` Runde 2)
+
+Eine Prüfung „der Befehl darf nichts ausgeben" nutzte `git check-ignore -v`. Mit `-v` gibt Git auch Treffer auf Ausnahmen
+(`!factory.lock`) aus, obwohl die Datei nicht ignoriert ist. Wer das gemeldete Muster entfernt, ignoriert sie erst dadurch.
+
+**Regel:** Zum Prüfen `git check-ignore` ohne `-v` verwenden, `-v` nur zur Diagnose einer einzelnen Datei.
