@@ -314,7 +314,7 @@
 
 ### Passwortloses `sudo` nur für `iptables` ist keine Sicherheitsgrenze
 
-- **Wo:** `docs/factory/OPERATING.md:201` („passwortloses `sudo` und `iptables`“), verifiziert am 2026-11-22.
+- **Wo:** `docs/factory/OPERATING.md:165` („passwortloses `sudo` und `iptables`“), verifiziert am 2026-12-27.
 - **Was:** Wer auf einem selbst gehosteten Runner `sudo` per sudoers auf `iptables` beschränkt, gewinnt keine Grenze: `iptables --modprobe=<programm>` führt ein beliebiges Programm als root aus. Am Risiko ändert das nichts, denn die Runner-UID ist mit Docker-Zugriff ohnehin root-äquivalent. Die Lücke liegt nur in der Doku, die falsche Sicherheit nahelegen kann.
 - **Fix:** In §0.3 einen Satz ergänzen: Die sudoers-Einschränkung auf `iptables` ist root-äquivalent und keine Sicherheitsgrenze. Etwa eine Zeile.
 - **Herkunft:** `/security-review` zu Task 66 (Hinweis, Out-of-Scope, kein zusätzliches Risiko).

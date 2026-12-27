@@ -23,9 +23,11 @@ Harness-Unabhängigkeit eine mögliche Weiterentwicklung ist. Issue #99.
 - [x] `QUICKSTART.md` und `INSTALL.md` beschreiben neues und bestehendes Projekt als zwei gleichwertige Wege (Weg A, Weg B) samt Vorbedingungen; `OPERATING.md` §5.5a beschreibt nur den Betrieb nach dem Einbinden und verweist auf `INSTALL.md`.
 - [x] GIVEN ein bestehendes Projekt mit eigenen Dateien WHEN die Befehle aus `INSTALL.md` (Weg B) ausgeführt werden THEN gelingt das Abholen ohne `--adopt`, eigene Dateien bleiben erhalten und der Push läuft durch die Hooks (Test in der Projekt-Suite).
 - [x] `/setup-project` verweist auf `INSTALL.md` und nennt beide Wege.
+- [ ] `/setup-project` nennt die Vorlagen-Config auch für bestehende Projekte (`tasks/patch-99.diff` anwenden, danach Datei löschen).
+- [x] Weg B meldet ignorierte Factory-Dateien vor dem Commit und öffnet einen PR, der das Gate `pr-closes-issue` besteht (Test in der Projekt-Suite).
 - [x] `QUICKSTART.md` und `INSTALL.md` erklären die Werkzeuge gleichlautend (wofür, installieren, prüfen); `OPERATING.md` §0.1 verweist darauf.
 - [x] `OPERATING.md` beschreibt nur den Betrieb der Factory; Verweise auf ein Betriebsdokument des Projekts (`docs/project/betrieb.md`) entfallen.
-- [ ] `OPERATING.md` enthält keinen Platzhalter für den entfallenen CI-Start (§0.4) mehr und ist lückenlos nummeriert; alle Verweise auf die Abschnitte stimmen (Test in der Projekt-Suite).
+- [x] `OPERATING.md` enthält keinen Platzhalter für den entfallenen CI-Start (§0.4) mehr und ist lückenlos nummeriert; alle Verweise auf die Abschnitte stimmen (Test in der Projekt-Suite).
 - [x] Neue Datei steht in `docs/factory/OWNERSHIP.md`; Gates grün.
 
 ## Technische Notizen
@@ -67,7 +69,8 @@ Der neue Link-Test fand zwei tote Links: ADR-008 auf das alte §0.4 und §2.2, d
 <!-- Fragen, die noch geklärt werden müssen -->
 
 ## Review-Findings
-Runde 1 (2026-12-27): NEEDS_REWORK, fünf wichtige Findings, siehe `tasks/review-99.md`.
+Runde 1 (2026-12-27): NEEDS_REWORK, fünf wichtige Findings, siehe `tasks/review-99.md`. Alle Findings behoben, bis auf eines in
+`.claude/**`, das als `tasks/patch-99.diff` auf den Menschen wartet. Runde 2 steht aus.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

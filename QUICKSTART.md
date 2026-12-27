@@ -95,7 +95,7 @@ git switch -c chore/factory-einbinden
 2. Bereite die Dateien vor, die deinem Projekt gehören. Was du schon hast, bleibt erhalten:
 
 ```bash
-touch .gitignore && cp .gitignore .gitignore.project
+[ -f .gitignore ] && cp .gitignore .gitignore.project
 mkdir -p .claude && [ -f .claude/settings.json ] && cp .claude/settings.json .claude/settings.project.json
 cp "$FACTORY/factory.defaults.yml" .
 cp -Rn "$FACTORY/templates/." .
@@ -118,13 +118,24 @@ Ende des ersten Befehls **überschreibt** es sie.
 @docs/factory/PROJECT-CONTEXT.md
 ```
 
-5. Speichere den Stand, öffne den Pull Request und merge ihn:
+5. Prüfe, ob deine `.gitignore` Dateien der Factory ausschließt. Der Befehl darf nichts ausgeben:
+
+```bash
+jq -r '"factory.lock", .files[].path' factory.lock | git check-ignore -v --stdin
+```
+
+Gibt er etwas aus, steht vorn das störende Muster, zum Beispiel `.claude/`. Entferne es aus `.gitignore.project`, führe
+`bash scripts/factory-sync.sh --compose` aus und prüfe noch einmal.
+
+6. Speichere den Stand, lege ein Issue an, öffne den Pull Request und merge ihn. Der Pull Request muss ein Issue schließen,
+   sonst wird eine Prüfung der Factory rot:
 
 ```bash
 git add -A
 git commit -m "chore: factory $VERSION einbinden"
 git push -u origin HEAD
-gh pr create --fill
+ISSUE=$(gh issue create --title "Development Factory einbinden" --body "Version $VERSION")
+gh pr create --title "chore: factory $VERSION einbinden" --body "Closes #${ISSUE##*/}"
 ```
 
 Weiter mit [Schritt 4](#4-projekt-einrichten-mit-setup-project).

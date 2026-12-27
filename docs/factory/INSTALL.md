@@ -109,10 +109,10 @@ git switch -c chore/factory-einbinden
 **Vorbereiten:** Das Abholen braucht `factory.defaults.yml` (daraus liest es das Quell-Repo `upstream.repo`) und die beiden
 Projekt-Fragmente `.gitignore.project` und `.claude/settings.project.json`; ohne sie bricht es ab. Der Block übernimmt deine
 `.gitignore` und deine Claude-Einstellungen in die Fragmente und legt die übrigen Vorlagen dazu. `cp -n` überschreibt keine
-vorhandene Datei:
+vorhandene Datei. Führst du schon eine `.gitignore`, ergänze `.env.local` im Fragment, falls der Eintrag fehlt:
 
 ```bash
-touch .gitignore && cp .gitignore .gitignore.project
+[ -f .gitignore ] && cp .gitignore .gitignore.project
 mkdir -p .claude && [ -f .claude/settings.json ] && cp .claude/settings.json .claude/settings.project.json
 cp "$FACTORY/factory.defaults.yml" .
 cp -Rn "$FACTORY/templates/." .
@@ -135,7 +135,8 @@ bash scripts/install-hooks.sh
   sonst kennt Claude die Regeln der Factory nicht.
 - **Vorhandene CI:** Heißt dein Workflow nicht `.github/workflows/ci.yml`, liegt die Vorlage jetzt zusätzlich im Repo. In
   Schritt 5 beide zusammenführen.
-- **Eigene Hooks:** `install-hooks.sh` bricht ab, wenn `core.hooksPath` gesetzt ist (z. B. durch husky).
+- **Eigene Hooks:** `install-hooks.sh` bricht ab, wenn `core.hooksPath` gesetzt ist (z. B. durch husky). Vorhandene Hooks `pre-commit`,
+  `pre-push` und `commit-msg` in `.git/hooks` **ersetzt** es mit einer Warnung, aber ohne Sicherung; eigene vorher kopieren.
 
 ## 4. Erster Commit und Push
 
@@ -156,14 +157,27 @@ pre-push-Hook lehnt jeden Push auf `main` ab, das Repo braucht aber einen ersten
 
 ### Weg B: Bestehendes Projekt
 
+**Vor dem Commit** prüfen, ob Ignore-Muster des Projekts Dateien der Factory ausschließen. `git add` lässt sie sonst ohne
+Hinweis weg: Mit `.claude/` fehlen die Skills in jedem Klon und Worktree, ohne `factory.lock` prüft das Integritäts-Gate
+nichts. Der Befehl darf nichts ausgeben:
+
+```bash
+jq -r '"factory.lock", .files[].path' factory.lock | git check-ignore -v --stdin
+```
+
+Gibt er etwas aus, steht vorn die Fundstelle des Musters. Das Muster aus `.gitignore.project` entfernen oder enger fassen (z. B.
+`.claude/settings.local.json` statt `.claude/`), `bash scripts/factory-sync.sh --compose` ausführen und erneut prüfen. Danach:
+
 ```bash
 git add -A
 git commit -m "chore: factory $VERSION einbinden"
 git push -u origin HEAD
-gh pr create --fill
+ISSUE=$(gh issue create --title "Development Factory einbinden" --body "Version $VERSION")
+gh pr create --title "chore: factory $VERSION einbinden" --body "Closes #${ISSUE##*/}"
 ```
 
-Beide Hooks laufen regulär, `--no-verify` ist hier nicht nötig. Den PR mergen, bevor es weitergeht: `scripts/start-work.sh`
+Beide Hooks laufen regulär, `--no-verify` ist hier nicht nötig. Das Issue braucht der PR, weil der mitgelieferte Check
+`pr-closes-issue` ein `Closes #<nr>` verlangt. Den PR mergen, bevor es weitergeht: `scripts/start-work.sh`
 zweigt neue Branches von `main` ab.
 
 ## 5. `/setup-project`

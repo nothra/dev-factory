@@ -252,7 +252,7 @@ komplette Pipeline bis zum merge-reifen PR, mit `PR_SHEPHERD=true` bis zum Merge
 [Automatik] 1.2  run-pipeline.sh  → implement → review↺ → test → refactor → security → codify → PR
    │              (hält deterministisch an den Menschen-Gates aus Abschnitt 4)
    ▼
-[Automatik] 1.4  Merge auf main
+[Automatik] 1.3  Merge auf main
 ```
 
 ### 1.1 Anforderung schärfen (Mensch, interaktiv) — bleibt Handarbeit
@@ -293,7 +293,7 @@ Wenn die Anforderung steht, orchestriert **ein** deterministisches Skript die re
 ```bash
 PR_SHEPHERD=true bash scripts/run-pipeline.sh <task-id>   # implement→review↺→test→refactor→security→codify→PR-Lifecycle
 bash scripts/run-pipeline.sh <task-id> --dry-run          # zeigt nur, was liefe (keine Claude-Aufrufe)
-bash scripts/run-pipeline.sh <task-id> --no-telemetry     # ohne Telemetrie-Erhebung (Default: an, 0.2)
+bash scripts/run-pipeline.sh <task-id> --no-telemetry     # ohne Telemetrie-Erhebung (Default: an, §0.2)
 ```
 
 Ohne `PR_SHEPHERD=true` endet der Lauf am merge-reifen Stand; mit ihm fährt er zusätzlich den
@@ -309,10 +309,7 @@ PR-Lifecycle bis zum (Auto-)Merge. **Eigenschaften:**
   kein Report). Eine Korrekturschleife wie beim Review gibt es nicht: Du behebst die Findings und startest neu. Bei
   `PASSED` läuft die Pipeline ohne menschliche Freigabe weiter. Bewusst akzeptierte Restpunkte stehen **begründet** im
   Report und als Backlog-Issue, nie stillschweigend.
-  Rufst du `/security-review` einzeln auf ([2.1](#21-die-pipeline-schritte-einzeln)), wertet kein Skript das Ergebnis aus.
-  Der Skill hakt bei `PASSED` „Security-Review bestanden" in der Task-Datei ab; ein fehlender Haken verhindert den Merge
-  nur, wenn `task-checkboxes` als Required Check eingetragen ist
-  ([0.5](#05-required-check-task-checkboxes-eintragen-jedes-repo-nach-dem-merge-des-workflows)).
+  Zum einzelnen Aufruf: [2.1](#21-die-pipeline-schritte-einzeln).
 - **Hält an den Menschen-Gates** (`FACTORY_STAGE=3`): Erkennt ein Agent eine nicht automatisierbare
   Entscheidung, ruft er `raise-interrupt.sh` und die Pipeline **stoppt hart** (ADR-004, Abschnitt 3).
   Kein stiller Durchlauf.
@@ -369,6 +366,11 @@ Gesprächsgedächtnis nötig).
 | 7 | `/security-review <id>` | immer (letztes Gate vor Merge) | `tasks/security-<id>.md`, `PASSED` / `NEEDS_FIXES` |
 | 8 | `/codify <id>` | immer | `tasks/codify-<id>.md`; Learnings → Regeln in `CLAUDE.md`/Guidelines, Lessons + `lessons/INDEX.md` (Projekt: `PROJECT-CONTEXT.md`) |
 
+**Security-Ergebnis im Einzelaufruf:** Hier wertet kein Skript das Ergebnis aus. `/security-review` hakt bei `PASSED`
+„Security-Review bestanden" in der Task-Datei ab; ein fehlender Haken verhindert den Merge nur, wenn `task-checkboxes` als
+Required Check eingetragen ist
+([0.5](#05-required-check-task-checkboxes-eintragen-jedes-repo-nach-dem-merge-des-workflows)).
+
 Alternativer Einstieg statt 1: **`/bug-fix <id>`** – von Bug/Stacktrace statt Spec
 (Reproduzieren → Isolieren → Beheben → Verifizieren).
 
@@ -387,7 +389,7 @@ Konkret vor `/pr-shepherd` bzw. vor dem eigenen Merge:
 - [ ] Review `APPROVED`, Security `PASSED`, Codify ausgeführt.
 - [ ] Bewusst offen gelassene Nitpicks als Backlog notiert (nicht stillschweigend).
 - [ ] Änderungen committet und gepusht.
-- [ ] `docs/CHANGELOG.md` `[Unreleased]` ergänzt (Konvention des Repos).
+- [ ] Changelog des Projekts ergänzt, falls es einen führt.
 
 ### 2.3 Rebasen, PR grün, mergen
 
@@ -501,7 +503,7 @@ bash scripts/metrics.sh --no-api              # nur lokale Kennzahlen (ohne GitH
 FACTORY_METRICS_ISSUE=<nr> bash scripts/metrics.sh --publish   # + Job-Summary/Issue-Kommentar
 ```
 
-Quelle: Git/GitHub (ADR-006) – **kein** Token-Accounting (das ist die Telemetrie-Ebene, 0.2;
+Quelle: Git/GitHub (ADR-006) – **kein** Token-Accounting (das ist die Telemetrie-Ebene, §0.2;
 der `--publish`-Report bleibt frei von Telemetriedaten). Die Autonomie-Rate speist sich aus
 `tasks/interrupt-log.jsonl`.
 

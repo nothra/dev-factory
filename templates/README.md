@@ -10,7 +10,7 @@ Pipeline, Skills und Gates stehen in `docs/factory/FACTORY.md`, das Projekt-Ged√
 
 ```bash
 bash scripts/install-hooks.sh            # Git-Hooks (einmal je Clone)
-bash scripts/start-work.sh <issue-id> <kurzbeschreibung>   # neue Task: Branch, Worktree, Task-Datei
+bash scripts/start-work.sh "<beschreibung>" feature   # neue Task: Issue, Branch, Worktree, Task-Datei
 ```
 
 Factory-Updates kommen als PR auf `chore/factory-update` (`scripts/factory-update.sh`); √ºbernommene Dateien werden nicht

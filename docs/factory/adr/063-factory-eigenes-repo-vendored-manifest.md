@@ -198,7 +198,7 @@ Issue-Nummerierung beginnt dort neu; alte Ursprungs-Tasks/-Specs bleiben als Arc
 `init-factory.sh` geht in **`factory-sync.sh --init <version>`** auf: Dateien + Manifest +
 Vorlagen der Anpassungsstellen (`templates/` im Factory-Repo, nicht übernommen) + `install-hooks.sh`.
 Nachweis (AK2.7) zweifach: ein Self-Test initialisiert ein Temp-Repo offline und lässt die Gates
-laufen; einmalig ein echtes Wegwerf-Repo nach `docs/factory/NEW-PROJECT.md`, Ergebnis im T2-PR.
+laufen; einmalig ein echtes Wegwerf-Repo nach `docs/factory/NEW-PROJECT.md` (seit #99 `INSTALL.md`), Ergebnis im T2-PR.
 
 ### D11 · Schnitt in vier Teil-Tasks (verfeinert die Spec)
 
@@ -1235,7 +1235,7 @@ Verhaltensentscheidungen stehen in `docs/specs/spec-92-neuprojekt-factory-sync-i
 - **E53 · Vorlagen aus der aufrufenden Kopie.** `templates/` bleibt Seite `project` des Factory-Repos und steht nicht
   im Manifest; `--init` liest die Vorlagen aus `templates/` **der aufrufenden Kopie**, nicht aus dem Tag-Klon (Mensch,
   Q1). Begründung: Vorlagen sind ein einmaliger Startpunkt, den das Projekt danach selbst besitzt; die aufrufende Kopie
-  ist laut `NEW-PROJECT.md` ein Klon desselben Tags, das Vertrauen ist dasselbe wie in das ausgeführte Skript; und der
+  ist laut `NEW-PROJECT.md` (seit #99 `INSTALL.md`) ein Klon desselben Tags, das Vertrauen ist dasselbe wie in das ausgeführte Skript; und der
   echte Nachweis (AK2.7c) ist so schon vor dem nächsten Release gegen eine vorhandene Version möglich. Vorlagen-Pfad
   unter `templates/` = Zielpfad im Ziel-Repo. Prüfung vor dem Schreiben: jeder Zielpfad steht in
   `customization-points.txt` und nicht im Manifest (sonst Exit 1, FS92.3).
@@ -1298,7 +1298,8 @@ Verhaltensentscheidungen stehen in `docs/specs/spec-92-neuprojekt-factory-sync-i
 wie unter „Konsequenzen" Q4 vorgesehen); `scripts/init-factory.sh` entfällt; Änderungen an `factory-sync.sh`,
 `pre-commit.sh` (E59), `git-workflow.md`, `OPERATING.md` §5.5a, ADR-042 (Nachtrag), beiden Suiten und `/setup-project`
 (Patch-Workflow). Bestehende, nicht leere
-Projekte bleiben auf `factory-sync.sh <version> [--adopt]`; ein Retrofit-Weg mit Vorlagen und Hooks wäre ein eigenes Issue.
+Projekte bleiben auf `factory-sync.sh <version> [--adopt]`; ein Retrofit-Weg mit Vorlagen und Hooks wäre ein eigenes Issue
+(umgesetzt mit #99 als Anleitung ohne neuen Skript-Modus: `INSTALL.md` → Weg B).
 
 ---
 

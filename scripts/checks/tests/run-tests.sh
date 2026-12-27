@@ -6171,7 +6171,7 @@ operating_flat_312=$(flat_286 "$OPERATING_MD")
 assert_contains_286 "$operating_flat_312" 'nur ein eindeutiges `PASSED`' \
   "#312 AK13: OPERATING.md nennt die neue Gate-Polarität in der Eigenschaften-Liste"
 assert_contains_286 "$operating_flat_312" 'fehlender Report, Report ohne auswertbaren Verdict-Anker) bricht vor dem Merge ab' \
-  "#312 AK13: OPERATING.md §1.2 nennt den fehlenden/mehrdeutigen Verdict als Stopp-Grund"
+  "#312 AK13: OPERATING.md §1.2 nennt fehlenden Report und fehlenden Verdict-Anker als Stopp-Grund"
 
 # ─── Task 314 (ADR-045): Prozess-Messung real betreiben ──────────────────────
 # metrics.sh läuft als Abschluss-Schritt jedes run-pipeline.sh-Laufs (EXIT-Trap, fail-open,
