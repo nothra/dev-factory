@@ -23,7 +23,7 @@ Wortlaut in der Spec.
 - [x] AK157.5 · Fund-Ablage
 - [x] AK157.6 · Details nur lokal
 - [x] AK157.7 · Neutraler Vermerk
-- [ ] AK157.8 · Skills ohne Widerspruch
+- [x] AK157.8 · Skills ohne Widerspruch
 - [x] AK157.9 · ADR-Nachtrag
 - [x] AK157.10 · Drift-Guard
 - [x] FS157.1 · Kanal im Ziel-Repo nicht aktiv
@@ -52,10 +52,9 @@ Entscheidung: Factory-ADR-043, Nachtrag 2026-12-28 (Decision 6–10). Kein neuer
 ## Umsetzungs-Notizen (/implement, 2026-12-28)
 - Schreibrecht Stage 3 (Punkt 4): vorhanden. `Edit(*.md)` gilt in jeder Tiefe; Probe mit
   `FACTORY_STAGE=3 claude --print` hat `logs/vertraulich-probe-157.md` angelegt. Kein Settings-Patch nötig.
-- Blocker 2026-12-28: `.claude/**` ist gesperrt. Mensch: `git apply tasks/patch-157.diff` (AK157.8). Bis dahin sind
+- Blocker (erledigt 2026-12-28, Patch angewendet): `.claude/**` ist gesperrt. Mensch: `git apply tasks/patch-157.diff` (AK157.8). Bis dahin sind
   9 Assertions in `factory-lock-157-tests.sh` rot; auf einer Kopie mit Patch ist die Gruppe grün (60/0).
 - Offen vor dem Merge: Mensch aktiviert Private Vulnerability Reporting (AK157.1).
-- Nach dem Anwenden: AK157.8 abhaken, `tasks/patch-157.diff` entfernen.
 
 ## Offene Fragen
 - [x] Q1: Soll ein nicht gemeldeter vertraulicher Fund den Merge blockieren? → Nein, nur Hinweis (D5, 2026-12-28)
