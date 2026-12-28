@@ -521,3 +521,17 @@
 - **Was:** Die Kopfkommentare benennen den automatischen Lauf noch mit der alten Nummer. Laut [`GLOSSAR.md`](GLOSSAR.md) kommt diese Bezeichnung nur in historischen Texten vor. Nur Kommentare, kein Verhalten betroffen.
 - **Fix:** In den vier Zeilen „automatischer Lauf" bzw. „automatisch" verwenden und die drei Skripte in `USAGE_PATHS_156` (`scripts/checks/tests/factory-lock-156-tests.sh`) aufnehmen. Etwa fünf Zeilen.
 - **Herkunft:** `/review` zu Task 156 (Perspektiven logik, qualitaet und architektur; Out-of-Scope laut Spec).
+
+### Lesson zum Env-Schutz der Suite nennt den früheren Variablennamen
+
+- **Wo:** `docs/factory/lessons/factory-workflow.md:1698` (ebenso `:1053`, `:1059` und `docs/factory/lessons/INDEX.md:146`), verifiziert am 2026-12-28.
+- **Was:** Die Lesson verlangt für `run-pipeline.sh`-Aufrufe in der Suite ein `env -u` mit dem alten Namen der Betriebsart-Variable. Der Guard in `scripts/checks/tests/run-tests.sh:4079` akzeptiert nur `env -u PR_SHEPHERD -u FACTORY_RUN_MODE`. Wer der Lesson wörtlich folgt, bekommt einen roten Guard.
+- **Fix:** An den vier Stellen „heute `FACTORY_RUN_MODE`" ergänzen. Etwa vier Zeilen.
+- **Herkunft:** `/review` zu Task 156, Runde 2 (Perspektive architektur; Out-of-Scope, Spec D6 nimmt Lessons aus).
+
+### Config und Factory-CI nutzen „Phase 1a/1b" für Einführungsstufen
+
+- **Wo:** `factory.defaults.yml:5` (dazu „In dieser Phase" in `:7`) und `.github/workflows/factory-ci.yml:95`, verifiziert am 2026-12-28.
+- **Was:** „Phase 1a" und „Phase 1b" meinen dort Einführungsstufen von Factory-ADR-009. Laut [`GLOSSAR.md`](GLOSSAR.md) gibt es nur die zwei Phasen der Factory, und `factory.defaults.yml:97-98` nutzt „Phase 1" in diesem Sinn. Nur Kommentare, kein Verhalten betroffen.
+- **Fix:** In den Kommentaren „Einführungsstufe" statt „Phase" verwenden. Etwa drei Zeilen.
+- **Herkunft:** `/review` zu Task 156, Runde 2 (Perspektive architektur; Out-of-Scope).

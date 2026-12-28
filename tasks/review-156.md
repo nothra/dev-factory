@@ -10,37 +10,36 @@
 Keine.
 
 ## Wichtige Findings (sollten behoben werden)
-- [ ] [architektur] `CHANGELOG.md:6` – Unter `## Unreleased` fehlt ein Eintrag zu #156/#117. `FACTORY_STAGE=3` entfällt ohne Übergang; projekteigene Skills oder Skripte, die den Namen lesen, verlieren still die Interrupt-Regel. Außerdem heißen die Ausgaben „Phase N" jetzt „Schritt N". – Begründung der Stufe: Die Lesson „CHANGELOG-Eintrag gehört zur Änderung an ausgelieferten Dateien" (`docs/factory/lessons/factory-workflow.md:1876`) verlangt den Eintrag im selben PR. AK156.15 regelt nur den PR-Text, D6 schützt nur bestehende Changelog-Texte. Nachgeprüft: kein Treffer zu #156 im CHANGELOG. – Vorschlag: unter „Geändert" alter und neuer Variablenname, neue Schrittnamen, Verweis auf das Glossar und „Für Konsumenten zu tun: projekteigene Dateien auf `FACTORY_STAGE` prüfen und auf `FACTORY_RUN_MODE=AUTOMATIC` anpassen".
+
+Keine.
 
 ## Nitpicks (optional)
-- [ ] [logik] `.claude/commands/pipeline.md:43`, `docs/factory/OPERATING.md:113` – „zum dritten Mal" gilt nur beim Default `MAX_REVIEW_ITERATIONS=2`; der Wert ist überschreibbar (`scripts/run-pipeline.sh:441`). „standardmäßig" ergänzen.
-- [ ] [logik, architektur] `.claude/commands/bug-fix.md:27`, `:82` – „Automatischer Lauf" heißt laut Glossar Start durch `run-pipeline.sh`, das `/bug-fix` nie aufruft. Klarer: „nicht-interaktiv (`FACTORY_RUN_MODE=AUTOMATIC`)" bzw. als Überschrift „Ein- und Ausgabe". Die Interrupt-Regel bleibt (AK156.13).
-- [ ] [logik, architektur] `docs/factory/OPERATING.md:87-96` – Im Überblicksdiagramm führt jeder Weg über „`/pr-shepherd` (optional)" zum Merge; eine direkte Kante für den Merge ohne Shepherd fehlt.
-- [ ] [logik] `docs/factory/GLOSSAR.md`, Eintrag „Phase" – „die jede Task durchläuft" passt nicht zum Bug-Fix-Weg, der die Spec ersetzt (`docs/factory/OPERATING.md:68`). Ein Halbsatz zur Ausnahme reicht.
-- [ ] [logik] `README.md:50-52` – `/bug-fix` steht direkt hinter dem automatischen Weg, ohne den Hinweis, dass es danach manuell mit `/review` weitergeht (bestand vor dem PR).
-- [ ] [architektur] `docs/factory/FACTORY.md:32` – Die Überschrift „Pipeline-Übersicht" umfasst auch Phase 1; laut Glossar ist die Pipeline nur die Schrittfolge in Phase 2. „Ablauf-Übersicht" wäre widerspruchsfrei; der Verweis in `OPERATING.md` müsste mitziehen.
-- [ ] [qualitaet] `docs/factory/GLOSSAR.md:21-29` – „Betriebsart" und „Interrupt" tragen die zentrale Tabelle, haben aber keinen eigenen Eintrag. Die Spec verlangt sie nicht.
-- [ ] [qualitaet] `scripts/checks/tests/factory-lock-156-tests.sh:92`, `:95` – Skill-Liste und Regel-Anker sind ein zweites Mal gebaut (`pipeline_skills_81` und `INTERRUPT_RULE_ANCHOR_81` in `run-tests.sh:10019`, `:10015`). Eine geteilte Funktion in `lib/assert-helpers.sh` hielte beides an einem Ort.
-- [ ] [qualitaet] `scripts/checks/tests/factory-lock-156-tests.sh:65`, `:77` – Beide Abwesenheits-Prüfungen unterdrücken grep-Fehler; ein umbenannter Pfad fiele still aus der Prüfung. Eine Existenzprüfung je Pfad machte sie fail-closed.
-- [ ] [qualitaet] `scripts/checks/tests/factory-lock-156-tests.sh:77-79` – `phases_beyond_two_156` hat keine Kontrollprobe, erkennt „Phase 1: /implement" und „Phase 2: /review" nicht und lässt `agents/` und `guidelines/` aus.
-- [ ] [qualitaet] `scripts/checks/tests/factory-lock-156-tests.sh:102` – Die feste Zahl 7 macht den Mutationsbeleg bei einem neuen Pipeline-Skill grundlos rot; mit der ermittelten Anzahl vergleichen.
-- [ ] [qualitaet] `scripts/checks/tests/run-tests.sh:5600` – Grammatik: „das nie erreichte Schritt 6" → „der nie erreichte Schritt 6".
-- [ ] [qualitaet] `docs/factory/OPERATING.md:404`, `:412`, `.claude/commands/security-review.md:7`, `scripts/checks/tests/factory-lock-157-tests.sh:126` – Zeilen nach der Änderung nicht neu umbrochen bzw. Trennlinie nicht gekürzt.
+- [ ] [logik, qualitaet, architektur] `.claude/commands/pipeline.md:43` – „zum dritten Mal `NEEDS_REWORK`" gilt nur beim Default `MAX_REVIEW_ITERATIONS=2`. `docs/factory/OPERATING.md:122-123` schränkt mit „standardmäßig" ein, der Skill nicht. Nitpick, weil der Exit-Code und der Verweis auf `OPERATING.md` stimmen; Änderung über den Patch-Weg.
+- [ ] [logik] `docs/factory/GLOSSAR.md:35-36` – „ersetzt `/bug-fix` die Spec aus Phase 1" ist unvollständig: Laut `docs/factory/OPERATING.md:68` ersetzt der Weg Spec und `/implement`.
+- [ ] [logik] `docs/factory/OPERATING.md:93-96`, `:110` – In beiden Diagrammen fehlt der Weg ohne `/pr-shepherd` (Merge ohne Shepherd bzw. Ende nach Schritt 6). Laut Task-Datei nach der Sichtprüfung bewusst offen.
+- [ ] [logik] `docs/factory/OPERATING.md:120-123` – Die Haltepunkte nennen den Abbruch vor Schritt 1 nicht (Preflight, fehlende Gate-Kommandos); der Preflight steht erst in Abschnitt 1.2.
+- [ ] [qualitaet] `scripts/checks/tests/factory-lock-156-tests.sh:96`, `:99-107` – `skills_156` bildet `pipeline_skills_81` (`scripts/checks/tests/run-tests.sh:10019`) fast wörtlich nach. Ein Helfer in `lib/` verhinderte, dass beide auseinanderlaufen. Laut Task-Datei bewusst offen.
+- [ ] [qualitaet] `scripts/checks/tests/factory-lock-118-tests.sh:61` – Der Testname sagt „in der Reihenfolge des Skripts", verglichen wird mit der festen Liste `want_steps_118`. Treffender: „in der festen Reihenfolge".
+- [ ] [qualitaet] `docs/factory/OPERATING.md:406`, `scripts/checks/tests/factory-lock-157-tests.sh:126`, `scripts/checks/tests/run-tests.sh:10008-10009` – Überlange Zeilen nach der Umbenennung: neu umbrechen bzw. Trennlinie kürzen.
 
-Out of Scope, als Kleinfund abgelegt (`docs/factory/kleinfunde.md` → „Skript-Kommentare nennen die frühere Bezeichnung der
-Betriebsart"): Kopfkommentare in `scripts/raise-interrupt.sh`, `scripts/factory-commit.sh` und
-`scripts/checks/interrupt-check.sh` (gemeldet von logik, qualitaet, architektur).
+Out of Scope, als Kleinfund in `docs/factory/kleinfunde.md` abgelegt:
+- „Skript-Kommentare nennen die frühere Bezeichnung der Betriebsart" (gemeldet von logik und qualitaet; Eintrag bestand schon)
+- „Lesson zum Env-Schutz der Suite nennt den früheren Variablennamen" (gemeldet von architektur; neu)
+- „Config und Factory-CI nutzen ‚Phase 1a/1b' für Einführungsstufen" (gemeldet von architektur; neu)
 
 ## Positives
-- Kein geändertes Verhalten: `scripts/run-pipeline.sh` ändert nur Kommentare, Ausgabetexte und den Variablennamen; Exit-Codes, Statuszeilen und Reihenfolge sind gleich (AK156.9).
-- Der E2E-Test prüft die Umgebung aller neun `claude`-Aufrufe, auch wenn der Aufrufer `MANUAL` exportiert.
-- Der Abgleich zwischen Skript und Skills (FS156.4) leitet Name, Wert und Skill-Liste aus dem Skript ab, ist fail-closed und durch zwei Mutationen belegt.
-- Negativ-Prüfungen („Schritt 3", „Schritt 6") sind mit umgestellt und werden nicht wirkungslos grün (FS156.1).
-- `pipeline.md` verweist auf `OPERATING.md`, statt den Ablauf zu kopieren; das alte Diagramm ist entfernt.
-- Der Nachtrag in Factory-ADR-004 hält alte und neue Namen fest, ohne die Entscheidung umzuschreiben.
+- Das wichtige Finding der ersten Runde ist behoben: Der `CHANGELOG.md` nennt die Umbenennung, die neuen Schrittnamen und „Für Konsumenten zu tun".
+- Kein geändertes Verhalten: `scripts/run-pipeline.sh` ändert nur Kommentare, Ausgabetexte und den Variablennamen (AK156.9).
+- Der E2E-Test prüft die Umgebung aller neun `claude`-Aufrufe samt Schritt 2b, auch wenn der Aufrufer `MANUAL` exportiert (AK156.14).
+- Der Abgleich zwischen Skript und Skills leitet Name, Wert und Skill-Liste aus dem Skript ab und ist durch zwei Mutationen belegt (FS156.4).
+- Die Suchen nach alten Begriffen haben Kontrollproben und prüfen die Existenz ihrer Pfade; die Negativ-Prüfungen suchen den neuen Text (FS156.1).
+- Haltepunkte, Exit-Codes und Neustart in der Doku stimmen mit dem Skript überein; `pipeline.md` verweist, statt zu kopieren.
+- Der Nachtrag in Factory-ADR-004 lässt den Ursprungstext unangetastet.
 
-Prüftiefe: Die Perspektive logik hat die Testgruppen 118, 134, 156 und 157 sowie `ownership-check.sh` und
-`import-context-limit-check.sh` ausgeführt, alle grün. Die beiden vollständigen Suiten liefen in diesem Review nicht.
+Prüftiefe: Die Perspektiven haben die Testgruppen 118, 134, 156 und 157 sowie `ownership-check.sh` und
+`import-context-limit-check.sh` ausgeführt, alle grün. Die beiden vollständigen Suiten, die Darstellung der Diagramme auf
+GitHub und der PR-Text (AK156.15) wurden in diesem Review nicht geprüft. Die Task-Datei fasst unter „Rework nach `/review`"
+Funde der ersten Runde zusammen; mindestens die Perspektiven logik und qualitaet kannten diese Notizen.
 
 ## Empfehlung
-NEEDS_REWORK
+APPROVED
