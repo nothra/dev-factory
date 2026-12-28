@@ -194,13 +194,16 @@ jeden Fund gegen diese Tabelle:
 | Fund-Art | Ablage |
 |----------|--------|
 | Merge-Blocker im aktuellen PR | sofort beheben – weder Issue noch Sammeldatei |
-| Echtes Sicherheitsrisiko (ausnutzbar, Secret-/Auth-/Zahlungs-Pfad) | Issue über den Seam (Aspekt-Label `security`) |
+| Echtes Sicherheitsrisiko (ausnutzbar, Secret-/Auth-/Zahlungs-Pfad) | Factory-Fund: vertraulicher Weg, nie Issue (siehe „Fund-Ablage") · Projekt-Fund: Issue über den Seam (Aspekt-Label `security`) |
 | Funktionaler Defekt mit reproduzierbarem Auslöser | Issue über den Seam |
 | Alles andere (Nitpick, Doku-Drift, hypothetischer Zustand, „unter zehn Zeilen") | Kleinfund – Ziel nach „Fund-Ablage: Factory oder Projekt" (Sammeldatei oder Issue `kleinfund`) |
 
 **Zweifelsregel:** Ist ein Fund nicht eindeutig zuzuordnen, gilt **„im Zweifel Issue"** – die
 Schwelle ist einseitig fail-safe zugunsten des Trackers, damit kein echter Sicherheitsfund in
-einer Textdatei verschwindet. Abgrenzungskriterium für die letzte Zeile: **„Ist der Auslöser
+einer Textdatei verschwindet. **Eine Ausnahme:** Ist unklar, ob eine Schwachstelle der Factory ausnutzbar ist, gilt
+stattdessen **„im Zweifel vertraulich"** (Factory-ADR-043, Nachtrag 2026-12-28): Ein vertraulicher Bericht lässt sich
+später veröffentlichen, ein öffentliches Issue nicht zurückholen. Klar nicht ausnutzbare Härtungen bleiben Issues.
+Abgrenzungskriterium für die letzte Zeile: **„Ist der Auslöser
 in diesem Repo herstellbar?"** – eine Prämisse, die hier nicht existiert (z. B. eine Config,
 die in keinem Scope gesetzt ist), ist Kleinfund, kein eigenes Issue. Das Eintrags-Schema für
 die Sammeldateien steht im Kopf von [`docs/factory/kleinfunde.md`](../kleinfunde.md), nicht hier.
@@ -222,17 +225,40 @@ wiederholen keine Ziele.
 
 | Fund | Konsument, Seite `factory` | Eigenbetrieb, Seite `factory` | Seite `project` |
 |---|---|---|---|
+| ausnutzbare Schwachstelle, auch unklar | vertraulicher Weg | vertraulicher Weg | wie oberhalb der Schwelle |
 | oberhalb der Schwelle | `create_factory_issue` | `create_issue_idempotent` | `create_issue_idempotent` |
 | Kleinfund | `create_factory_issue` mit Aspekt-Label `kleinfund` | Eintrag in [`docs/factory/kleinfunde.md`](../kleinfunde.md) | Eintrag in `docs/project/kleinfunde.md` |
 | Lesson (`/codify`) | `create_factory_issue` mit Aspekt-Label `lesson-vorschlag` | `docs/factory/lessons/<thema>.md` + Index-Zeile | `docs/project/lessons/<thema>.md` + Index-Zeile |
 
 Im Konsumenten ist jede Datei der Seite `factory` gesperrt (`factory-integrity`): ein Factory-Fund ändert dort
-**keine** Datei, er wird Issue im Factory-Repo. Aufruf (Labels sind **feste Literale**, nie aus Fund-Inhalt):
+**keine** Datei, er wird Issue im Factory-Repo (Ausnahme: „Vertraulicher Weg" unten). Aufruf (Labels sind **feste Literale**, nie aus Fund-Inhalt):
 
 ```bash
 . scripts/lib/create-issue.sh
 create_factory_issue "<Titel im Imperativ>" "<Kontext>" enhancement "kleinfund"
 ```
+
+**Vertraulicher Weg (Factory-ADR-043, Nachtrag 2026-12-28).** Er gilt im Konsumenten und im Eigenbetrieb für jeden Fund an
+einer Datei der Seite `factory`, der ein echtes oder mögliches Sicherheitsrisiko ist und nicht im aktuellen PR behoben
+wird. Das Factory-Repo ist öffentlich, ebenso jeder committete Report.
+
+- **Nichts öffentlich ablegen:** `create_factory_issue`, `create_issue_idempotent`, ein Eintrag in `kleinfunde.md` und
+  eine Lesson sind verboten. Der Skill legt nichts auf GitHub an.
+- **Details nur lokal:** in `logs/vertraulich-<task-id>.md` im Arbeitsbaum der Task, weitere Funde werden angehängt.
+  `logs/` ist von Git ignoriert, auch im Konsumenten. Hinein gehören Art, betroffene Datei und Factory-Version, Schritte
+  zum Reproduzieren und mögliche Auswirkung.
+- **Neutraler Vermerk:** Report, Task-Datei, Commit-Message und PR-Text nennen den Fund höchstens mit dieser Zeile,
+  ohne Datei, Kategorie, Angriffsweg oder Auswirkung:
+  `Vertraulicher Fund: bitte vor dem Entfernen des Worktrees melden.`
+  In der Task-Datei steht sie immer. Sie ist keine Checkbox, der Merge wartet nicht auf die Meldung.
+- **Melden tut der Mensch,** der Skill weist ihn in seiner Ausgabe darauf hin: im Repo `upstream.repo`
+  (`factory.defaults.yml`, Standard `nothra/dev-factory`) über den Reiter „Security" → „Report a vulnerability".
+- **Kein „Report a vulnerability" im Ziel-Repo:** die Maintainer ohne Details um einen vertraulichen Kanal bitten;
+  ein Issue mit Details bleibt verboten.
+- **Lokale Ablage scheitert:** die Details nur in der Ausgabe an den Menschen nennen, den Vermerk trotzdem setzen und
+  nichts öffentlich ablegen.
+- **`FACTORY_STAGE=3`:** keine Rückfrage und kein Interrupt. Lokal ablegen, Vermerk setzen, die übrigen Schritte
+  laufen weiter.
 
 **Sichtbarkeit (Factory-ADR-063 E75):** Ein Fund aus einem Konsumenten landet als Issue in `upstream.repo`. Das
 Standardziel `nothra/dev-factory` ist öffentlich. Für alle sichtbar werden Projekt-Slug, Task-ID und PR-URL (der

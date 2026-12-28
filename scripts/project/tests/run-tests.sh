@@ -2103,5 +2103,44 @@ assert_hint_94() {
 assert_hint_94 QUICKSTART.md '## 3. Factory einbinden' '### Weg A'
 assert_hint_94 README.md '## Wie man die Factory einbindet' '- **Neues Projekt:**'
 
+# ── #157 AK157.2: SECURITY.md nennt den vertraulichen Meldeweg ──
+echo ""
+echo "#157 SECURITY.md:"
+
+SECURITY_157="$FACTORY_ROOT/SECURITY.md"
+# security_missing_157 <datei> <aussage>… – je fehlender Aussage eine Zeile; eine fehlende Datei meldet jede
+security_missing_157() {
+  local text="" statement
+  [ -r "$1" ] && text="$(flat_286 "$1")"
+  shift
+  for statement in "$@"; do
+    grep_in "$text" -qF -- "$statement" || printf '%s\n' "$statement"
+  done
+}
+# assert_security_157 <beschreibung> <absatz-anfang> <aussage>… – vollständig; ohne den Absatz fehlt jede Aussage
+assert_security_157() {
+  local desc="$1" head="$2" missing mutant
+  shift 2
+  missing="$(security_missing_157 "$SECURITY_157" "$@")"
+  assert_true "$([ -z "$missing" ]; echo $?)" "#157 AK157.2: SECURITY.md $desc${missing:+ – fehlt: ${missing//$'\n'/ | }}"
+  mutant="$(mktemp)"
+  head="$head" awk -v RS= -v ORS='\n\n' 'index($0, ENVIRON["head"]) != 1' "$SECURITY_157" > "$mutant" 2>/dev/null
+  missing="$(security_missing_157 "$mutant" "$@")"
+  assert_true "$([ -s "$mutant" ] && [ "$missing" = "$(printf '%s\n' "$@")" ]; echo $?)" \
+    "#157 AK157.2 (Mutation): SECURITY.md ohne den Absatz '$head' → Guard rot ($desc)"
+  rm -f "$mutant"
+}
+assert_security_157 'rät von öffentlichen Wegen ab' '**Bitte melde' \
+  'nicht über öffentliche GitHub-Issues, Pull Requests oder Diskussionen'
+assert_security_157 'nennt den Meldeweg' '- **GitHub Private Vulnerability Reporting' '„Security" → „Report a vulnerability"'
+assert_security_157 'nennt die benötigten Angaben' '- Art der Schwachstelle' \
+  'Art der Schwachstelle' 'Betroffene Datei, Skript oder Skill und Factory-Version' 'Schritte zum Reproduzieren' 'Mögliche Auswirkung'
+assert_security_157 'beschreibt die Reaktion' '- **Eingangsbestätigung' 'Eingangsbestätigung' 'sobald ein Fix veröffentlicht ist'
+assert_security_157 'beschreibt den Geltungsbereich' '- Ausführung fremder Inhalte' \
+  'Ausführung fremder Inhalte' 'Daten, die aus einem Konsumenten ins Factory-Repo gelangen'
+assert_security_157 'beschreibt die Offenlegung' 'Bitte gib uns angemessene Zeit' 'bevor du sie öffentlich machst'
+own_side_426 project SECURITY.md
+assert_true "$?" "#157 AK157.2: SECURITY.md steht in OWNERSHIP.md auf Seite project"
+
 # ─── Ergebnis ────────────────────────────────────────────────────────────────
 print_summary

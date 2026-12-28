@@ -1,7 +1,7 @@
 # Task 157: vertraulichen-meldeweg-fuer-schwachstellen-festlegen
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -10,17 +10,55 @@
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
-<!-- Was soll implementiert werden? -->
+Ausnutzbare Schwachstellen der Factory werden vertraulich über GitHub Private Vulnerability Reporting gemeldet statt als
+öffentliches Issue angelegt. Spec: `docs/specs/spec-157-vertraulicher-meldeweg-schwachstellen.md`
 
 ## Akzeptanzkriterien
-<!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] GIVEN ... WHEN ... THEN ...
+Wortlaut in der Spec.
+
+- [ ] AK157.1 · Meldeweg aktiv
+- [x] AK157.2 · `SECURITY.md`
+- [x] AK157.3 · Schwelle
+- [x] AK157.4 · Zweifelsregel
+- [x] AK157.5 · Fund-Ablage
+- [x] AK157.6 · Details nur lokal
+- [x] AK157.7 · Neutraler Vermerk
+- [ ] AK157.8 · Skills ohne Widerspruch
+- [x] AK157.9 · ADR-Nachtrag
+- [x] AK157.10 · Drift-Guard
+- [x] FS157.1 · Kanal im Ziel-Repo nicht aktiv
+- [x] FS157.2 · Lokale Ablage scheitert
+- [x] FS157.3 · Stage 3
 
 ## Technische Notizen
-<!-- Von /architecture befüllt oder eigene Notizen -->
+Entscheidung: Factory-ADR-043, Nachtrag 2026-12-28 (Decision 6–10). Kein neuer Code, der Seam bleibt unverändert.
+
+1. **Tests zuerst:** neue Gruppe `scripts/checks/tests/factory-lock-157-tests.sh` nach dem Muster von
+   `factory-lock-94-tests.sh` (Drift-Guard mit Mutationsprobe) samt Zeile in `OWNERSHIP.md`; `SECURITY.md` prüft nur die
+   Projekt-Suite. Dazu ein Verhaltenstest: `git check-ignore` erkennt `logs/vertraulich-1.md` allein mit
+   `docs/factory/gitignore.factory`.
+2. **`git-workflow.md`:** Tabellenzeile „Echtes Sicherheitsrisiko" nach Seite trennen, Zweifelsregel ergänzen, in
+   „Fund-Ablage" einen Absatz „Vertraulicher Weg" (Ablageort, Vermerk-Wortlaut, Meldeweg über `upstream.repo`, FS157.1–3)
+   und eine Zeile in der Ziel-Tabelle. Die Guards zu nothra/tch-gastro-services#286 verlangen weiter die Teilstrings
+   „Echtes Sicherheitsrisiko" und „im Zweifel Issue" und genau ein „Fund-Art" in `docs/` und `.claude/`.
+3. **Skills** (`security-review`, `review`, `codify`): Schritt A gilt für Sicherheitsrisiken nur noch bei Projekt-Funden,
+   sonst Verweis auf „Fund-Ablage". Lieferung als `tasks/patch-157.diff`, programmatisch erzeugt
+   (`lessons/factory-workflow.md` → Patch-Workflow); Anwenden durch den Menschen.
+4. **Schreibrecht prüfen:** Darf ein Skill unter `FACTORY_STAGE=3` nach `logs/` schreiben? Fehlt die Freigabe in den
+   Claude-Settings, gehört sie in denselben Patch, sonst greift immer FS157.2.
+5. **`SECURITY.md`** nach dem Entwurf in Issue #157, Zeile in `OWNERSHIP.md` (Seite `project`).
+6. **Mensch, vor dem Merge:** Private Vulnerability Reporting aktivieren (AK157.1).
+
+## Umsetzungs-Notizen (/implement, 2026-12-28)
+- Schreibrecht Stage 3 (Punkt 4): vorhanden. `Edit(*.md)` gilt in jeder Tiefe; Probe mit
+  `FACTORY_STAGE=3 claude --print` hat `logs/vertraulich-probe-157.md` angelegt. Kein Settings-Patch nötig.
+- Blocker 2026-12-28: `.claude/**` ist gesperrt. Mensch: `git apply tasks/patch-157.diff` (AK157.8). Bis dahin sind
+  9 Assertions in `factory-lock-157-tests.sh` rot; auf einer Kopie mit Patch ist die Gruppe grün (60/0).
+- Offen vor dem Merge: Mensch aktiviert Private Vulnerability Reporting (AK157.1).
+- Nach dem Anwenden: AK157.8 abhaken, `tasks/patch-157.diff` entfernen.
 
 ## Offene Fragen
-<!-- Fragen, die noch geklärt werden müssen -->
+- [x] Q1: Soll ein nicht gemeldeter vertraulicher Fund den Merge blockieren? → Nein, nur Hinweis (D5, 2026-12-28)
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
