@@ -24,25 +24,25 @@ Volltext: `docs/specs/spec-156-begriffe-klaeren-und-pipeline-doku-angleichen.md`
 - [x] AK156.2 · Beziehungen
 - [x] AK156.3 · Stage
 - [x] AK156.4 · Schritt
-- [ ] AK156.5 · Einbindung
-- [ ] AK156.6 · Kein „Stage" als Betriebsart
-- [ ] AK156.7 · „Phase" eindeutig
-- [ ] AK156.8 · Übrige Begriffe
-- [ ] AK156.9 · Verhalten unverändert
-- [ ] AK156.14 · `FACTORY_RUN_MODE`
-- [ ] AK156.15 · Nachtrag und Konsumenten-Hinweis
+- [x] AK156.5 · Einbindung
+- [x] AK156.6 · Kein „Stage" als Betriebsart
+- [x] AK156.7 · „Phase" eindeutig
+- [x] AK156.8 · Übrige Begriffe
+- [x] AK156.9 · Verhalten unverändert
+- [x] AK156.14 · `FACTORY_RUN_MODE`
+- [x] AK156.15 · Nachtrag und Konsumenten-Hinweis
 - [x] AK156.10 · Drei Workflows
 - [ ] AK156.11 · Zwei Diagramme
 - [x] AK156.12 · Keine Doppelung
-- [ ] AK117.1 · Verhalten bei Stopp
-- [ ] AK117.2 · Verweis statt Kopie
+- [x] AK117.1 · Verhalten bei Stopp
+- [x] AK117.2 · Verweis statt Kopie
 - [x] AK117.3 · Bestehende Reihenfolge-Prüfung
 - [x] AK117.4 · Reste
-- [ ] AK156.13 · Bug-Fix-Hinweis
-- [ ] FS156.1 · Text-Anker
-- [ ] FS156.2 · Verweise
-- [ ] FS156.3 · Patch-Weg
-- [ ] FS156.4 · Halber Stand
+- [x] AK156.13 · Bug-Fix-Hinweis
+- [x] FS156.1 · Text-Anker
+- [x] FS156.2 · Verweise
+- [x] FS156.3 · Patch-Weg
+- [x] FS156.4 · Halber Stand
 
 ## Technische Notizen
 - Änderungen unter `.claude/**` laufen über den Patch-Weg.
@@ -59,11 +59,19 @@ Volltext: `docs/specs/spec-156-begriffe-klaeren-und-pipeline-doku-angleichen.md`
 
 ### Blocker (erledigt)
 Blocker 2026-12-28, erledigt am selben Tag: Der Mensch hat den `.claude/**`-Patch angewendet. Danach waren beide
-Suiten grün (4368 und 685 Tests, 0 rot), die Patch-Datei ist gelöscht. Die Darstellung der beiden Diagramme hat der
-Mensch auf GitHub geprüft (AK156.11, anhand des Issues).
+Suiten grün (4368 und 685 Tests, 0 rot), die Patch-Datei ist gelöscht.
 
-Noch abzuhaken, nach Prüfung im Lauf: AK156.5 bis AK156.9, AK156.11, AK156.13 bis AK156.15, AK117.1, AK117.2 und
-FS156.1 bis FS156.4.
+### Prüfung in `/implement` (2026-12-28)
+- Beide Suiten erneut grün (4368 und 685 Tests, 0 rot), ebenso `ownership-check.sh` und `import-context-limit-check.sh`.
+- AK156.8: `README.md` beschrieb `/requirements` als Pipeline-Schritt und die Skills als „Slash-Commands"; an das Glossar
+  angepasst.
+- AK156.15: Der Text von PR #162 enthält den Abschnitt „Für Konsumenten zu tun".
+
+### Offen: AK156.11
+Der Mensch hat die Diagramme im Issue geprüft. Die Diagramme in `OPERATING.md` weichen davon ab (Schritt-Nummern, Schritt 2b,
+Exit-Codes, eigener Knoten für den Bug-Fix-Weg), ihre Darstellung ist noch nicht geprüft. Der Agent konnte weder Browser noch
+Mermaid-Parser starten (keine Freigabe). Zu tun: `docs/factory/OPERATING.md` auf dem Branch in GitHub öffnen, beide Diagramme
+unter „Die zwei Phasen der Factory" ansehen und AK156.11 abhaken.
 
 ## Offene Fragen
 Keine; geklärt in `/requirements` (Spec, D1 bis D6).
