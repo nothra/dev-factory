@@ -262,7 +262,7 @@ Das Factory-Repo ist öffentlich, ebenso jeder committete Report.
   ein Issue mit Details bleibt verboten.
 - **Lokale Ablage scheitert:** die Details nur in der Ausgabe an den Menschen nennen, den Vermerk trotzdem setzen und
   nichts öffentlich ablegen.
-- **`FACTORY_STAGE=3`:** keine Rückfrage und kein Interrupt. Lokal ablegen, Vermerk setzen, die übrigen Schritte
+- **`FACTORY_RUN_MODE=AUTOMATIC`:** keine Rückfrage und kein Interrupt. Lokal ablegen, Vermerk setzen, die übrigen Schritte
   laufen weiter.
 
 **Sichtbarkeit (Factory-ADR-063 E75):** Ein Fund aus einem Konsumenten landet als Issue in `upstream.repo`. Das

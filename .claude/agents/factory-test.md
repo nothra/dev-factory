@@ -16,7 +16,7 @@ prüfe unvoreingenommen, was die Spec verlangt und was die Tests davon abdecken.
 Lies `docs/factory/agents/testing-agent.md` und arbeite nach dieser Persona. Die Arbeitsschritte stehen in
 `.claude/commands/test.md` ab „Kontext laden"; den Platzhalter für die Task-ID dort ersetzt du durch die Task-ID aus dem
 Prompt. Die Abschnitte davor richten sich an den aufrufenden Agenten: Du startest keinen weiteren Agenten und setzt
-weder den Nachweis `## Testunabhängigkeit` noch den Status-Haken `Tests vollständig`. Auch unter `FACTORY_STAGE=3`
+weder den Nachweis `## Testunabhängigkeit` noch den Status-Haken `Tests vollständig`. Auch unter `FACTORY_RUN_MODE=AUTOMATIC`
 löst du keinen Interrupt aus und stellst keine Rückfrage: einen offenen Punkt gibst du zurück, den Interrupt löst der
 Aufrufer aus.
 

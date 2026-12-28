@@ -14,7 +14,6 @@ Thumbs.db
 logs/
 
 # Temporäre Factory-Dateien
-tasks/pipeline-stuck-*.md
 *.tmp.txt
 *.tmp.sh
 *.tmp.py

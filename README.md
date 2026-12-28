@@ -52,7 +52,8 @@ start-work.sh                 /implement → /review → /test → /refactor
   Statt `/implement` startet `/bug-fix` von einem Fehlerbild aus.
 
 Einstieg in die Details: [`docs/factory/FACTORY.md`](docs/factory/FACTORY.md) (Regeln und Pipeline) und
-[`docs/factory/OPERATING.md`](docs/factory/OPERATING.md) (Betrieb, Automatisierung, Interrupts).
+[`docs/factory/OPERATING.md`](docs/factory/OPERATING.md) (Workflows, Betrieb, Automatisierung, Interrupts). Die Begriffe
+erklärt das [Glossar](docs/factory/GLOSSAR.md).
 
 ## Wie man die Factory einbindet
 

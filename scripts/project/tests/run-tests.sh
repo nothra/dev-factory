@@ -368,7 +368,7 @@ assert_exit 0 "$?" "#431 AK-D5: PROJECT-CONTEXT.md bleibt im Dauerkontext (Impor
 # ── verschoben aus der ausgelieferten Suite: #431 AK-E2: ignorierte Pfade bleiben unverändert (zusammengesetzte .gitignore dieses Repos) ──
 # AK-E2: ignorierte Pfade unverändert – feste Probenliste gegen die committete .gitignore (Temp-Repo, --no-index).
 TMP_GI_431="$(mktemp -d)"; git -C "$TMP_GI_431" init -q; cp "$FACTORY_ROOT/.gitignore" "$TMP_GI_431/"
-ign_431="coverage/x .coverage-tmp431/x .env.local .DS_Store logs/a.log tasks/metrics-1.md tasks/pipeline-stuck-1.md foo.tmp.sh foo.tmp.config.ts .verify-x/a"
+ign_431="coverage/x .coverage-tmp431/x .env.local .DS_Store logs/a.log tasks/metrics-1.md foo.tmp.sh foo.tmp.config.ts .verify-x/a"
 keep_431=".env.example tasks/interrupt-log.jsonl scripts/start-work.sh README.md"
 for pr_431 in $ign_431; do
   git -C "$TMP_GI_431" check-ignore -q --no-index -- "$pr_431"

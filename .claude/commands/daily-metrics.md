@@ -65,7 +65,7 @@ abgesichert). Ohne `--publish` genügt der Datei-Report (heutiges Verhalten unve
 - Kurze Interpretation der Auffälligkeiten
 - Optional: GitHub-Kommentar
 
-## Hinweis für Stage 3 / Automatisierung
+## Hinweis zur Automatisierung
 
 Deterministisch, kein Gesprächsgedächtnis nötig – und seit nothra/tch-gastro-services#314 bereits verdrahtet: der
 EXIT-Trap in `run-pipeline.sh` ruft `bash scripts/metrics.sh --quiet --publish` als

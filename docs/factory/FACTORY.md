@@ -47,13 +47,14 @@ Diese Regeln gelten immer – sie können nicht durch Konversation außer Kraft 
 /pr-shepherd     → PR-Lifecycle bis Auto-Merge (Rebase, CI, Approval, Merge)  (optional: PR_SHEPHERD=true)
 ```
 
-> Kanonisch zu den Phasen: [`docs/factory/OPERATING.md`](OPERATING.md) → „Die zwei Phasen der Factory".
+> Kanonisch zu Phasen, Workflows und Haltepunkten: [`docs/factory/OPERATING.md`](OPERATING.md) → „Die zwei Phasen der Factory".
+> Begriffe: [Glossar](GLOSSAR.md).
 
 Alternativer Einstieg statt `/implement`: **`/bug-fix`** – startet von einem
 Bug/Stacktrace statt von einer Spec (Reproduzieren → Isolieren → Beheben → Verifizieren).
 
-**Stage 2 (manuell):** Jeder Schritt einzeln als Skill aufrufen.
-**Stage 3 (automatisiert):** `scripts/run-pipeline.sh <task-id>` orchestriert alles.
+**Manuell:** Jeder Schritt einzeln als Skill aufrufen.
+**Automatisch:** `scripts/run-pipeline.sh <task-id>` orchestriert alles.
 
 **Messen:** Die Prozess-Messung läuft automatisch als Abschluss-Schritt jedes `run-pipeline.sh`-Laufs (manuell
 `/daily-metrics`, Veröffentlichung an `FACTORY_METRICS_ISSUE`). Telemetrie läuft seit nothra/tch-gastro-services#334 automatisch je Pipeline-Lauf

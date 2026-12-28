@@ -44,7 +44,7 @@ Kann ein Sub-Agent nicht gestartet werden (kein Agent-Werkzeug, Agent-Definition
 eine Perspektive nichts Verwertbares, schreibst du keinen Review-Report – auch keinen aus den übrigen Perspektiven und
 keinen ohne Empfehlung. Kein Rückfall auf einen Review im Sitzungskontext, auch nicht bei knappem Turn-Budget.
 
-- **Unter `FACTORY_STAGE=3`:** `bash scripts/raise-interrupt.sh $ARGUMENTS SUBAGENT_UNAVAILABLE "<welcher Sub-Agent,
+- **Unter `FACTORY_RUN_MODE=AUTOMATIC`:** `bash scripts/raise-interrupt.sh $ARGUMENTS SUBAGENT_UNAVAILABLE "<welcher Sub-Agent,
   was fehlte>" "<Aktion des Menschen, z. B. Agent-Definitionen per factory-sync.sh übernehmen und /review neu starten>"`;
   danach endet der Schritt, die Pipeline stoppt (ADR-004).
 - **Interaktiv:** Melde dem Menschen, welcher Sub-Agent fehlte oder scheiterte, und beende den Schritt.
@@ -152,14 +152,14 @@ Wenn dieser Review zum 3. Mal auf denselben Code angewendet wird:
 → Nicht weiter iterieren
 → An Mensch eskalieren mit Hinweis auf den ungelösten Konflikt
 
-## Hinweis für Stage 3
+## Hinweis für den automatischen Lauf
 
 Input: Task-ID
 Output: `tasks/review-<id>.md`
 Bei NEEDS_REWORK: `run-pipeline.sh` ruft `/implement` erneut auf (max. 2x)
 Bei APPROVED: Status-Haken `Review bestanden` in der Task-Datei setzen (Zuständigkeit dieses Skills), dann weiter zu `/test`
 
-- **Unter `FACTORY_STAGE=3` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
+- **Unter `FACTORY_RUN_MODE=AUTOMATIC` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
   stellen.** Einen Punkt, den dieser Schritt nicht autonom auflösen kann (fehlende Information,
   offenes Akzeptanzkriterium, Entscheidung des Menschen), eskaliert er über
   `bash scripts/raise-interrupt.sh $ARGUMENTS <TYP> "<Grund>" "<Aktion des Menschen>"` (Typ z. B.

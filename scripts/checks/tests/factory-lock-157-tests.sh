@@ -96,7 +96,7 @@ assert_guarded "#157 FS157.2: lokale Ablage scheitert" "$GITWF_157" rule_section
   'nur in der Ausgabe an den Menschen' \
   'den Vermerk trotzdem setzen' \
   'nichts öffentlich ablegen'
-assert_guarded "#157 FS157.3: Stage 3" "$GITWF_157" rule_section_157 without_block_157 '- **`FACTORY_STAGE=3`' \
+assert_guarded "#157 FS157.3: automatischer Lauf" "$GITWF_157" rule_section_157 without_block_157 '- **`FACTORY_RUN_MODE=AUTOMATIC`' \
   'keine Rückfrage und kein Interrupt' \
   'Lokal ablegen, Vermerk setzen' \
   'die übrigen Schritte laufen weiter'
@@ -123,7 +123,7 @@ assert_exit 0 "$?" "#157 AK157.7: Task-Datei mit dem Vermerk → task-checkboxes
 gate_157 "- [ ] $NOTE_157"
 assert_exit 1 "$?" "#157 AK157.7 (Gegenprobe): als offene Checkbox würde der Vermerk das Gate rot machen"
 
-# ── FS157.3 · Stage 3 darf die lokale Datei schreiben ────────────────────────────────────────────────────────────────
+# ── FS157.3 · der automatische Lauf darf die lokale Datei schreiben ────────────────────────────────────────────────────────────────
 # `Edit(*.md)` gilt ohne Schrägstrich in jeder Verzeichnistiefe, also auch für logs/
 # allows_md_157 <settings> – 0, wenn `Edit(*.md)` in permissions.allow steht
 allows_md_157() { jq -e '.permissions.allow | index("Edit(*.md)")' "$1" >/dev/null 2>&1; }
