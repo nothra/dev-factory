@@ -112,9 +112,13 @@ ihrem Sub-Agenten gelaufen ist. Fehlt eine Perspektive, gibt es keinen Report (F
 Ein Finding, das **außerhalb** des aktuellen Task-Scopes liegt (eigenständiges Refactoring,
 fehlende Tests an anderer Stelle, Härtung), gehört nicht in diesen PR. Klassifiziere es zuerst
 gegen die Schwellen-Tabelle in `docs/factory/guidelines/git-workflow.md` → „Zentraler
-Anlage-Weg (ADR-018)": ein echtes Sicherheitsrisiko, ein funktionaler Defekt mit
+Anlage-Weg (ADR-018)": ein echtes Sicherheitsrisiko im Projekt, ein funktionaler Defekt mit
 reproduzierbarem Auslöser oder ein Zweifelsfall (**im Zweifel Issue**) folgen Schritt A;
 alles andere (Nitpick, Doku-Drift, „unter zehn Zeilen") folgt Schritt B.
+
+Ein echtes oder mögliches Sicherheitsrisiko **der Factory** folgt keinem der beiden Schritte: Es gilt „Fund-Ablage: Factory oder Projekt" →
+„Vertraulicher Weg" in derselben Datei. Ein solcher Fund steht im Review-Report nur als dessen
+neutraler Vermerk, auch wenn eine Perspektive ihn gemeldet hat.
 
 **Wohin** (Factory oder Projekt, Konsument oder Eigenbetrieb) entscheidet allein die Regel in
 `docs/factory/guidelines/git-workflow.md` → „Fund-Ablage: Factory oder Projekt" – dort stehen auch

@@ -68,9 +68,13 @@ Kern-Kurzregel inline stehen. Passt kein Thema, eine neue `<thema>.md` im Lesson
 Stößt du auf ein Learning, das eigenen Aufwand braucht (Refactoring, fehlende Tests,
 Härtung), klassifiziere es zuerst gegen die Schwellen-Tabelle in
 `docs/factory/guidelines/git-workflow.md` → „Zentraler Anlage-Weg (ADR-018)": ein echtes
-Sicherheitsrisiko, ein funktionaler Defekt mit reproduzierbarem Auslöser oder ein Zweifelsfall
+Sicherheitsrisiko im Projekt, ein funktionaler Defekt mit reproduzierbarem Auslöser oder ein Zweifelsfall
 (**im Zweifel Issue**) folgen Schritt A; alles andere folgt Schritt B. Das Ziel (Factory oder Projekt,
 Konsument oder Eigenbetrieb) bestimmt „Fund-Ablage: Factory oder Projekt".
+
+Ein echtes oder mögliches Sicherheitsrisiko **der Factory** folgt keinem der beiden Schritte: Es gilt „Fund-Ablage: Factory oder Projekt" →
+„Vertraulicher Weg" in derselben Datei. Das gilt auch für ein Learning daraus: Im Codify-Report
+steht ein solcher Fund nur als dessen neutraler Vermerk.
 
 **A – oberhalb der Schwelle:** über den zentralen Seam anlegen (Projekt-Fund bzw. Eigenbetrieb; Factory-Fund im
 Konsumenten: `create_factory_issue`):

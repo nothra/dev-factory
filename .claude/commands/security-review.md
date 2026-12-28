@@ -82,7 +82,8 @@ Diesen Abschnitt arbeitet der Sub-Agent `factory-security` ab.
 
 ## Output-Format
 
-Schreibe Report in `tasks/security-$ARGUMENTS.md`:
+Schreibe Report in `tasks/security-$ARGUMENTS.md`. Ein Fund für den „Vertraulichen Weg"
+(`docs/factory/guidelines/git-workflow.md` → „Fund-Ablage: Factory oder Projekt") steht im Report nur als dessen neutraler Vermerk:
 
 ```markdown
 # Security Review: Task $ARGUMENTS
@@ -114,16 +115,19 @@ Bei PASSED: Status-Haken `Security-Review bestanden` in der Task-Datei setzen (Z
 Ein Security-Finding, das **nicht** in diesem PR behoben wird (eigenständige Härtung, ein
 angrenzendes System, Backlog-würdig), klassifizierst du zuerst gegen die Schwellen-Tabelle in
 `docs/factory/guidelines/git-workflow.md` → „Zentraler Anlage-Weg (ADR-018)": ein echtes,
-ausnutzbares Sicherheitsrisiko ist **immer** Schritt A – **im Zweifel Issue**, damit kein Fund
+ausnutzbares Sicherheitsrisiko **im Projekt** ist **immer** Schritt A – **im Zweifel Issue**, damit kein Fund
 in einer Textdatei verschwindet. Nur ein reiner Nitpick ohne Sicherheitsrelevanz („unter zehn
 Zeilen", Doku-Drift) folgt Schritt B.
+
+Ein echtes oder mögliches Sicherheitsrisiko **der Factory** folgt keinem der beiden Schritte: Es gilt „Fund-Ablage: Factory oder Projekt" →
+„Vertraulicher Weg" in derselben Datei.
 
 **Wohin** (Factory oder Projekt, Konsument oder Eigenbetrieb) entscheidet allein die Regel in
 `docs/factory/guidelines/git-workflow.md` → „Fund-Ablage: Factory oder Projekt" – dort stehen auch
 `create_factory_issue` für Factory-Funde im Konsumenten und die Auswertung seines Exit-Codes. Ein
 Security-Fund beschreibt die Schwachstelle, zitiert aber nie das Secret selbst (die Inhaltsprüfung lehnt sonst ab).
 
-**A – Sicherheitsrisiko / Zweifelsfall:** autonom über den zentralen Seam anlegen, weiterhin
+**A – Sicherheitsrisiko im Projekt / sonstiger Zweifelsfall:** autonom über den zentralen Seam anlegen, weiterhin
 mit `security`-Aspekt-Label (Projekt-Fund bzw. Eigenbetrieb):
 
 ```bash
@@ -134,7 +138,7 @@ create_issue_idempotent "<Titel im Imperativ>" "<Kontext: Kategorie, Angriffsfl�
 **Genau ein Art-Label** (`bug` bei aktivem Defekt, sonst `enhancement`) + Aspekt-Label
 `security` (Konvention kanonisch in `docs/factory/guidelines/git-workflow.md` → „GitHub-Labels"). Ein Fund, der den
 Factory-Harness trifft, geht über `create_factory_issue` ins Factory-Repo, nicht über ein Aspekt-Label
-(`git-workflow.md` → „Fund-Ablage: Factory oder Projekt").
+(`git-workflow.md` → „Fund-Ablage: Factory oder Projekt"). Ist der Fund ein echtes oder mögliches Sicherheitsrisiko der Factory, wird auch dort nichts angelegt (siehe oben).
 Die Issue-Nummer erscheint auf stdout; im Security-Report referenzieren (ein Factory-Issue qualifiziert:
 `<upstream.repo>#<nr>`).
 

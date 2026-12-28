@@ -9,6 +9,9 @@ Accepted
 > anlegen" gilt weiter, aber nicht mehr unbedingt – unterhalb einer Schwelle entsteht statt
 > eines Issues ein Eintrag in einer Sammeldatei. Der Seam `create_issue`/
 > `create_issue_idempotent` selbst bleibt unverändert.
+>
+> **Geändert durch den Nachtrag 2026-12-28** (#157): Ein echtes oder mögliches Sicherheitsrisiko **der Factory** wird nicht
+> mehr als öffentliches Issue angelegt, sondern vertraulich gemeldet. Decision 1 und 2 gelten insoweit nicht mehr.
 
 ## Datum
 
@@ -182,3 +185,51 @@ vorhandenen Einträge oder die Schwellen-Tabelle sich ändern müssten.
 - `docs/factory/kleinfunde.md` – Schema-Kontrakt im Kopf, Einträge ohne laufende Nummer.
 - `scripts/checks/tests/run-tests.sh` – Doku-Guard (Präsenz + Abwesenheit + Verweis-Ziel).
 - **Unberührt:** `scripts/lib/create-issue.sh` – der Seam ändert weder Signatur noch Verhalten.
+
+## Nachtrag 2026-12-28 · Vertraulicher Meldeweg für Schwachstellen der Factory (Spec #157)
+
+Status: Accepted (2026-12-28), 6 bis 9 hat der Mensch entschieden, 10 folgt daraus. **Ändert** Decision 1 (Zeile „echtes
+Sicherheitsrisiko → Issue") und Decision 2 (Zweifelsregel) für Funde an Dateien der Seite `factory`. Der Seam bleibt
+unverändert. Verhalten: `docs/specs/spec-157-vertraulicher-meldeweg-schwachstellen.md`.
+
+**Kontext:** Decision 2 nennt als teuersten Fehler, dass ein Sicherheitsfund in einer Textdatei verschwindet, und wählt
+deshalb das Issue. Das Factory-Repo ist öffentlich: Eine ausnutzbare Schwachstelle ist als Issue vor dem Fix für alle
+sichtbar und betrifft jeden Konsumenten. Dasselbe gilt für Reports und Task-Dateien, denn sie werden committet.
+
+**Entscheidung (Maintainer, 2026-12-28):**
+
+- **6 · Meldeweg ist GitHub Private Vulnerability Reporting** im Repo `upstream.repo`. Einen eigenen Kanal gibt es nicht.
+- **7 · Der Skill übergibt, der Mensch meldet.** Der Skill legt nichts auf GitHub an. Öffentliche Artefakte (Report,
+  Task-Datei, Commit, PR) tragen nur einen neutralen Vermerk ohne Datei, Kategorie, Angriffsweg oder Auswirkung.
+- **8 · Geltung und Zweifelsregel.** Der Weg gilt für jeden Factory-Fund, im Konsumenten und im Eigenbetrieb. Ist die
+  Ausnutzbarkeit unklar, gilt „im Zweifel vertraulich". Projekt-Funde und alle anderen Zweifelsfälle bleiben bei
+  „im Zweifel Issue".
+- **9 · Hinweis statt Blockade.** Ein nicht gemeldeter Fund hält den Merge nicht auf. Der Vermerk ist keine Checkbox und
+  fordert auf, vor dem Entfernen des Worktrees zu melden.
+- **10 · Ablage der Details: `logs/vertraulich-<task-id>.md`** im Arbeitsbaum der Task, weitere Funde werden angehängt.
+  `logs/` steht im ausgelieferten Ignore-Fragment (`docs/factory/gitignore.factory`), ist also auch in jedem Konsumenten
+  ignoriert, und `git add -A` in `factory-commit.sh` nimmt die Datei nicht auf.
+
+**Begründung:** Die Asymmetrie aus Decision 2 bleibt, nur das sichere Ende wechselt: Ein vertraulicher Bericht lässt sich
+später veröffentlichen, ein öffentliches Issue nicht zurückholen. Die Übergabe an den Menschen kommt ohne neuen Code aus und
+passt zur Durchsetzungsebene aus Decision 5 (Anweisung, nicht Laufzeit).
+
+**Alternativen (verworfen):**
+- *Skill legt den Bericht über die GitHub-API an* – kein Handschritt, braucht aber einen zweiten Seam, weitere Token-Rechte
+  im Konsumenten und einen Fallback, der selbst nichts veröffentlichen darf.
+- *Nur Funde aus Konsumenten* – im Factory-Repo gefundene Schwachstellen blieben öffentlich, bei gleicher Wirkung.
+- *Im Zweifel Issue auch für Factory-Schwachstellen* – weniger Handarbeit, veröffentlicht aber gerade die Grenzfälle.
+- *Merge-Blockade bis zur Meldung (offene Checkbox)* – verhindert Vergessen, hält aber einen PR an, der mit dem Fund
+  nichts zu tun hat.
+- *Ablage unter `tasks/` mit neuem Ignore-Muster* – liegt neben den anderen Reports, wirkt im Konsumenten aber erst nach
+  einem Update; bis dahin würde die Datei committet.
+- *Ablage im Haupt-Arbeitsbaum oder im gemeinsamen Git-Verzeichnis* – überlebt das Entfernen des Worktrees, verlangt aber
+  Schreibzugriff außerhalb des Arbeitsbaums der Session und liegt dort, wo niemand nachsieht.
+
+**Konsequenzen:**
+- Geändert werden `git-workflow.md` (Tabelle, Zweifelsregel, „Fund-Ablage"), die widersprechenden Skills, `SECURITY.md`
+  (neu, Seite `project`) und beide Suiten. `create-issue.sh` bleibt unberührt.
+- **In Kauf genommen:** Wer den Vermerk übersieht und den Worktree entfernt, verliert die Details. Der Vermerk in der
+  Task-Datei bleibt, der Fund muss dann neu ermittelt werden.
+- Der Vermerk verrät, dass es einen ungemeldeten Fund gibt, aber nicht, wo.
+- **Neu zu entscheiden**, wenn Funde nachweislich ungemeldet verloren gehen: dann Blockade oder Anlage über die API.

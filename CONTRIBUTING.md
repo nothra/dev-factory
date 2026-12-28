@@ -22,6 +22,9 @@ nach Factory-ADR-029, Nachtrag #76).
    `bash scripts/factory-commit.sh "<typ>: <beschreibung>"`.
 3. PR mit `Closes #<nr>` im Body; Merge per Squash, sobald die Required Checks grün sind.
 
+**Sicherheitslücken** gehören nicht in Issues oder PRs, sondern in den vertraulichen Meldeweg aus
+[`SECURITY.md`](SECURITY.md).
+
 ## Beitragsarten
 
 Fehlerbehebungen, Erweiterungen von Skripten, Skills, Gates und Guidelines sowie Doku. Jede neue

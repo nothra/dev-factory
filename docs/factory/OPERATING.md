@@ -202,6 +202,8 @@ selben Repo).
 **Factory-Funde** legt `create_factory_issue` im Factory-Repo (`upstream.repo`) mit dem aktiven `gh`-Login an.
 `FACTORY_SYNC_TOKEN` wird dafür nicht genutzt. Fehlt das Recht (etwa in CI mit dem eingebauten `GITHUB_TOKEN`), landet der
 Fund per F8 in der Task-Datei, Abschnitt „Factory-Funde (nicht übertragen)" (Factory-ADR-068 E-A1, #109).
+Sicherheitsrisiken der Factory gehen nicht diesen Weg: Steht in der Task-Datei der Vermerk eines vertraulichen Funds,
+gilt [`git-workflow.md` → „Fund-Ablage"](guidelines/git-workflow.md), „Vertraulicher Weg".
 
 ### 0.4 Required Check `factory-integrity` eintragen (je Konsumenten-Repo, nach dem ersten Merge)
 

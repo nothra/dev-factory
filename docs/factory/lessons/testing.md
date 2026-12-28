@@ -1115,3 +1115,13 @@ der Befehle selbst nach.
 dass der Block nicht leer ist. (2) Zu jedem Satz „bricht ab, dann …" gehört ein Testfall, der abbricht und genau dieser
 Anweisung folgt. (3) Befehle, die aufeinander aufbauen, mit `&&` verketten: Beim Einfügen ins Terminal läuft der zweite sonst
 trotz Fehler weiter. (4) Das Ergebnis gegen die Gates halten, die es danach trifft (hier `pr-closes-issue`, `factory-integrity`).
+
+## Mutationsprobe über die geprüfte Aussage selbst ist tautologisch (aus Factory-Task #157, `/review`)
+
+Ein Drift-Guard entfernte für die Mutationsprobe jeden Absatz, der die gesuchte Aussage enthält, und prüfte dann, dass die
+Aussage fehlt. Das gilt immer: Die Probe kann nicht rot werden und belegt nichts über den Guard.
+
+**Regel:** Die Mutation entfernt den Block über einen Anker, der von den geprüften Aussagen unabhängig ist (Anfang des
+Absatzes, Überschrift), und läuft durch denselben Guard wie der echte Lauf (`assert_guarded` aus
+`scripts/checks/tests/lib/assert-helpers.sh`, keine Kopie davon). Steht eine Aussage auch außerhalb des Blocks, bleibt die
+Probe grün: Dann die Aussage enger fassen.

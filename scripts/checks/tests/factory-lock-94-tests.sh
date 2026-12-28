@@ -62,9 +62,7 @@ INSTALL_HINT_94=(
 # flat_94 – stdin einzeilig, ohne Blockzitat-Zeichen am Zeilenanfang (ein Neuumbruch ändert das Ergebnis nicht)
 flat_94() { sed 's/^> //' | tr '\n' ' ' | tr -s ' '; }
 # rule_section_94 <datei> – Abschnitt „Fund-Ablage" bis zur nächsten Überschrift, geflacht; leer, wenn er fehlt
-rule_section_94() {
-  awk '/^###? / { on = ($0 == "### Fund-Ablage: Factory oder Projekt") } on' "$1" | flat_94
-}
+rule_section_94() { fund_rule_section "$1" | flat_94; }
 # prerequisites_94 <datei> – INSTALL.md-Abschnitt „Voraussetzungen", geflacht
 prerequisites_94() { md_section "$1" '## 1. Voraussetzungen' | flat_94; }
 # before_first_step_94 <datei> – „Voraussetzungen" bis zum ersten Einbindungsschritt (Weg A: Repo anlegen); leer, wenn
@@ -75,44 +73,20 @@ before_first_step_94() {
   if [[ "$text" == *"$step"* ]]; then printf '%s\n' "${text%%"$step"*}"; fi
 }
 
-# missing_94 <text> <aussage>… – je fehlender Aussage eine Zeile; leer = vollständig
-missing_94() {
-  local text="$1" statement
-  shift
-  for statement in "$@"; do
-    grep_in "$text" -qF -- "$statement" || printf '%s\n' "$statement"
-  done
-}
-
-# without_paragraph_94 <datei> <absatz-anfang> – Datei ohne den Absatz, der so beginnt
-without_paragraph_94() { head="$2" awk -v RS= -v ORS='\n\n' 'index($0, ENVIRON["head"]) != 1' "$1"; }
 # only_paragraph_94 <datei> <absatz-anfang> – nur der Absatz, der so beginnt
 only_paragraph_94() { head="$2" awk -v RS= 'index($0, ENVIRON["head"]) == 1' "$1"; }
 
-# assert_guarded_94 <beschreibung> <datei> <abschnitts-funktion> <absatz-anfang> <aussage>…
-# Realstand vollständig; ohne den Absatz fehlt jede Aussage (keine wird anderswo im Abschnitt zufällig erfüllt)
-assert_guarded_94() {
-  local desc="$1" file="$2" section="$3" head="$4" missing mutant="$TMP_94/mutant.md"
-  shift 4
-  missing="$(missing_94 "$("$section" "$file")" "$@")"
-  assert_true "$([ -z "$missing" ]; echo $?)" "$desc vollständig${missing:+ – fehlt: ${missing//$'\n'/ | }}"
-  without_paragraph_94 "$file" "$head" > "$mutant"
-  missing="$(missing_94 "$("$section" "$mutant")" "$@")"
-  assert_true "$([ -n "$("$section" "$mutant")" ] && [ "$missing" = "$(printf '%s\n' "$@")" ]; echo $?)" \
-    "$desc (Mutation): Absatz entfernt → jede Aussage wird als fehlend gemeldet"
-}
-
 # ── AK94.1–AK94.3, AK94.5, AK94.7, FS94.1 ───────────────────────────────────────────────────────────────────────────
-assert_guarded_94 "#94 AK94.1/AK94.2: Sichtbarkeit in der Fund-Ablage" "$GITWF_94" rule_section_94 "$VISIBILITY_HEAD_94" "${VISIBILITY_94[@]}"
-assert_guarded_94 "#94 AK94.3/FS94.1: Formulierungsregel in der Fund-Ablage" "$GITWF_94" rule_section_94 "$WORDING_HEAD_94" "${WORDING_94[@]}"
-assert_guarded_94 "#94 AK94.5: Hinweis in INSTALL.md vor dem ersten Einbindungsschritt" "$INSTALL_94" before_first_step_94 "$INSTALL_HEAD_94" "${INSTALL_HINT_94[@]}"
+assert_guarded "#94 AK94.1/AK94.2: Sichtbarkeit in der Fund-Ablage" "$GITWF_94" rule_section_94 without_paragraph "$VISIBILITY_HEAD_94" "${VISIBILITY_94[@]}"
+assert_guarded "#94 AK94.3/FS94.1: Formulierungsregel in der Fund-Ablage" "$GITWF_94" rule_section_94 without_paragraph "$WORDING_HEAD_94" "${WORDING_94[@]}"
+assert_guarded "#94 AK94.5: Hinweis in INSTALL.md vor dem ersten Einbindungsschritt" "$INSTALL_94" before_first_step_94 without_paragraph "$INSTALL_HEAD_94" "${INSTALL_HINT_94[@]}"
 
 # Hinweis ans Ende der Voraussetzungen verschoben, also hinter `gh repo create`
 late_94="$TMP_94/install-late.md"
-without_paragraph_94 "$INSTALL_94" "$INSTALL_HEAD_94" \
+without_paragraph "$INSTALL_94" "$INSTALL_HEAD_94" \
   | hint="$(only_paragraph_94 "$INSTALL_94" "$INSTALL_HEAD_94")" awk '/^## 2\. / { print ENVIRON["hint"]; print "" } 1' > "$late_94"
-assert_true "$([ -z "$(missing_94 "$(prerequisites_94 "$late_94")" "${INSTALL_HINT_94[@]}")" ] \
-    && [ -n "$(missing_94 "$(before_first_step_94 "$late_94")" "${INSTALL_HINT_94[@]}")" ]; echo $?)" \
+assert_true "$([ -z "$(missing_statements "$(prerequisites_94 "$late_94")" "${INSTALL_HINT_94[@]}")" ] \
+    && [ -n "$(missing_statements "$(before_first_step_94 "$late_94")" "${INSTALL_HINT_94[@]}")" ]; echo $?)" \
   "#94 AK94.5 (Mutation): Hinweis erst hinter dem ersten Einbindungsschritt → Guard rot"
 
 # ── AK94.4 · die Skills wiederholen die Regel nicht (den Verweis prüft #91 AK2.12) ────────────────────────────────────

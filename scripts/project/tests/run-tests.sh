@@ -2103,5 +2103,39 @@ assert_hint_94() {
 assert_hint_94 QUICKSTART.md '## 3. Factory einbinden' '### Weg A'
 assert_hint_94 README.md '## Wie man die Factory einbindet' '- **Neues Projekt:**'
 
+# ── #157 AK157.2: SECURITY.md nennt den vertraulichen Meldeweg ──
+echo ""
+echo "#157 SECURITY.md:"
+
+SECURITY_157="$FACTORY_ROOT/SECURITY.md"
+# assert_security_157 <beschreibung> <absatz-anfang> <aussage>… – vollständig; ohne den Absatz fehlt jede Aussage
+assert_security_157() {
+  local desc="$1" head="$2"
+  shift 2
+  assert_guarded "#157 AK157.2: SECURITY.md $desc" "$SECURITY_157" flat_286 without_paragraph "$head" "$@"
+}
+assert_security_157 'rät von öffentlichen Wegen ab' '**Bitte melde' \
+  'nicht über öffentliche GitHub-Issues, Pull Requests oder Diskussionen'
+assert_security_157 'nennt den Meldeweg' '- **GitHub Private Vulnerability Reporting' '„Security" → „Report a vulnerability"'
+assert_security_157 'nennt die benötigten Angaben' '- Art der Schwachstelle' \
+  'Art der Schwachstelle' 'Betroffene Datei, Skript oder Skill und Factory-Version' 'Schritte zum Reproduzieren' 'Mögliche Auswirkung'
+assert_security_157 'beschreibt die Reaktion' '- **Eingangsbestätigung' 'Eingangsbestätigung' 'innerhalb von 7 Tagen' 'sobald ein Fix veröffentlicht ist'
+assert_security_157 'beschreibt den Geltungsbereich' '- Ausführung fremder Inhalte' \
+  'Ausführung fremder Inhalte' 'Umgang mit Secrets und Zugangsdaten' 'Umgehung von Gates und Schutzmechanismen' \
+  'Daten, die aus einem Konsumenten ins Factory-Repo gelangen'
+assert_security_157 'grenzt den Geltungsbereich ab' '**Nicht im Geltungsbereich:**' 'Nicht im Geltungsbereich'
+assert_security_157 'beschreibt die Offenlegung' 'Bitte gib uns angemessene Zeit' 'bevor du sie öffentlich machst'
+own_side_426 project SECURITY.md
+assert_true "$?" "#157 AK157.2: SECURITY.md steht in OWNERSHIP.md auf Seite project"
+
+# AK157.6 im Eigenbetrieb: hier gilt die .gitignore dieses Repos, nicht nur das ausgelieferte Fragment
+assert_true "$([ "$(tracked_after_add "$FACTORY_ROOT/.gitignore")" = ".gitignore" ]; echo $?)" \
+  "#157 AK157.6: git add -A nimmt im Factory-Repo logs/vertraulich-<task-id>.md nicht auf"
+ignore_157="$(mktemp)"
+grep -vxF 'logs/' "$FACTORY_ROOT/.gitignore" > "$ignore_157"
+assert_contains_286 "$(tracked_after_add "$ignore_157")" 'logs/vertraulich-1.md' \
+  "#157 AK157.6 (Mutation): ohne 'logs/' in der .gitignore würde die Datei aufgenommen"
+rm -f "$ignore_157"
+
 # ─── Ergebnis ────────────────────────────────────────────────────────────────
 print_summary

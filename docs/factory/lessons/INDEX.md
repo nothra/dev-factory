@@ -80,6 +80,7 @@
 - Filter-Test: die Fixture muss alle anderen Filter passieren, je Verlustweg eine eigene, per Mutation belegt (aus Factory-Task #147, `/review`)
 - Wird ein Test eingeengt, die Zusagen über ihn (Kommentar, README, CHANGELOG: „in CI prüft“) mit anpassen (aus Factory-Task #147, `/review`)
 - Anleitung mit Befehlen: Blöcke wörtlich aus der Datei ausführen, auch den Abbruch samt der beschriebenen Reaktion; aufbauende Befehle mit `&&` verketten (aus Factory-Task #99, `/review` Runde 1–3)
+- Mutationsprobe über die geprüfte Aussage selbst ist tautologisch – Block über einen unabhängigen Anker entfernen (aus Factory-Task #157, `/review`)
 
 **[`lessons/build-tooling.md`](build-tooling.md)** – Wegwerf-/Debug-Artefakte und `.gitignore` · **Laden bei:** `/implement`, `/review` bei Wegwerf-Dateien und Ignore-Mustern
 
@@ -207,3 +208,4 @@
 - Hinweis „vor“ einem Schritt (Einbindung, Installation): alle Dokumente, die dorthin führen, per `git grep` suchen und im Spec-Scope nennen – `INSTALL.md` allein ließ Kurzanleitung und README aus (aus Factory-Task #94, Review/Security-Review) → `/requirements`, `/review` – bei Hinweis-, Warn- oder Zustimmungstexten
 - Skill startet einen lang laufenden Befehl: `timeout` und Weg über den Höchstwert nennen (aus Factory-Task #118, `/review` Runde 1) → `/implement`, `/review` – bei Skill-Anweisungen, die lang laufende Befehle starten
 - Neuer Aufrufweg (wer ruft wen): alte Aussagen in Kernprinzip, ADRs und der ganzen Zieldatei suchen (aus Factory-Task #118, `/review` Runde 1–2) → `/requirements`, `/architecture`, `/implement` – bei geändertem Aufrufweg zwischen Skill, Skript, Hook oder Agent
+- Eine Regel nach Fällen aufteilen: der Auffang-Fall behält seinen Weg (aus Factory-Task #157, `/review` Runde 2) → `/implement`, `/review` – beim Aufteilen einer Regel oder Schwelle in Fälle

@@ -9,7 +9,8 @@
 # assert_absent, grep_in, pipe_grep_q_lines, flat_286, label_drift_431, mk_feature_repo, mk_start_work_fixture_431,
 # run_start_work_431, ls_mode_matches, HAS_YQ/skip_yq, ci_job_block, cp_pipeline_libs, _mk_pipe_repo,
 # scaffold_310, commit_310, bare_factory_adr_426,
-# lessons_index_guard_44, node20_action_refs_43 und print_summary (Ergebnis-Fußzeile samt Exit-Code).
+# lessons_index_guard_44, node20_action_refs_43, missing_statements, fund_rule_section, without_paragraph, assert_guarded,
+# tracked_after_add und print_summary (Ergebnis-Fußzeile samt Exit-Code).
 GREEN='\033[0;32m'
 RED='\033[0;31m'
 NC='\033[0m'
@@ -66,6 +67,50 @@ assert_true() {
 # eingerückten Fortsetzungen wieder wirkungslos. Preis: Phrasen mit MEHREREN aufeinander
 # folgenden Leerzeichen sind über diesen Lesepfad nicht ankerbar.
 flat_286() { tr '\n' ' ' < "$1" | tr -s ' '; }
+
+# missing_statements <text> <aussage>… – je Aussage, die der Text nicht trägt, eine Zeile; leer = vollständig
+missing_statements() {
+  local text="$1" statement
+  shift
+  for statement in "$@"; do
+    grep_in "$text" -qF -- "$statement" || printf '%s\n' "$statement"
+  done
+}
+
+# fund_rule_section <git-workflow.md> – der Abschnitt „Fund-Ablage" bis zur nächsten Überschrift; leer, wenn er fehlt
+fund_rule_section() { awk '/^###? / { on = ($0 == "### Fund-Ablage: Factory oder Projekt") } on' "$1"; }
+
+# without_paragraph <datei> <absatz-anfang> – Datei ohne den Absatz, der so beginnt
+without_paragraph() { head="$2" awk -v RS= -v ORS='\n\n' 'index($0, ENVIRON["head"]) != 1' "$1"; }
+
+# assert_guarded <beschreibung> <datei> <abschnitts-funktion> <entfern-funktion> <anfang> <aussage>…
+# Realstand vollständig; ohne den Teil, der so beginnt, fehlt jede Aussage (keine wird anderswo im Abschnitt zufällig erfüllt)
+assert_guarded() {
+  local desc="$1" file="$2" section="$3" remove="$4" head="$5" missing mutant
+  shift 5
+  missing="$(missing_statements "$("$section" "$file")" "$@")"
+  assert_true "$([ -z "$missing" ]; echo $?)" "$desc vollständig${missing:+ – fehlt: ${missing//$'\n'/ | }}"
+  mutant="$(mktemp)"
+  "$remove" "$file" "$head" > "$mutant"
+  missing="$(missing_statements "$("$section" "$mutant")" "$@")"
+  assert_true "$([ -n "$("$section" "$mutant")" ] && [ "$missing" = "$(printf '%s\n' "$@")" ]; echo $?)" \
+    "$desc (Mutation): ohne '$head' wird jede Aussage als fehlend gemeldet"
+  rm -f "$mutant"
+}
+
+# tracked_after_add <ignore-datei> – Dateiliste eines frischen Repos mit logs/vertraulich-1.md nach `git add -A`, wobei nur
+# diese Datei als .gitignore gilt (Factory-Issue #157); geteilt, weil beide Suiten eine andere Ignore-Datei prüfen.
+tracked_after_add() {
+  local repo
+  repo="$(mktemp -d)" || return 1
+  git -C "$repo" init -q
+  cp "$1" "$repo/.gitignore"
+  mkdir "$repo/logs"
+  echo detail > "$repo/logs/vertraulich-1.md"
+  git -C "$repo" -c core.excludesFile=/dev/null add -A
+  git -C "$repo" ls-files
+  rm -rf "$repo"
+}
 
 # md_section <datei> <überschrift> – der Abschnitt ab der exakten `## `-Überschrift bis vor die nächste; leer, wenn sie fehlt.
 md_section() { heading="$2" awk '/^## / { on = ($0 == ENVIRON["heading"]) } on' "$1"; }

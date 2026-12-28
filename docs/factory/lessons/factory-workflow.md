@@ -1486,7 +1486,8 @@ Review-/Security-/Codify-Report in eine andere Zieldatei
 In der Session zu nothra/tch-gastro-services#345 wurde ein Out-of-Scope-Fund zweimal (nach Rework Runde 2, nach dem
 Security-Review) zunächst nur als interne Notiz/Vormerkung markiert – „separat geflaggt",
 „Hinweis-Ebene, kein Blocker" – statt in demselben Zug den kanonischen Seam aufzurufen
-(`create_issue_idempotent` oder `kleinfunde.md`-Eintrag, ADR-018/ADR-043). Die abschließenden
+(`create_issue_idempotent` oder `kleinfunde.md`-Eintrag, ADR-018/ADR-043; für Sicherheitsrisiken der Factory gilt
+stattdessen [`git-workflow.md` → „Fund-Ablage"](../guidelines/git-workflow.md), „Vertraulicher Weg"). Die abschließenden
 Task-/Review-Dateien zeigen zwar am Ende die korrekt verankerten Ergebnisse (Issues
 [nothra/tch-gastro-services#351](https://github.com/nothra/tch-gastro-services/issues/351)/[nothra/tch-gastro-services#353](https://github.com/nothra/tch-gastro-services/issues/353),
 ein `kleinfunde.md`-Eintrag) – diese Verankerung musste aber **nachträglich** von der
@@ -2181,3 +2182,10 @@ Review-Runde.
 zum alten Aufrufweg suchen: Kernprinzip und Prinzipien in `FACTORY.md`, ADRs und die ganze Zieldatei, nicht nur die
 geänderte Stelle. Eine gewollte Ausnahme steht in Spec und Scope.
 
+## Eine Regel nach Fällen aufteilen: der Auffang-Fall behält seinen Weg (aus Factory-Task #157, `/review` Runde 2)
+
+Eine Schwelle wurde nach Projekt- und Factory-Funden getrennt. Beim Nachziehen einer Überschrift in einem Skill bekam auch
+der Zweifelsfall den Zusatz „im Projekt“. Damit hatte jeder andere Zweifelsfall keinen beschriebenen Weg mehr.
+
+**Regel:** Wird ein Fall ausgegliedert, nur diesen Fall einschränken und jede Aufzählung oder Überschrift danach Glied für
+Glied lesen: Welcher bisher abgedeckte Fall fällt jetzt durch? Der Rest heißt „sonstiger …“.
