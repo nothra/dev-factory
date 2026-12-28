@@ -403,8 +403,8 @@ Healthcheck konfiguriert, prüft die Factory die laufende Umgebung ([5.3](#53-po
 
 Wenn du **jeden Schritt selbst fahren** willst (enger Blick auf ein heikles Feature, Lernen, oder
 ein Schritt braucht durchgehend dein Urteil), fährst du **Phase 2** Skill für Skill. **Phase 1**
-([Die zwei Phasen](#die-zwei-phasen-der-factory)) bleibt identisch zu Abschnitt 1: Der Einstieg (1.1: `start-work.sh` + `/requirements` + ggf. `/architecture`) ist
-derselbe; nur danach fährst du statt `run-pipeline.sh` die Schritte von Hand.
+([Die zwei Phasen](#die-zwei-phasen-der-factory)) bleibt identisch zu Abschnitt 1: Der Einstieg (1.1: `start-work.sh` +
+`/requirements` + ggf. `/architecture`) ist derselbe; nur danach fährst du statt `run-pipeline.sh` die Schritte von Hand.
 **Empfohlen: eine Task = eine Claude-Session** (Kontext-Hygiene, kein technisches Gate –
 Details und Ausnahmen in `docs/factory/guidelines/git-workflow.md` → „Eine Task = Eine Session").
 

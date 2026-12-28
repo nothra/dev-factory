@@ -10006,19 +10006,13 @@ assert_exit 1 "$?" "#103: pr-check-wait.sh – Lauf noch nicht abgeschlossen →
 rm -rf "$TMP_76"
 
 # ─── #81: Interrupt-Regel „Interrupt statt Rückfrage" in jedem Pipeline-Skill ──────────────────────
-# Unter FACTORY_RUN_MODE=AUTOMATIC beantwortet niemand eine Rückfrage: der Schritt endet still mit Exit 0, die Pipeline läuft am
-# offenen Punkt vorbei (Lauf zu #55, ADR-004). Jeder Skill, den run-pipeline.sh per run_skill aufruft, muss die Regel
-# tragen. Die Skill-Liste kommt aus run-pipeline.sh selbst – ein neu aufgerufener Skill ohne Regel macht den Guard rot.
+# Unter FACTORY_RUN_MODE=AUTOMATIC beantwortet niemand eine Rückfrage: der Schritt endet still mit Exit 0, die Pipeline
+# läuft am offenen Punkt vorbei (Lauf zu #55, ADR-004). Jeder Skill, den run-pipeline.sh per run_skill aufruft, muss die
+# Regel tragen. Die Skill-Liste kommt aus run-pipeline.sh selbst – ein neu aufgerufener Skill ohne Regel macht den Guard rot.
 echo ""
 echo "Interrupt-Regel in den Pipeline-Skills (#81):"
 
 INTERRUPT_RULE_ANCHOR_81='Unter `FACTORY_RUN_MODE=AUTOMATIC` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage'
-
-# pipeline_skills_81 <run-pipeline.sh> – die per run_skill aufgerufenen Skills, je Zeile einer, ohne Duplikate.
-# Jede Aufrufform zählt (`if run_skill "x"`, `… || run_skill "x"`), nicht nur der Zeilenanfang; Kommentarzeilen nicht.
-pipeline_skills_81() {
-  grep -vE '^[[:space:]]*#' "$1" 2>/dev/null | grep -oE 'run_skill "[a-z][a-z-]*"' | sed -E 's/^run_skill "(.*)"$/\1/' | sort -u
-}
 
 # interrupt_rule_block_81 <command-datei> – der Regel-Punkt: Ankerzeile plus eingerückte Folgezeilen (bis Leerzeile,
 # neuem Listenpunkt oder Überschrift). Nur in diesem Block zählen Interrupt-Skript, ADR- und Vorfall-Verweis.
@@ -10033,7 +10027,7 @@ interrupt_rule_block_81() {
 # `<skill>: <grund>`; Exit 1 bei Fund oder leerer Skill-Liste (fail-closed), sonst 0.
 interrupt_rule_guard_81() {
   local skills skill file block rc=0
-  skills="$(pipeline_skills_81 "$1")"
+  skills="$(pipeline_skills "$1")"
   if [ -z "$skills" ]; then
     echo "keine run_skill-Aufrufe in $1 gefunden (fail-closed)"
     return 1
@@ -10070,7 +10064,7 @@ TMP_81="$(mktemp -d)"
 # AK1–AK4: der Guard auf dem echten Stand
 guard_out_81="$(interrupt_rule_guard_81 "$ORCHESTRATOR_81" "$COMMANDS_81")"
 assert_true "$?" "#81: jeder per run_skill aufgerufene Skill trägt die Interrupt-Regel${guard_out_81:+ – $guard_out_81}"
-skills_81="$(pipeline_skills_81 "$ORCHESTRATOR_81")"
+skills_81="$(pipeline_skills "$ORCHESTRATOR_81")"
 for skill_81 in implement review test refactor security-review codify pr-shepherd; do
   assert_true "$(grep_in "$skills_81" -qxF "$skill_81"; echo $?)" "#81: Skill-Liste aus run-pipeline.sh enthält /$skill_81"
 done
@@ -10088,7 +10082,7 @@ assert_contains_286 "$(flat_286 "$COMMANDS_81/pr-shepherd.md")" 'endet sonst als
 printf '%s\n' '# in run_skill() erwähnt' '# run_skill "kommentar" "$TASK_ID"' 'run_skill() {' 'run_skill "alpha" "$TASK_ID"' \
   '  run_skill "beta" "$TASK_ID"' 'if run_skill "gamma" "$TASK_ID"; then' '  true || run_skill "delta" "$TASK_ID"' \
   'run_skill "alpha" "$TASK_ID"' > "$TMP_81/pipeline.sh"
-assert_true "$([ "$(pipeline_skills_81 "$TMP_81/pipeline.sh" | tr '\n' ' ')" = 'alpha beta delta gamma ' ]; echo $?)" \
+assert_true "$([ "$(pipeline_skills "$TMP_81/pipeline.sh" |tr '\n' ' ')" = 'alpha beta delta gamma ' ]; echo $?)" \
   "#81: Skill-Liste = genau die run_skill-Aufrufe (auch if/||, eingerückt, dedupliziert, ohne Definition/Kommentar)"
 # AK4: neu aufgerufener Skill ohne Regel → rot mit Skill-Namen
 mkdir -p "$TMP_81/new"

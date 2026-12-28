@@ -58,7 +58,7 @@ Schritt 5: /security-review
 Schritt 6: /codify
 Schritt 7: /pr-shepherd'
 assert_true "$([ "$(grep -oE '\["Schritt [0-9]+: /[a-z-]+' "$FACTORY_ROOT_118/docs/factory/OPERATING.md" | cut -c3-)" = "$want_steps_118" ]; echo $?)" \
-  "#118 AK11: OPERATING.md nennt die Schritte in der Reihenfolge des Skripts"
+  "#118 AK11: OPERATING.md nennt die Schritte in der festen Soll-Reihenfolge"
 
 REPO_118="$TMP_118/repo"
 

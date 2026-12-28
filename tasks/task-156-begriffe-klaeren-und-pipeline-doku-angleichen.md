@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -80,6 +80,16 @@ dazu ausgelöste Interrupt `MISSING_INFO` ist damit aufgelöst.
   sind nach Sichtprüfung abgenommen, AK156.11), Überschrift „Pipeline-Übersicht" (Verweisziel und Test-Anker), eigene
   Einträge für „Betriebsart" und „Interrupt" (nicht verlangt), gemeinsamer Test-Helfer mit `run-tests.sh`, Trennlinie in
   `factory-lock-157-tests.sh`.
+
+### Refactoring (`/refactor`)
+- Die beiden Kopien der Skill-Ermittlung aus `run-pipeline.sh` (#81-Guard und Testgruppe 156) sind jetzt der Helfer
+  `pipeline_skills` in `scripts/checks/tests/lib/assert-helpers.sh`. Damit ist der oben offene Punkt „gemeinsamer
+  Test-Helfer" erledigt.
+- Kosmetik aus dem Review: Testname in `factory-lock-118-tests.sh` (feste Soll-Reihenfolge), zwei Umbrüche in
+  `run-tests.sh` und `OPERATING.md`.
+- Nicht zusammengelegt: die Suchmuster für alte Begriffe (Testgruppe 156 und Projekt-Suite). In `lib/` träfe sie der
+  Guard „AK14: auch die Test-Suite nutzt den früheren Variablennamen nicht mehr".
+- Die übrigen „bewusst offen"-Punkte bleiben unverändert; keine neuen Funde außerhalb des Diffs.
 
 ## Testunabhängigkeit
 - Tests: Sub-Agent factory-test

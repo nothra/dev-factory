@@ -110,14 +110,12 @@ echo "Factory-Issue #156: FACTORY_RUN_MODE in Skript und Skills:"
 
 # run_mode_156 <run-pipeline.sh> – die Zuweisung vor dem claude-Aufruf, z. B. FACTORY_RUN_MODE=AUTOMATIC
 run_mode_156() { grep -vE '^[[:space:]]*#' "$1" | grep -oE '[A-Z_]+=[A-Z0-9]+ claude --print' | sed 's/ claude --print$//' | sort -u; }
-# skills_156 <run-pipeline.sh> – die per run_skill aufgerufenen Skills, je Zeile einer
-skills_156() { grep -vE '^[[:space:]]*#' "$1" | grep -oE 'run_skill "[a-z-]+"' | cut -d'"' -f2 | sort -u; }
 # mode_drift_156 <run-pipeline.sh> <commands-verzeichnis> – je Pipeline-Skill ohne die Interrupt-Regel zum Wert des Skripts
 # eine Zeile; ohne ermittelbaren Wert oder Skill eine Meldung (fail-closed)
 mode_drift_156() {
   local mode skills skill
   mode="$(run_mode_156 "$1")"
-  skills="$(skills_156 "$1")"
+  skills="$(pipeline_skills "$1")"
   if [ -z "$mode" ] || [ -z "$skills" ]; then echo "nichts zu vergleichen"; return; fi
   for skill in $skills; do
     grep -qF -- "Unter \`$mode\` (nicht-interaktiv) niemals" "$2/$skill.md" 2>/dev/null || echo "$skill"
@@ -127,7 +125,7 @@ assert_true "$([ "$(run_mode_156 "$PIPELINE")" = "$MODE_156" ]; echo $?)" "#156 
 drift_156="$(mode_drift_156 "$PIPELINE" "$COMMANDS_156" | tr '\n' ' ')"
 assert_true "$([ -z "$drift_156" ]; echo $?)" "#156 FS4: jeder Pipeline-Skill kennt Name und Wert aus dem Skript${drift_156:+ – abweichend: $drift_156}"
 sed 's/FACTORY_RUN_MODE=AUTOMATIC claude/FACTORY_ANDERS=1 claude/' "$PIPELINE" > "$TMP_156/anders.sh"
-assert_true "$([ "$(mode_drift_156 "$TMP_156/anders.sh" "$COMMANDS_156")" = "$(skills_156 "$PIPELINE")" ]; echo $?)" \
+assert_true "$([ "$(mode_drift_156 "$TMP_156/anders.sh" "$COMMANDS_156")" = "$(pipeline_skills "$PIPELINE")" ]; echo $?)" \
   "#156 FS4 (Mutation): ein anderer Name im Skript macht den Vergleich für jeden Pipeline-Skill rot"
 sed 's/ claude --print/ claude/' "$PIPELINE" > "$TMP_156/leer.sh"
 assert_true "$([ "$(mode_drift_156 "$TMP_156/leer.sh" "$COMMANDS_156")" = 'nichts zu vergleichen' ]; echo $?)" \
