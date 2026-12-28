@@ -30,7 +30,7 @@ laufen, nicht mehr je PR (Entscheidung des Menschen, 2026-12-28).
 <!-- Fragen, die noch geklärt werden müssen -->
 
 ## Review-Findings
-<!-- Wird durch /review befüllt -->
+Runde 1: NEEDS_REWORK, ein wichtiges Finding (Zuständigkeit für einen roten Tageslauf) und sieben Nitpicks; Details in `review-164.md`.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
