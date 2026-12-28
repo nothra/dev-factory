@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Ausnutzbare Schwachstellen der Factory werden vertraulich über GitHub Private Vulnerability Reporting gemeldet statt als
@@ -76,6 +76,8 @@ Entscheidung: Factory-ADR-043, Nachtrag 2026-12-28 (Decision 6–10). Kein neuer
 
 ## Codify-Notizen
 Siehe `tasks/codify-157.md`.
+
+PR-Shepherd 2026-12-28: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `feature/157-vertraulichen-meldeweg-fuer-schwachstellen-festlegen`
