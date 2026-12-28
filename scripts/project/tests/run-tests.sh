@@ -1496,22 +1496,61 @@ done
 # ci_trigger_findings_164 <workflow-datei> – gibt je fehlendem Auslöser dessen Namen aus; leer = alle vorhanden
 ci_trigger_findings_164() {
   [ "$(yq '.on.schedule | length' "$1")" = 1 ] || echo ein-zeitplan
-  grep_in "$(yq '.on.schedule[0].cron' "$1")" -qE '^[0-9]+ [0-9]+ \* \* \*$' || echo taeglich
+  grep_in "$(yq '.on.schedule[0].cron' "$1")" -qE '^([0-9]|[1-5][0-9]) ([0-9]|1[0-9]|2[0-3]) \* \* \*$' || echo taeglich
   [ "$(yq '.on | has("workflow_dispatch")' "$1")" = true ] || echo handstart
 }
 if [ "$HAS_YQ" = 1 ]; then
   findings_164="$(ci_trigger_findings_164 "$PCI_431")"
   assert_true "$([ -z "$findings_164" ]; echo $?)" "#164 AK1: ci.yml startet nach genau einem täglichen Zeitplan und von Hand ${findings_164:+– fehlt: $findings_164}"
   mut_164="$(mktemp)"
-  for mutation_164 in 'ein-zeitplan|.on.schedule += [{"cron": "1 1 * * *"}]' 'taeglich|.on.schedule[0].cron = "43 3 * * 1"' \
-      'handstart|del(.on.workflow_dispatch)'; do
+  # Erwartete Funde|yq-Ausdruck; ohne Zeitplan fehlt auch der tägliche Rhythmus. Die letzten beiden sind gültige Grenzwerte.
+  for mutation_164 in 'ein-zeitplan |.on.schedule += [{"cron": "1 1 * * *"}]' 'ein-zeitplan taeglich |del(.on.schedule)' \
+      'taeglich |.on.schedule[0].cron = "43 3 * * 1"' 'taeglich |.on.schedule[0].cron = "60 3 * * *"' \
+      'taeglich |.on.schedule[0].cron = "43 24 * * *"' 'handstart |del(.on.workflow_dispatch)' \
+      '|.on.schedule[0].cron = "0 0 * * *"' '|.on.schedule[0].cron = "59 23 * * *"'; do
     yq "${mutation_164#*|}" "$PCI_431" > "$mut_164"
-    assert_true "$([ "$(ci_trigger_findings_164 "$mut_164")" = "${mutation_164%%|*}" ]; echo $?)" "#164 Auslöser-Guard ${mutation_164%%|*} (Mutation): die verletzende Kopie macht genau diesen Guard rot"
+    actual_164="$(ci_trigger_findings_164 "$mut_164" | tr '\n' ' ')"
+    assert_true "$([ "$actual_164" = "${mutation_164%%|*}" ]; echo $?)" \
+      "#164 Auslöser-Guard (Mutation) ${mutation_164#*|} → Funde: [${mutation_164%%|*}] (Ist: [$actual_164])"
+  done
+
+  # Ein übersprungener Required Check gilt GitHub als bestanden: die Bedingung des macOS-Jobs darf nicht auf lint oder
+  # project-self-test übergreifen, sonst wäre ein PR ungeprüft mergebar.
+  # conditional_required_jobs_164 <workflow-datei> – Required Jobs mit if/needs oder ganz fehlende; leer = keine
+  conditional_required_jobs_164() {
+    local job
+    for job in lint project-self-test; do
+      [ "$(JOB="$job" yq '.jobs[strenv(JOB)] | (has("runs-on") and (has("if") | not) and (has("needs") | not))' "$1")" = true ] || echo "$job"
+    done
+  }
+  conditional_164="$(conditional_required_jobs_164 "$PCI_431")"
+  assert_true "$([ -z "$conditional_164" ]; echo $?)" \
+    "#164 AK2: lint und project-self-test laufen bei jedem Auslöser ohne Bedingung ${conditional_164:+– bedingt: $conditional_164}"
+  for mutation_164 in "lint|.jobs.lint.if = \"github.event_name == 'schedule'\"" \
+      'project-self-test|.jobs["project-self-test"].needs = "factory-self-test-macos"'; do
+    yq "${mutation_164#*|}" "$PCI_431" > "$mut_164"
+    assert_true "$([ "$(conditional_required_jobs_164 "$mut_164")" = "${mutation_164%%|*}" ]; echo $?)" \
+      "#164 AK2 (Mutation): bedingter Required Job ${mutation_164%%|*} wird gemeldet"
   done
   rm -f "$mut_164"
 else
-  skip_yq "#164 AK1: Auslöser von ci.yml"
+  skip_yq "#164 AK1/AK2: Auslöser von ci.yml, Required Jobs ohne Bedingung"
 fi
+# AK3: Die Doku nennt den neuen Auslöser, und OWNERSHIP.md zählt genau die Jobs auf, die ci.yml hat.
+# owned_ci_jobs_164 <ownership-datei> – Jobnamen aus der ci.yml-Zeile, sortiert wie jobs_of_431
+owned_ci_jobs_164() {
+  grep -F '| project | `.github/workflows/ci.yml` |' "$1" | grep -oE '`[a-z0-9-]+`' | tr -d '`' | sort | tr '\n' ' '
+}
+owned_164="$(owned_ci_jobs_164 "$FACTORY_ROOT/docs/factory/OWNERSHIP.md")"
+assert_true "$([ "$owned_164" = "$(jobs_of_431 "$PCI_431")" ]; echo $?)" \
+  "#164 AK3: OWNERSHIP.md nennt genau die Jobs aus ci.yml (Ist: $owned_164)"
+for doc_164 in 'docs/factory/OWNERSHIP.md|(Hinweis-Job, täglich und per Handstart' \
+    'docs/factory/adr/067-preflight-erweiterungspunkt-nur-warnend.md|nur noch über `schedule` (täglich, `main`) und `workflow_dispatch`' \
+    'docs/specs/spec-55-suite-im-linux-container.md|> **Überholt durch #164:** Der Auslöser aus AK-H1 und AK-H2 gilt nicht mehr.' \
+    'CHANGELOG.md|**macOS-Hinweis-Job läuft täglich statt je PR (#164'; do
+  grep -qF -- "${doc_164#*|}" "$FACTORY_ROOT/${doc_164%%|*}"
+  assert_exit 0 "$?" "#164 AK3: ${doc_164%%|*} nennt den neuen Auslöser des macOS-Jobs"
+done
 assert_true "$(grep -qF 'factory-self-test-macos' "$FACTORY_ROOT/docs/factory/adr/029-branch-protection-main-ruleset.md"; [ $? -ne 0 ]; echo $?)" \
   "#55 AK-H3 (Stellvertreter): ADR-029 führt den macOS-Job nicht als Required Check – das serverseitige Ruleset selbst prüft dieser Test nicht"
 own_side_426 project .github/workflows/ci.yml
