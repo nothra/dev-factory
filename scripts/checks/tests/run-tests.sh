@@ -10082,7 +10082,7 @@ assert_contains_286 "$(flat_286 "$COMMANDS_81/pr-shepherd.md")" 'endet sonst als
 printf '%s\n' '# in run_skill() erwähnt' '# run_skill "kommentar" "$TASK_ID"' 'run_skill() {' 'run_skill "alpha" "$TASK_ID"' \
   '  run_skill "beta" "$TASK_ID"' 'if run_skill "gamma" "$TASK_ID"; then' '  true || run_skill "delta" "$TASK_ID"' \
   'run_skill "alpha" "$TASK_ID"' > "$TMP_81/pipeline.sh"
-assert_true "$([ "$(pipeline_skills "$TMP_81/pipeline.sh" |tr '\n' ' ')" = 'alpha beta delta gamma ' ]; echo $?)" \
+assert_true "$([ "$(pipeline_skills "$TMP_81/pipeline.sh" | tr'\n' ' ')" = 'alpha beta delta gamma ' ]; echo $?)" \
   "#81: Skill-Liste = genau die run_skill-Aufrufe (auch if/||, eingerückt, dedupliziert, ohne Definition/Kommentar)"
 # AK4: neu aufgerufener Skill ohne Regel → rot mit Skill-Namen
 mkdir -p "$TMP_81/new"
