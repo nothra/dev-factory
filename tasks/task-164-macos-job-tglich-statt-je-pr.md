@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -36,6 +36,11 @@ Runde 2: APPROVED, nur Nitpicks; Details in `review-164.md`.
 
 ## Testunabhängigkeit
 - Tests: Sub-Agent factory-test
+
+## Refactoring-Notizen
+- `run-tests.sh`: Bedingung im Guard für Required Jobs in die Variable `is_unconditional` gezogen (Zeile war rund 150 Zeichen lang).
+- `ci.yml`, `run-tests.sh`: Kommentare nennen nur noch die weiter geltenden Spec-55-Kriterien AK-H1/H3/H4.
+- Vorher und nachher gleich: Projekt-Suite 696 grün, ausgelieferte Suite 4295 grün, 0 rot.
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->

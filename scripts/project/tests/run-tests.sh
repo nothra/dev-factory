@@ -1475,7 +1475,7 @@ for doc_55 in "$FACTORY_ROOT/docs/factory/PROJECT-CONTEXT.md" "$FACTORY_ROOT/fac
   done
 done
 
-# ── CI: macOS-Job nur als Hinweis (#55 AK-H1…H4), täglich und per Handstart statt je PR (Factory-Issue #164) ──
+# ── CI: macOS-Job nur als Hinweis (#55 AK-H1/H3/H4), täglich und per Handstart statt je PR (Factory-Issue #164) ──
 JOB_MAC_55="$(ci_job_block factory-self-test-macos "$PCI_431")"
 MAC_IF_164="    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'"
 # macos_job_findings_55 <job-block> – gibt je fehlender Eigenschaft deren Namen aus; leer = alle vorhanden
@@ -1518,9 +1518,9 @@ if [ "$HAS_YQ" = 1 ]; then
   # project-self-test übergreifen, sonst wäre ein PR ungeprüft mergebar.
   # conditional_required_jobs_164 <workflow-datei> – Required Jobs mit if/needs oder ganz fehlende; leer = keine
   conditional_required_jobs_164() {
-    local job
+    local job is_unconditional='has("runs-on") and (has("if") | not) and (has("needs") | not)'
     for job in lint project-self-test; do
-      [ "$(JOB="$job" yq '.jobs[strenv(JOB)] | (has("runs-on") and (has("if") | not) and (has("needs") | not))' "$1")" = true ] || echo "$job"
+      [ "$(JOB="$job" yq ".jobs[strenv(JOB)] | ($is_unconditional)" "$1")" = true ] || echo "$job"
     done
   }
   conditional_164="$(conditional_required_jobs_164 "$PCI_431")"
