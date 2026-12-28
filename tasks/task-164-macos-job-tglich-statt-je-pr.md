@@ -4,10 +4,10 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Codify ausgeführt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Der CI-Job `factory-self-test-macos` wird bei PRs oft abgebrochen, weil GitHub keinen macOS-Runner zuteilt (20 von 76 Jobs
@@ -43,7 +43,10 @@ Runde 2: APPROVED, nur Nitpicks; Details in `review-164.md`.
 - Vorher und nachher gleich: Projekt-Suite 696 grün, ausgelieferte Suite 4295 grün, 0 rot.
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Eine neue Lesson (CI-Job ohne Runner erkennen); Begründung in `codify-164.md`.
+
+## Abschluss-Notizen
+2026-12-28: Alle Schritte durchlaufen, Security-Review PASSED. Nachtest nach dem Merge: macOS-Job einmal von Hand starten.
 
 ---
 Branch: `chore/164-macos-job-tglich-statt-je-pr`
