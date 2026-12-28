@@ -2161,3 +2161,23 @@ Kleinfund ein; der Hinweis kam erst nach dem Security-Review dazu und lief an Re
 **Regel:** Verlangt ein AK einen Hinweis „vor“ einem Schritt, vor dem Schreiben der Spec per `git grep` alle Dokumente suchen,
 die zu diesem Schritt führen (z. B. nach dem Befehl selbst), und jedes im Scope nennen oder begründet ausschließen.
 
+### Skill startet einen lang laufenden Befehl: Zeitlimit mitgeben (aus Factory-Task #118, `/review` Runde 1)
+
+`pipeline.md` wies an, `run-pipeline.sh` „im Hintergrund" zu starten, ohne `timeout`. Das Bash-Werkzeug beendet auch
+Hintergrundbefehle am Zeitlimit (Stand der Task: 10 Minuten ohne Angabe, höchstens 2 Stunden). Ein normaler Lauf wäre
+mitten in einem Schritt abgebrochen.
+
+**Regel:** Weist ein Skill an, einen Befehl auszuführen, der länger als das Standard-Zeitlimit dauern kann, nennt er das
+`timeout` und den Weg für Läufe über dem Höchstwert. Die Werte aus der aktuellen Werkzeugbeschreibung nehmen, nicht aus
+dem Gedächtnis.
+
+### Neuer Aufrufweg: alte Aussagen zum Aufrufweg mitprüfen (aus Factory-Task #118, `/review` Runde 1–2)
+
+Seit Task 118 startet `/pipeline` das Skript. Die Einleitung des Skills sagte weiter, das Skript rufe den Skill auf, und
+`FACTORY.md` verbot ohne Ausnahme „Agenten rufen keine Bash-Pipelines auf". Jede der zwei Stellen kostete eine
+Review-Runde.
+
+**Regel:** Ändert eine Task, wer wen aufruft (Skill, Skript, Hook, Agent), in der Spec-Phase per `git grep` die Aussagen
+zum alten Aufrufweg suchen: Kernprinzip und Prinzipien in `FACTORY.md`, ADRs und die ganze Zieldatei, nicht nur die
+geänderte Stelle. Eine gewollte Ausnahme steht in Spec und Scope.
+

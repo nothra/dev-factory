@@ -3380,17 +3380,6 @@ rm -rf "$DFR"
 
 # End-to-End über run-pipeline --dry-run (nur mit yq, ADR-009-Prerequisite).
 if [ "$HAS_YQ" = 1 ]; then
-  # gemeinsames Scaffolding einer minimalen Pipeline-Repo-Kopie
-  _mk_pipe_repo() {
-    mkdir -p "$1/scripts/checks" "$1/scripts/lib" "$1/tasks" "$1/docs/factory" "$1/docs/specs"
-    cp "$PIPELINE" "$1/scripts/"
-    cp "$SCRIPTS_DIR/metrics.sh" "$1/scripts/"  # run-pipeline ruft metrics.sh im EXIT-Trap (ADR-045)
-    cp "$CHECKS_DIR/config-validation-check.sh" "$1/scripts/checks/"
-    cp_pipeline_libs "$1"
-    cp "$DEFAULTS" "$1/"
-    echo "# ctx" > "$1/docs/factory/PROJECT-CONTEXT.md"
-  }
-
   # E2E-1: review mit kleinem Diff → light; security-review + test bleiben; CLAUDE_MODEL sticht.
   RVO="$(mktemp -d)"; RVW="$(mktemp -d)"
   git init -q --bare "$RVO/origin.git"
@@ -5388,47 +5377,7 @@ rm -rf "$TMP_AK7_310"
 echo ""
 echo "#310 E2E: Report-Guard honoriert nur einen im Aufruf entstandenen Verdict:"
 
-# scaffold_310 <dir> <task_id> – Wegwerf-Repo mit der ECHTEN run-pipeline.sh, Skill-Mocks und
-# no-op-`sleep` (der Retry-Backoff aus run_skill würde die Suite sonst 30 s pro Fehl-Lauf
-# blockieren). Die Skill-Dateien tragen einen SKILL-<name>-Marker: daran erkennt der
-# `claude`-Stub im Prompt, welches Skill gerade läuft ('SKILL-review' ist kein Teilstring von
-# 'SKILL-security-review'). Der Aufrufer legt danach Report-Dateien + Stub an und committet.
-#
-# Die Repo-Kopie selbst kommt aus `_mk_pipe_repo` (oben, nothra/tch-gastro-services#197-Block) – dort steht die
-# kanonische Liste der Dateien, die run-pipeline.sh zum Starten braucht; hier wird nur die
-# Differenz ergänzt (Interrupt-Pfad, Skill-Mocks, Task-Datei, sleep-Stub). Kein paralleler
-# Zweitaufbau derselben Struktur (Lesson testing.md, nothra/tch-gastro-services#240/#267).
-# Abhängigkeit: `_mk_pipe_repo` wird im `if [ "$HAS_YQ" = 1 ]`-Zweig definiert – wie alle
-# Aufrufstellen von scaffold_310 unten.
-scaffold_310() {
-  local dir="$1" task_id="$2" s
-  _mk_pipe_repo "$dir"
-  mkdir -p "$dir/.claude/commands" "$dir/bin"
-  cp "$CHECKS_DIR/interrupt-check.sh" "$dir/scripts/checks/"
-  cp "$SCRIPTS_DIR/raise-interrupt.sh" "$dir/scripts/"
-  for s in implement review test refactor security-review codify; do
-    printf '# SKILL-%s mock\n' "$s" > "$dir/.claude/commands/$s.md"
-  done
-  printf '# Task %s: report-guard\n' "$task_id" > "$dir/tasks/task-${task_id}-guard.md"
-  mk_spec_fixture "$dir" "$task_id"
-  printf '#!/bin/sh\nexit 0\n' > "$dir/bin/sleep"; chmod +x "$dir/bin/sleep"
-  # gh immer fehlschlagen lassen (nothra/tch-gastro-services#314-Nitpick, Review-Runde-1-Finding): run_310() setzt
-  # "$dir/bin" vor den Rest von PATH, damit reicht ein Stub, um den ambienten System-`gh`
-  # zu überschatten. Ohne ihn hinge der EXIT-Trap-Aufruf von `metrics.sh --quiet --publish`
-  # (ADR-045) an der lokalen gh-Installation/-Authentifizierung – heute folgenlos, weil der
-  # Bare-Remote dieser Wegwerf-Repos keinen bekannten GitHub-Host hat (gh scheitert sofort),
-  # aber eine unausgesprochene Umgebungsannahme statt einer deterministischen Fixture.
-  printf '#!/bin/sh\nexit 1\n' > "$dir/bin/gh"; chmod +x "$dir/bin/gh"
-}
-
-# commit_310 <dir> – Wegwerf-Repo committen (preflight_checks verlangt einen sauberen Baum).
-# Explizite git-Identität: ohne sie schlägt der Commit in einer identitätslosen Umgebung
-# fehl (Lesson testing.md, nothra/tch-gastro-services#265).
-commit_310() {
-  git -C "$1" init -q
-  git -C "$1" -c user.email=t@t -c user.name=t add . >/dev/null 2>&1
-  git -C "$1" -c user.email=t@t -c user.name=t commit -q -m init
-}
+# scaffold_310/commit_310 (Wegwerf-Repo mit echter run-pipeline.sh und Skill-Mocks): lib/assert-helpers.sh
 
 # run_310 <dir> <task_id> – echter Pipeline-Lauf im Wegwerf-Repo; Ausgabe in OUT_310,
 # Exit-Code in RC_310 (Globals, weil eine Command Substitution den Exit-Code verschluckt).
@@ -6312,11 +6261,11 @@ if [ "$HAS_YQ" = 1 ]; then
   # registriert sein – Positionsvergleich der beiden echten Zeilen, kein Präsenz-Grep (Lesson
   # factory-workflow.md, "Reihenfolge-/Präsenz-Guards: Kommando ≠ Prosa-Erwähnung").
   preflight_call_line_314=$(grep -n '^preflight_checks$' "$PIPELINE" | head -1 | cut -d: -f1)
-  trap_line_314=$(grep -n 'trap measure_process_metrics_on_exit EXIT' "$PIPELINE" | head -1 | cut -d: -f1)
+  trap_line_314=$(grep -n 'trap on_pipeline_exit EXIT' "$PIPELINE" | head -1 | cut -d: -f1)
   assert_true "$([ -n "$preflight_call_line_314" ] && [ -n "$trap_line_314" ] && [ "$trap_line_314" -gt "$preflight_call_line_314" ]; echo $?)" \
     "#314: Trap-Registrierung steht NACH dem preflight_checks-Aufruf"
 
-  # commit_314_pushed <dir> <origin> – wie commit_310 (oben, nothra/tch-gastro-services#310-Block), zusätzlich MIT
+  # commit_314_pushed <dir> <origin> – wie commit_310 (lib/assert-helpers.sh), zusätzlich MIT
   # gepushtem origin-Remote: die Endzustands-Verifikation (ADR-040) verlangt "sauber, gepusht"
   # für ein grünes Ende – ohne Remote bräche AK1/AK3 schon dort ab, nicht an der Messung.
   commit_314_pushed() {
@@ -6376,8 +6325,8 @@ STUB_314A
   # Retry-Pfad aus nothra/tch-gastro-services#310/#312.
   TMP_314B2="$(mktemp -d)"
   scaffold_310 "$TMP_314B2" 901
-  awk '/^trap measure_process_metrics_on_exit EXIT$/{next} {print}' "$PIPELINE" > "$TMP_314B2/scripts/run-pipeline.sh"
-  assert_true "$([ "$(grep -c 'trap measure_process_metrics_on_exit EXIT' "$TMP_314B2/scripts/run-pipeline.sh")" -eq 0 ]; echo $?)" \
+  awk '/^trap on_pipeline_exit EXIT$/{next} {print}' "$PIPELINE" > "$TMP_314B2/scripts/run-pipeline.sh"
+  assert_true "$([ "$(grep -c 'trap on_pipeline_exit EXIT' "$TMP_314B2/scripts/run-pipeline.sh")" -eq 0 ]; echo $?)" \
     "#314 AK2: Mutation greift wirklich (Trap-Registrierung entfernt)"
   printf '#!/bin/sh\nexit 1\n' > "$TMP_314B2/bin/claude"; chmod +x "$TMP_314B2/bin/claude"
   commit_310 "$TMP_314B2"
@@ -7537,7 +7486,7 @@ CSV341
   # ── Fehlerszenario 2 (spec-334): Lauf bricht vorzeitig ab (hier: Quality-Gate „Tests"
   # scheitert nach Phase 1) – die bis dahin angefallene Telemetrie (der /implement-Schritt)
   # wird trotzdem persistiert. Das ist NICHT der reguläre Aufrufort zwischen /codify und
-  # /pr-shepherd, sondern ausschließlich der EXIT-Trap-Fallback (measure_process_metrics_on_exit).
+  # /pr-shepherd, sondern ausschließlich der EXIT-Trap-Fallback (on_pipeline_exit).
   TMP_334I="$(mktemp -d)"; TMP_334I_ORIGIN="$(mktemp -d)"
   scaffold_310 "$TMP_334I" 912
   cp "$TELE_FIXTURE" "$TMP_334I/bin/otel-fixture.txt"

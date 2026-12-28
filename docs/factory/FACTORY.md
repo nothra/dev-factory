@@ -10,6 +10,8 @@ qualitativ hochwertige Softwareentwicklung mit KI-Unterstützung.
 
 > Deterministische Skripte orchestrieren nicht-deterministische Agenten-Schritte – nie umgekehrt.
 > Bash ruft Agenten auf. Agenten rufen keine Bash-Pipelines auf.
+> Einzige Ausnahme: Auf Wunsch des Benutzers startet eine interaktive Session `scripts/run-pipeline.sh` über `/pipeline`;
+> ein Skill innerhalb des Laufs nie.
 
 ---
 

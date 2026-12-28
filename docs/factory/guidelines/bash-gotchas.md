@@ -395,7 +395,7 @@ Standalone-Tests und einer echten Mutation (`return`-Zeilen aus dem Skript entfe
 blieb erhalten) widerlegt.
 
 **Bit uns:** nothra/tch-gastro-services#314 – ein Review-Sub-Agent behauptete, `return "$_exit_code"` am Ende von
-`measure_process_metrics_on_exit()` (`run-pipeline.sh`) sei „empirisch geprüft" tragend für den
+`measure_process_metrics_on_exit()` (`run-pipeline.sh`, heute `on_pipeline_exit`) sei „empirisch geprüft" tragend für den
 Exit-Code-Erhalt. Zwei unabhängige Gegenproben (Koordinator-Session + separate Review-Runde)
 widerlegten das (siehe `docs/factory/lessons/factory-workflow.md` → „Review-Sub-Agent kann eine
 falsche Bash-/Shell-Verhaltensbehauptung als 'empirisch geprüft' ausgeben").
