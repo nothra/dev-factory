@@ -2110,12 +2110,10 @@ echo "#157 SECURITY.md:"
 SECURITY_157="$FACTORY_ROOT/SECURITY.md"
 # security_missing_157 <datei> <aussage>… – je fehlender Aussage eine Zeile; eine fehlende Datei meldet jede
 security_missing_157() {
-  local text="" statement
+  local text=""
   [ -r "$1" ] && text="$(flat_286 "$1")"
   shift
-  for statement in "$@"; do
-    grep_in "$text" -qF -- "$statement" || printf '%s\n' "$statement"
-  done
+  missing_statements "$text" "$@"
 }
 # assert_security_157 <beschreibung> <absatz-anfang> <aussage>… – vollständig; ohne den Absatz fehlt jede Aussage
 assert_security_157() {

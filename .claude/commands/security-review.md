@@ -120,14 +120,14 @@ in einer Textdatei verschwindet. Nur ein reiner Nitpick ohne Sicherheitsrelevanz
 Zeilen", Doku-Drift) folgt Schritt B.
 
 Ein Sicherheitsrisiko **der Factory** folgt keinem der beiden Schritte: Es gilt „Fund-Ablage: Factory oder Projekt" →
-„Vertraulicher Weg" in derselben Datei, auch wenn unklar ist, ob es ausnutzbar ist.
+„Vertraulicher Weg" in derselben Datei.
 
 **Wohin** (Factory oder Projekt, Konsument oder Eigenbetrieb) entscheidet allein die Regel in
 `docs/factory/guidelines/git-workflow.md` → „Fund-Ablage: Factory oder Projekt" – dort stehen auch
 `create_factory_issue` für Factory-Funde im Konsumenten und die Auswertung seines Exit-Codes. Ein
 Security-Fund beschreibt die Schwachstelle, zitiert aber nie das Secret selbst (die Inhaltsprüfung lehnt sonst ab).
 
-**A – Sicherheitsrisiko / Zweifelsfall:** autonom über den zentralen Seam anlegen, weiterhin
+**A – Sicherheitsrisiko im Projekt / Zweifelsfall im Projekt:** autonom über den zentralen Seam anlegen, weiterhin
 mit `security`-Aspekt-Label (Projekt-Fund bzw. Eigenbetrieb):
 
 ```bash
@@ -138,7 +138,7 @@ create_issue_idempotent "<Titel im Imperativ>" "<Kontext: Kategorie, Angriffsfl�
 **Genau ein Art-Label** (`bug` bei aktivem Defekt, sonst `enhancement`) + Aspekt-Label
 `security` (Konvention kanonisch in `docs/factory/guidelines/git-workflow.md` → „GitHub-Labels"). Ein Fund, der den
 Factory-Harness trifft, geht über `create_factory_issue` ins Factory-Repo, nicht über ein Aspekt-Label
-(`git-workflow.md` → „Fund-Ablage: Factory oder Projekt"). Für ein Sicherheitsrisiko der Factory gilt das nicht (siehe oben).
+(`git-workflow.md` → „Fund-Ablage: Factory oder Projekt"). Ist der Fund ein Sicherheitsrisiko der Factory, wird auch dort nichts angelegt (siehe oben).
 Die Issue-Nummer erscheint auf stdout; im Security-Report referenzieren (ein Factory-Issue qualifiziert:
 `<upstream.repo>#<nr>`).
 

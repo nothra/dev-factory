@@ -1486,7 +1486,8 @@ Review-/Security-/Codify-Report in eine andere Zieldatei
 In der Session zu nothra/tch-gastro-services#345 wurde ein Out-of-Scope-Fund zweimal (nach Rework Runde 2, nach dem
 Security-Review) zunächst nur als interne Notiz/Vormerkung markiert – „separat geflaggt",
 „Hinweis-Ebene, kein Blocker" – statt in demselben Zug den kanonischen Seam aufzurufen
-(`create_issue_idempotent` oder `kleinfunde.md`-Eintrag, ADR-018/ADR-043). Die abschließenden
+(`create_issue_idempotent` oder `kleinfunde.md`-Eintrag, ADR-018/ADR-043; für Sicherheitsrisiken der Factory gilt
+stattdessen [`git-workflow.md` → „Fund-Ablage"](../guidelines/git-workflow.md), „Vertraulicher Weg"). Die abschließenden
 Task-/Review-Dateien zeigen zwar am Ende die korrekt verankerten Ergebnisse (Issues
 [nothra/tch-gastro-services#351](https://github.com/nothra/tch-gastro-services/issues/351)/[nothra/tch-gastro-services#353](https://github.com/nothra/tch-gastro-services/issues/353),
 ein `kleinfunde.md`-Eintrag) – diese Verankerung musste aber **nachträglich** von der

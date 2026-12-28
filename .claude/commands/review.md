@@ -117,8 +117,8 @@ reproduzierbarem Auslöser oder ein Zweifelsfall (**im Zweifel Issue**) folgen S
 alles andere (Nitpick, Doku-Drift, „unter zehn Zeilen") folgt Schritt B.
 
 Ein Sicherheitsrisiko **der Factory** folgt keinem der beiden Schritte: Es gilt „Fund-Ablage: Factory oder Projekt" →
-„Vertraulicher Weg" in derselben Datei, auch wenn unklar ist, ob es ausnutzbar ist. Ein solcher Fund steht im Review-Report nur als dessen neutraler Vermerk, auch
-wenn eine Perspektive ihn gemeldet hat.
+„Vertraulicher Weg" in derselben Datei. Ein solcher Fund steht im Review-Report nur als dessen
+neutraler Vermerk, auch wenn eine Perspektive ihn gemeldet hat.
 
 **Wohin** (Factory oder Projekt, Konsument oder Eigenbetrieb) entscheidet allein die Regel in
 `docs/factory/guidelines/git-workflow.md` → „Fund-Ablage: Factory oder Projekt" – dort stehen auch

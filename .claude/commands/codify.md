@@ -73,8 +73,8 @@ Sicherheitsrisiko im Projekt, ein funktionaler Defekt mit reproduzierbarem Ausl�
 Konsument oder Eigenbetrieb) bestimmt „Fund-Ablage: Factory oder Projekt".
 
 Ein Sicherheitsrisiko **der Factory** folgt keinem der beiden Schritte: Es gilt „Fund-Ablage: Factory oder Projekt" →
-„Vertraulicher Weg" in derselben Datei, auch wenn unklar ist, ob es ausnutzbar ist. Das gilt auch für ein Learning daraus: Im Codify-Report steht ein solcher
-Fund nur als dessen neutraler Vermerk.
+„Vertraulicher Weg" in derselben Datei. Das gilt auch für ein Learning daraus: Im Codify-Report
+steht ein solcher Fund nur als dessen neutraler Vermerk.
 
 **A – oberhalb der Schwelle:** über den zentralen Seam anlegen (Projekt-Fund bzw. Eigenbetrieb; Factory-Fund im
 Konsumenten: `create_factory_issue`):

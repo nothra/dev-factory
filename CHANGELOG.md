@@ -14,6 +14,11 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ### Geändert
 
+- **Schwachstellen der Factory werden vertraulich gemeldet (#157):** `/review`, `/security-review` und `/codify` legen ein
+  echtes oder mögliches Sicherheitsrisiko der Factory nicht mehr als öffentliches Issue an. Die Details stehen nur lokal in
+  `logs/vertraulich-<task-id>.md`, Report und Task-Datei tragen einen neutralen Vermerk. Regel: `git-workflow.md` →
+  „Fund-Ablage", „Vertraulicher Weg". **Für Konsumenten zu tun:** bei einem solchen Vermerk den Fund selbst über
+  „Security" → „Report a vulnerability" im Factory-Repo melden, bevor du den Worktree entfernst.
 - **`/codify` bekommt 20 statt 8 Turns (#158):** Das alte Limit riss in 15 von 22 Pipeline-Läufen mit Telemetrie
   mindestens einmal (Turns aus den Input-Tokens abgeleitet); scheiterten alle drei Versuche, brach die Pipeline vor `/pr-shepherd` ab. `/pr-shepherd` bleibt bei 8.
   **Für Konsumenten zu tun:** nichts; ein eigenes `skills.codify.max_turns` in `factory.config.yml` gilt weiter.

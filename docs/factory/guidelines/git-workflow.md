@@ -200,13 +200,14 @@ jeden Fund gegen diese Tabelle:
 
 **Zweifelsregel:** Ist ein Fund nicht eindeutig zuzuordnen, gilt **„im Zweifel Issue"** – die
 Schwelle ist einseitig fail-safe zugunsten des Trackers, damit kein echter Sicherheitsfund in
-einer Textdatei verschwindet. **Eine Ausnahme:** Ist unklar, ob eine Schwachstelle der Factory ausnutzbar ist, gilt
-stattdessen **„im Zweifel vertraulich"** (Factory-ADR-043, Nachtrag 2026-12-28): Ein vertraulicher Bericht lässt sich
-später veröffentlichen, ein öffentliches Issue nicht zurückholen. Klar nicht ausnutzbare Härtungen bleiben Issues.
-Abgrenzungskriterium für die letzte Zeile: **„Ist der Auslöser
+einer Textdatei verschwindet. Abgrenzungskriterium für die letzte Zeile: **„Ist der Auslöser
 in diesem Repo herstellbar?"** – eine Prämisse, die hier nicht existiert (z. B. eine Config,
 die in keinem Scope gesetzt ist), ist Kleinfund, kein eigenes Issue. Das Eintrags-Schema für
 die Sammeldateien steht im Kopf von [`docs/factory/kleinfunde.md`](../kleinfunde.md), nicht hier.
+
+**Ausnahme zur Zweifelsregel (Factory-ADR-043, Nachtrag 2026-12-28):** Ist unklar, ob eine Schwachstelle der Factory
+ausnutzbar ist, gilt stattdessen **„im Zweifel vertraulich"**: Ein vertraulicher Bericht lässt sich später
+veröffentlichen, ein öffentliches Issue nicht zurückholen. Klar nicht ausnutzbare Härtungen bleiben Issues.
 
 ### Fund-Ablage: Factory oder Projekt
 
@@ -238,9 +239,10 @@ Im Konsumenten ist jede Datei der Seite `factory` gesperrt (`factory-integrity`)
 create_factory_issue "<Titel im Imperativ>" "<Kontext>" enhancement "kleinfund"
 ```
 
-**Vertraulicher Weg (Factory-ADR-043, Nachtrag 2026-12-28).** Er gilt im Konsumenten und im Eigenbetrieb für jeden Fund an
-einer Datei der Seite `factory`, der ein echtes oder mögliches Sicherheitsrisiko ist und nicht im aktuellen PR behoben
-wird. Das Factory-Repo ist öffentlich, ebenso jeder committete Report.
+**Vertraulicher Weg (Factory-ADR-043, Nachtrag 2026-12-28).** Er gilt im Konsumenten und im Eigenbetrieb für jeden
+Factory-Fund (Regel 1), der ein echtes oder mögliches Sicherheitsrisiko ist und nicht im aktuellen PR behoben wird.
+Berührt er mehrere Dateien, genügt eine Datei der Seite `factory`, gleich in welcher Reihenfolge sie genannt sind.
+Das Factory-Repo ist öffentlich, ebenso jeder committete Report.
 
 - **Nichts öffentlich ablegen:** `create_factory_issue`, `create_issue_idempotent`, ein Eintrag in `kleinfunde.md` und
   eine Lesson sind verboten. Der Skill legt nichts auf GitHub an.
@@ -250,9 +252,11 @@ wird. Das Factory-Repo ist öffentlich, ebenso jeder committete Report.
 - **Neutraler Vermerk:** Report, Task-Datei, Commit-Message und PR-Text nennen den Fund höchstens mit dieser Zeile,
   ohne Datei, Kategorie, Angriffsweg oder Auswirkung:
   `Vertraulicher Fund: bitte vor dem Entfernen des Worktrees melden.`
-  In der Task-Datei steht sie immer. Sie ist keine Checkbox, der Merge wartet nicht auf die Meldung.
+  In der Task-Datei steht sie immer. Dort wie im Report ist sie eine eigene Zeile ohne `- [ ]` außerhalb der
+  Finding-Abschnitte; sie zählt weder in die Empfehlung noch in das Ergebnis. Sie ist keine Checkbox, der Merge wartet
+  nicht auf die Meldung.
 - **Melden tut der Mensch,** der Skill weist ihn in seiner Ausgabe darauf hin: im Repo `upstream.repo`
-  (`factory.defaults.yml`, Standard `nothra/dev-factory`) über den Reiter „Security" → „Report a vulnerability".
+  (`factory.config.yml`, sonst `factory.defaults.yml`; Standard `nothra/dev-factory`) über den Reiter „Security" → „Report a vulnerability".
 - **Kein „Report a vulnerability" im Ziel-Repo:** die Maintainer ohne Details um einen vertraulichen Kanal bitten;
   ein Issue mit Details bleibt verboten.
 - **Lokale Ablage scheitert:** die Details nur in der Ausgabe an den Menschen nennen, den Vermerk trotzdem setzen und

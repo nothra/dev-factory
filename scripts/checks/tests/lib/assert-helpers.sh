@@ -9,7 +9,7 @@
 # assert_absent, grep_in, pipe_grep_q_lines, flat_286, label_drift_431, mk_feature_repo, mk_start_work_fixture_431,
 # run_start_work_431, ls_mode_matches, HAS_YQ/skip_yq, ci_job_block, cp_pipeline_libs, _mk_pipe_repo,
 # scaffold_310, commit_310, bare_factory_adr_426,
-# lessons_index_guard_44, node20_action_refs_43 und print_summary (Ergebnis-Fußzeile samt Exit-Code).
+# lessons_index_guard_44, node20_action_refs_43, missing_statements, fund_rule_section und print_summary (Ergebnis-Fußzeile samt Exit-Code).
 GREEN='\033[0;32m'
 RED='\033[0;31m'
 NC='\033[0m'
@@ -66,6 +66,18 @@ assert_true() {
 # eingerückten Fortsetzungen wieder wirkungslos. Preis: Phrasen mit MEHREREN aufeinander
 # folgenden Leerzeichen sind über diesen Lesepfad nicht ankerbar.
 flat_286() { tr '\n' ' ' < "$1" | tr -s ' '; }
+
+# missing_statements <text> <aussage>… – je Aussage, die der Text nicht trägt, eine Zeile; leer = vollständig
+missing_statements() {
+  local text="$1" statement
+  shift
+  for statement in "$@"; do
+    grep_in "$text" -qF -- "$statement" || printf '%s\n' "$statement"
+  done
+}
+
+# fund_rule_section <git-workflow.md> – der Abschnitt „Fund-Ablage" bis zur nächsten Überschrift; leer, wenn er fehlt
+fund_rule_section() { awk '/^###? / { on = ($0 == "### Fund-Ablage: Factory oder Projekt") } on' "$1"; }
 
 # md_section <datei> <überschrift> – der Abschnitt ab der exakten `## `-Überschrift bis vor die nächste; leer, wenn sie fehlt.
 md_section() { heading="$2" awk '/^## / { on = ($0 == ENVIRON["heading"]) } on' "$1"; }
