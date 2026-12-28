@@ -9,7 +9,8 @@
 # assert_absent, grep_in, pipe_grep_q_lines, flat_286, label_drift_431, mk_feature_repo, mk_start_work_fixture_431,
 # run_start_work_431, ls_mode_matches, HAS_YQ/skip_yq, ci_job_block, cp_pipeline_libs, _mk_pipe_repo,
 # scaffold_310, commit_310, bare_factory_adr_426,
-# lessons_index_guard_44, node20_action_refs_43, missing_statements, fund_rule_section, without_paragraph, assert_guarded und print_summary (Ergebnis-Fußzeile samt Exit-Code).
+# lessons_index_guard_44, node20_action_refs_43, missing_statements, fund_rule_section, without_paragraph, assert_guarded,
+# tracked_after_add und print_summary (Ergebnis-Fußzeile samt Exit-Code).
 GREEN='\033[0;32m'
 RED='\033[0;31m'
 NC='\033[0m'
@@ -95,6 +96,20 @@ assert_guarded() {
   assert_true "$([ -n "$("$section" "$mutant")" ] && [ "$missing" = "$(printf '%s\n' "$@")" ]; echo $?)" \
     "$desc (Mutation): ohne '$head' wird jede Aussage als fehlend gemeldet"
   rm -f "$mutant"
+}
+
+# tracked_after_add <ignore-datei> – Dateiliste eines frischen Repos mit logs/vertraulich-1.md nach `git add -A`, wobei nur
+# diese Datei als .gitignore gilt (Factory-Issue #157); geteilt, weil beide Suiten eine andere Ignore-Datei prüfen.
+tracked_after_add() {
+  local repo
+  repo="$(mktemp -d)" || return 1
+  git -C "$repo" init -q
+  cp "$1" "$repo/.gitignore"
+  mkdir "$repo/logs"
+  echo detail > "$repo/logs/vertraulich-1.md"
+  git -C "$repo" -c core.excludesFile=/dev/null add -A
+  git -C "$repo" ls-files
+  rm -rf "$repo"
 }
 
 # md_section <datei> <überschrift> – der Abschnitt ab der exakten `## `-Überschrift bis vor die nächste; leer, wenn sie fehlt.

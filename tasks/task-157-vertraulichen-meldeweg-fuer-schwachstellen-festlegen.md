@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -58,6 +58,12 @@ Entscheidung: Factory-ADR-043, Nachtrag 2026-12-28 (Decision 6–10). Kein neuer
 
 - Review (2026-12-28): nach der dritten Runde (Circuit Breaker) vom Menschen als bestanden gesetzt. Die zwei wichtigen
   Findings sind behoben (ae3cff0), ohne weitere Review-Runde; der Report nennt weiter NEEDS_REWORK.
+
+## Refactoring (/refactor, 2026-12-28)
+- Doppelten Fixture-Aufbau für AK157.6 aus beiden Suiten in `tracked_after_add` (`lib/assert-helpers.sh`) zusammengeführt;
+  er bricht jetzt ab, wenn `mktemp` scheitert. Überlange Zeile der Helfer-Liste umbrochen (Review-Nitpick).
+- Offen aus dem Review: ungleichmäßiger Umbruch in `.claude/commands/{codify,review,security-review}.md` (gesperrt, rein
+  optisch); die beiden Nitpicks zu `git-workflow.md` ändern den Inhalt der Regel und sind kein Refactoring.
 
 ## Offene Fragen
 - [x] Q1: Soll ein nicht gemeldeter vertraulicher Fund den Merge blockieren? → Nein, nur Hinweis (D5, 2026-12-28)

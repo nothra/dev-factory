@@ -2129,23 +2129,11 @@ own_side_426 project SECURITY.md
 assert_true "$?" "#157 AK157.2: SECURITY.md steht in OWNERSHIP.md auf Seite project"
 
 # AK157.6 im Eigenbetrieb: hier gilt die .gitignore dieses Repos, nicht nur das ausgelieferte Fragment
-# tracked_157 <ignore-datei> – Dateiliste eines frischen Repos nach `git add -A` mit dieser .gitignore
-tracked_157() {
-  local repo
-  repo="$(mktemp -d)"
-  git -C "$repo" init -q
-  cp "$1" "$repo/.gitignore"
-  mkdir "$repo/logs"
-  echo detail > "$repo/logs/vertraulich-1.md"
-  git -C "$repo" -c core.excludesFile=/dev/null add -A
-  git -C "$repo" ls-files
-  rm -rf "$repo"
-}
-assert_true "$([ "$(tracked_157 "$FACTORY_ROOT/.gitignore")" = ".gitignore" ]; echo $?)" \
+assert_true "$([ "$(tracked_after_add "$FACTORY_ROOT/.gitignore")" = ".gitignore" ]; echo $?)" \
   "#157 AK157.6: git add -A nimmt im Factory-Repo logs/vertraulich-<task-id>.md nicht auf"
 ignore_157="$(mktemp)"
 grep -vxF 'logs/' "$FACTORY_ROOT/.gitignore" > "$ignore_157"
-assert_contains_286 "$(tracked_157 "$ignore_157")" 'logs/vertraulich-1.md' \
+assert_contains_286 "$(tracked_after_add "$ignore_157")" 'logs/vertraulich-1.md' \
   "#157 AK157.6 (Mutation): ohne 'logs/' in der .gitignore würde die Datei aufgenommen"
 rm -f "$ignore_157"
 

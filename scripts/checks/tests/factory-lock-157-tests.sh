@@ -102,22 +102,11 @@ assert_guarded "#157 FS157.3: Stage 3" "$GITWF_157" rule_section_157 without_blo
   'die übrigen Schritte laufen weiter'
 
 # ── AK157.6 · die lokale Ablage ist auch im Konsumenten ignoriert ────────────────────────────────────────────────────
-# tracked_after_add_157 <ignore-datei> – Dateiliste eines frischen Repos nach `git add -A` mit nur diesem Ignore-Fragment
-tracked_after_add_157() {
-  local repo
-  repo="$(mktemp -d "$TMP_157/repo.XXXXXX")"
-  git -C "$repo" init -q
-  cp "$1" "$repo/.gitignore"
-  mkdir "$repo/logs"
-  echo detail > "$repo/logs/vertraulich-1.md"
-  git -C "$repo" -c core.excludesFile=/dev/null add -A
-  git -C "$repo" ls-files
-}
-tracked_157="$(tracked_after_add_157 "$IGNORE_157")"
+tracked_157="$(tracked_after_add "$IGNORE_157")"
 assert_true "$([ "$tracked_157" = ".gitignore" ]; echo $?)" \
   "#157 AK157.6: git add -A nimmt logs/vertraulich-<task-id>.md mit dem ausgelieferten Ignore-Fragment nicht auf"
 grep -vxF 'logs/' "$IGNORE_157" > "$TMP_157/ignore-ohne-logs"
-assert_contains_286 "$(tracked_after_add_157 "$TMP_157/ignore-ohne-logs")" 'logs/vertraulich-1.md' \
+assert_contains_286 "$(tracked_after_add "$TMP_157/ignore-ohne-logs")" 'logs/vertraulich-1.md' \
   "#157 AK157.6 (Mutation): ohne 'logs/' im Fragment würde die Datei aufgenommen"
 
 # ── AK157.7 · der Vermerk lässt das Merge-Gate task-checkboxes unberührt ─────────────────────────────────────────────
