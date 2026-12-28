@@ -119,7 +119,8 @@ flowchart TD
 
 In jedem Schritt hält der Lauf außerdem mit Exit 1, wenn ein Agent einen Interrupt auslöst
 ([Abschnitt 3](#3-interrupts--wenn-die-pipeline-hält)) oder ein Skill dreimal scheitert. Am Ende prüft das Skript, ob alles
-committet und gepusht ist; auch hier endet ein Fehler mit Exit 1.
+committet und gepusht ist; auch hier endet ein Fehler mit Exit 1. Der Circuit Breaker greift standardmäßig beim dritten
+`NEEDS_REWORK`; `MAX_REVIEW_ITERATIONS` ändert die Grenze.
 
 Die Pipeline nimmt beim Anhalten nichts zurück. Der Mensch behebt die Ursache und startet neu; der neue Lauf beginnt wieder
 bei Schritt 1.
@@ -401,16 +402,16 @@ Healthcheck konfiguriert, prüft die Factory die laufende Umgebung ([5.3](#53-po
 ## 2. Manuell / mit voller Kontrolle (Fallback)
 
 Wenn du **jeden Schritt selbst fahren** willst (enger Blick auf ein heikles Feature, Lernen, oder
-ein Schritt braucht durchgehend dein Urteil), fährst du **Phase 2** Skill für Skill. **Phase 1** ([Die zwei Phasen](#die-zwei-phasen-der-factory)) bleibt identisch zu
-Abschnitt 1: Der Einstieg (1.1: `start-work.sh` + `/requirements` + ggf. `/architecture`) ist
+ein Schritt braucht durchgehend dein Urteil), fährst du **Phase 2** Skill für Skill. **Phase 1**
+([Die zwei Phasen](#die-zwei-phasen-der-factory)) bleibt identisch zu Abschnitt 1: Der Einstieg (1.1: `start-work.sh` + `/requirements` + ggf. `/architecture`) ist
 derselbe; nur danach fährst du statt `run-pipeline.sh` die Schritte von Hand.
 **Empfohlen: eine Task = eine Claude-Session** (Kontext-Hygiene, kein technisches Gate –
 Details und Ausnahmen in `docs/factory/guidelines/git-workflow.md` → „Eine Task = Eine Session").
 
 ### 2.1 Die Pipeline-Schritte einzeln
 
-Die Nummern sind die [Schritte der Pipeline](#die-pipeline-und-ihre-haltepunkte); Phase 1 hat keine. Jeder Skill schreibt seinen Output in Dateien (kein
-Gesprächsgedächtnis nötig).
+Die Nummern sind die [Schritte der Pipeline](#die-pipeline-und-ihre-haltepunkte); Phase 1 hat keine.
+Jeder Skill schreibt seinen Output in Dateien (kein Gesprächsgedächtnis nötig).
 
 | Schritt | Skill | Wann nötig | Ergebnis / Gate |
 |---|-------|-----------|-----------------|

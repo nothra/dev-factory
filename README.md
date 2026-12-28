@@ -49,7 +49,7 @@ start-work.sh                 /implement → /review → /test → /refactor
   Architekturfragen `/architecture`) Spec und Akzeptanzkriterien.
 - **Phase 2 – Umsetzung:** entweder Skill für Skill in Claude Code oder vollautomatisch mit
   `bash scripts/run-pipeline.sh <task-id>`. Die Automatik startet lokal und braucht die Spec aus `/requirements`.
-  Statt `/implement` startet `/bug-fix` von einem Fehlerbild aus.
+  Statt `/implement` startet `/bug-fix` von einem Fehlerbild aus; danach geht es manuell mit `/review` weiter.
 
 Einstieg in die Details: [`docs/factory/FACTORY.md`](docs/factory/FACTORY.md) (Regeln und Pipeline) und
 [`docs/factory/OPERATING.md`](docs/factory/OPERATING.md) (Workflows, Betrieb, Automatisierung, Interrupts). Die Begriffe

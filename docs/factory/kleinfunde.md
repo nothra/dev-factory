@@ -514,3 +514,10 @@
 - **Was:** Die Ausnahme für den Start über `/pipeline` steht in `FACTORY.md` und CHANGELOG, das Warum in keinem ADR; Factory-ADR-002 zitiert das Prinzip ohne Ausnahme.
 - **Fix:** Kurzer Nachtrag an Factory-ADR-002 mit der Begründung (Orchestrierung bleibt im Skript).
 - **Herkunft:** `/review` zu Task 118 (Perspektive architektur, Nitpick).
+
+### Skript-Kommentare nennen die frühere Bezeichnung der Betriebsart
+
+- **Wo:** `scripts/raise-interrupt.sh:2`, `:13`, `scripts/factory-commit.sh:2`, `scripts/checks/interrupt-check.sh:2`, verifiziert am 2026-12-28.
+- **Was:** Die Kopfkommentare benennen den automatischen Lauf noch mit der alten Nummer. Laut [`GLOSSAR.md`](GLOSSAR.md) kommt diese Bezeichnung nur in historischen Texten vor. Nur Kommentare, kein Verhalten betroffen.
+- **Fix:** In den vier Zeilen „automatischer Lauf" bzw. „automatisch" verwenden und die drei Skripte in `USAGE_PATHS_156` (`scripts/checks/tests/factory-lock-156-tests.sh`) aufnehmen. Etwa fünf Zeilen.
+- **Herkunft:** `/review` zu Task 156 (Perspektiven logik, qualitaet und architektur; Out-of-Scope laut Spec).

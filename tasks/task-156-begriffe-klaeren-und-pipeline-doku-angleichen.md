@@ -71,6 +71,16 @@ Suiten grün (4368 und 685 Tests, 0 rot), die Patch-Datei ist gelöscht.
 Der Mensch hat beide Diagramme in `OPERATING.md` auf dem Branch in GitHub angesehen und bestätigt (2026-12-28). Der
 dazu ausgelöste Interrupt `MISSING_INFO` ist damit aufgelöst.
 
+### Rework nach `/review` (2026-12-28)
+- Wichtiges Finding behoben: `CHANGELOG.md` nennt die Umbenennung, die Schrittnamen und „Für Konsumenten zu tun".
+- Nitpicks behoben: Grenze des Circuit Breakers in `OPERATING.md`, Bug-Fix-Weg in `GLOSSAR.md` und `README.md`, Umbruch in
+  `OPERATING.md`, Grammatik in `run-tests.sh`; in `factory-lock-156-tests.sh` Existenzprüfung je Pfad, weitere Suche nach
+  „Phase" mit Kontrollprobe und ermittelte statt fester Skill-Anzahl.
+- Bewusst offen (alle optional): Texte unter `.claude/**` (Patch-Weg), Kante ohne `/pr-shepherd` im Diagramm (die Diagramme
+  sind nach Sichtprüfung abgenommen, AK156.11), Überschrift „Pipeline-Übersicht" (Verweisziel und Test-Anker), eigene
+  Einträge für „Betriebsart" und „Interrupt" (nicht verlangt), gemeinsamer Test-Helfer mit `run-tests.sh`, Trennlinie in
+  `factory-lock-157-tests.sh`.
+
 ## Offene Fragen
 Keine; geklärt in `/requirements` (Spec, D1 bis D6).
 

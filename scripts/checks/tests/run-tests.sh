@@ -5597,7 +5597,7 @@ STUB_E310
   run_310 "$TMP_E310" 314
   assert_exit 1 "$RC_310" "#310 AK5: stale PASSED im security-Report → Fehlversuch (exit 1)"
   # Wie bei AK4: der Exit-Code allein unterscheidet den Guard nicht von einem späteren
-  # Abbruch – 'failed after 3 attempts' und das nie erreichte Schritt 6 tun es.
+  # Abbruch – 'failed after 3 attempts' und der nie erreichte Schritt 6 tun es.
   assert_contains_286 "$OUT_310" "failed after 3 attempts" \
     "#310 AK5: Abbruch im Retry-Pfad von run_skill (security-review)"
   assert_absent "$OUT_310" "Schritt 6" \

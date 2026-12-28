@@ -32,8 +32,9 @@ Phase 1 hat keine Betriebsart: Sie ist immer interaktiv.
 
 ### Phase
 
-Einer der zwei Abschnitte, die jede Task durchläuft: **Phase 1 · Anforderung schärfen** und **Phase 2 · Umsetzung**. Weitere
-Phasen gibt es nicht; die Abschnitte der Pipeline heißen Schritt.
+Einer der zwei Abschnitte, die jede Task durchläuft: **Phase 1 · Anforderung schärfen** und **Phase 2 · Umsetzung**. Beim
+Bug-Fix-Weg ersetzt `/bug-fix` die Spec aus Phase 1. Weitere Phasen gibt es nicht; die Abschnitte der Pipeline heißen
+Schritt.
 
 ### Pipeline
 

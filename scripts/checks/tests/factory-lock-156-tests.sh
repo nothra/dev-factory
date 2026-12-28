@@ -61,6 +61,9 @@ echo "Factory-Issue #156: einheitliche Verwendung:"
 # Lessons, ADRs und Changelog sind historisch (Spec D6) und bleiben außen vor.
 USAGE_PATHS_156=("$DOCS_156/FACTORY.md" "$OPERATING_156" "$DOCS_156/agents" "$DOCS_156/guidelines" "$DOCS_156/kleinfunde.md"
   "$COMMANDS_156" "$FACTORY_ROOT_156/.claude/agents" "$PIPELINE")
+for path_156 in "${USAGE_PATHS_156[@]}"; do
+  assert_true "$([ -e "$path_156" ]; echo $?)" "#156 AK6/AK7: der geprüfte Pfad ${path_156#"$FACTORY_ROOT_156"/} existiert (fail-closed)"
+done
 # old_terms_156 <pfad>… – Fundstellen der früheren Bezeichnungen als `datei:zeile:text`
 old_terms_156() { grep -rnE 'Stage[ -][0-9]|CI-Stage|FACTORY_STAGE' "$@" 2>/dev/null; }
 old_156="$(old_terms_156 "${USAGE_PATHS_156[@]}")"
@@ -73,10 +76,15 @@ assert_true "$([ "$(old_terms_156 "$TMP_156/alt.md" | grep -c .)" -eq 4 ]; echo 
 old_suite_156="$(grep -rnF --include='*.sh' 'FACTORY_STAGE' "$CHECKS_DIR" | grep -vF 'factory-lock-156-tests.sh')"
 assert_true "$([ -z "$old_suite_156" ]; echo $?)" "#156 AK14: auch die Test-Suite nutzt den früheren Variablennamen nicht mehr"
 
-# phases_beyond_two_156 <pfad>… – „Phase 3" bis „Phase 9" und „Phase 2b": keine Phase der Factory
-phases_beyond_two_156() { grep -rnE 'Phase ([3-9]|2b)' "$@" 2>/dev/null; }
-assert_true "$([ -z "$(phases_beyond_two_156 "$DOCS_156/FACTORY.md" "$OPERATING_156" "$COMMANDS_156" "$PIPELINE")" ]; echo $?)" \
-  "#156 AK7: „Phase“ zählt in Doku, Skills und Skript nur bis zwei"
+# phases_as_steps_156 <pfad>… – „Phase", wo ein Schritt der Pipeline gemeint ist: „Phase 3" bis „Phase 9", „Phase 2b" und
+# eine Nummer direkt vor einem Skill („Phase 1: /implement")
+phases_as_steps_156() { grep -rnE 'Phase ([3-9]|2b|[12]: *`?/)' "$@" 2>/dev/null; }
+phases_156="$(phases_as_steps_156 "${USAGE_PATHS_156[@]}")"
+assert_true "$([ -z "$phases_156" ]; echo $?)" "#156 AK7: „Phase“ meint in Doku, Skills, Sub-Agenten und Skript nie einen Schritt"
+[ -z "$phases_156" ] || cut -c1-160 <<< "${phases_156//$FACTORY_ROOT_156\//      }"
+printf 'Phase 1: /implement\nPhase 2: `/review`\nPhase 2b: Rework\nPhase 7\nPhase 1 · Anforderung\nPhase 2: Umsetzung\n' > "$TMP_156/phase.md"
+assert_true "$([ "$(phases_as_steps_156 "$TMP_156/phase.md" | grep -c .)" -eq 4 ]; echo $?)" \
+  "#156 AK7 (Kontrolle): die Suche findet jede Phase, die einen Schritt meint, nicht aber die zwei Phasen der Factory"
 assert_true "$(! grep -qE 'Phase [0-9]' "$PIPELINE"; echo $?)" "#156 AK7: run-pipeline.sh nennt seine Abschnitte nicht Phase"
 
 echo ""
@@ -84,12 +92,14 @@ echo "Factory-Issue #156: FACTORY_RUN_MODE in Skript und Skills:"
 
 # run_mode_156 <run-pipeline.sh> – die Zuweisung vor dem claude-Aufruf, z. B. FACTORY_RUN_MODE=AUTOMATIC
 run_mode_156() { grep -vE '^[[:space:]]*#' "$1" | grep -oE '[A-Z_]+=[A-Z0-9]+ claude --print' | sed 's/ claude --print$//' | sort -u; }
+# skills_156 <run-pipeline.sh> – die per run_skill aufgerufenen Skills, je Zeile einer
+skills_156() { grep -vE '^[[:space:]]*#' "$1" | grep -oE 'run_skill "[a-z-]+"' | cut -d'"' -f2 | sort -u; }
 # mode_drift_156 <run-pipeline.sh> <commands-verzeichnis> – je Pipeline-Skill ohne die Interrupt-Regel zum Wert des Skripts
 # eine Zeile; ohne ermittelbaren Wert oder Skill eine Meldung (fail-closed)
 mode_drift_156() {
   local mode skills skill
   mode="$(run_mode_156 "$1")"
-  skills="$(grep -vE '^[[:space:]]*#' "$1" | grep -oE 'run_skill "[a-z-]+"' | cut -d'"' -f2 | sort -u)"
+  skills="$(skills_156 "$1")"
   if [ -z "$mode" ] || [ -z "$skills" ]; then echo "nichts zu vergleichen"; return; fi
   for skill in $skills; do
     grep -qF -- "Unter \`$mode\` (nicht-interaktiv) niemals" "$2/$skill.md" 2>/dev/null || echo "$skill"
@@ -99,8 +109,8 @@ assert_true "$([ "$(run_mode_156 "$PIPELINE")" = "$MODE_156" ]; echo $?)" "#156 
 drift_156="$(mode_drift_156 "$PIPELINE" "$COMMANDS_156" | tr '\n' ' ')"
 assert_true "$([ -z "$drift_156" ]; echo $?)" "#156 FS4: jeder Pipeline-Skill kennt Name und Wert aus dem Skript${drift_156:+ – abweichend: $drift_156}"
 sed 's/FACTORY_RUN_MODE=AUTOMATIC claude/FACTORY_ANDERS=1 claude/' "$PIPELINE" > "$TMP_156/anders.sh"
-assert_true "$([ "$(mode_drift_156 "$TMP_156/anders.sh" "$COMMANDS_156" | grep -c .)" -eq 7 ]; echo $?)" \
-  "#156 FS4 (Mutation): ein anderer Name im Skript macht den Vergleich für alle sieben Skills rot"
+assert_true "$([ "$(mode_drift_156 "$TMP_156/anders.sh" "$COMMANDS_156")" = "$(skills_156 "$PIPELINE")" ]; echo $?)" \
+  "#156 FS4 (Mutation): ein anderer Name im Skript macht den Vergleich für jeden Pipeline-Skill rot"
 sed 's/ claude --print/ claude/' "$PIPELINE" > "$TMP_156/leer.sh"
 assert_true "$([ "$(mode_drift_156 "$TMP_156/leer.sh" "$COMMANDS_156")" = 'nichts zu vergleichen' ]; echo $?)" \
   "#156 FS4 (Mutation): ohne erkennbaren Wert ist der Vergleich rot, nicht leer grün"

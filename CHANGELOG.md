@@ -14,6 +14,14 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 ### Geändert
 
+- **Einheitliche Begriffe, `FACTORY_STAGE=3` heißt jetzt `FACTORY_RUN_MODE=AUTOMATIC` (#156, #117):** Das neue Glossar
+  `docs/factory/GLOSSAR.md` definiert die Begriffe der Factory. Die Betriebsarten heißen „automatisch" und „manuell" statt
+  Stage 3 und Stage 2; der alte Variablenname entfällt ohne Übergang (Nachtrag in Factory-ADR-004). `run-pipeline.sh` gibt
+  „Schritt 1" bis „Schritt 7" statt „Phase 1" bis „Phase 7" aus, der Ablauf ist unverändert. `OPERATING.md` erklärt den
+  automatischen, den manuellen und den Bug-Fix-Weg an einer Stelle; `/pipeline` und `/bug-fix` stimmen jetzt mit dem Skript
+  überein. **Für Konsumenten zu tun:** projekteigene Dateien auf `FACTORY_STAGE` prüfen und auf
+  `FACTORY_RUN_MODE=AUTOMATIC` anpassen, sonst greift eine daran geknüpfte Interrupt-Regel nicht mehr. Wer die
+  Pipeline-Ausgabe auswertet, sucht „Schritt N" statt „Phase N".
 - **Schwachstellen der Factory werden vertraulich gemeldet (#157):** `/review`, `/security-review` und `/codify` legen ein
   echtes oder mögliches Sicherheitsrisiko der Factory nicht mehr als öffentliches Issue an. Die Details stehen nur lokal in
   `logs/vertraulich-<task-id>.md`, Report und Task-Datei tragen einen neutralen Vermerk. Regel: `git-workflow.md` →
