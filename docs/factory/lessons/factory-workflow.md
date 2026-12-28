@@ -2182,3 +2182,10 @@ Review-Runde.
 zum alten Aufrufweg suchen: Kernprinzip und Prinzipien in `FACTORY.md`, ADRs und die ganze Zieldatei, nicht nur die
 geänderte Stelle. Eine gewollte Ausnahme steht in Spec und Scope.
 
+## Eine Regel nach Fällen aufteilen: der Auffang-Fall behält seinen Weg (aus Factory-Task #157, `/review` Runde 2)
+
+Eine Schwelle wurde nach Projekt- und Factory-Funden getrennt. Beim Nachziehen einer Überschrift in einem Skill bekam auch
+der Zweifelsfall den Zusatz „im Projekt“. Damit hatte jeder andere Zweifelsfall keinen beschriebenen Weg mehr.
+
+**Regel:** Wird ein Fall ausgegliedert, nur diesen Fall einschränken und jede Aufzählung oder Überschrift danach Glied für
+Glied lesen: Welcher bisher abgedeckte Fall fällt jetzt durch? Der Rest heißt „sonstiger …“.

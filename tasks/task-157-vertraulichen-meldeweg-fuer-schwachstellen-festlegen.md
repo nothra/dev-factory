@@ -6,7 +6,7 @@
 - [x] Tests vollständig
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -75,7 +75,7 @@ Entscheidung: Factory-ADR-043, Nachtrag 2026-12-28 (Decision 6–10). Kein neuer
 <!-- Wird durch /review befüllt -->
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Siehe `tasks/codify-157.md`.
 
 ---
 Branch: `feature/157-vertraulichen-meldeweg-fuer-schwachstellen-festlegen`
