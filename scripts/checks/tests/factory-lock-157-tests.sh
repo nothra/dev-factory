@@ -126,29 +126,29 @@ assert_true "$([ -s "$TMP_157/settings.json" ] && ! allows_md_157 "$TMP_157/sett
   "#157 FS157.3 (Mutation): ohne den Eintrag in allow → Guard rot"
 
 # ── AK157.8 · Skills ohne Widerspruch ────────────────────────────────────────────────────────────────────────────────
-# skill_verdict_157 <datei> <aussage> – 0, wenn die lesbare Datei die Aussage trägt
-skill_verdict_157() { [ -r "$1" ] && grep_in "$(flat_286 "$1")" -qF -- "$2"; }
-# assert_skill_157 <skill> <aussage> <beschreibung> – Aussage vorhanden; ohne die Absätze, die sie tragen, ist der Guard rot
+# assert_skill_157 <skill> <block-anfang> <beschreibung> <aussage>… – wie bei der Regel: ohne den Block fehlt jede Aussage
 assert_skill_157() {
-  local file="$FACTORY_ROOT_157/.claude/commands/$1.md" mutant="$TMP_157/skill.md"
-  skill_verdict_157 "$file" "$2"
-  assert_true "$?" "#157 AK157.8: /$1 $3"
-  part="$2" awk -v RS= -v ORS='\n\n' '{ flat = $0; gsub(/[ \n]+/, " ", flat) } index(flat, ENVIRON["part"]) == 0' "$file" > "$mutant"
-  assert_true "$([ -s "$mutant" ] && ! skill_verdict_157 "$mutant" "$2"; echo $?)" \
-    "#157 AK157.8 (Mutation): /$1 ohne den Absatz → Guard rot ($3)"
+  local skill="$1" head="$2" desc="$3"
+  shift 3
+  assert_guarded "#157 AK157.8: /$skill $desc" "$FACTORY_ROOT_157/.claude/commands/$skill.md" flat_286 without_block_157 "$head" "$@"
 }
+FACTORY_BLOCK_157='Ein echtes oder mögliches Sicherheitsrisiko **der Factory**'
 for sk_157 in security-review review codify; do
-  assert_skill_157 "$sk_157" 'Ein echtes oder mögliches Sicherheitsrisiko **der Factory** folgt keinem der beiden Schritte' \
-    'nimmt Factory-Sicherheitsrisiken von Schritt A und B aus'
-  assert_skill_157 "$sk_157" '„Vertraulicher Weg"' 'verweist auf den vertraulichen Weg'
-  assert_skill_157 "$sk_157" 'nur als dessen neutraler Vermerk' 'hält den Fund aus seinem Report heraus'
+  assert_skill_157 "$sk_157" "$FACTORY_BLOCK_157" 'nimmt Factory-Sicherheitsrisiken von Schritt A und B aus' \
+    "$FACTORY_BLOCK_157 folgt keinem der beiden Schritte" '„Vertraulicher Weg"'
 done
-assert_skill_157 review 'ein echtes Sicherheitsrisiko im Projekt' 'schränkt Schritt A auf Projekt-Risiken ein'
-assert_skill_157 codify 'Sicherheitsrisiko im Projekt' 'schränkt Schritt A auf Projekt-Risiken ein'
-assert_skill_157 security-review 'ausnutzbares Sicherheitsrisiko **im Projekt**' 'schränkt die Einordnung auf Projekt-Risiken ein'
-assert_skill_157 security-review '**A – Sicherheitsrisiko im Projekt / sonstiger Zweifelsfall:**' 'schränkt die Überschrift von Schritt A ein'
-assert_skill_157 security-review 'Ist der Fund ein echtes oder mögliches Sicherheitsrisiko der Factory, wird auch dort nichts angelegt' \
-  'legt bei Harness-Funden mit Sicherheitsrisiko nichts an'
+assert_skill_157 review "$FACTORY_BLOCK_157" 'hält den Fund aus seinem Report heraus' 'nur als dessen neutraler Vermerk'
+assert_skill_157 codify "$FACTORY_BLOCK_157" 'hält den Fund aus seinem Report heraus' 'nur als dessen neutraler Vermerk'
+assert_skill_157 security-review 'Schreibe Report in' 'hält den Fund aus seinem Report heraus' 'nur als dessen neutraler Vermerk'
+assert_skill_157 review 'Ein Finding, das **außerhalb**' 'schränkt Schritt A auf Projekt-Risiken ein' \
+  'ein echtes Sicherheitsrisiko im Projekt'
+assert_skill_157 codify '**Folge-Arbeit' 'schränkt Schritt A auf Projekt-Risiken ein' 'Sicherheitsrisiko im Projekt'
+assert_skill_157 security-review 'Ein Security-Finding, das' 'schränkt die Einordnung auf Projekt-Risiken ein' \
+  'ausnutzbares Sicherheitsrisiko **im Projekt**'
+assert_skill_157 security-review '**A – ' 'schränkt die Überschrift von Schritt A ein' \
+  '**A – Sicherheitsrisiko im Projekt / sonstiger Zweifelsfall:**'
+assert_skill_157 security-review '**Genau ein Art-Label**' 'legt bei Harness-Funden mit Sicherheitsrisiko nichts an' \
+  'Ist der Fund ein echtes oder mögliches Sicherheitsrisiko der Factory, wird auch dort nichts angelegt'
 
 # repeats_rule_157 <datei> – 0, wenn die Datei die Regel wörtlich wiederholt; eine fehlende Datei zählt als Verstoß
 repeats_rule_157() {

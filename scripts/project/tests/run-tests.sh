@@ -2108,25 +2108,11 @@ echo ""
 echo "#157 SECURITY.md:"
 
 SECURITY_157="$FACTORY_ROOT/SECURITY.md"
-# security_missing_157 <datei> <aussage>… – je fehlender Aussage eine Zeile; eine fehlende Datei meldet jede
-security_missing_157() {
-  local text=""
-  [ -r "$1" ] && text="$(flat_286 "$1")"
-  shift
-  missing_statements "$text" "$@"
-}
 # assert_security_157 <beschreibung> <absatz-anfang> <aussage>… – vollständig; ohne den Absatz fehlt jede Aussage
 assert_security_157() {
-  local desc="$1" head="$2" missing mutant
+  local desc="$1" head="$2"
   shift 2
-  missing="$(security_missing_157 "$SECURITY_157" "$@")"
-  assert_true "$([ -z "$missing" ]; echo $?)" "#157 AK157.2: SECURITY.md $desc${missing:+ – fehlt: ${missing//$'\n'/ | }}"
-  mutant="$(mktemp)"
-  without_paragraph "$SECURITY_157" "$head" > "$mutant" 2>/dev/null
-  missing="$(security_missing_157 "$mutant" "$@")"
-  assert_true "$([ -s "$mutant" ] && [ "$missing" = "$(printf '%s\n' "$@")" ]; echo $?)" \
-    "#157 AK157.2 (Mutation): SECURITY.md ohne den Absatz '$head' → Guard rot ($desc)"
-  rm -f "$mutant"
+  assert_guarded "#157 AK157.2: SECURITY.md $desc" "$SECURITY_157" flat_286 without_paragraph "$head" "$@"
 }
 assert_security_157 'rät von öffentlichen Wegen ab' '**Bitte melde' \
   'nicht über öffentliche GitHub-Issues, Pull Requests oder Diskussionen'
