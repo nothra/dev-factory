@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -33,6 +33,9 @@ laufen, nicht mehr je PR (Entscheidung des Menschen, 2026-12-28).
 Runde 1: NEEDS_REWORK, ein wichtiges Finding (Zuständigkeit für einen roten Tageslauf) und sieben Nitpicks; behoben bzw. per Entscheidung des Menschen
 erledigt (händische Prüfung durch den Maintainer, Job bleibt in `ci.yml`).
 Runde 2: APPROVED, nur Nitpicks; Details in `review-164.md`.
+
+## Testunabhängigkeit
+- Tests: Sub-Agent factory-test
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
