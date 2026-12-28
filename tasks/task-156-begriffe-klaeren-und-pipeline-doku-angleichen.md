@@ -32,7 +32,7 @@ Volltext: `docs/specs/spec-156-begriffe-klaeren-und-pipeline-doku-angleichen.md`
 - [x] AK156.14 · `FACTORY_RUN_MODE`
 - [x] AK156.15 · Nachtrag und Konsumenten-Hinweis
 - [x] AK156.10 · Drei Workflows
-- [ ] AK156.11 · Zwei Diagramme
+- [x] AK156.11 · Zwei Diagramme
 - [x] AK156.12 · Keine Doppelung
 - [x] AK117.1 · Verhalten bei Stopp
 - [x] AK117.2 · Verweis statt Kopie
@@ -67,11 +67,9 @@ Suiten grün (4368 und 685 Tests, 0 rot), die Patch-Datei ist gelöscht.
   angepasst.
 - AK156.15: Der Text von PR #162 enthält den Abschnitt „Für Konsumenten zu tun".
 
-### Offen: AK156.11
-Der Mensch hat die Diagramme im Issue geprüft. Die Diagramme in `OPERATING.md` weichen davon ab (Schritt-Nummern, Schritt 2b,
-Exit-Codes, eigener Knoten für den Bug-Fix-Weg), ihre Darstellung ist noch nicht geprüft. Der Agent konnte weder Browser noch
-Mermaid-Parser starten (keine Freigabe). Zu tun: `docs/factory/OPERATING.md` auf dem Branch in GitHub öffnen, beide Diagramme
-unter „Die zwei Phasen der Factory" ansehen und AK156.11 abhaken.
+### AK156.11 (erledigt)
+Der Mensch hat beide Diagramme in `OPERATING.md` auf dem Branch in GitHub angesehen und bestätigt (2026-12-28). Der
+dazu ausgelöste Interrupt `MISSING_INFO` ist damit aufgelöst.
 
 ## Offene Fragen
 Keine; geklärt in `/requirements` (Spec, D1 bis D6).
