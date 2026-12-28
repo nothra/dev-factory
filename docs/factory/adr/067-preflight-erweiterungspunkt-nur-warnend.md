@@ -77,7 +77,7 @@ aus Homebrew. Er weicht damit bewusst von der Guardrail „Fremd-Binaries in CI 
 - **Grund:** `install-yq.sh` installiert nur Linux-Binaries (§5). macOS-Pins würden eine ausgelieferte Datei um eine
   Plattform erweitern, die kein Konsument in CI braucht – nur für einen Job, der nichts entscheidet.
 - **Grenze:** Der Job ist ein Hinweis auf bash-3.2-/BSD-Abweichungen, **kein** Required Check (Factory-ADR-029) und läuft
-  nur bei Shell-Änderungen. Fail-closed bleibt `factory-self-test` mit gepinntem yq. Die verwendete yq-Version steht im
+  nur täglich auf `main` und per Handstart (seit #164, siehe Nachtrag; vorher bei PRs mit Shell-Änderungen). Fail-closed bleibt `factory-self-test` mit gepinntem yq. Die verwendete yq-Version steht im
   Log (`yq --version`).
 - **Geltungsbereich:** genau dieser Job. Jeder andere Job, auch ein künftiger macOS-Job, der entscheidet, folgt der
   Guardrail.
@@ -118,3 +118,16 @@ D nutzt das eingeführte `*.d`-Muster und erfüllt die Festlegung „nie blockie
   `commands.coverage` mit Warnung und Exit 0 (Spec #55 E1/AK-C1). Die Quality-Gates von `run-pipeline.sh` sind dann grün,
   ohne dass lokal ein Test lief. Das ist bewusst entschieden: Fail-closed bleiben die Required Checks in CI
   (`factory-self-test`, `project-self-test`), und das Preflight weist schon beim Start auf das fehlende Docker hin.
+
+## Nachtrag 2026-12-28 (#164): macOS-Hinweis-Job täglich statt je PR
+
+`factory-self-test-macos` startet nur noch über `schedule` (täglich, `main`) und `workflow_dispatch`. Der Vorab-Job
+`shell-changes` entfällt.
+
+- **Grund:** GitHub teilt macOS-Runner bei Engpass nicht zu. Von 76 Jobs zwischen dem 2026-12-26 und dem 2026-12-28
+  wurden 20 nach 15 min abgebrochen, ohne dass ein Schritt lief („not acquired by Runner"); 24 weitere warteten 5 oder
+  10 min. Die Suite selbst braucht rund 6,5 min. Der PR war dadurch oft rot, ohne dass es einen Befund gab.
+- **Folge:** Eine bash-3.2- oder BSD-Abweichung fällt in der Regel erst nach dem Merge auf. Wer vorher prüfen will,
+  startet den Job von Hand: `gh workflow run ci.yml --ref <branch>`.
+- **Grenze:** Auch der tägliche Lauf kann ohne Runner abgebrochen werden; dann prüft erst der nächste.
+- **Verworfen:** ein höheres `timeout-minutes` (zählt erst ab Jobstart, die Zuteilung liegt davor).

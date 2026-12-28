@@ -1,7 +1,7 @@
 # Task 164: macos-job-tglich-statt-je-pr
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -10,14 +10,21 @@
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
-<!-- Was soll implementiert werden? -->
+Der CI-Job `factory-self-test-macos` wird bei PRs oft abgebrochen, weil GitHub keinen macOS-Runner zuteilt (20 von 76 Jobs
+vom 2026-12-26 bis 2026-12-28, je nach 15 min und ohne gelaufenen Schritt). Er soll täglich auf `main` und per Handstart
+laufen, nicht mehr je PR (Entscheidung des Menschen, 2026-12-28).
 
 ## Akzeptanzkriterien
-<!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] GIVEN ... WHEN ... THEN ...
+- [x] AK1: GIVEN `ci.yml` WHEN der tägliche Zeitplan greift oder jemand den Workflow von Hand startet THEN läuft
+  `factory-self-test-macos` mit bash 3.2 und der vollen ausgelieferten Suite
+- [x] AK2: GIVEN ein PR oder ein Push auf `main` WHEN CI läuft THEN startet der macOS-Job nicht; `shell-changes` entfällt
+- [x] AK3: ADR-067, Spec 55, `OWNERSHIP.md` und `CHANGELOG.md` nennen den neuen Auslöser
 
 ## Technische Notizen
-<!-- Von /architecture befüllt oder eigene Notizen -->
+- Der Job bleibt in `ci.yml` (Spec 55 AK-H4). `lint` und `project-self-test` laufen beim Zeitplan mit; eine Bedingung an
+  Required Checks wäre das größere Risiko als zwei kurze Linux-Jobs am Tag.
+- Kein eigener ADR: Nachtrag in Factory-ADR-067, dessen §6 den Auslöser nannte.
+- Zeitplan und Handstart wirken erst, wenn `ci.yml` auf `main` liegt; der erste echte Lauf ist Nachtest nach dem Merge.
 
 ## Offene Fragen
 <!-- Fragen, die noch geklärt werden müssen -->

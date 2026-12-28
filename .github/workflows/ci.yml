@@ -1,5 +1,5 @@
 # CI des Factory-Repos selbst (Factory-ADR-063 D9): die Jobs `lint`, `project-self-test` und der macOS-Hinweis
-# (`shell-changes` + `factory-self-test-macos`, #55) ergänzen die Factory-Jobs aus factory-ci.yml
+# (`factory-self-test-macos`, #55, nur täglich und per Handstart) ergänzen die Factory-Jobs aus factory-ci.yml
 # (`factory-self-test`, `config-validation`, `pr-closes-issue`, …).
 # Lint = Syntaxprüfung `bash -n` über alle getrackten Shell-Skripte (gleicher Wortlaut wie
 # commands.lint in factory.config.yml; ShellCheck folgt als Issue).
@@ -10,6 +10,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Für den macOS-Job (#164); lint und project-self-test laufen dabei mit. Krumme Minute: volle Stunden sind überlastet.
+  schedule:
+    - cron: '43 3 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -34,33 +38,15 @@ jobs:
       - name: Projekt-Suite
         run: bash scripts/project/tests/run-tests.sh
 
-  # ─── macOS-Abdeckung, nur Hinweis (Factory-Issue #55, Spec AK-H1…H4) ─────────────────────────────────────────────
+  # ─── macOS-Abdeckung, nur Hinweis (Factory-Issue #55, Spec AK-H1…H4; Auslöser: #164) ────────────────────────────
   # Lokal laufen die Suiten seit #55 im Linux-Container; macOS-Eigenheiten (bash 3.2, BSD-Werkzeuge) prüft darum nur
-  # noch dieser Job – und nur bei PRs, die Shell-Code ändern. Kein Required Check (nicht im Ruleset protect-main,
-  # Factory-ADR-029); ein übersprungener Job blockiert so nichts. Liegt in ci.yml (Seite project), Konsumenten bekommen
-  # ihn nicht.
-  shell-changes:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    outputs:
-      shell: ${{ steps.detect.outputs.shell }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - name: Shell-Änderungen erkennen (Datei unter scripts/ oder *.sh)
-        id: detect
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          changed="$(git diff --name-only "origin/$BASE_REF...HEAD")"
-          if printf '%s\n' "$changed" | grep -qE '^scripts/|\.sh$'; then shell=true; else shell=false; fi
-          echo "shell=$shell" >> "$GITHUB_OUTPUT"
-          echo "Shell-Änderungen: $shell"
-
+  # noch dieser Job: täglich auf main und von Hand, bewusst nicht je PR. GitHub teilt macOS-Runner bei Engpass nicht zu
+  # und bricht den Job nach 15 min ab, ohne dass ein Schritt lief – bei PRs färbte das die CI ohne Befund rot.
+  # Für einen PR mit riskanten Shell-Änderungen vor dem Merge: gh workflow run ci.yml --ref <branch>
+  # Kein Required Check (nicht im Ruleset protect-main, Factory-ADR-029). Liegt in ci.yml (Seite project), Konsumenten
+  # bekommen ihn nicht.
   factory-self-test-macos:
-    needs: shell-changes
-    if: needs.shell-changes.outputs.shell == 'true'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
