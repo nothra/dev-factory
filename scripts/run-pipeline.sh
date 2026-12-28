@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run-pipeline.sh – Stage-3-Pipeline-Runner
+# run-pipeline.sh – Runner der automatischen Pipeline
 #
 # Verwendung: bash scripts/run-pipeline.sh <task-id> [--dry-run] [--no-telemetry]
 # Beispiel:   bash scripts/run-pipeline.sh 42
@@ -10,13 +10,13 @@
 # Agenten werden aufgerufen – nicht umgekehrt.
 #
 # Voraussetzung: claude CLI muss installiert UND authentifiziert sein.
-#   Stage 3 ruft die CLI nicht-interaktiv auf (--print) – dort läuft KEIN
+#   Die Pipeline ruft die CLI nicht-interaktiv auf (--print) – dort läuft KEIN
 #   OAuth-Login-Flow. Die Authentifizierung muss also vorab bestehen: entweder
 #   ANTHROPIC_API_KEY gesetzt oder ein gültiger Keychain-Login (claude /login in
 #   einem interaktiven Terminal). Fehlt beides, meldet jeder Sub-Aufruf
 #   "Not logged in" und die Pipeline bricht ab.
 #
-# KOSTEN-HINWEIS: Stage 3 führt pro Feature 6+ Claude-Sessions hintereinander aus.
+# KOSTEN-HINWEIS: Die Pipeline führt pro Feature 6+ Claude-Sessions hintereinander aus.
 # Das verbraucht deutlich mehr Token als interaktive Nutzung.
 # Kostenkontrolle über mehrere Variablen (unten konfigurierbar):
 #   CLAUDE_MODEL_HEAVY – Modell für schwere Schritte (Default: factory.defaults.yml → model_tiers.heavy)
@@ -161,7 +161,7 @@ finish_step() {
   begin_step "$1"
 }
 
-# Ein Prädikat, damit angekündigter Nachfolger und tatsächlicher Start von Phase 7 nicht auseinanderlaufen.
+# Ein Prädikat, damit angekündigter Nachfolger und tatsächlicher Start von Schritt 7 nicht auseinanderlaufen.
 pr_shepherd_enabled() {
   [ "${PR_SHEPHERD:-false}" = "true" ]
 }
@@ -461,7 +461,7 @@ print_skill_done() {
 # Verdict tragen. Die Bedingung steht nur hier: beide Rückkehrpfade von run_skill() werten
 # sie aus, damit die Prüfung symmetrisch ist und run_skill() per Konstruktion nie mit einem
 # stale oder verdictlosen Report zurückkehrt (nothra/tch-gastro-services#312 – vor dem Fix sah der Exit-0-Pfad den
-# Fingerprint gar nicht an und die Konsumenten in Phase 2/5 lasen fail-open weiter).
+# Fingerprint gar nicht an und die Konsumenten in Schritt 2/5 lasen fail-open weiter).
 report_is_fresh_and_valid() {
   local skill="$1" task_id="$2" fingerprint_before="$3"
   [ -n "$(report_verdict "$skill" "$task_id")" ] || return 1
@@ -495,21 +495,21 @@ run_skill() {
   #      Platzhalter und lädt keine Task-Datei.
   #   2. Die konkrete Task-Datei als Kontext beilegen. Ersetzt das frühere
   #      `--input-file`, das die claude-CLI nicht kennt (der Aufruf schlug bisher
-  #      bei jedem Skill fehl → Stage 3 lief nie durch).
+  #      bei jedem Skill fehl → die Pipeline lief nie durch).
   local skill_body prompt
   skill_body="$(sed "s/\$ARGUMENTS/${task_id}/g" "$skill_file")"
   printf -v prompt '%s\n\n---\n\n# Task-Datei: %s\n\n%s\n' \
     "$skill_body" "$(basename "$TASK_FILE")" "$(cat "$TASK_FILE")"
 
   # Frische-Referenz für den Report-Guard (nothra/tch-gastro-services#310): Fingerprint der Report-Datei EINMAL vor
-  # dem ersten Versuch DIESES Aufrufs. Jeder Durchlauf der Review-Schleife in Phase 2 erhebt
+  # dem ersten Versuch DIESES Aufrufs. Jeder Durchlauf der Review-Schleife in Schritt 2 erhebt
   # ihn dadurch neu – sonst würde ein in Iteration 1 geschriebener Report die Iteration 2
   # (Turn-Limit vor dem Report) als vermeintlichen Erfolg durchwinken.
   local report_fingerprint_before
   report_fingerprint_before="$(report_fingerprint "$skill" "$task_id")"
 
   # Retry mit exponentiellem Backoff (z.B. bei Rate-Limit-Fehlern)
-  # FACTORY_STAGE=3 signalisiert dem Agenten den nicht-interaktiven Modus:
+  # FACTORY_RUN_MODE=AUTOMATIC signalisiert dem Agenten den nicht-interaktiven Modus:
   # statt eine Entscheidung zu erfragen, löst er einen Interrupt aus (ADR-004).
   local attempt rc
   for attempt in 1 2 3; do
@@ -533,7 +533,7 @@ run_skill() {
     # PIPESTATUS[0] gelesen statt über `$?` – ein gescheitertes `tee` (Platte voll)
     # verfälscht so nicht den Skill-Exit-Code (fail-open, AK6). Auf bash 3.2 (macOS-Default)
     # am 2026-09-11 gegengeprüft: Producer-Fehler → 7, Sink-Fehler → 0, beide ok → 0.
-    if FACTORY_STAGE=3 claude --print "$prompt" \
+    if FACTORY_RUN_MODE=AUTOMATIC claude --print "$prompt" \
         --model "$model" \
         --max-turns "$turns" 2>&1 | telemetry_capture; then
       rc=0
@@ -787,8 +787,8 @@ LINT_CMD="$(gate_command lint required)" || exit 1
 TEST_CMD="$(gate_command test required)" || exit 1
 COVERAGE_CMD="$(gate_command coverage required)" || exit 1
 
-# Phase 1: Implementieren
-echo -e "${BLUE}Phase 1: Implementierung${NC}"
+# Schritt 1: Implementieren
+echo -e "${BLUE}Schritt 1: Implementierung${NC}"
 run_skill "implement" "$TASK_ID"
 
 # Quality Gate: Lint + Tests
@@ -796,11 +796,11 @@ quality_gate "Lint" "$LINT_CMD"
 quality_gate "Tests" "$TEST_CMD"
 finish_step "/review"
 
-# Phase 2: Review-Loop (mit Circuit Breaker)
+# Schritt 2: Review-Loop (mit Circuit Breaker)
 REVIEW_APPROVED=false
 while [ "$REVIEW_APPROVED" = false ]; do
   echo ""
-  echo -e "${BLUE}Phase 2: Code-Review (Iteration $((REVIEW_ITERATION + 1)))${NC}"
+  echo -e "${BLUE}Schritt 2: Code-Review (Iteration $((REVIEW_ITERATION + 1)))${NC}"
   run_skill "review" "$TASK_ID"
 
   # Review-Ergebnis prüfen – Verdict ausschließlich aus der Anker-Zeile (report_verdict),
@@ -815,31 +815,31 @@ while [ "$REVIEW_APPROVED" = false ]; do
     echo -e "${YELLOW}Review: NEEDS_REWORK – Iteration $REVIEW_ITERATION von $MAX_REVIEW_ITERATIONS${NC}"
     finish_step "/implement"
     echo ""
-    echo -e "${BLUE}Phase 2b: Rework${NC}"
+    echo -e "${BLUE}Schritt 2b: Rework${NC}"
     run_skill "implement" "$TASK_ID"
     quality_gate "Tests nach Rework" "$TEST_CMD"
     finish_step "/review"
   fi
 done
 
-# Phase 3: Testing
+# Schritt 3: Testing
 echo ""
-echo -e "${BLUE}Phase 3: Test-Vervollständigung${NC}"
+echo -e "${BLUE}Schritt 3: Test-Vervollständigung${NC}"
 run_skill "test" "$TASK_ID"
 quality_gate "Coverage" "$COVERAGE_CMD"
 finish_step "/refactor"
 
-# Phase 4: Refactoring
+# Schritt 4: Refactoring
 echo ""
-echo -e "${BLUE}Phase 4: Refactoring${NC}"
+echo -e "${BLUE}Schritt 4: Refactoring${NC}"
 run_skill "refactor" "$TASK_ID"
 quality_gate "Tests nach Refactoring" "$TEST_CMD"
 finish_step "/security-review"
 
-# Phase 5: Security Review – letztes Gate vor Merge, prüft den finalen
+# Schritt 5: Security Review – letztes Gate vor Merge, prüft den finalen
 # (refaktorierten) Code (ADR-005)
 echo ""
-echo -e "${BLUE}Phase 5: Security Review${NC}"
+echo -e "${BLUE}Schritt 5: Security Review${NC}"
 run_skill "security-review" "$TASK_ID"
 
 # Security-Gate – Verdict ausschließlich aus der Anker-Zeile '## Ergebnis' (report_verdict),
@@ -862,9 +862,9 @@ else
 fi
 finish_step "/codify"
 
-# Phase 6: Codify
+# Schritt 6: Codify
 echo ""
-echo -e "${BLUE}Phase 6: Codify – Learnings extrahieren${NC}"
+echo -e "${BLUE}Schritt 6: Codify – Learnings extrahieren${NC}"
 run_skill "codify" "$TASK_ID"
 if pr_shepherd_enabled; then
   finish_step "/pr-shepherd"
@@ -879,10 +879,10 @@ fi
 # Bewusster Preis: die Kosten von /pr-shepherd selbst fehlen in der Reihe (ADR-049).
 telemetry_persist || true
 
-# Phase 7: PR Shepherd (optional – nur wenn PR_SHEPHERD=true gesetzt)
+# Schritt 7: PR Shepherd (optional – nur wenn PR_SHEPHERD=true gesetzt)
 if pr_shepherd_enabled; then
   echo ""
-  echo -e "${BLUE}Phase 7: PR Shepherd – PR-Lifecycle bis Auto-Merge${NC}"
+  echo -e "${BLUE}Schritt 7: PR Shepherd – PR-Lifecycle bis Auto-Merge${NC}"
   run_skill "pr-shepherd" "$TASK_ID"
   finish_step "Abschluss"
 fi

@@ -58,7 +58,7 @@ Erarbeite gemeinsam mit dem Entwickler eine präzise Spezifikation:
 - [ ] ...
 ```
 
-## Hinweis für Stage 3
+## Ein- und Ausgabe
 
 Input: Task-ID als Argument (`/requirements 42`)
 Output: `docs/specs/spec-42-*.md` – wird von `/architecture` und `/implement` gelesen.

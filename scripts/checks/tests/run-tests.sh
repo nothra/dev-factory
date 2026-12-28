@@ -89,7 +89,7 @@ for case in "${e2e_cases[@]}"; do
 done
 
 # ─── Interrupt-Mechanismus (raise-interrupt.sh + interrupt-check.sh) ─────────
-echo "Interrupt-Mechanismus (Stage-3, ADR-004):"
+echo "Interrupt-Mechanismus (ADR-004):"
 
 SCRIPTS_DIR="$(cd "$CHECKS_DIR/.." && pwd)"
 
@@ -202,9 +202,9 @@ else
   skip_yq "bug-fix heavy/20 + pr-shepherd light/8 (Config, Phase 1b)"
 fi
 
-# pr-shepherd nur als optionale Phase 7 (PR_SHEPHERD-Guard)
+# pr-shepherd nur als optionaler Schritt 7 (PR_SHEPHERD-Guard)
 grep -q 'PR_SHEPHERD:-false' "$PIPELINE"
-assert_true "$?" "Phase 7 (pr-shepherd) ist hinter PR_SHEPHERD-Flag"
+assert_true "$?" "Schritt 7 (pr-shepherd) ist hinter PR_SHEPHERD-Flag"
 
 # kein Blind-Fix: bug-fix verlangt Reproduktionstest + eskaliert per Interrupt
 grep -q 'raise-interrupt.sh' "$FACTORY_ROOT/.claude/commands/bug-fix.md"
@@ -2631,10 +2631,10 @@ assert_true "$?" "#91: run-pipeline.sh sourct den geteilten Verdict-Helper"
 grep -q 'report_verdict' "$PIPELINE"
 assert_true "$?" "#91: run_skill/pipeline_summary nutzen report_verdict (ein Ort)"
 
-# AK5/AK6/AK7 (nothra/tch-gastro-services#211): Phase-2-Loop + Security-Gate lesen den Verdict ausschließlich über den
+# AK5/AK6/AK7 (nothra/tch-gastro-services#211): Review-Loop + Security-Gate lesen den Verdict ausschließlich über den
 # Anker-Helper – die alten Volltext-Greps über den ganzen Report sind entfernt (ein Ort).
 grep -qF 'grep -q "APPROVED"' "$PIPELINE"; approved_grep=$?
-assert_true "$([ "$approved_grep" -ne 0 ]; echo $?)" "AK5 (#211): Phase-2-Loop ohne Volltext-grep \"APPROVED\""
+assert_true "$([ "$approved_grep" -ne 0 ]; echo $?)" "AK5 (#211): Review-Loop ohne Volltext-grep \"APPROVED\""
 grep -qF 'grep -q "NEEDS_FIXES"' "$PIPELINE"; needsfixes_grep=$?
 assert_true "$([ "$needsfixes_grep" -ne 0 ]; echo $?)" "AK6 (#211): Security-Gate ohne Volltext-grep \"NEEDS_FIXES\""
 
@@ -3119,7 +3119,7 @@ grep -q 'pnpm' "$PIPELINE"
 assert_exit 1 "$?" "#431 AK-H3: run-pipeline.sh enthält keinen hartkodierten pnpm-Aufruf mehr"
 
 # (Verhalten, yq-gated) Non-dry-run: ein rotes Lint-Gate stoppt die Pipeline fail-closed.
-# Mock `claude` (exit 0) lässt Phase 1 (implement) durchlaufen; FACTORY_LINT_COMMAND schreibt
+# Mock `claude` (exit 0) lässt Schritt 1 (implement) durchlaufen; FACTORY_LINT_COMMAND schreibt
 # einen Marker und exit 1 → beweist, dass das Gate den ECHTEN Befehl ausführt (der alte
 # echo-Platzhalter wäre exit 0 → Gate fälschlich grün, Pipeline liefe weiter).
 if [ "$HAS_YQ" = 1 ]; then
@@ -3139,12 +3139,12 @@ if [ "$HAS_YQ" = 1 ]; then
   git -C "$TMP_G101" -c user.email="t@t.com" -c user.name="t" commit -q -m init
   MARKER_G101="$TMP_G101/lint-ran.marker"
   # env -u (nothra/tch-gastro-services#264): Konsistenz-Härtung, kein beobachteter Vektor an dieser Stelle – dieser Lauf
-  # bricht am Lint-Gate ab, bevor die PR_SHEPHERD-Verzweigung (Phase 7) erreichbar wäre.
+  # bricht am Lint-Gate ab, bevor die PR_SHEPHERD-Verzweigung (Schritt 7) erreichbar wäre.
   # Grundsatz: kein Testblock entscheidet aus der Env der aufrufenden Shell, sondern aus
   # seinem eigenen Setup. Real beobachtet wurde der Vektor im nothra/tch-gastro-services#212-W3-Block (siehe dort).
   g101_out=$(cd "$TMP_G101" && PATH="$TMP_G101/bin:$PATH" \
     FACTORY_LINT_COMMAND="touch '$MARKER_G101'; false" \
-    env -u PR_SHEPHERD -u FACTORY_STAGE \
+    env -u PR_SHEPHERD -u FACTORY_RUN_MODE \
     bash "$TMP_G101/scripts/run-pipeline.sh" 101 2>&1 || true)
   grep_in "$g101_out" -q 'Gate fehlgeschlagen: Lint'
   assert_true "$?" "#101: non-dry-run stoppt fail-closed am Lint-Gate (rotes Lint → Pipeline-Abbruch)"
@@ -3439,7 +3439,7 @@ if [ "$HAS_YQ" = 1 ]; then
   # der Fallback selbst läuft. Soll-Wert ist die echte Defaults-Datei: ein nur halb vollzogener Modellwechsel wird rot.
   # dry_run_141 <repo> – --dry-run für Task 141 ohne Modell-Variablen des Aufrufers; Ausgabe auf stdout.
   dry_run_141() {
-    env -u CLAUDE_MODEL -u CLAUDE_MODEL_HEAVY -u CLAUDE_MODEL_LIGHT -u MAX_TURNS -u PR_SHEPHERD -u FACTORY_STAGE \
+    env -u CLAUDE_MODEL -u CLAUDE_MODEL_HEAVY -u CLAUDE_MODEL_LIGHT -u MAX_TURNS -u PR_SHEPHERD -u FACTORY_RUN_MODE \
       bash "$1/scripts/run-pipeline.sh" 141 --dry-run 2>&1 || true
   }
   want_heavy_141="$(yq '.model_tiers.heavy' "$DEFAULTS")"; want_light_141="$(yq '.model_tiers.light' "$DEFAULTS")"
@@ -3472,7 +3472,7 @@ if [ "$HAS_YQ" = 1 ]; then
   # run_dry_49 <repo> [env-Zuweisungen…] – --dry-run-Lauf für Task 49; Ausgabe OUT_49, Exit RC_49.
   run_dry_49() {
     local dir="$1"; shift
-    OUT_49=$(cd "$dir" && env -u PR_SHEPHERD -u FACTORY_STAGE -u MAX_TURNS "$@" \
+    OUT_49=$(cd "$dir" && env -u PR_SHEPHERD -u FACTORY_RUN_MODE -u MAX_TURNS "$@" \
       bash "$dir/scripts/run-pipeline.sh" 49 --dry-run 2>&1); RC_49=$?
   }
   # mk_repo_49 <repo> <ak_zahl> – Pipeline-Repo mit Task-Datei und Spec-Fixture, committet.
@@ -3897,12 +3897,12 @@ CLEOF
   git -C "$TMP_INT" init -q; git -C "$TMP_INT" add .
   git -C "$TMP_INT" -c user.email=t@t -c user.name=t commit -q -m init
   # env -u (nothra/tch-gastro-services#264): Konsistenz-Härtung, kein beobachteter Vektor an dieser Stelle – der Lauf
-  # stoppt bereits in Phase 1 am Interrupt-Sentinel (run_skill → interrupt-check.sh) und
-  # erreicht die PR_SHEPHERD-Verzweigung (Phase 7) nie. Steht trotzdem hier: kein Testblock
+  # stoppt bereits in Schritt 1 am Interrupt-Sentinel (run_skill → interrupt-check.sh) und
+  # erreicht die PR_SHEPHERD-Verzweigung (Schritt 7) nie. Steht trotzdem hier: kein Testblock
   # hängt vom Env-Zustand der aufrufenden Shell ab. Realer Vektor: nothra/tch-gastro-services#212-W3-Block unten.
   int_out=$(cd "$TMP_INT" && PATH="$TMP_INT/bin:$PATH" \
     FACTORY_LINT_COMMAND=true FACTORY_TEST_COMMAND=true FACTORY_COVERAGE_COMMAND=true \
-    env -u PR_SHEPHERD -u FACTORY_STAGE \
+    env -u PR_SHEPHERD -u FACTORY_RUN_MODE \
     bash "$TMP_INT/scripts/run-pipeline.sh" 77 2>&1); int_rc=$?
   assert_true "$([[ "$int_rc" -ne 0 ]]; echo $?)" "#212 AK8: Interrupt-Sentinel → Non-Zero-Exit"
   grep_in "$int_out" -q 'Pipeline erfolgreich abgeschlossen'
@@ -3917,7 +3917,7 @@ fi
 echo ""
 echo "#212 WICHTIG-3: Verifikations-Interrupt end-to-end (Kern-Symptomatik #212):"
 # Der neue Pfad „Endzustand verletzt → raise-interrupt INCOMPLETE_OUTCOME → exit 1" wird echt
-# ausgeführt (nicht nur grep-verifiziert): mock claude (no-op) durchläuft alle Phasen, kein
+# ausgeführt (nicht nur grep-verifiziert): mock claude (no-op) durchläuft alle Schritte, kein
 # Sentinel, aber am Ende liegt ein ungepushter Commit → Verifikation blockiert den Erfolg.
 if [ "$HAS_YQ" = 1 ]; then
   TMP_E2E="$(mktemp -d)"; TMP_E2E_ORIGIN="$(mktemp -d)"
@@ -3938,7 +3938,7 @@ if [ "$HAS_YQ" = 1 ]; then
   mk_spec_fixture "$TMP_E2E" 78
   # Der Stub schreibt die Reports IM Aufruf (seit nothra/tch-gastro-services#312 gilt ein report-erzeugendes Skill nur
   # so als erfolgreich – ein vorab abgelegter APPROVED wäre stale und bräche den Lauf schon
-  # in Phase 2 ab). Der Zähler variiert den Inhalt, damit auch der zweite und dritte Lauf
+  # in Schritt 2 ab). Der Zähler variiert den Inhalt, damit auch der zweite und dritte Lauf
   # gegen dasselbe Scaffold einen VERÄNDERTEN Report sehen. Alle drei Dateien bleiben
   # untrackt (sie entstehen erst nach dem letzten `git add .`) – Preflight und
   # verify_final_state bewerten nur getrackte Diffs.
@@ -3963,10 +3963,10 @@ CLAUDE_E2E
   # Unvollständiger Endzustand: ein ungepushter Commit (Working Tree bleibt sauber → Preflight ok)
   echo "extra" > "$TMP_E2E/extra.txt"; git -C "$TMP_E2E" add .; git -C "$TMP_E2E" commit -q -m unpushed
   # env -u: siehe nothra/tch-gastro-services#264 – ohne Neutralisierung entscheidet ein exportiertes PR_SHEPHERD über
-  # Phase 7 und über den PR-Zweig der Endzustands-Verifikation, nicht dieses Test-Setup.
+  # Schritt 7 und über den PR-Zweig der Endzustands-Verifikation, nicht dieses Test-Setup.
   e2e_out=$(cd "$TMP_E2E" && PATH="$TMP_E2E/bin:$PATH" \
     FACTORY_LINT_COMMAND=true FACTORY_TEST_COMMAND=true FACTORY_COVERAGE_COMMAND=true \
-    env -u PR_SHEPHERD -u FACTORY_STAGE \
+    env -u PR_SHEPHERD -u FACTORY_RUN_MODE \
     bash "$TMP_E2E/scripts/run-pipeline.sh" 78 2>&1); e2e_rc=$?
   assert_true "$([[ "$e2e_rc" -ne 0 ]]; echo $?)" "#212 W3: unverifizierter Endzustand → Non-Zero-Exit (E2E)"
   grep_in "$e2e_out" -q 'Pipeline erfolgreich abgeschlossen'
@@ -3980,7 +3980,7 @@ CLAUDE_E2E
   # env -u: siehe nothra/tch-gastro-services#264 (identischer Leck-Vektor wie im Negativ-Fall darüber).
   e2e_ok=$(cd "$TMP_E2E" && PATH="$TMP_E2E/bin:$PATH" \
     FACTORY_LINT_COMMAND=true FACTORY_TEST_COMMAND=true FACTORY_COVERAGE_COMMAND=true \
-    env -u PR_SHEPHERD -u FACTORY_STAGE \
+    env -u PR_SHEPHERD -u FACTORY_RUN_MODE \
     bash "$TMP_E2E/scripts/run-pipeline.sh" 78 2>&1); e2e_ok_rc=$?
   assert_exit 0 "$e2e_ok_rc" "#212 W3: sauber+gepushter Endzustand → Erfolg (exit 0, Gegenprobe)"
   grep_in "$e2e_ok" -q 'Pipeline erfolgreich abgeschlossen'
@@ -3988,9 +3988,9 @@ CLAUDE_E2E
 
   # ─── nothra/tch-gastro-services#264: Env-Isolation der realen run-pipeline.sh-Testaufrufe ────────────
   # Verhaltensbeweis (kein Grep auf `env -u`): Dieselbe Positiv-Gegenprobe läuft erneut,
-  # diesmal mit PR_SHEPHERD/FACTORY_STAGE EXPORTIERT in der Shell, die run-pipeline.sh
+  # diesmal mit PR_SHEPHERD/FACTORY_RUN_MODE EXPORTIERT in der Shell, die run-pipeline.sh
   # aufruft. Ohne die `env -u`-Härtung erbt der Wegwerf-Lauf PR_SHEPHERD=true, startet
-  # Phase 7 (pr-shepherd), bricht dort mangels .claude/commands/pr-shepherd.md ab und
+  # Schritt 7 (pr-shepherd), bricht dort mangels .claude/commands/pr-shepherd.md ab und
   # verlangt zusätzlich einen verwertbaren PR-Zustand (gh) → Non-Zero-Exit statt
   # Erfolgs-Banner. Der Export ist die divergenzerzeugende Aktion – ohne ihn wäre der
   # Block blind (Lesson nothra/tch-gastro-services#253).
@@ -4000,17 +4000,17 @@ CLAUDE_E2E
   # Dritter Lauf gegen dasselbe $TMP_E2E-Scaffold: nutzt bewusst den Endzustand der
   # Gegenprobe weiter (sauber + gepusht) – idempotent, weil die Wegwerf-Läufe nur untrackte
   # Artefakte erzeugen und verify_final_state ausschließlich getrackte Diffs bewertet.
-  e2e_dirty_env=$(cd "$TMP_E2E" && export PR_SHEPHERD=true FACTORY_STAGE=3 && \
+  e2e_dirty_env=$(cd "$TMP_E2E" && export PR_SHEPHERD=true FACTORY_RUN_MODE=AUTOMATIC && \
     PATH="$TMP_E2E/bin:$PATH" \
     FACTORY_LINT_COMMAND=true FACTORY_TEST_COMMAND=true FACTORY_COVERAGE_COMMAND=true \
-    env -u PR_SHEPHERD -u FACTORY_STAGE \
+    env -u PR_SHEPHERD -u FACTORY_RUN_MODE \
     bash "$TMP_E2E/scripts/run-pipeline.sh" 78 2>&1); e2e_dirty_env_rc=$?
-  assert_exit 0 "$e2e_dirty_env_rc" "#264: exportiertes PR_SHEPHERD/FACTORY_STAGE ändert das Ergebnis nicht (exit 0)"
+  assert_exit 0 "$e2e_dirty_env_rc" "#264: exportiertes PR_SHEPHERD/FACTORY_RUN_MODE ändert das Ergebnis nicht (exit 0)"
   grep_in "$e2e_dirty_env" -q 'Pipeline erfolgreich abgeschlossen'
-  assert_true "$?" "#264: Erfolgs-Banner erscheint trotz exportiertem PR_SHEPHERD/FACTORY_STAGE"
-  # Pfadspezifisches Negativ-Signal: 'Phase 7' erscheint ausschließlich im PR_SHEPHERD-Zweig.
-  grep_in "$e2e_dirty_env" -q 'Phase 7'
-  assert_true "$([ $? -ne 0 ]; echo $?)" "#264: Phase 7 (pr-shepherd) wird nicht ungewollt ausgelöst"
+  assert_true "$?" "#264: Erfolgs-Banner erscheint trotz exportiertem PR_SHEPHERD/FACTORY_RUN_MODE"
+  # Pfadspezifisches Negativ-Signal: 'Schritt 7' erscheint ausschließlich im PR_SHEPHERD-Zweig.
+  grep_in "$e2e_dirty_env" -q 'Schritt 7'
+  assert_true "$([ $? -ne 0 ]; echo $?)" "#264: Schritt 7 (pr-shepherd) wird nicht ungewollt ausgelöst"
   # Zusätzlicher Positiv-Beleg (kein zweiter unabhängiger Beweis): die Verifikation meldet den
   # git-Modus-Text; bei pr_shepherd=true lautete er '(sauber, gepusht, PR merge-ready/gemergt)'.
   grep_in "$e2e_dirty_env" -q 'Endzustand verifiziert (sauber, gepusht)'
@@ -4019,7 +4019,7 @@ CLAUDE_E2E
   rm -rf "$TMP_E2E" "$TMP_E2E_ORIGIN"
 else
   skip_yq "#212 W3: Verifikations-Interrupt end-to-end"
-  skip_yq "#264: Env-Isolation gegen exportiertes PR_SHEPHERD/FACTORY_STAGE"
+  skip_yq "#264: Env-Isolation gegen exportiertes PR_SHEPHERD/FACTORY_RUN_MODE"
 fi
 
 # ─── nothra/tch-gastro-services#264 Drift-Guard: JEDE reale run-pipeline.sh-Aufrufstelle bleibt gehärtet ──────
@@ -4057,7 +4057,7 @@ PV_NAME='PIPELINE'
 # "<zeile>\t<OK|MISSING>" aus; der Nicht-Vakuitäts-Zähler unten liest beide Zustände mit.
 # Exit 1, sobald mindestens ein MISSING dabei ist (fail-closed).
 # Verlangt wird die kanonische Flag-Reihenfolge, nicht nur die Semantik: die gleichwertige
-# Umkehrung `-u FACTORY_STAGE -u PR_SHEPHERD` gilt als MISSING – bewusst ein Fehlalarm-Risiko
+# Umkehrung `-u FACTORY_RUN_MODE -u PR_SHEPHERD` gilt als MISSING – bewusst ein Fehlalarm-Risiko
 # statt eines Lecks, und es hält die fünf Aufrufstellen auf einer Schreibweise.
 audit_pipeline_calls() {
   awk -v rp='run-pipeline[.]sh' -v pv='[$][{]?[A-Za-z_0-9]*PIPELINE[A-Za-z_0-9]*[}]?' '
@@ -4076,7 +4076,7 @@ audit_pipeline_calls() {
       if (cmd ~ /^[ \t]*#/) next
       if (cmd !~ interp && cmd !~ direct) next
       if (cmd ~ /--dry-run/) next
-      if (cmd ~ /env -u PR_SHEPHERD -u FACTORY_STAGE/) { print NR "\tOK"; next }
+      if (cmd ~ /env -u PR_SHEPHERD -u FACTORY_RUN_MODE/) { print NR "\tOK"; next }
       print NR "\tMISSING"; found = 1
     }
     END { exit(found ? 1 : 0) }
@@ -4103,17 +4103,17 @@ audit_pipeline_calls "$TMP_DG264" >/dev/null 2>&1
 assert_exit 1 "$?" "#264 Guard: direkt ausgeführter Aufruf (ohne bash-Präfix) wird erkannt"
 
 # Negativ-Kontrolle A: derselbe Aufruf MIT env -u (mehrzeilig) → sauber.
-printf 'x=$(cd "$T" && PATH="$T/bin:$PATH" \\\n  env -u PR_SHEPHERD -u FACTORY_STAGE \\\n  bash "$T/scripts/%s" 1 2>&1)\n' "$RP_NAME" > "$TMP_DG264"
+printf 'x=$(cd "$T" && PATH="$T/bin:$PATH" \\\n  env -u PR_SHEPHERD -u FACTORY_RUN_MODE \\\n  bash "$T/scripts/%s" 1 2>&1)\n' "$RP_NAME" > "$TMP_DG264"
 audit_pipeline_calls "$TMP_DG264" >/dev/null 2>&1
 assert_exit 0 "$?" "#264 Guard: gehärteter Multi-Zeilen-Aufruf gilt als sauber (Negativ-Kontrolle)"
 
 # Negativ-Kontrolle B: auch die Pfad-Variablen-Form gilt gehärtet als sauber (die neue
 # Erkennung produziert keinen Dauer-Fehlalarm auf der Schreibweise, die sie zusätzlich fasst).
-printf 'x=$(env -u PR_SHEPHERD -u FACTORY_STAGE bash "$%s" 1 2>&1)\n' "$PV_NAME" > "$TMP_DG264"
+printf 'x=$(env -u PR_SHEPHERD -u FACTORY_RUN_MODE bash "$%s" 1 2>&1)\n' "$PV_NAME" > "$TMP_DG264"
 audit_pipeline_calls "$TMP_DG264" >/dev/null 2>&1
 assert_exit 0 "$?" "#264 Guard: gehärteter Aufruf über die Pfad-Variable gilt als sauber"
 
-# Negativ-Kontrolle C: Der Dry-Run betritt Phase 7 zwar, bricht dort aber nicht ab (run_skill
+# Negativ-Kontrolle C: Der Dry-Run betritt Schritt 7 zwar, bricht dort aber nicht ab (run_skill
 # kehrt vor dem skill_file-Check zurück) und ändert nur die Ausgabe; keine Dry-Run-Assertion
 # hängt an diesen Zeilen – deshalb bleibt die Ausnahme fail-open, statt 11 Aufrufstellen
 # mitzuhärten (nothra/tch-gastro-services#264, Review-Runde-3-Auflage).
@@ -4157,13 +4157,13 @@ grep -qF '.coverage-tmp' "$FACTORY_ROOT/docs/factory/guidelines/testing-standard
 assert_true "$?" "#212 AK10: testing-standards.md dokumentiert den ignorierten Coverage-Temp-Präfix"
 
 echo ""
-echo "#212 AK7: pr-shepherd eskaliert unter Stage 3 (Endzustand der committeten Live-Datei):"
+echo "#212 AK7: pr-shepherd eskaliert im automatischen Lauf (Endzustand der committeten Live-Datei):"
 # `.claude/**` ist für den Agenten hard-denied → die Änderung kam via tasks/patch-212.diff (vom
 # Menschen angewandt + committet, Patch danach entfernt – Lesson nothra/tch-gastro-services#145). Der Test prüft daher den
 # ENDZUSTAND der committeten Live-Datei $SHEPHERD direkt, nicht das transiente Patch-Artefakt
 # (Kopplung an patch-212.diff wäre im auslieferbaren Zustand zwangsläufig rot – Review nothra/tch-gastro-services#212).
-{ grep -qF 'FACTORY_STAGE=3' "$SHEPHERD" && grep -qF 'niemals eine interaktive Freigabe' "$SHEPHERD"; }
-assert_true "$?" "#212 AK7: Stage-3-Blocker → raise-interrupt statt interaktiver Freigabefrage"
+{ grep -qF 'FACTORY_RUN_MODE=AUTOMATIC' "$SHEPHERD" && grep -qF 'niemals eine interaktive Freigabe' "$SHEPHERD"; }
+assert_true "$?" "#212 AK7: Blocker im automatischen Lauf → raise-interrupt statt interaktiver Freigabefrage"
 grep -qF 'kein autonomes `git rm --cached`' "$SHEPHERD"
 assert_true "$?" "#212 AK7: verbietet autonomes 'git rm --cached'"
 grep -qF 'PUSH_GATE_BLOCKED' "$SHEPHERD"
@@ -5386,7 +5386,7 @@ run_310() {
   local dir="$1" task_id="$2"
   OUT_310=$(cd "$dir" && PATH="$dir/bin:$PATH" \
     FACTORY_LINT_COMMAND=true FACTORY_TEST_COMMAND=true FACTORY_COVERAGE_COMMAND=true \
-    env -u PR_SHEPHERD -u FACTORY_STAGE \
+    env -u PR_SHEPHERD -u FACTORY_RUN_MODE \
     bash "$dir/scripts/run-pipeline.sh" "$task_id" 2>&1); RC_310=$?
 }
 
@@ -5427,7 +5427,7 @@ STUB49
   chmod +x "$R49/bin/claude"
   commit_310 "$R49"
   run_310 "$R49" 49
-  assert_contains_286 "$OUT_310" "Phase 2b: Rework" "#49 AK6: der Lauf erreicht die Rework-Iteration"
+  assert_contains_286 "$OUT_310" "Schritt 2b: Rework" "#49 AK6: der Lauf erreicht die Rework-Iteration"
   assert_true "$([ "$(printf '%s\n' "$OUT_310" | grep -cF 'Starte: /implement 49 (model: claude-opus-5-6, max 40 turns)')" -eq 2 ]; echo $?)" \
     "#49 AK6: Erst- und Rework-/implement (8 AK) melden beide max 40 turns"
   rm -rf "$R49"
@@ -5520,8 +5520,8 @@ STUB_B310
     "#310 AK2: frisch geschriebener Report + Turn-Limit bleibt Erfolg"
   assert_absent "$OUT_310" "$STALE_MSG_310" \
     "#310 AK2: kein Stale-Verdikt bei verändertem Report"
-  assert_contains_286 "$OUT_310" "Phase 3" \
-    "#310 AK2: die Pipeline arbeitet mit dem frischen Verdict weiter (Phase 3 erreicht)"
+  assert_contains_286 "$OUT_310" "Schritt 3" \
+    "#310 AK2: die Pipeline arbeitet mit dem frischen Verdict weiter (Schritt 3 erreicht)"
   rm -rf "$TMP_B310"
 
   # ── AK3 (Neuanlage): vorher KEINE Report-Datei, im Aufruf geschrieben → frisch.
@@ -5543,7 +5543,7 @@ STUB_C310
   run_310 "$TMP_C310" 312
   assert_contains_286 "$OUT_310" "$FRESH_MSG_310" \
     "#310 AK3: zuvor fehlende, im Aufruf neu geschriebene Report-Datei zählt als frisch"
-  assert_contains_286 "$OUT_310" "Phase 3" \
+  assert_contains_286 "$OUT_310" "Schritt 3" \
     "#310 AK3: die Pipeline arbeitet mit dem neuen Verdict weiter"
   rm -rf "$TMP_C310"
 
@@ -5569,7 +5569,7 @@ STUB_D310
   # Pipeline weiter und scheiterte erst an der Endzustands-Verifikation – ebenfalls exit 1.
   assert_contains_286 "$OUT_310" "failed after 3 attempts" \
     "#310 AK4: Abbruch im Retry-Pfad von run_skill (nicht erst am Pipeline-Ende)"
-  assert_absent "$OUT_310" "Phase 3" \
+  assert_absent "$OUT_310" "Schritt 3" \
     "#310 AK4: die Pipeline verlässt den Review-Loop nicht mit dem alten Verdict"
   assert_contains_286 "$OUT_310" "$STALE_MSG_310" "#310 AK4: Meldung benennt den früheren Aufruf"
   assert_absent "$OUT_310" "$FRESH_MSG_310" "#310 AK4: kein fail-open beim Re-Lauf"
@@ -5597,10 +5597,10 @@ STUB_E310
   run_310 "$TMP_E310" 314
   assert_exit 1 "$RC_310" "#310 AK5: stale PASSED im security-Report → Fehlversuch (exit 1)"
   # Wie bei AK4: der Exit-Code allein unterscheidet den Guard nicht von einem späteren
-  # Abbruch – 'failed after 3 attempts' und das nie erreichte Phase 6 tun es.
+  # Abbruch – 'failed after 3 attempts' und der nie erreichte Schritt 6 tun es.
   assert_contains_286 "$OUT_310" "failed after 3 attempts" \
     "#310 AK5: Abbruch im Retry-Pfad von run_skill (security-review)"
-  assert_absent "$OUT_310" "Phase 6" \
+  assert_absent "$OUT_310" "Schritt 6" \
     "#310 AK5: Codify wird mit dem alten Security-Verdict nicht erreicht"
   assert_contains_286 "$OUT_310" "$STALE_MSG_310" \
     "#310 AK5: Meldung benennt den stale Security-Verdict"
@@ -5717,11 +5717,11 @@ assert_absent "$workflow_flat_310" "muss also **zusätzlich** vor jedem Schleife
 # ─── nothra/tch-gastro-services#312: Frische-Prüfung auch auf dem Exit-0-Rückkehrpfad (Spec-312) ───────
 # nothra/tch-gastro-services#310 hat die Frische-Prüfung nur in den non-zero-Zweig von run_skill() gelegt. Endete
 # `claude --print` mit Exit 0, kehrte run_skill() mit `return 0` zurück, ohne den erhobenen
-# Fingerprint je anzusehen – Phase 2 las danach einen stehengebliebenen APPROVED und verließ
+# Fingerprint je anzusehen – Schritt 2 las danach einen stehengebliebenen APPROVED und verließ
 # den Review-Loop, ohne dass in diesem Lauf ein Review stattfand (dieselbe fail-open-Richtung
 # wie nothra/tch-gastro-services#91/#310, nur über den Erfolgs- statt den Fehlerpfad). Der Fix wertet beide
 # Rückkehrpfade gegen dieselbe Bedingung aus und verlangt zusätzlich einen eindeutigen
-# Verdict; das Security-Gate in Phase 5 ist auf „nur PASSED passiert" umgedreht.
+# Verdict; das Security-Gate in Schritt 5 ist auf „nur PASSED passiert" umgedreht.
 echo ""
 echo "#312 Struktur: eine Bedingung, ein Ort (AK9):"
 
@@ -5801,7 +5801,7 @@ if [ "$HAS_YQ" = 1 ]; then
   # ── AK1/AK6/AK7/AK10 (Kern): committeter APPROVED aus einem früheren Pipeline-Lauf,
   # /review endet mit EXIT 0, ohne den Report zu berühren. Vor dem Fix verließ die Pipeline
   # damit den Review-Loop, ohne dass in diesem Lauf ein Review stattfand.
-  # Der Stub bedient zusätzlich security-review – nicht für diesen Lauf (er stirbt in Phase 2),
+  # Der Stub bedient zusätzlich security-review – nicht für diesen Lauf (er stirbt in Schritt 2),
   # sondern damit der Mutant unten nicht an einer ZWEITEN Ursache scheitert und der
   # Beleg dadurch aus dem falschen Grund grün würde (Lesson testing.md, nothra/tch-gastro-services#214).
   TMP_A312="$(mktemp -d)"
@@ -5827,11 +5827,11 @@ STUB_A312
     "#312 AK1: die Meldung benennt den stale Verdict als Grund"
   assert_absent "$OUT_310" "Review bestanden" \
     "#312 AK1: der Review-Loop wird nicht mit dem alten APPROVED verlassen"
-  assert_absent "$OUT_310" "Phase 3" \
+  assert_absent "$OUT_310" "Schritt 3" \
     "#312 AK1: die Pipeline arbeitet nicht mit dem stale Verdict weiter"
   assert_absent "$OUT_310" "$FRESH_MSG_310" \
     "#312 AK10: der Exit-0-Fehlversuch wird nicht als tolerierte Turn-Limit-Lage gemeldet"
-  assert_contains_286 "$OUT_310" "Phase 2" \
+  assert_contains_286 "$OUT_310" "Schritt 2" \
     "#312 AK7: /implement bleibt mit Exit 0 erfolgreich, obwohl ein stale Report vorliegt"
 
   # ── AK11 (Mutationsbeleg zu AK1): dieselben Assert-Ausdrücke gegen eine run-pipeline.sh,
@@ -5851,7 +5851,7 @@ STUB_A312
     "#312 AK11 (Mutation): ohne Frische-Vergleich gilt der Exit-0-Aufruf wieder als Erfolg"
   assert_absent "$OUT_310" "$STALE_MSG_310" \
     "#312 AK11 (Mutation): ohne Frische-Vergleich entfällt die Stale-Meldung – der Check oben ist kausal"
-  assert_contains_286 "$OUT_310" "Phase 3" \
+  assert_contains_286 "$OUT_310" "Schritt 3" \
     "#312 AK11 (Mutation): ohne Frische-Vergleich verlässt die Pipeline den Review-Loop mit dem alten APPROVED"
   rm -rf "$TMP_MA312" "$TMP_A312"
 
@@ -5882,9 +5882,9 @@ STUB_B312
     "#312 AK2: kein Stale-Verdikt bei verändertem Report"
   assert_absent "$OUT_310" "$FRESH_MSG_310" \
     "#312 AK10: die Exit-0-Erfolgsmeldung bleibt von der Turn-Limit-Toleranz unterscheidbar"
-  assert_contains_286 "$OUT_310" "Phase 4" \
+  assert_contains_286 "$OUT_310" "Schritt 4" \
     "#312 AK7: test/refactor laufen mit Exit 0 unverändert durch"
-  assert_contains_286 "$OUT_310" "Phase 6" \
+  assert_contains_286 "$OUT_310" "Schritt 6" \
     "#312 AK8: ein eindeutiges PASSED passiert das umgedrehte Security-Gate"
   assert_absent "$OUT_310" "$SEC_GATE_MSG_312" \
     "#312 AK8: das Gate blockiert bei eindeutigem PASSED nicht"
@@ -5922,13 +5922,13 @@ STUB_F312
     "#312 AK12: die Meldung nennt den gelesenen Verdict (nicht 'kein eindeutiger Verdict')"
   assert_absent "$OUT_310" "failed after 3 attempts" \
     "#312 AK12: der Abbruch kommt vom Gate, nicht aus dem Retry-Pfad von run_skill"
-  assert_absent "$OUT_310" "Phase 6" \
+  assert_absent "$OUT_310" "Schritt 6" \
     "#312 AK12: mit NEEDS_FIXES wird Codify nicht erreicht"
 
   # ── Mutationsbeleg zu AK12: dieselben Assert-Ausdrücke gegen eine run-pipeline.sh, in der
   # NUR die Gate-Bedingung nie zutrifft (`if false`). RED-vor-GREEN ist hier nicht möglich –
   # das Verhalten existiert bereits, es fehlte die Abdeckung –, deshalb tritt die Mutation an
-  # seine Stelle: ohne das Gate läuft derselbe Lauf bis Phase 6 durch.
+  # seine Stelle: ohne das Gate läuft derselbe Lauf bis Schritt 6 durch.
   # Ersetzt statt gelöscht (wie beim AK5-Mutanten): eine Löschung ließe `then`/`fi` ohne
   # Bedingung zurück und belegte nur einen Syntaxfehler.
   TMP_MF312="$(mktemp -d)"
@@ -5945,7 +5945,7 @@ STUB_F312
     "#312 AK12 (Mutation): ohne greifendes Gate entfällt die Meldung – der Check oben ist kausal"
   assert_absent "$OUT_310" "Security Review: NEEDS_FIXES" \
     "#312 AK12 (Mutation): ohne greifendes Gate wird der Verdict nicht als Abbruchgrund gemeldet"
-  assert_contains_286 "$OUT_310" "Phase 6" \
+  assert_contains_286 "$OUT_310" "Schritt 6" \
     "#312 AK12 (Mutation): ohne greifendes Gate läuft die Pipeline mit NEEDS_FIXES weiter"
   rm -rf "$TMP_MF312" "$TMP_F312"
 
@@ -5973,7 +5973,7 @@ STUB_C312
     "#312 AK3: Abbruch im Retry-Pfad von run_skill (nicht erst am Security-Gate)"
   assert_contains_286 "$OUT_310" "$NOVERDICT_MSG_312" \
     "#312 AK3: die Meldung benennt den fehlenden eindeutigen Verdict"
-  assert_absent "$OUT_310" "Phase 6" \
+  assert_absent "$OUT_310" "Schritt 6" \
     "#312 AK3: das Security-Gate wird nicht mit leerem Verdict passiert"
 
   # ── Mutationsbeleg zu AK3 – zugleich der Verhaltensbeweis für die durch AK3 unerreichbar
@@ -5997,7 +5997,7 @@ STUB_C312
     "#312 AK12: leerer Verdict am Security-Gate blockiert fail-closed (exit 1)"
   assert_contains_286 "$OUT_310" "$SEC_GATE_MSG_312" \
     "#312 AK12: die dritte Gate-Richtung (kein eindeutiges PASSED) blockiert behavioral"
-  assert_absent "$OUT_310" "Phase 6" \
+  assert_absent "$OUT_310" "Schritt 6" \
     "#312 AK12: mit unklarem Verdict wird Codify nicht erreicht"
   rm -rf "$TMP_MC312" "$TMP_C312"
 
@@ -6025,7 +6025,7 @@ STUB_D312
     "#312 AK4: Abbruch im Retry-Pfad von run_skill (security-review)"
   assert_contains_286 "$OUT_310" "$STALE_MSG_310" \
     "#312 AK4: die Meldung benennt den stale Security-Verdict"
-  assert_absent "$OUT_310" "Phase 6" \
+  assert_absent "$OUT_310" "Schritt 6" \
     "#312 AK4: der alte PASSED wird nicht als Ergebnis dieses Laufs gewertet"
   assert_true "$([ "$(cksum < "$TMP_D312/tasks/security-333.md")" = "$cksum_d312_before" ]; echo $?)" \
     "#312 AK4: die Prüfung bleibt nicht-destruktiv (Report inhaltlich unverändert)"
@@ -6281,7 +6281,7 @@ if [ "$HAS_YQ" = 1 ]; then
     local dir="$1" task_id="$2"; shift 2
     OUT_314=$(cd "$dir" && PATH="$dir/bin:$PATH" \
       FACTORY_LINT_COMMAND=true FACTORY_TEST_COMMAND=true FACTORY_COVERAGE_COMMAND=true \
-      env -u PR_SHEPHERD -u FACTORY_STAGE -u FACTORY_METRICS_ISSUE -u GITHUB_STEP_SUMMARY \
+      env -u PR_SHEPHERD -u FACTORY_RUN_MODE -u FACTORY_METRICS_ISSUE -u GITHUB_STEP_SUMMARY \
       bash "$dir/scripts/run-pipeline.sh" "$task_id" "$@" 2>&1); RC_314=$?
   }
 
@@ -7229,12 +7229,12 @@ STUB_334
   # CLAUDE_CODE_ENABLE_TELEMETRY=1). Ohne das `-u` wäre der --no-telemetry-Test lokal
   # falschrot UND der Default-an-Test falschgrün – er belegte dann die ambiente Variable,
   # nicht die Aktivierung durch die Pipeline. Dieselbe Klasse wie das
-  # PR_SHEPHERD/FACTORY_STAGE-Durchschlagen aus nothra/tch-gastro-services#262.
+  # PR_SHEPHERD/FACTORY_RUN_MODE-Durchschlagen aus nothra/tch-gastro-services#262.
   run_334() {
     local dir="$1" task_id="$2"; shift 2
     OUT_334=$(cd "$dir" && PATH="$dir/bin:$PATH" \
       FACTORY_LINT_COMMAND=true FACTORY_TEST_COMMAND=true FACTORY_COVERAGE_COMMAND=true \
-      env -u PR_SHEPHERD -u FACTORY_STAGE -u FACTORY_METRICS_ISSUE -u GITHUB_STEP_SUMMARY \
+      env -u PR_SHEPHERD -u FACTORY_RUN_MODE -u FACTORY_METRICS_ISSUE -u GITHUB_STEP_SUMMARY \
           -u CLAUDE_CODE_ENABLE_TELEMETRY -u OTEL_METRICS_EXPORTER \
       bash "$dir/scripts/run-pipeline.sh" "$task_id" "$@" 2>&1); RC_334=$?
   }
@@ -7484,7 +7484,7 @@ CSV341
   fi
 
   # ── Fehlerszenario 2 (spec-334): Lauf bricht vorzeitig ab (hier: Quality-Gate „Tests"
-  # scheitert nach Phase 1) – die bis dahin angefallene Telemetrie (der /implement-Schritt)
+  # scheitert nach Schritt 1) – die bis dahin angefallene Telemetrie (der /implement-Schritt)
   # wird trotzdem persistiert. Das ist NICHT der reguläre Aufrufort zwischen /codify und
   # /pr-shepherd, sondern ausschließlich der EXIT-Trap-Fallback (on_pipeline_exit).
   TMP_334I="$(mktemp -d)"; TMP_334I_ORIGIN="$(mktemp -d)"
@@ -7494,13 +7494,13 @@ CSV341
   commit_314_pushed "$TMP_334I" "$TMP_334I_ORIGIN"
   OUT_334I=$(cd "$TMP_334I" && PATH="$TMP_334I/bin:$PATH" \
     FACTORY_LINT_COMMAND=true FACTORY_TEST_COMMAND=false \
-    env -u PR_SHEPHERD -u FACTORY_STAGE -u FACTORY_METRICS_ISSUE -u GITHUB_STEP_SUMMARY \
+    env -u PR_SHEPHERD -u FACTORY_RUN_MODE -u FACTORY_METRICS_ISSUE -u GITHUB_STEP_SUMMARY \
         -u CLAUDE_CODE_ENABLE_TELEMETRY -u OTEL_METRICS_EXPORTER \
     bash "$TMP_334I/scripts/run-pipeline.sh" 912 2>&1); RC_334I=$?
   assert_true "$([ "$RC_334I" -ne 0 ]; echo $?)" \
     "#334 Fehlerszenario 2: der erzwungene Gate-Fehlschlag beendet den Lauf tatsächlich non-zero"
-  assert_absent "$OUT_334I" 'Phase 2: Code-Review' \
-    "#334 Fehlerszenario 2 (Kontrolle): der Abbruch geschieht wie beabsichtigt VOR Phase 2 (Test-Vorbedingung selbst geprüft)"
+  assert_absent "$OUT_334I" 'Schritt 2: Code-Review' \
+    "#334 Fehlerszenario 2 (Kontrolle): der Abbruch geschieht wie beabsichtigt VOR Schritt 2 (Test-Vorbedingung selbst geprüft)"
   tele_csv_i="$(find "$TMP_334I/tasks" -name 'telemetry-912-*.csv' | head -1)"
   assert_true "$([ -n "$tele_csv_i" ]; echo $?)" \
     "#334 Fehlerszenario 2: die EXIT-Trap persistiert die bis zum Abbruch angefallene Telemetrie"
@@ -7532,7 +7532,7 @@ CSV341
   # des ERSTEN Laufs (auch /implement, /test, /refactor) review-914.md unconditional vorab.
   # Das ließ den späteren echten /review-Aufruf des ZWEITEN Laufs auf identischen Inhalt
   # treffen → Report-Guard wertet ihn als „aus einem früheren Aufruf, unverändert" (stale) →
-  # /review scheitert nach 3 Versuchen → der zweite Lauf bricht in Phase 2 ab, nicht am Ende.
+  # /review scheitert nach 3 Versuchen → der zweite Lauf bricht in Schritt 2 ab, nicht am Ende.
   # Test bestand dadurch nur zufällig, weil der EXIT-Trap-Fallback (nicht der reguläre
   # Aufrufort zwischen /codify und /pr-shepherd) die Telemetrie rettete – ein Test-Selbstfund
   # während /test, kein Produktionsdefekt (Rezidiv der Lesson „Mock-Default … verdeckt" in
@@ -10005,35 +10005,29 @@ wait_76 '{"statusCheckRollup":[{"name":"task-checkboxes","status":"IN_PROGRESS",
 assert_exit 1 "$?" "#103: pr-check-wait.sh – Lauf noch nicht abgeschlossen → rot nach allen Versuchen"
 rm -rf "$TMP_76"
 
-# ─── #81: Stage-3-Regel „Interrupt statt Rückfrage" in jedem Pipeline-Skill ──────────────────────
-# Unter FACTORY_STAGE=3 beantwortet niemand eine Rückfrage: der Schritt endet still mit Exit 0, die Pipeline läuft am
-# offenen Punkt vorbei (Lauf zu #55, ADR-004). Jeder Skill, den run-pipeline.sh per run_skill aufruft, muss die Regel
-# tragen. Die Skill-Liste kommt aus run-pipeline.sh selbst – ein neu aufgerufener Skill ohne Regel macht den Guard rot.
+# ─── #81: Interrupt-Regel „Interrupt statt Rückfrage" in jedem Pipeline-Skill ──────────────────────
+# Unter FACTORY_RUN_MODE=AUTOMATIC beantwortet niemand eine Rückfrage: der Schritt endet still mit Exit 0, die Pipeline
+# läuft am offenen Punkt vorbei (Lauf zu #55, ADR-004). Jeder Skill, den run-pipeline.sh per run_skill aufruft, muss die
+# Regel tragen. Die Skill-Liste kommt aus run-pipeline.sh selbst – ein neu aufgerufener Skill ohne Regel macht den Guard rot.
 echo ""
-echo "Stage-3-Regel in den Pipeline-Skills (#81):"
+echo "Interrupt-Regel in den Pipeline-Skills (#81):"
 
-STAGE3_ANCHOR_81='Unter `FACTORY_STAGE=3` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage'
+INTERRUPT_RULE_ANCHOR_81='Unter `FACTORY_RUN_MODE=AUTOMATIC` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage'
 
-# pipeline_skills_81 <run-pipeline.sh> – die per run_skill aufgerufenen Skills, je Zeile einer, ohne Duplikate.
-# Jede Aufrufform zählt (`if run_skill "x"`, `… || run_skill "x"`), nicht nur der Zeilenanfang; Kommentarzeilen nicht.
-pipeline_skills_81() {
-  grep -vE '^[[:space:]]*#' "$1" 2>/dev/null | grep -oE 'run_skill "[a-z][a-z-]*"' | sed -E 's/^run_skill "(.*)"$/\1/' | sort -u
-}
-
-# stage3_rule_block_81 <command-datei> – der Regel-Punkt: Ankerzeile plus eingerückte Folgezeilen (bis Leerzeile,
+# interrupt_rule_block_81 <command-datei> – der Regel-Punkt: Ankerzeile plus eingerückte Folgezeilen (bis Leerzeile,
 # neuem Listenpunkt oder Überschrift). Nur in diesem Block zählen Interrupt-Skript, ADR- und Vorfall-Verweis.
-stage3_rule_block_81() {
-  awk -v anchor="$STAGE3_ANCHOR_81" '
+interrupt_rule_block_81() {
+  awk -v anchor="$INTERRUPT_RULE_ANCHOR_81" '
     index($0, anchor) { in_block = 1; print; next }
     in_block && /^[[:space:]]+[^[:space:]]/ && !/^[[:space:]]*- / { print; next }
     { in_block = 0 }' "$1"
 }
 
-# stage3_guard_81 <run-pipeline.sh> <commands-verzeichnis> – meldet je Skill ohne vollständige Regel eine Zeile
+# interrupt_rule_guard_81 <run-pipeline.sh> <commands-verzeichnis> – meldet je Skill ohne vollständige Regel eine Zeile
 # `<skill>: <grund>`; Exit 1 bei Fund oder leerer Skill-Liste (fail-closed), sonst 0.
-stage3_guard_81() {
+interrupt_rule_guard_81() {
   local skills skill file block rc=0
-  skills="$(pipeline_skills_81 "$1")"
+  skills="$(pipeline_skills "$1")"
   if [ -z "$skills" ]; then
     echo "keine run_skill-Aufrufe in $1 gefunden (fail-closed)"
     return 1
@@ -10041,16 +10035,16 @@ stage3_guard_81() {
   for skill in $skills; do
     file="$2/$skill.md"
     if [ ! -f "$file" ]; then echo "$skill: Command-Datei fehlt"; rc=1; continue; fi
-    block="$(stage3_rule_block_81 "$file")"
-    if [ -z "$block" ]; then echo "$skill: Stage-3-Regel fehlt"; rc=1; continue; fi
-    grep_in "$block" -qF 'scripts/raise-interrupt.sh' || { echo "$skill: Stage-3-Regel ohne scripts/raise-interrupt.sh"; rc=1; }
-    grep_in "$block" -qF 'ADR-004' || { echo "$skill: Stage-3-Regel ohne Verweis auf ADR-004"; rc=1; }
+    block="$(interrupt_rule_block_81 "$file")"
+    if [ -z "$block" ]; then echo "$skill: Interrupt-Regel fehlt"; rc=1; continue; fi
+    grep_in "$block" -qF 'scripts/raise-interrupt.sh' || { echo "$skill: Interrupt-Regel ohne scripts/raise-interrupt.sh"; rc=1; }
+    grep_in "$block" -qF 'ADR-004' || { echo "$skill: Interrupt-Regel ohne Verweis auf ADR-004"; rc=1; }
     # qualifiziert: ein unqualifiziertes #81 meint im adoptierenden Projekt dessen eigenes Issue
     grep_in "$block" -qE 'nothra/dev-factory#81([^0-9]|$)|nothra/tch-gastro-services#212([^0-9]|$)' \
-      || { echo "$skill: Stage-3-Regel ohne Vorfall-Verweis (nothra/dev-factory#81 oder #212)"; rc=1; }
+      || { echo "$skill: Interrupt-Regel ohne Vorfall-Verweis (nothra/dev-factory#81 oder #212)"; rc=1; }
     # INCOMPLETE_OUTCOME heißt „realer Endzustand stimmt nicht" (ADR-040) – kein Typ für offene Punkte
     ! grep_in "$block" -qF 'INCOMPLETE_OUTCOME' \
-      || { echo "$skill: Stage-3-Regel nennt INCOMPLETE_OUTCOME als Rückfrage-Typ (ADR-040)"; rc=1; }
+      || { echo "$skill: Interrupt-Regel nennt INCOMPLETE_OUTCOME als Rückfrage-Typ (ADR-040)"; rc=1; }
   done
   return "$rc"
 }
@@ -10068,16 +10062,16 @@ COMMANDS_81="$FACTORY_ROOT/.claude/commands"
 TMP_81="$(mktemp -d)"
 
 # AK1–AK4: der Guard auf dem echten Stand
-guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$COMMANDS_81")"
-assert_true "$?" "#81: jeder per run_skill aufgerufene Skill trägt die Stage-3-Regel${guard_out_81:+ – $guard_out_81}"
-skills_81="$(pipeline_skills_81 "$ORCHESTRATOR_81")"
+guard_out_81="$(interrupt_rule_guard_81 "$ORCHESTRATOR_81" "$COMMANDS_81")"
+assert_true "$?" "#81: jeder per run_skill aufgerufene Skill trägt die Interrupt-Regel${guard_out_81:+ – $guard_out_81}"
+skills_81="$(pipeline_skills "$ORCHESTRATOR_81")"
 for skill_81 in implement review test refactor security-review codify pr-shepherd; do
   assert_true "$(grep_in "$skills_81" -qxF "$skill_81"; echo $?)" "#81: Skill-Liste aus run-pipeline.sh enthält /$skill_81"
 done
 
 # AK2: implement.md behält den ADR-Sonderfall neben der allgemeinen Regel (geflacht: Zeilenumbrüche egal)
 implement_flat_81="$(flat_286 "$COMMANDS_81/implement.md")"
-assert_contains_286 "$implement_flat_81" 'Sonderfall Stage 3' "#81: implement.md behält den Abschnitt „Sonderfall Stage 3\""
+assert_contains_286 "$implement_flat_81" 'Sonderfall automatischer Lauf' "#81: implement.md behält den Abschnitt „Sonderfall automatischer Lauf\""
 assert_contains_286 "$implement_flat_81" 'raise-interrupt.sh $ARGUMENTS ADR' \
   "#81: implement.md behält den ADR-Interrupt (raise-interrupt.sh \$ARGUMENTS ADR)"
 # AK3: pr-shepherd.md behält Grund und Vorfall der bestehenden Regel
@@ -10088,63 +10082,63 @@ assert_contains_286 "$(flat_286 "$COMMANDS_81/pr-shepherd.md")" 'endet sonst als
 printf '%s\n' '# in run_skill() erwähnt' '# run_skill "kommentar" "$TASK_ID"' 'run_skill() {' 'run_skill "alpha" "$TASK_ID"' \
   '  run_skill "beta" "$TASK_ID"' 'if run_skill "gamma" "$TASK_ID"; then' '  true || run_skill "delta" "$TASK_ID"' \
   'run_skill "alpha" "$TASK_ID"' > "$TMP_81/pipeline.sh"
-assert_true "$([ "$(pipeline_skills_81 "$TMP_81/pipeline.sh" | tr '\n' ' ')" = 'alpha beta delta gamma ' ]; echo $?)" \
+assert_true "$([ "$(pipeline_skills "$TMP_81/pipeline.sh" | tr '\n' ' ')" = 'alpha beta delta gamma ' ]; echo $?)" \
   "#81: Skill-Liste = genau die run_skill-Aufrufe (auch if/||, eingerückt, dedupliziert, ohne Definition/Kommentar)"
 # AK4: neu aufgerufener Skill ohne Regel → rot mit Skill-Namen
 mkdir -p "$TMP_81/new"
 cp "$COMMANDS_81"/*.md "$TMP_81/new/"
 { cat "$ORCHESTRATOR_81"; echo 'run_skill "neu-ohne-regel" "$TASK_ID"'; } > "$TMP_81/pipeline-neu.sh"
 printf '%s\n' '# /neu-ohne-regel' '' 'Bei Unklarheit frage den Menschen nach.' > "$TMP_81/new/neu-ohne-regel.md"
-guard_out_81="$(stage3_guard_81 "$TMP_81/pipeline-neu.sh" "$TMP_81/new")"
-assert_true "$([ $? -ne 0 ] && grep_in "$guard_out_81" -qxF 'neu-ohne-regel: Stage-3-Regel fehlt'; echo $?)" \
+guard_out_81="$(interrupt_rule_guard_81 "$TMP_81/pipeline-neu.sh" "$TMP_81/new")"
+assert_true "$([ $? -ne 0 ] && grep_in "$guard_out_81" -qxF 'neu-ohne-regel: Interrupt-Regel fehlt'; echo $?)" \
   "#81: neu aufgerufener Skill ohne Regel (nur „frage nach\") → Guard rot mit Skill-Namen"
 rm -f "$TMP_81/new/neu-ohne-regel.md"
-guard_out_81="$(stage3_guard_81 "$TMP_81/pipeline-neu.sh" "$TMP_81/new")"
+guard_out_81="$(interrupt_rule_guard_81 "$TMP_81/pipeline-neu.sh" "$TMP_81/new")"
 assert_true "$([ $? -ne 0 ] && grep_in "$guard_out_81" -qxF 'neu-ohne-regel: Command-Datei fehlt'; echo $?)" \
   "#81: aufgerufener Skill ohne Command-Datei → Guard rot mit Skill-Namen"
 
 # AK5: Mutationsbeleg – Regel aus genau einem Skill entfernt → rot mit genau diesem Skill, für jeden Pipeline-Skill
 for skill_81 in $skills_81; do
   fresh_mutation_copy_81
-  grep -vF "$STAGE3_ANCHOR_81" "$COMMANDS_81/$skill_81.md" > "$TMP_81/mut/$skill_81.md"
-  guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
-  assert_true "$([ $? -ne 0 ] && [ "$guard_out_81" = "$skill_81: Stage-3-Regel fehlt" ]; echo $?)" \
+  grep -vF "$INTERRUPT_RULE_ANCHOR_81" "$COMMANDS_81/$skill_81.md" > "$TMP_81/mut/$skill_81.md"
+  guard_out_81="$(interrupt_rule_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
+  assert_true "$([ $? -ne 0 ] && [ "$guard_out_81" = "$skill_81: Interrupt-Regel fehlt" ]; echo $?)" \
     "#81: Mutation – Regel aus /$skill_81 entfernt → Guard rot und nennt nur $skill_81"
 done
 # AK7 + Blockgrenze: ADR-004 nur außerhalb des Regel-Punkts (implement.md nennt ADR-004 auch anderswo) → rot
 fresh_mutation_copy_81
-stage3_rule_block_81 "$COMMANDS_81/implement.md" > "$TMP_81/block-implement"
+interrupt_rule_block_81 "$COMMANDS_81/implement.md" > "$TMP_81/block-implement"
 grep -vxFf "$TMP_81/block-implement" "$COMMANDS_81/implement.md" > "$TMP_81/mut/implement.md"
 sed 's/ADR-004/ADR-000/g' "$TMP_81/block-implement" >> "$TMP_81/mut/implement.md"
-guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
-assert_true "$([ $? -ne 0 ] && grep_in "$guard_out_81" -qxF 'implement: Stage-3-Regel ohne Verweis auf ADR-004' \
+guard_out_81="$(interrupt_rule_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
+assert_true "$([ $? -ne 0 ] && grep_in "$guard_out_81" -qxF 'implement: Interrupt-Regel ohne Verweis auf ADR-004' \
     && grep -qF 'ADR-004' "$TMP_81/mut/implement.md"; echo $?)" \
   "#81: ADR-004 nur außerhalb des Regel-Punkts → Guard rot (Verweis muss in der Regel stehen)"
 # AK7: Vorfall-Verweis fehlt im Regel-Punkt → rot (frische Kopie: die implement-Mutation darf nicht mitwirken)
 fresh_mutation_copy_81
 sed -E 's,nothra/dev-factory#81|nothra/tch-gastro-services#212,#0,g' "$COMMANDS_81/test.md" > "$TMP_81/mut/test.md"
-guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
-assert_true "$([ $? -ne 0 ] && [ "$guard_out_81" = 'test: Stage-3-Regel ohne Vorfall-Verweis (nothra/dev-factory#81 oder #212)' ]; echo $?)" \
+guard_out_81="$(interrupt_rule_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
+assert_true "$([ $? -ne 0 ] && [ "$guard_out_81" = 'test: Interrupt-Regel ohne Vorfall-Verweis (nothra/dev-factory#81 oder #212)' ]; echo $?)" \
   "#81: Regel ohne Vorfall-Verweis → Guard rot und nennt nur test"
 # AK7: nur unqualifiziertes #81 (meint im adoptierenden Projekt dessen Issue) → rot
 fresh_mutation_copy_81
 sed -E 's,nothra/dev-factory#81,#81,g; s,nothra/tch-gastro-services#212,#0,g' "$COMMANDS_81/test.md" > "$TMP_81/mut/test.md"
-guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
-assert_true "$([ $? -ne 0 ] && [ "$guard_out_81" = 'test: Stage-3-Regel ohne Vorfall-Verweis (nothra/dev-factory#81 oder #212)' ]; echo $?)" \
+guard_out_81="$(interrupt_rule_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
+assert_true "$([ $? -ne 0 ] && [ "$guard_out_81" = 'test: Interrupt-Regel ohne Vorfall-Verweis (nothra/dev-factory#81 oder #212)' ]; echo $?)" \
   "#81: Regel nur mit unqualifiziertem #81 → Guard rot"
 # INCOMPLETE_OUTCOME als Rückfrage-Typ im Regel-Punkt → rot (Typ bedeutet „Endzustand stimmt nicht", ADR-040)
 fresh_mutation_copy_81
 sed 's/(ADR-004)/(ADR-004, Typ INCOMPLETE_OUTCOME)/' "$COMMANDS_81/refactor.md" > "$TMP_81/mut/refactor.md"
-guard_out_81="$(stage3_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
-assert_true "$([ $? -ne 0 ] && [ "$guard_out_81" = 'refactor: Stage-3-Regel nennt INCOMPLETE_OUTCOME als Rückfrage-Typ (ADR-040)' ]; echo $?)" \
+guard_out_81="$(interrupt_rule_guard_81 "$ORCHESTRATOR_81" "$TMP_81/mut")"
+assert_true "$([ $? -ne 0 ] && [ "$guard_out_81" = 'refactor: Interrupt-Regel nennt INCOMPLETE_OUTCOME als Rückfrage-Typ (ADR-040)' ]; echo $?)" \
   "#81: Regel nennt INCOMPLETE_OUTCOME als Rückfrage-Typ → Guard rot"
 
 # AK6: leere Skill-Liste (Aufrufmuster geändert) bzw. fehlende Pipeline-Datei → rot, nicht grün
 sed 's/run_skill "/run_step "/' "$ORCHESTRATOR_81" > "$TMP_81/pipeline-leer.sh"
-guard_out_81="$(stage3_guard_81 "$TMP_81/pipeline-leer.sh" "$COMMANDS_81")"
+guard_out_81="$(interrupt_rule_guard_81 "$TMP_81/pipeline-leer.sh" "$COMMANDS_81")"
 assert_true "$([ $? -ne 0 ] && grep_in "$guard_out_81" -qF 'fail-closed'; echo $?)" \
   "#81: keine run_skill-Aufrufe ermittelbar → Guard rot (fail-closed)"
-stage3_guard_81 "$TMP_81/gibt-es-nicht.sh" "$COMMANDS_81" >/dev/null
+interrupt_rule_guard_81 "$TMP_81/gibt-es-nicht.sh" "$COMMANDS_81" >/dev/null
 assert_true "$([ $? -ne 0 ]; echo $?)" "#81: fehlende run-pipeline.sh → Guard rot (fail-closed)"
 rm -rf "$TMP_81"
 

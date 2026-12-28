@@ -27,7 +27,7 @@ Testlücken – auch nicht zusammengefasst, auch nicht, wenn du selbst implement
 und `## Review-Findings` liest der Sub-Agent selbst über ihren Pfad.
 
 **Rückfragen:** Der Sub-Agent kann den Menschen nicht selbst fragen. Er gibt die Frage an dich zurück, du stellst sie
-(unter `FACTORY_STAGE=3` gilt stattdessen der Interrupt, siehe unten) und startest ihn mit Frage, Antwort und
+(unter `FACTORY_RUN_MODE=AUTOMATIC` gilt stattdessen der Interrupt, siehe unten) und startest ihn mit Frage, Antwort und
 bisherigem Stand (Git-Stand, seine letzte Rückgabe) neu, weiterhin ohne Implementierungsverlauf.
 
 ## Ohne Sub-Agent: weiterarbeiten mit Vermerk
@@ -56,7 +56,7 @@ Produktionscode ist gemeldet, keine Rückfrage ist offen, kein Interrupt ist aus
 und der Sub-Agent hat die Aufgabe als abgeschlossen gemeldet (ohne Sub-Agent: du selbst hast sie abgeschlossen).
 Sonst bleibt der Haken offen:
 einen gemeldeten Fehler im Produktionscode legst du dem Menschen vor, eine offene Rückfrage stellst du (siehe
-„Rückfragen"); unter `FACTORY_STAGE=3` löst du für beides den Interrupt aus (siehe „Stage 3"). Funde außerhalb des
+„Rückfragen"); unter `FACTORY_RUN_MODE=AUTOMATIC` löst du für beides den Interrupt aus (siehe „Automatischer Lauf"). Funde außerhalb des
 Task-Scopes legst du ab (siehe „Regeln"). Committe Nachweis und Haken über `bash scripts/factory-commit.sh "<message>"`;
 der Sub-Agent committet nur seine Tests.
 
@@ -121,9 +121,9 @@ Alle Tests müssen grün sein. Coverage-Schwelle muss erreicht sein.
   `docs/factory/guidelines/git-workflow.md` → „Fund-Ablage: Factory oder Projekt"; die Issue-Nummer bzw. den
   Eintrag in der Task-Datei vermerken.
 
-## Stage 3 – Interrupt statt Rückfrage
+## Automatischer Lauf – Interrupt statt Rückfrage
 
-- **Unter `FACTORY_STAGE=3` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
+- **Unter `FACTORY_RUN_MODE=AUTOMATIC` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
   stellen – diese Regel richtet sich an dich als aufrufenden Agenten.** Einen Punkt, den dieser Schritt nicht
   autonom auflösen kann (fehlende Information, offenes Akzeptanzkriterium, Entscheidung des
   Menschen), eskaliert der aufrufende Agent über

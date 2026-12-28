@@ -5,7 +5,7 @@ Delegiere die Arbeit an einen Sub-Agenten mit der Persona aus `docs/factory/agen
 mit der Task-ID `$ARGUMENTS`, dem Pfad der Persona und dem Auftrag, diesen Skill (`.claude/commands/refactor.md`) ab
 „Kontext laden" abzuarbeiten; er hat den vollen Werkzeugsatz. Den Platzhalter für die Task-ID in der Skill-Datei
 ersetzt er durch diese Task-ID. Rückfragen an den Menschen kann er nicht selbst stellen: er gibt sie an dich zurück,
-du stellst sie (unter `FACTORY_STAGE=3` gilt stattdessen der Interrupt) und startest ihn mit der Antwort und dem
+du stellst sie (unter `FACTORY_RUN_MODE=AUTOMATIC` gilt stattdessen der Interrupt) und startest ihn mit der Antwort und dem
 bisherigen Stand (Task-Datei, Git-Stand, seine letzte Rückgabe) erneut. Sein Ergebnis prüfst du gegen die Task-Datei,
 bevor du berichtest. Kann kein Sub-Agent gestartet werden, arbeitest du die Aufgabe selbst ab – mit derselben Persona,
 ohne Abbruch.
@@ -61,9 +61,9 @@ Ein Refactoring-Bedarf in Code, den diese Task nicht ändert, gehört nicht in d
 - Committen/pushen über `bash scripts/factory-commit.sh "<message>"`
   (nicht rohes `git commit`/`git push`; fail-closed gegen main/master & `--force`, ADR-019).
 
-## Stage 3 – Interrupt statt Rückfrage
+## Automatischer Lauf – Interrupt statt Rückfrage
 
-- **Unter `FACTORY_STAGE=3` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
+- **Unter `FACTORY_RUN_MODE=AUTOMATIC` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
   stellen.** Einen Punkt, den dieser Schritt nicht autonom auflösen kann (fehlende Information,
   offenes Akzeptanzkriterium, Entscheidung des Menschen), eskaliert er über
   `bash scripts/raise-interrupt.sh $ARGUMENTS <TYP> "<Grund>" "<Aktion des Menschen>"` (Typ z. B.

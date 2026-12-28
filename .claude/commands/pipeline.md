@@ -1,4 +1,4 @@
-# /pipeline – Vollständige Pipeline (Stage 3)
+# /pipeline – Vollständige Pipeline (automatischer Lauf)
 
 Dieser Skill ist der Einstieg in die automatisierte Pipeline aus einer interaktiven Session: Er startet
 `scripts/run-pipeline.sh` und gibt dessen Statuszeilen weiter. Die Orchestrierung bleibt im Skript, das sich ebenso
@@ -30,47 +30,20 @@ sie erscheint:
 14:41:30 /test abgebrochen (5m11s) · gesamt 27m26s
 ```
 
-Das Skript durchläuft diese Phasen:
+Die Schritte und Haltepunkte der Pipeline beschreibt
+[`OPERATING.md` → „Die zwei Phasen der Factory"](../../docs/factory/OPERATING.md#die-zwei-phasen-der-factory). Schritt 7
+(`/pr-shepherd`) läuft nur mit `PR_SHEPHERD=true`.
 
-```
-Phase 1: /implement $ARGUMENTS
-  → Quality Gate: Lint + Tests grün?
-  → Nein: Fehler-Report, stoppen
-  → Ja: weiter
+## Wenn der Lauf anhält
 
-Phase 2: /review $ARGUMENTS
-  → Ergebnis: APPROVED oder NEEDS_REWORK
-  → NEEDS_REWORK (Versuch 1): zurück zu Phase 1
-  → NEEDS_REWORK (Versuch 2): zurück zu Phase 1
-  → NEEDS_REWORK (Versuch 3): CIRCUIT BREAKER – eskalieren an Mensch
-  → APPROVED: weiter
+Das Skript hält an und nimmt nichts zurück. Der Exit-Code nennt die Art des Stopps:
 
-Phase 3: /test $ARGUMENTS
-  → Quality Gate: Coverage ≥ Schwelle?
-  → Nein: Lücken schließen, nochmal
-  → Ja: weiter
+- **Exit 1:** Lint oder Tests rot, Coverage-Gate rot, Tests nach dem Refactoring rot, Security-Verdict ungleich `PASSED`,
+  Interrupt eines Agenten oder ein anderer Fehler.
+- **Exit 2:** Circuit Breaker, das Review hat zum dritten Mal `NEEDS_REWORK` ergeben.
 
-Phase 4: /refactor $ARGUMENTS
-  → Quality Gate: Tests noch grün?
-  → Ja: weiter
-  → Nein: Refactoring rückgängig, eskalieren
-
-Phase 5: /security-review $ARGUMENTS
-  → Ergebnis: PASSED oder NEEDS_FIXES
-  → NEEDS_FIXES: zurück zu Phase 1
-  → PASSED: weiter
-
-Phase 6: /codify $ARGUMENTS
-  → Immer ausführen
-  → Pipeline abgeschlossen
-```
-
-## Circuit Breaker
-
-Bei Nicht-Konvergenz (3x dieselbe Phase gescheitert):
-1. Aktuellen Stand commiten mit Prefix `WIP:`
-2. Report schreiben in `tasks/pipeline-stuck-$ARGUMENTS.md`
-3. An Mensch eskalieren
+Nenne dem Benutzer den Schritt, den Exit-Code und die Meldung des Skripts. Behebe die Ursache nicht von dir aus: Der Mensch
+entscheidet, behebt sie und startet neu. Der neue Lauf beginnt wieder bei Schritt 1.
 
 ## Output
 

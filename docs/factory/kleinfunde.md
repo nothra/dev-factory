@@ -363,7 +363,7 @@
 
 ### Interrupt-Platzhalter `"<Grund>"` in doppelten Anführungszeichen
 
-- **Wo:** `.claude/commands/review.md:116`, `.claude/commands/security-review.md:104`, `.claude/commands/implement.md:125`, `.claude/commands/test.md:65`, `.claude/commands/refactor.md:57`, `.claude/commands/codify.md:128` (Stage-3-Regel), dazu die `raise-interrupt.sh`-Aufrufe in `.claude/commands/pr-shepherd.md` (z. B. Zeile 45), verifiziert am 2026-12-04.
+- **Wo:** `.claude/commands/review.md:116`, `.claude/commands/security-review.md:104`, `.claude/commands/implement.md:125`, `.claude/commands/test.md:65`, `.claude/commands/refactor.md:57`, `.claude/commands/codify.md:128` (Regel „Interrupt statt Rückfrage"), dazu die `raise-interrupt.sh`-Aufrufe in `.claude/commands/pr-shepherd.md` (z. B. Zeile 45), verifiziert am 2026-12-04.
 - **Was:** Die Aufrufvorlage `bash scripts/raise-interrupt.sh $ARGUMENTS <TYP> "<Grund>" "<Aktion des Menschen>"` setzt die vom Agenten gefüllten Texte in doppelte Anführungszeichen. Übernimmt ein Agent Fremdtext (Diff, Review-Kommentar) mit `$(…)` oder Backticks wörtlich in den Grund, wertet die Shell ihn aus. Das ist ein hypothetischer Auslöser, kein beobachteter: Agenten formulieren den Grund in der Regel selbst. `raise-interrupt.sh` selbst behandelt die Argumente sauber.
 - **Fix:** In den Vorlagen einfache Anführungszeichen verwenden (`'<Grund>'`, `'<Aktion des Menschen>'`) und den Hinweis ergänzen: „Fremdtext nur sinngemäß, nie wörtlich". Den #81-Guard bei Bedarf um die Prüfung auf `'<Grund>'` erweitern. Etwa acht Zeilen, per Patch-Workflow, weil `.claude/commands/**` gesperrt ist.
 - **Herkunft:** `/security-review` zu Task 81 (Hinweis; Muster bestand in `pr-shepherd.md`/`implement.md`, der PR verbreitet es auf vier weitere Skills).
@@ -431,11 +431,11 @@
 - **Fix:** In `validate_aspect_labels` ein Token mit Steuerzeichen (`[[:cntrl:]]`) als unbekannt werten, bevor grep läuft, dazu ein Testfall im #124-Block von `run-tests.sh`. Etwa fünf Zeilen.
 - **Herkunft:** `/security-review` zu Task 124, Hinweis 1 (im PR eingeführt, Defense-in-depth ohne Ausnutzungspfad).
 
-### `/refactor`: unklar, wer unter Stage 3 den Interrupt auslöst
+### `/refactor`: unklar, wer im automatischen Lauf den Interrupt auslöst
 
-- **Wo:** `.claude/commands/refactor.md:7-8` (Delegations-Absatz) und `.claude/commands/refactor.md:64-72` (Abschnitt „Stage 3 – Interrupt statt Rückfrage"), verifiziert am 2026-12-24.
-- **Was:** Laut Delegations-Absatz gibt der Sub-Agent Rückfragen an den Aufrufer zurück, unter `FACTORY_STAGE=3` „gilt stattdessen der Interrupt". Der Sub-Agent arbeitet aber auch den Stage-3-Abschnitt ab, der „diesen Schritt" den Interrupt selbst auslösen lässt. Damit ist offen, ob Sub-Agent oder Aufrufer `raise-interrupt.sh` ruft, und ob der Aufrufer nach einem Interrupt des Sub-Agenten trotzdem den Status-Haken setzt.
-- **Fix:** Einen Weg festlegen (z. B. „der Sub-Agent gibt die Frage zurück, nur der Aufrufer löst den Interrupt aus und setzt dann keinen Haken") und den Stage-3-Abschnitt entsprechend adressieren. Etwa vier Zeilen, per Patch-Workflow (`.claude/commands/**` gesperrt). Dieselbe Mehrdeutigkeit in `test.md` behandelt Task 138 im Scope.
+- **Wo:** `.claude/commands/refactor.md:7-8` (Delegations-Absatz) und `.claude/commands/refactor.md:64-72` (Abschnitt „Automatischer Lauf – Interrupt statt Rückfrage"), verifiziert am 2026-12-24.
+- **Was:** Laut Delegations-Absatz gibt der Sub-Agent Rückfragen an den Aufrufer zurück, unter `FACTORY_RUN_MODE=AUTOMATIC` „gilt stattdessen der Interrupt". Der Sub-Agent arbeitet aber auch den Abschnitt zum automatischen Lauf ab, der „diesen Schritt" den Interrupt selbst auslösen lässt. Damit ist offen, ob Sub-Agent oder Aufrufer `raise-interrupt.sh` ruft, und ob der Aufrufer nach einem Interrupt des Sub-Agenten trotzdem den Status-Haken setzt.
+- **Fix:** Einen Weg festlegen (z. B. „der Sub-Agent gibt die Frage zurück, nur der Aufrufer löst den Interrupt aus und setzt dann keinen Haken") und den Abschnitt zum automatischen Lauf entsprechend adressieren. Etwa vier Zeilen, per Patch-Workflow (`.claude/commands/**` gesperrt). Dieselbe Mehrdeutigkeit in `test.md` behandelt Task 138 im Scope.
 - **Herkunft:** `/review` zu Task 138 (Perspektive architektur; out-of-scope, bestand vor dem PR).
 
 ### Dry-Run-Tests enthalten die konkrete Modell-ID statt des Defaults-Werts
@@ -494,13 +494,6 @@
 - **Fix:** Einen Satz mit Verweis auf `guidelines/git-workflow.md` → „Fund-Ablage: Factory oder Projekt" ergänzen. Etwa zwei Zeilen.
 - **Herkunft:** `/review` zu Task 94 (Perspektive architektur; Out-of-Scope laut Spec).
 
-### `/pipeline` beschreibt Gate-, Security- und Circuit-Breaker-Verhalten, das das Skript nicht hat
-
-- **Wo:** `.claude/commands/pipeline.md:50` (`Lücken schließen, nochmal`), `:56` (`Refactoring rückgängig, eskalieren`), `:60` (`NEEDS_FIXES: zurück zu Phase 1`) und `:68-73` (Abschnitt „Circuit Breaker"), verifiziert am 2026-12-27.
-- **Was:** `scripts/run-pipeline.sh` endet bei einem gescheiterten Gate (`quality_gate`) und bei einem Security-Verdict ungleich `PASSED` mit Exit 1, statt nachzubessern, zurückzurollen oder zu Phase 1 zurückzukehren. Beim Circuit Breaker legt es weder einen `WIP:`-Commit noch `tasks/pipeline-stuck-<id>.md` an. Seit Task 118 startet der Skill das Skript; damit ist offen, ob die Session diese Schritte nachholen soll.
-- **Fix:** Alle vier Stellen an das Skript angleichen (Stopp mit Exit-Code, Mensch entscheidet) und den Stuck-Report streichen; die Zeile `tasks/pipeline-stuck-*.md` in `docs/factory/gitignore.factory:17` dabei prüfen. Etwa acht Zeilen, per Patch-Workflow (`.claude/commands/**` gesperrt).
-- **Herkunft:** `/review` zu Task 118 (Perspektiven logik, qualitaet und architektur; Out-of-Scope laut Spec, bestand vor dem PR).
-
 ### `/pipeline` lässt die Session die ungefilterte Pipeline-Ausgabe verfolgen
 
 - **Wo:** `.claude/commands/pipeline.md:25-26` („Verfolge die Ausgabe"), Quelle der Daten `scripts/run-pipeline.sh:180-186` (`telemetry_capture`), verifiziert am 2026-12-28.
@@ -521,3 +514,24 @@
 - **Was:** Die Ausnahme für den Start über `/pipeline` steht in `FACTORY.md` und CHANGELOG, das Warum in keinem ADR; Factory-ADR-002 zitiert das Prinzip ohne Ausnahme.
 - **Fix:** Kurzer Nachtrag an Factory-ADR-002 mit der Begründung (Orchestrierung bleibt im Skript).
 - **Herkunft:** `/review` zu Task 118 (Perspektive architektur, Nitpick).
+
+### Skript-Kommentare nennen die frühere Bezeichnung der Betriebsart
+
+- **Wo:** `scripts/raise-interrupt.sh:2`, `:13`, `scripts/factory-commit.sh:2`, `scripts/checks/interrupt-check.sh:2`, verifiziert am 2026-12-28.
+- **Was:** Die Kopfkommentare benennen den automatischen Lauf noch mit der alten Nummer. Laut [`GLOSSAR.md`](GLOSSAR.md) kommt diese Bezeichnung nur in historischen Texten vor. Nur Kommentare, kein Verhalten betroffen.
+- **Fix:** In den vier Zeilen „automatischer Lauf" bzw. „automatisch" verwenden und die drei Skripte in `USAGE_PATHS_156` (`scripts/checks/tests/factory-lock-156-tests.sh`) aufnehmen. Etwa fünf Zeilen.
+- **Herkunft:** `/review` zu Task 156 (Perspektiven logik, qualitaet und architektur; Out-of-Scope laut Spec).
+
+### Lesson zum Env-Schutz der Suite nennt den früheren Variablennamen
+
+- **Wo:** `docs/factory/lessons/factory-workflow.md:1698` (ebenso `:1053`, `:1059` und `docs/factory/lessons/INDEX.md:146`), verifiziert am 2026-12-28.
+- **Was:** Die Lesson verlangt für `run-pipeline.sh`-Aufrufe in der Suite ein `env -u` mit dem alten Namen der Betriebsart-Variable. Der Guard in `scripts/checks/tests/run-tests.sh:4079` akzeptiert nur `env -u PR_SHEPHERD -u FACTORY_RUN_MODE`. Wer der Lesson wörtlich folgt, bekommt einen roten Guard.
+- **Fix:** An den vier Stellen „heute `FACTORY_RUN_MODE`" ergänzen. Etwa vier Zeilen.
+- **Herkunft:** `/review` zu Task 156, Runde 2 (Perspektive architektur; Out-of-Scope, Spec D6 nimmt Lessons aus).
+
+### Config und Factory-CI nutzen „Phase 1a/1b" für Einführungsstufen
+
+- **Wo:** `factory.defaults.yml:5` (dazu „In dieser Phase" in `:7`) und `.github/workflows/factory-ci.yml:95`, verifiziert am 2026-12-28.
+- **Was:** „Phase 1a" und „Phase 1b" meinen dort Einführungsstufen von Factory-ADR-009. Laut [`GLOSSAR.md`](GLOSSAR.md) gibt es nur die zwei Phasen der Factory, und `factory.defaults.yml:97-98` nutzt „Phase 1" in diesem Sinn. Nur Kommentare, kein Verhalten betroffen.
+- **Fix:** In den Kommentaren „Einführungsstufe" statt „Phase" verwenden. Etwa drei Zeilen.
+- **Herkunft:** `/review` zu Task 156, Runde 2 (Perspektive architektur; Out-of-Scope).

@@ -14,6 +14,7 @@
 >
 > **Verhältnis zu anderen Dokumenten:**
 > - **Was** die Factory ist und **warum** (Prinzipien, Pipeline-Übersicht): [`FACTORY.md`](FACTORY.md)
+> - **Begriffe** (Phase, Schritt, Skill, Gate …): [Glossar](GLOSSAR.md)
 > - **Einbinden** der Factory in ein Projekt und ihre Werkzeuge: [`INSTALL.md`](INSTALL.md)
 > - **Entscheidungen** (mit Alternativen): `docs/adr/` (Projekt) und [`docs/factory/adr/`](adr/) (Factory)
 > - **Dieses Dokument** ist das prozedurale Bindeglied: die Reihenfolge der Handgriffe.
@@ -46,14 +47,6 @@ Menschen**:
 | **Automatisierbar?** | **Nein** – bleibt immer Handarbeit | **Ja** – vollautomatisiert, oder wahlweise Skill für Skill |
 | **Start-Skript** | `bash scripts/start-work.sh "<beschreibung>"` → dann `/requirements`, ggf. `/architecture` | `PR_SHEPHERD=true bash scripts/run-pipeline.sh <task-id>` |
 
-```
-[Mensch]    Phase 1 · Anforderung schärfen        ◄─ immer interaktiv, nie automatisiert
-            start-work.sh → /requirements → (ggf.) /architecture
- ═══════════════════════ Phasengrenze ═══════════════════════   ◄─ hier übernimmt die Automatik
-[Automatik] Phase 2 · Umsetzung                    ◄─ vollautomatisiert ODER Skill für Skill
-            run-pipeline.sh → implement → review↺ → test → refactor → security → codify → PR
-```
-
 > **Warum das zählt:** Der größte Qualitäts-Hebel liegt in Phase 1 – je schärfer Spec und
 > Akzeptanzkriterien, desto verlässlicher läuft Phase 2. Deshalb bleibt Phase 1 **bewusst
 > Handarbeit**: menschliches Urteil ist nicht automatisierbar. Phase 2 dagegen ist Fleißarbeit,
@@ -68,6 +61,69 @@ Menschen**:
 > **Kosten:** Die vollautomatisierte Phase 2 ist bequem, aber **teurer** – sie fährt 6+
 > Claude-Sessions pro Feature hintereinander (deutlich mehr Token als interaktive Nutzung, Details
 > in [Abschnitt 1.2](#12-automatik-laufen-lassen--ein-kommando-bis-zum-merge)).
+
+### Die drei Workflows
+
+Alle drei beginnen mit `start-work.sh` und enden mit einem PR auf `main`. Automatisch und manuell unterscheiden sich nur in
+Phase 2. Der Bug-Fix-Weg ersetzt Spec und `/implement`.
+
+| Workflow | Start | Geeignet für | Ablauf | Wenn es nicht weitergeht |
+|---|---|---|---|---|
+| **Automatisch** (Standard) | `bash scripts/run-pipeline.sh <task-id>` oder `/pipeline <task-id>` | Features mit klarer Spec | Das Skript startet die Schritte der Pipeline nacheinander. Mit `PR_SHEPHERD=true` gehören auch Rebase, CI und Auto-Merge dazu. | Der Lauf hält an. Du behebst die Ursache und startest neu. |
+| **Manuell** | `/implement <task-id>`, danach jeder Skill einzeln | heikle Features, Lernen, enge Kontrolle | dieselben Schritte, von dir gestartet ([Abschnitt 2](#2-manuell--mit-voller-kontrolle-fallback)) | Der Agent fragt nach. Ergebnisse wie `NEEDS_REWORK` wertest du selbst aus. |
+| **Bug-Fix** | `/bug-fix <task-id>` | Bugs mit Stacktrace oder Reproduktionsschritten | Reproduktionstest, Ursache, minimaler Fix; danach geht es manuell mit `/review` weiter. | Der Agent fragt nach, etwa wenn sich der Bug nicht nachstellen lässt. |
+
+`run-pipeline.sh` setzt den Bug-Fix-Weg nicht fort: Es beginnt immer mit `/implement` und verlangt eine Spec.
+
+```mermaid
+flowchart TD
+  start["start-work.sh<br/>Issue, Worktree, Task-Datei, Draft-PR"]
+  req["/requirements<br/>Spec und Akzeptanzkriterien"]
+  arch["/architecture<br/>nur bei ADR-Trigger"]
+  bug["/bug-fix<br/>Reproduktionstest, dann Fix"]
+  auto["Automatisch<br/>run-pipeline.sh oder /pipeline"]
+  man["Manuell<br/>Skill für Skill"]
+  rest["Manuell ab /review<br/>Skill für Skill"]
+  shep["/pr-shepherd (optional)<br/>Rebase, CI, Approval, Auto-Merge"]
+  merge["Merge auf main"]
+  start --> req --> arch
+  start --> bug --> rest
+  arch --> auto
+  arch --> man
+  auto --> shep
+  man --> shep
+  rest --> shep
+  shep --> merge
+```
+
+### Die Pipeline und ihre Haltepunkte
+
+```mermaid
+flowchart TD
+  impl["Schritt 1: /implement"] --> rev["Schritt 2: /review"]
+  rev -->|"NEEDS_REWORK"| rework["Schritt 2b: /implement (Rework)"]
+  rework --> rev
+  rev -->|"APPROVED"| test["Schritt 3: /test"]
+  test --> ref["Schritt 4: /refactor"]
+  ref --> sec["Schritt 5: /security-review"]
+  sec -->|"PASSED"| cod["Schritt 6: /codify"]
+  cod -->|"PR_SHEPHERD=true"| shep["Schritt 7: /pr-shepherd"]
+  impl -.-> s1["Exit 1: Lint oder Tests rot"]
+  rework -.-> s2["Exit 1: Tests rot"]
+  rev -.-> s3["Exit 2: Circuit Breaker beim dritten NEEDS_REWORK"]
+  test -.-> s4["Exit 1: Coverage-Gate rot"]
+  ref -.-> s5["Exit 1: Tests rot"]
+  sec -.-> s6["Exit 1: kein eindeutiges PASSED"]
+  shep -.-> s7["Exit 1: Interrupt bei Konflikt, roter CI oder fehlendem Approval"]
+```
+
+In jedem Schritt hält der Lauf außerdem mit Exit 1, wenn ein Agent einen Interrupt auslöst
+([Abschnitt 3](#3-interrupts--wenn-die-pipeline-hält)) oder ein Skill dreimal scheitert. Am Ende prüft das Skript, ob alles
+committet und gepusht ist; auch hier endet ein Fehler mit Exit 1. Der Circuit Breaker greift standardmäßig beim dritten
+`NEEDS_REWORK`; `MAX_REVIEW_ITERATIONS` ändert die Grenze.
+
+Die Pipeline nimmt beim Anhalten nichts zurück. Der Mensch behebt die Ursache und startet neu; der neue Lauf beginnt wieder
+bei Schritt 1.
 
 ---
 
@@ -251,7 +307,7 @@ komplette Pipeline bis zum merge-reifen PR, mit `PR_SHEPHERD=true` bis zum Merge
 ```
 [Mensch]  1.1  Anforderung interaktiv schärfen  (/requirements, ggf. /architecture)
    │
-[Automatik] 1.2  run-pipeline.sh  → implement → review↺ → test → refactor → security → codify → PR
+[Automatik] 1.2  run-pipeline.sh  → Schritte 1 bis 6, mit PR_SHEPHERD=true auch Schritt 7
    │              (hält deterministisch an den Menschen-Gates aus Abschnitt 4)
    ▼
 [Automatik] 1.3  Merge auf main
@@ -293,7 +349,7 @@ Wenn die Anforderung steht, orchestriert **ein** deterministisches Skript die re
 (Agenten werden aufgerufen – nicht umgekehrt):
 
 ```bash
-PR_SHEPHERD=true bash scripts/run-pipeline.sh <task-id>   # implement→review↺→test→refactor→security→codify→PR-Lifecycle
+PR_SHEPHERD=true bash scripts/run-pipeline.sh <task-id>   # alle sieben Schritte bis zum Merge
 bash scripts/run-pipeline.sh <task-id> --dry-run          # zeigt nur, was liefe (keine Claude-Aufrufe)
 bash scripts/run-pipeline.sh <task-id> --no-telemetry     # ohne Telemetrie-Erhebung (Default: an, §0.2)
 ```
@@ -314,7 +370,7 @@ PR-Lifecycle bis zum (Auto-)Merge. **Eigenschaften:**
   - **Danach:** Bei `PASSED` läuft die Pipeline ohne menschliche Freigabe weiter. Sonst behebst du die Findings und startest
     neu; eine Korrekturschleife wie beim Review gibt es nicht. Zum einzelnen Aufruf: [2.1](#21-die-pipeline-schritte-einzeln).
   - **Bewusst akzeptierte Restpunkte** stehen **begründet** im Report und als Backlog-Issue, nie stillschweigend.
-- **Hält an den Menschen-Gates** (`FACTORY_STAGE=3`): Erkennt ein Agent eine nicht automatisierbare
+- **Hält an den Menschen-Gates** (`FACTORY_RUN_MODE=AUTOMATIC`): Erkennt ein Agent eine nicht automatisierbare
   Entscheidung, ruft er `raise-interrupt.sh` und die Pipeline **stoppt hart** (ADR-004, Abschnitt 3).
   Kein stiller Durchlauf.
 - **Kosten-Hebel** (Env-Vars): `CLAUDE_MODEL_HEAVY`, `CLAUDE_MODEL_LIGHT`, `CLAUDE_MODEL` (globaler
@@ -332,7 +388,7 @@ PR-Lifecycle bis zum (Auto-)Merge. **Eigenschaften:**
 > **Kosten:** Der Lauf fährt 6+ Claude-Sessions pro Feature hintereinander – deutlich mehr Token als
 > interaktive Nutzung. Die **Task-Datei** wird von der Automatik abgeschlossen; die letzte Checkbox
 > `Fertig / PR erstellt` muss **vor** dem Merge im Branch stehen (Guardrail aus nothra/tch-gastro-services#63) – bei
-> `PR_SHEPHERD=true` setzt sie `/pr-shepherd` (Schritt 6), sonst setzt du sie selbst vor dem Merge ([2.2](#22-vor-dem-merge-task-datei-auf-dem-branch-abschließen)).
+> `PR_SHEPHERD=true` setzt sie `/pr-shepherd` (dort Schritt 6), sonst setzt du sie selbst vor dem Merge ([2.2](#22-vor-dem-merge-task-datei-auf-dem-branch-abschließen)).
 > Der Required Check `task-checkboxes` (Workflow `factory-task-checkboxes.yml`, Factory-Issue #76) lehnt einen
 > Nicht-Draft-PR ab, solange die Task-Datei eine offene Checkbox hat.
 
@@ -346,37 +402,37 @@ Healthcheck konfiguriert, prüft die Factory die laufende Umgebung ([5.3](#53-po
 ## 2. Manuell / mit voller Kontrolle (Fallback)
 
 Wenn du **jeden Schritt selbst fahren** willst (enger Blick auf ein heikles Feature, Lernen, oder
-ein Schritt braucht durchgehend dein Urteil), fährst du **Phase 2** Skill für Skill – **Stage 2,
-interaktiv**. **Phase 1** ([Die zwei Phasen](#die-zwei-phasen-der-factory)) bleibt identisch zu
-Abschnitt 1: Der Einstieg (1.1: `start-work.sh` + `/requirements` + ggf. `/architecture`) ist
-derselbe; nur danach fährst du statt `run-pipeline.sh` die Schritte von Hand.
+ein Schritt braucht durchgehend dein Urteil), fährst du **Phase 2** Skill für Skill. **Phase 1**
+([Die zwei Phasen](#die-zwei-phasen-der-factory)) bleibt identisch zu Abschnitt 1: Der Einstieg (1.1: `start-work.sh` +
+`/requirements` + ggf. `/architecture`) ist derselbe; nur danach fährst du statt `run-pipeline.sh` die Schritte von Hand.
 **Empfohlen: eine Task = eine Claude-Session** (Kontext-Hygiene, kein technisches Gate –
 Details und Ausnahmen in `docs/factory/guidelines/git-workflow.md` → „Eine Task = Eine Session").
 
 ### 2.1 Die Pipeline-Schritte einzeln
 
-Reihenfolge wie in `CLAUDE.md`. Jeder Skill schreibt seinen Output in Dateien (kein
-Gesprächsgedächtnis nötig).
+Die Nummern sind die [Schritte der Pipeline](#die-pipeline-und-ihre-haltepunkte); Phase 1 hat keine.
+Jeder Skill schreibt seinen Output in Dateien (kein Gesprächsgedächtnis nötig).
 
-| # | Skill | Wann nötig | Ergebnis / Gate |
+| Schritt | Skill | Wann nötig | Ergebnis / Gate |
 |---|-------|-----------|-----------------|
-| 1 | `/requirements <id>` | fast immer (siehe [1.1](#11-anforderung-schärfen-mensch-interaktiv--bleibt-handarbeit)) | Spec + Akzeptanzkriterien in `docs/specs/spec-<id>-*.md` |
-| 2 | `/architecture <id>` | **nur bei ADR-Trigger** ([Abschnitt 4](#4-menschen-gates-nicht-automatisierbar)) | ADR in `docs/adr/` |
-| 3 | `/implement <id>` | immer | TDD Red→Green→Refactor; Lint + Tests grün |
-| 4 | `/review <id>` | immer | `tasks/review-<id>.md`, Verdict `APPROVED` / `NEEDS_REWORK` |
-| ↺ | (bei `NEEDS_REWORK`) | zurück zu `/implement` | max. **3** Iterationen (Circuit Breaker), dann eskalieren |
-| 5 | `/test <id>` | immer | Test-Suite vollständig, Coverage ≥ 80 % (neuer Code: 100 % erwartet) |
-| 6 | `/refactor <id>` | immer | Clean-Code-Pass, **kein** neues Verhalten, Tests bleiben grün |
-| 7 | `/security-review <id>` | immer (letztes Gate vor Merge) | `tasks/security-<id>.md`, `PASSED` / `NEEDS_FIXES` |
-| 8 | `/codify <id>` | immer | `tasks/codify-<id>.md`; Learnings → Regeln in `CLAUDE.md`/Guidelines, Lessons + `lessons/INDEX.md` (Projekt: `PROJECT-CONTEXT.md`) |
+| – | `/requirements <id>` | fast immer (siehe [1.1](#11-anforderung-schärfen-mensch-interaktiv--bleibt-handarbeit)) | Spec + Akzeptanzkriterien in `docs/specs/spec-<id>-*.md` |
+| – | `/architecture <id>` | **nur bei ADR-Trigger** ([Abschnitt 4](#4-menschen-gates-nicht-automatisierbar)) | ADR in `docs/adr/` |
+| 1 | `/implement <id>` | immer | TDD Red→Green→Refactor; Lint + Tests grün |
+| 2 | `/review <id>` | immer | `tasks/review-<id>.md`, Verdict `APPROVED` / `NEEDS_REWORK` |
+| 2b | (bei `NEEDS_REWORK`) | zurück zu `/implement` | max. **3** Iterationen (Circuit Breaker), dann eskalieren |
+| 3 | `/test <id>` | immer | Test-Suite vollständig, Coverage ≥ 80 % (neuer Code: 100 % erwartet) |
+| 4 | `/refactor <id>` | immer | Clean-Code-Pass, **kein** neues Verhalten, Tests bleiben grün |
+| 5 | `/security-review <id>` | immer (letztes Gate vor Merge) | `tasks/security-<id>.md`, `PASSED` / `NEEDS_FIXES` |
+| 6 | `/codify <id>` | immer | `tasks/codify-<id>.md`; Learnings → Regeln in `CLAUDE.md`/Guidelines, Lessons + `lessons/INDEX.md` (Projekt: `PROJECT-CONTEXT.md`) |
 
 **Security-Ergebnis im Einzelaufruf:** Hier wertet kein Skript das Ergebnis aus. `/security-review` hakt bei `PASSED`
 „Security-Review bestanden" in der Task-Datei ab; ein fehlender Haken verhindert den Merge nur, wenn `task-checkboxes` als
 Required Check eingetragen ist
 ([0.5](#05-required-check-task-checkboxes-eintragen-jedes-repo-nach-dem-merge-des-workflows)).
 
-Alternativer Einstieg statt 1: **`/bug-fix <id>`** – von Bug/Stacktrace statt Spec
-(Reproduzieren → Isolieren → Beheben → Verifizieren).
+Schritt 7 (`/pr-shepherd <id>`) folgt nach dem Abschluss der Task-Datei: [2.3](#23-rebasen-pr-grün-mergen).
+
+Alternativer Einstieg statt Spec und `/implement`: **`/bug-fix <id>`** (Reproduzieren → Isolieren → Beheben → Verifizieren).
 
 ### 2.2 Vor dem Merge: Task-Datei **auf dem Branch** abschließen
 
@@ -388,7 +444,7 @@ verboten) – für ein Häkchen unverhältnismäßig.
 Konkret vor `/pr-shepherd` bzw. vor dem eigenen Merge:
 
 - [ ] Alle Status-Checkboxen in `tasks/task-<id>-*.md` bis `Codify ausgeführt` abgehakt; `Fertig / PR erstellt`
-      setzt `/pr-shepherd` in Schritt 6 – ohne Shepherd setzt du ihn selbst und pushst, bevor du den Draft auflöst.
+      setzt `/pr-shepherd` in seinem Schritt 6 – ohne Shepherd setzt du ihn selbst und pushst, bevor du den Draft auflöst.
       Das Merge-Gate `task-checkboxes` (Factory-Issue #76) prüft jede offene Checkbox der Datei, auch Akzeptanzkriterien.
 - [ ] Review `APPROVED`, Security `PASSED`, Codify ausgeführt.
 - [ ] Bewusst offen gelassene Nitpicks als Backlog notiert (nicht stillschweigend).
@@ -418,8 +474,8 @@ Sentinel wird beim nächsten Lauf im Preflight entfernt, dann Pipeline neu start
 
 | Typ | Ausgelöst von | Bedeutung | Was der Mensch tut |
 |-----|---------------|-----------|--------------------|
-| `ADR` | `/implement` (Stage 3) | ADR-Trigger erkannt (Technologiewahl / Architekturmuster / Schnittstellen-Vertrag / irreversible Folge) | `/architecture <id>` fahren, ADR schreiben, Pipeline neu starten |
-| `MISSING_INFO` | `/bug-fix`; jeder Pipeline-Skill unter `FACTORY_STAGE=3` (`/implement`, `/review`, `/test`, `/refactor`, `/security-review`, `/codify` – Stage-3-Regel „Interrupt statt Rückfrage", #81) | Bug nicht reproduzierbar – Angaben fehlen; bzw. offener Punkt, den der Schritt nicht autonom auflösen kann (fehlende Information, offenes Akzeptanzkriterium, Entscheidung des Menschen) | fehlende Infos liefern bzw. die im Sentinel genannte Aktion ausführen, erneut starten |
+| `ADR` | `/implement` (automatisch) | ADR-Trigger erkannt (Technologiewahl / Architekturmuster / Schnittstellen-Vertrag / irreversible Folge) | `/architecture <id>` fahren, ADR schreiben, Pipeline neu starten |
+| `MISSING_INFO` | `/bug-fix`; jeder Pipeline-Skill unter `FACTORY_RUN_MODE=AUTOMATIC` (`/implement`, `/review`, `/test`, `/refactor`, `/security-review`, `/codify` – Regel „Interrupt statt Rückfrage", #81) | Bug nicht reproduzierbar – Angaben fehlen; bzw. offener Punkt, den der Schritt nicht autonom auflösen kann (fehlende Information, offenes Akzeptanzkriterium, Entscheidung des Menschen) | fehlende Infos liefern bzw. die im Sentinel genannte Aktion ausführen, erneut starten |
 | `REVIEW_CONFLICT` | `/pr-shepherd` | Review-Kommentare widersprüchlich / unklar | Review klären, dann fortsetzen |
 | `MERGE_CONFLICT` | `/pr-shepherd` | Rebase/Merge-Konflikt | Konflikt lokal auflösen, pushen |
 | `CI_FAILURE` | `/pr-shepherd` | CI rot, nicht selbst behebbar | Ursache fixen, CI grün, fortsetzen |
@@ -427,9 +483,9 @@ Sentinel wird beim nächsten Lauf im Preflight entfernt, dann Pipeline neu start
 | `POST_MERGE_FAIL` | `post-merge-verify.sh` | deployte Umgebung verhält sich falsch (CI-grün ≠ Prod-grün) | Deployment prüfen, ggf. Rollback, neu verifizieren |
 | `INCOMPLETE_OUTCOME` | `run-pipeline.sh` (Endzustands-Verifikation, ADR-040); `/pr-shepherd` Schritt 6 (Merge-Gate rot oder Endzustand nach dem Merge-Befehl nicht erreicht, Factory-Issue #76) | Lauf würde Erfolg melden, aber der reale Endzustand stimmt nicht (uncommittet/ungepusht, oder PR Draft bzw. weder gemergt noch Auto-Merge scharf) | realen Endzustand herstellen (pushen / PR aus Draft holen / Merge freigeben; bei rotem Merge-Gate die offene Checkbox abhaken oder als eigene Task erfassen und die uncommittete Task-Datei committen), dann neu starten |
 | `PUSH_GATE_BLOCKED` | `/pr-shepherd` | fremdes, den Push-Gate blockierendes getracktes Artefakt (z. B. versehentlich committete Coverage-Ausgaben) | Artefakt bewusst bereinigen/entfernen (kein autonomes `git rm --cached`), dann fortsetzen |
-| `SUBAGENT_UNAVAILABLE` | `/review`, `/security-review` (Stage 3, Factory-ADR-071 D5) | ein isolierter Sub-Agent (`factory-review-*`, `factory-security`) konnte nicht starten oder lieferte nichts Verwertbares; es gibt bewusst keinen Report | Agent-Definitionen `.claude/agents/factory-review-*.md` bzw. `factory-security.md` prüfen (fehlen sie, per `factory-sync.sh` übernehmen), Ursache im Sentinel lesen, Schritt neu starten |
+| `SUBAGENT_UNAVAILABLE` | `/review`, `/security-review` (automatisch, Factory-ADR-071 D5) | ein isolierter Sub-Agent (`factory-review-*`, `factory-security`) konnte nicht starten oder lieferte nichts Verwertbares; es gibt bewusst keinen Report | Agent-Definitionen `.claude/agents/factory-review-*.md` bzw. `factory-security.md` prüfen (fehlen sie, per `factory-sync.sh` übernehmen), Ursache im Sentinel lesen, Schritt neu starten |
 
-Manuell einen Interrupt setzen (z. B. um einen Stage-3-Lauf gezielt anzuhalten):
+Manuell einen Interrupt setzen (z. B. um einen Pipeline-Lauf gezielt anzuhalten):
 
 ```bash
 bash scripts/raise-interrupt.sh <task-id> <TYP> "<nachricht>" ["<empfohlene aktion>"]
@@ -444,7 +500,7 @@ auch (und gerade) im automatisierten Weg aus Abschnitt 1.
 
 ### 4.1 Architektur-Entscheidung (ADR-Trigger)
 
-`/implement` prüft als **Schritt 0** vier Trigger-Kategorien (Spec-002 / ADR-002). Feuert eine,
+`/implement` prüft in seinem **Schritt 0** vier Trigger-Kategorien (Spec-002 / ADR-002). Feuert eine,
 **stoppt** der Agent:
 
 1. **Technologiewahl** – neue Library/Framework/Datenbank/externer Dienst.
@@ -454,7 +510,7 @@ auch (und gerade) im automatisierten Weg aus Abschnitt 1.
 
 → **Aktion:** `/architecture <id>` → ADR in `docs/adr/` (mit Alternativen), dann weiter. Am besten
 schon **vorab** interaktiv in [1.1](#11-anforderung-schärfen-mensch-interaktiv--bleibt-handarbeit)
-klären. In Stage 2 fragt der Agent interaktiv; in Stage 3 löst er den `ADR`-Interrupt aus.
+klären. Manuell fragt der Agent nach; im automatischen Lauf löst er den `ADR`-Interrupt aus.
 
 ### 4.2 Destruktive Produktions-Migrationen
 
@@ -518,7 +574,7 @@ der `--publish`-Report bleibt frei von Telemetriedaten). Die Autonomie-Rate spei
 
 ### 5.3 Post-Merge-Verifikation
 
-Nach dem Merge prüft `post-merge-verify.sh` die laufende Umgebung (CI-Stage `verify`, nur auf `main`, ADR-007). Ohne
+Nach dem Merge prüft `post-merge-verify.sh` die laufende Umgebung (CI-Job `post-merge-verify`, nur auf `main`, ADR-007). Ohne
 Konfiguration überspringt es die Prüfung mit einer Warnung:
 
 - `FACTORY_HEALTHCHECK_CMD` – beliebiger Smoke-Test (Vorrang), **oder**

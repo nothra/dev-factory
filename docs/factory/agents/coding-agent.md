@@ -27,7 +27,7 @@ selbst in dieser Rolle ([Factory-ADR-072](../adr/072-ausfuehrungsklasse-unabhaen
   - Bei Bestätigung: `/architecture` aufrufen. Nie selbst eine ADR erstellen. Nie ohne ADR weitermachen.
   - Bei Ablehnung: Nicht-ADR in der Task-Datei protokollieren (Format: `Nicht-ADR [Datum]: [Entscheidung] – bewusst kein ADR (Begründung: ...)`).
   - Bei vorhandenem `Nicht-ADR`-Eintrag für dieselbe Entscheidung: nicht erneut flaggen.
-  - **Nicht-interaktiv (Stage 3, `FACTORY_STAGE=3`):** Es gibt keinen Menschen zum Fragen. Statt zu fragen `bash scripts/raise-interrupt.sh <task-id> ADR "<Kategorie + Entscheidung>"` aufrufen und stoppen – die Pipeline hält dann deterministisch an (ADR-004). Niemals still weiterimplementieren.
+  - **Automatischer Lauf (`FACTORY_RUN_MODE=AUTOMATIC`, nicht-interaktiv):** Es gibt keinen Menschen zum Fragen. Statt zu fragen `bash scripts/raise-interrupt.sh <task-id> ADR "<Kategorie + Entscheidung>"` aufrufen und stoppen – die Pipeline hält dann deterministisch an (ADR-004). Niemals still weiterimplementieren.
 - **Quality Gates lokal prüfen** bevor du etwas als fertig meldest.
 
 ## Implementierungs-Reihenfolge
@@ -42,7 +42,7 @@ selbst in dieser Rolle ([Factory-ADR-072](../adr/072-ausfuehrungsklasse-unabhaen
    Oberflächentests gegen einen lokal gestarteten Dev-Server** – kanonisch beschrieben in
    `/implement` (`.claude/commands/implement.md`, Schritt 4): automatisierte Oberflächentests je
    Akzeptanzkriterium mit dem E2E-Werkzeug des Projekts + interaktive Browser-Verifikation. Werkzeug,
-   Ablageort, Start des Dev-Servers und Kommandos: `PROJECT-CONTEXT.md` → „Lokale Umgebung & Oberflächentests". In Stage 3 (`FACTORY_STAGE=3`) siehe die dortige Stage-3-Regel.
+   Ablageort, Start des Dev-Servers und Kommandos: `PROJECT-CONTEXT.md` → „Lokale Umgebung & Oberflächentests". Im automatischen Lauf (`FACTORY_RUN_MODE=AUTOMATIC`) gilt die Regel dazu in `/implement`, Schritt 4.
 8. Task-Checkboxen abhaken
 
 ## Tools

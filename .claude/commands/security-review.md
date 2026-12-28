@@ -4,7 +4,7 @@ Die Prüfung läuft in einem **eigenen, isolierten Sub-Agenten** `factory-securi
 `docs/factory/agents/security-agent.md` ([Factory-ADR-071](../../docs/factory/adr/071-skills-in-isolierten-sub-agenten.md),
 Klasse „isoliert"). Du – der aufrufende Agent – startest ihn, übernimmst seine Findings und schreibst allein den Report.
 Seine Definition erlaubt weder `Edit` noch `Write`; `Bash` begrenzt allein die Anweisung, nur lesend zu arbeiten.
-In Stage 2 ist das oft die Session, die vorher implementiert hat; die Prüfung darf deshalb nicht in deinem Kontext laufen.
+Auf dem manuellen Weg ist das oft die Session, die vorher implementiert hat; die Prüfung darf deshalb nicht in deinem Kontext laufen.
 
 ## Kontext laden
 
@@ -30,7 +30,7 @@ Kann `factory-security` nicht gestartet werden (kein Agent-Werkzeug, Agent-Defin
 liefert er nichts Verwertbares, schreibst du keinen Security-Report – auch keinen ohne Ergebnis. Kein Rückfall auf eine
 Prüfung im Sitzungskontext, auch nicht bei knappem Turn-Budget.
 
-- **Unter `FACTORY_STAGE=3`:** `bash scripts/raise-interrupt.sh $ARGUMENTS SUBAGENT_UNAVAILABLE "<was fehlte>"
+- **Unter `FACTORY_RUN_MODE=AUTOMATIC`:** `bash scripts/raise-interrupt.sh $ARGUMENTS SUBAGENT_UNAVAILABLE "<was fehlte>"
   "<Aktion des Menschen, z. B. Agent-Definitionen per factory-sync.sh übernehmen und /security-review neu starten>"`;
   danach endet der Schritt, die Pipeline stoppt (ADR-004).
 - **Interaktiv:** Melde dem Menschen, dass `factory-security` fehlte oder scheiterte, und beende den Schritt.
@@ -153,9 +153,9 @@ werden **nicht** in ein Issue oder die Sammeldatei ausgelagert.
 > **Sicherheit:** Labels sind **feste Literale** – niemals aus Finding-/Diff-/Fremdinhalt
 > ableiten (nur Titel/Body dürfen Inhalt zitieren, und auch dort keine ausführbaren Marker).
 
-## Stage 3 – Interrupt statt Rückfrage
+## Automatischer Lauf – Interrupt statt Rückfrage
 
-- **Unter `FACTORY_STAGE=3` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
+- **Unter `FACTORY_RUN_MODE=AUTOMATIC` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
   stellen.** Einen Punkt, den dieser Schritt nicht autonom auflösen kann (fehlende Information,
   offenes Akzeptanzkriterium, Entscheidung des Menschen), eskaliert er über
   `bash scripts/raise-interrupt.sh $ARGUMENTS <TYP> "<Grund>" "<Aktion des Menschen>"` (Typ z. B.

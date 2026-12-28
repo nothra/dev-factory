@@ -163,7 +163,7 @@ neuen PR änderbar (Direkt-Commit auf `main` ist verboten). Vorfall: nothra/tch-
 - Nie force-pushen ohne vorherigen Interrupt
 - Kein Merge, wenn CI rot oder Approval fehlt
 - Widersprüchliche Review-Kommentare immer zu einem Interrupt eskalieren
-- **Unter `FACTORY_STAGE=3` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
+- **Unter `FACTORY_RUN_MODE=AUTOMATIC` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
   stellen.** Jeder nicht autonom auflösbare Blocker wird über `scripts/raise-interrupt.sh`
   eskaliert (deterministischer Stopp, ADR-004). Auf eine Antwort zu warten, die niemand gibt,
   endet sonst als stiller Exit 0 mit ungemergtem PR (Vorfall nothra/tch-gastro-services#212).
@@ -180,7 +180,7 @@ neuen PR änderbar (Direkt-Commit auf `main` ist verboten). Vorfall: nothra/tch-
 - CI grün oder Interrupt ausgelöst
 - Merge freigegeben oder Interrupt mit Grund
 
-## Hinweis für Stage 3
+## Hinweis für den automatischen Lauf
 
 Input: Task-ID
 Output: Branch merge-ready, Merge freigegeben
