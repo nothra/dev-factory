@@ -7,7 +7,7 @@
 - [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
 - [x] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 Gemeinsame Umsetzung von #156 (führend, Task-ID) und #117; beide Issues schließt derselbe PR.
@@ -90,6 +90,9 @@ dazu ausgelöste Interrupt `MISSING_INFO` ist damit aufgelöst.
 - Nicht zusammengelegt: die Suchmuster für alte Begriffe (Testgruppe 156 und Projekt-Suite). In `lib/` träfe sie der
   Guard „AK14: auch die Test-Suite nutzt den früheren Variablennamen nicht mehr".
 - Die übrigen „bewusst offen"-Punkte bleiben unverändert; keine neuen Funde außerhalb des Diffs.
+
+### PR-Shepherd
+PR-Shepherd 2026-12-29: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ## Testunabhängigkeit
 - Tests: Sub-Agent factory-test
