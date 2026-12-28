@@ -43,7 +43,7 @@ Die Akzeptanzkriterien leiten sich aus dem Kommentar „Festlegung 2026-12-01" i
 - **Rückfall ohne laufendes Docker:** Die Suiten werden mit deutlicher Warnung übersprungen, der Push wird nicht blockiert.
 - **Zweiter yq-Pin für `linux/arm64`** in `scripts/install-yq.sh`, ausgewählt nach Architektur, samt Tests.
 - **Locale-Erkennung** in der ausgelieferten Suite akzeptiert beide Schreibweisen (E2).
-- **CI-Job auf `macos-latest`** mit der vollen ausgelieferten Suite, nur als Hinweis und nur bei Shell-Änderungen (E3).
+- **CI-Job auf `macos-latest`** mit der vollen ausgelieferten Suite, nur als Hinweis (E3; Auslöser seit #164: täglich und per Handstart).
 - **Pflichtdateien:**
   - eine `OWNERSHIP.md`-Zeile je neuer getrackter Datei;
   - ein ADR oder ein Nachtrag zum `pre-*.d`-Muster (über `/architecture`).

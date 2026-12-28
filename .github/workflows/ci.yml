@@ -40,8 +40,8 @@ jobs:
 
   # ─── macOS-Abdeckung, nur Hinweis (Factory-Issue #55, Spec AK-H1…H4; Auslöser: #164) ────────────────────────────
   # Lokal laufen die Suiten seit #55 im Linux-Container; macOS-Eigenheiten (bash 3.2, BSD-Werkzeuge) prüft darum nur
-  # noch dieser Job: täglich auf main und von Hand, bewusst nicht je PR. GitHub teilt macOS-Runner bei Engpass nicht zu
-  # und bricht den Job nach 15 min ab, ohne dass ein Schritt lief – bei PRs färbte das die CI ohne Befund rot.
+  # noch dieser Job: täglich auf main und von Hand, bewusst nicht je PR (Runner-Engpass bei GitHub, Factory-ADR-067
+  # Nachtrag 2026-12-28).
   # Für einen PR mit riskanten Shell-Änderungen vor dem Merge: gh workflow run ci.yml --ref <branch>
   # Kein Required Check (nicht im Ruleset protect-main, Factory-ADR-029). Liegt in ci.yml (Seite project), Konsumenten
   # bekommen ihn nicht.

@@ -77,8 +77,8 @@ aus Homebrew. Er weicht damit bewusst von der Guardrail „Fremd-Binaries in CI 
 - **Grund:** `install-yq.sh` installiert nur Linux-Binaries (§5). macOS-Pins würden eine ausgelieferte Datei um eine
   Plattform erweitern, die kein Konsument in CI braucht – nur für einen Job, der nichts entscheidet.
 - **Grenze:** Der Job ist ein Hinweis auf bash-3.2-/BSD-Abweichungen, **kein** Required Check (Factory-ADR-029) und läuft
-  nur täglich auf `main` und per Handstart (seit #164, siehe Nachtrag; vorher bei PRs mit Shell-Änderungen). Fail-closed bleibt `factory-self-test` mit gepinntem yq. Die verwendete yq-Version steht im
-  Log (`yq --version`).
+  nur täglich auf `main` und per Handstart (seit #164, siehe Nachtrag). Fail-closed bleibt `factory-self-test` mit
+  gepinntem yq. Die verwendete yq-Version steht im Log (`yq --version`).
 - **Geltungsbereich:** genau dieser Job. Jeder andere Job, auch ein künftiger macOS-Job, der entscheidet, folgt der
   Guardrail.
 
@@ -129,5 +129,11 @@ D nutzt das eingeführte `*.d`-Muster und erfüllt die Festlegung „nie blockie
   10 min. Die Suite selbst braucht rund 6,5 min. Der PR war dadurch oft rot, ohne dass es einen Befund gab.
 - **Folge:** Eine bash-3.2- oder BSD-Abweichung fällt in der Regel erst nach dem Merge auf. Wer vorher prüfen will,
   startet den Job von Hand: `gh workflow run ci.yml --ref <branch>`.
-- **Grenze:** Auch der tägliche Lauf kann ohne Runner abgebrochen werden; dann prüft erst der nächste.
+- **Zuständigkeit:** Der Maintainer sieht die Läufe von Hand durch und handelt bei Bedarf. Es gibt bewusst keine
+  automatische Meldung und keine Prüfung in Release-Check oder Pipeline (Entscheidung des Menschen, 2026-12-28).
+- **Grenze:** Auch der tägliche Lauf kann ohne Runner abgebrochen werden; dann prüft erst der nächste. Ein Handstart auf
+  einem PR-Branch läuft auf dessen Head-Commit und kann den PR deshalb ohne Runner rot färben; er blockiert nichts.
+- **Grenze Zeitplan:** GitHub schaltet Workflows mit `schedule` in öffentlichen Repos nach 60 Tagen ohne Aktivität ab.
+  Das kann auch `lint` und `project-self-test` aus derselben Datei treffen; Abhilfe: `gh workflow enable ci.yml`. Der Job
+  bleibt trotzdem in `ci.yml` (Entscheidung des Menschen, 2026-12-28).
 - **Verworfen:** ein höheres `timeout-minutes` (zählt erst ab Jobstart, die Zuteilung liegt davor).

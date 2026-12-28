@@ -402,7 +402,7 @@ assert_true "$([[ -f "$PCI_431" ]]; echo $?)" "#431 AK-F2: .github/workflows/ci.
 assert_true "$([ "$(jobs_of_431 "$PCI_431")" = "factory-self-test-macos lint project-self-test " ]; echo $?)" \
   "#431 AK-F2: ci.yml enthält genau die Jobs factory-self-test-macos, lint, project-self-test (Ist: $(jobs_of_431 "$PCI_431"))"
 { grep -q '^  push:' "$PCI_431" && grep -q 'branches: \[main\]' "$PCI_431" && grep -q '^  pull_request:' "$PCI_431"; }
-assert_exit 0 "$?" "#431 AK-F2: ci.yml hat denselben Trigger wie vorher (push main + pull_request)"
+assert_exit 0 "$?" "#431 AK-F2: ci.yml startet weiter bei push auf main und bei pull_request"
 # (Die Quelle des Lint-Kommandos prüft der Guard „CI-Lint-Job führt commands.lint aus" weiter oben.)
 if command -v yq >/dev/null 2>&1; then
   yq '.' "$PCI_431" >/dev/null 2>&1
@@ -1493,10 +1493,22 @@ for guard_55 in 'H1-runner|    runs-on: macos-latest' 'H1-suite|        run: bas
     "#55 macOS-Job-Guard ${guard_55%%|*} (Mutation): ohne die Zeile wird genau dieser Guard rot"
 done
 # Ohne die beiden Auslöser liefe der Job nie: seine Bedingung allein macht ihn nur still übersprungen (#164 AK1).
+# ci_trigger_findings_164 <workflow-datei> – gibt je fehlendem Auslöser dessen Namen aus; leer = alle vorhanden
+ci_trigger_findings_164() {
+  [ "$(yq '.on.schedule | length' "$1")" = 1 ] || echo ein-zeitplan
+  grep_in "$(yq '.on.schedule[0].cron' "$1")" -qE '^[0-9]+ [0-9]+ \* \* \*$' || echo taeglich
+  [ "$(yq '.on | has("workflow_dispatch")' "$1")" = true ] || echo handstart
+}
 if [ "$HAS_YQ" = 1 ]; then
-  assert_true "$([ "$(yq '.on.schedule | length' "$PCI_431")" = 1 ]; echo $?)" "#164 AK1: ci.yml hat genau einen Zeitplan"
-  assert_true "$(grep_in "$(yq '.on.schedule[0].cron' "$PCI_431")" -qE '^[0-9]+ [0-9]+ \* \* \*$'; echo $?)" "#164 AK1: der Zeitplan läuft einmal täglich"
-  assert_true "$([ "$(yq '.on | has("workflow_dispatch")' "$PCI_431")" = true ]; echo $?)" "#164 AK1: ci.yml lässt sich von Hand starten (workflow_dispatch)"
+  findings_164="$(ci_trigger_findings_164 "$PCI_431")"
+  assert_true "$([ -z "$findings_164" ]; echo $?)" "#164 AK1: ci.yml startet nach genau einem täglichen Zeitplan und von Hand ${findings_164:+– fehlt: $findings_164}"
+  mut_164="$(mktemp)"
+  for mutation_164 in 'ein-zeitplan|.on.schedule += [{"cron": "1 1 * * *"}]' 'taeglich|.on.schedule[0].cron = "43 3 * * 1"' \
+      'handstart|del(.on.workflow_dispatch)'; do
+    yq "${mutation_164#*|}" "$PCI_431" > "$mut_164"
+    assert_true "$([ "$(ci_trigger_findings_164 "$mut_164")" = "${mutation_164%%|*}" ]; echo $?)" "#164 Auslöser-Guard ${mutation_164%%|*} (Mutation): die verletzende Kopie macht genau diesen Guard rot"
+  done
+  rm -f "$mut_164"
 else
   skip_yq "#164 AK1: Auslöser von ci.yml"
 fi
