@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -61,6 +61,9 @@ Entscheidung: Factory-ADR-043, Nachtrag 2026-12-28 (Decision 6–10). Kein neuer
 
 ## Offene Fragen
 - [x] Q1: Soll ein nicht gemeldeter vertraulicher Fund den Merge blockieren? → Nein, nur Hinweis (D5, 2026-12-28)
+
+## Testunabhängigkeit
+- Tests: Sub-Agent factory-test
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
