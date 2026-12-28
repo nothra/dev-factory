@@ -2,7 +2,7 @@
 
 ## Status
 - [x] In Bearbeitung
-- [ ] Review bestanden
+- [x] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
@@ -55,6 +55,9 @@ Entscheidung: Factory-ADR-043, Nachtrag 2026-12-28 (Decision 6–10). Kein neuer
 - Blocker (erledigt 2026-12-28, Patch angewendet): `.claude/**` ist gesperrt. Mensch: `git apply tasks/patch-157.diff` (AK157.8). Bis dahin sind
   9 Assertions in `factory-lock-157-tests.sh` rot; auf einer Kopie mit Patch ist die Gruppe grün (60/0).
 - AK157.1 (2026-12-28): vom Menschen aktiviert, `gh api …/private-vulnerability-reporting` liefert `{"enabled":true}`.
+
+- Review (2026-12-28): nach der dritten Runde (Circuit Breaker) vom Menschen als bestanden gesetzt. Die zwei wichtigen
+  Findings sind behoben (ae3cff0), ohne weitere Review-Runde; der Report nennt weiter NEEDS_REWORK.
 
 ## Offene Fragen
 - [x] Q1: Soll ein nicht gemeldeter vertraulicher Fund den Merge blockieren? → Nein, nur Hinweis (D5, 2026-12-28)
