@@ -20,8 +20,12 @@ drei Workflows fehlt.
 
 ## Entscheidungen
 
-- **D1 · „Stage" als Betriebsart entfällt.** Texte sagen „automatisch" und „manuell". Der technische Name
-  `FACTORY_STAGE=3` bleibt; das Glossar erklärt ihn als Kennzeichen des nicht-interaktiven Laufs (Entwickler, 2026-12-28).
+- **D1 · „Stage" als Betriebsart entfällt.** Texte sagen „automatisch" und „manuell" (Entwickler,
+  2026-12-28).
+- **D1a · `FACTORY_STAGE=3` wird `FACTORY_RUN_MODE=AUTOMATIC`.** `run-pipeline.sh` setzt den Wert für jeden Agenten-Aufruf.
+  Ist die Variable nicht gesetzt oder steht sie auf `MANUAL`, gilt der manuelle Weg; die Factory setzt `MANUAL` nirgends
+  selbst. Der alte Name entfällt ohne Übergang: Kein Skript wertet ihn aus, und ein Update liefert Skript und Skills
+  zusammen. Das weicht bewusst von der Randbedingung in #156 ab, die den Namen beibehält (Entwickler, 2026-12-28).
 - **D2 · „Stage" bezeichnet eine Umgebung**, die eine Änderung bis zur Produktion durchläuft (DEV, INT, Produktion)
   (Entwickler, 2026-12-28). Das entspricht gängigem Sprachgebrauch. Verbreitet ist daneben „Stage" als Abschnitt einer
   CI/CD-Pipeline (z. B. in GitLab CI und Jenkins); diese Bedeutung nutzt die Factory nicht, das Glossar grenzt sie ab.
@@ -34,7 +38,8 @@ drei Workflows fehlt.
 - **D5 · Orte.** Das Glossar wird eine eigene Datei `docs/factory/GLOSSAR.md`. Die drei Workflows stehen in
   `OPERATING.md` beim Abschnitt „Die zwei Phasen der Factory", der kanonischen Quelle des Ablaufs.
 - **D6 · Historische Texte bleiben.** ADRs, Lessons, Changelog, alte Specs und Task-Dateien werden nicht umgeschrieben. Das
-  Glossar ordnet „Stage 2" und „Stage 3" als frühere Bezeichnungen zu.
+  Glossar ordnet „Stage 2", „Stage 3" und `FACTORY_STAGE=3` als frühere Bezeichnungen zu. Einzige Ergänzung ist ein
+  Nachtrag in Factory-ADR-004, die den alten Namen festlegt.
 
 ## Scope
 
@@ -45,11 +50,14 @@ drei Workflows fehlt.
 - Erklärung der drei Workflows mit zwei Mermaid-Diagrammen nach dem Entwurf in #156
 - `pipeline.md` und `bug-fix.md` an das Skript angleichen
 - Ausgabetexte und Kommentare in `scripts/run-pipeline.sh` (D3) und die Tests, die geänderte Texte prüfen
+- Umbenennung der Variable (D1a) in `scripts/run-pipeline.sh`, Skills, Sub-Agenten, Doku und Tests, dazu der Nachtrag in
+  Factory-ADR-004
 - Zeile `tasks/pipeline-stuck-*.md` in `docs/factory/gitignore.factory` und der Eintrag in `docs/factory/kleinfunde.md`
 
 **Nicht inbegriffen:**
-- Änderungen an Ablauf, Gates, Exit-Codes, Statuszeilen oder Umgebungsvariablen der Pipeline
-- Umbenennung von `FACTORY_STAGE`, Dateien, Skills oder Sub-Agenten
+- Änderungen an Ablauf, Gates, Exit-Codes, Statuszeilen oder weiteren Umgebungsvariablen der Pipeline
+- Umbenennung von Dateien, Skills oder Sub-Agenten
+- Anpassung projekteigener Dateien in Konsumenten-Repos
 - Historische Texte (D6) und andere Bedeutungen von „Phase" in Skripten außerhalb der Pipeline (z. B. `factory-sync.sh`)
 - Umsetzungs-Empfehlung am Ende von Phase 1 (#115)
 
@@ -62,8 +70,8 @@ drei Workflows fehlt.
 - [ ] **AK156.2 · Beziehungen** GIVEN das Glossar WHEN jemand die Begriffe einordnen will THEN erklärt es, wie Phase,
   Schritt, Skill, Rolle, Persona und Sub-Agent zusammenhängen und was Betriebsart und Phase unterscheidet.
 - [ ] **AK156.3 · Stage** GIVEN der Eintrag „Stage" WHEN jemand auf „Stage 3" in einem alten Text oder auf
-  `FACTORY_STAGE=3` stößt THEN findet er dort die Bedeutung nach D2, die Abgrenzung zur CI/CD-Stage, die Zuordnung der
-  früheren Bezeichnungen und die Erklärung des technischen Namens.
+  `FACTORY_STAGE=3` stößt THEN findet er dort die Bedeutung nach D2, die Abgrenzung zur CI/CD-Stage und die Zuordnung der
+  früheren Bezeichnungen, bei der Variable mit dem neuen Namen `FACTORY_RUN_MODE`.
 - [ ] **AK156.4 · Schritt** GIVEN der Eintrag „Schritt" WHEN jemand „Schritt 6" liest THEN ist klar, ob Schritt 6 der
   Pipeline oder ein Schritt innerhalb eines Skills gemeint ist; die Doku nennt im zweiten Fall den Skill dazu.
 - [ ] **AK156.5 · Einbindung** GIVEN die ausgelieferte Doku WHEN der PR fertig ist THEN verweisen `FACTORY.md` und
@@ -72,7 +80,7 @@ drei Workflows fehlt.
 
 ### Einheitliche Verwendung
 - [ ] **AK156.6 · Kein „Stage" als Betriebsart** GIVEN die Dateien im Scope WHEN man nach `Stage 2`, `Stage 3`, `Stage-2`
-  und `Stage-3` sucht THEN gibt es außerhalb des Glossars keinen Treffer. `FACTORY_STAGE` bleibt unverändert, und
+  und `Stage-3` sucht THEN gibt es außerhalb des Glossars keinen Treffer, und
   „CI-Stage `verify`" ist nach dem Glossar benannt.
 - [ ] **AK156.7 · „Phase" eindeutig** GIVEN die Dateien im Scope und `scripts/run-pipeline.sh` WHEN dort „Phase" steht THEN
   meint es Phase 1 oder Phase 2 der Factory. Die Pipeline gibt „Schritt 1" bis „Schritt 7" aus, das Rework nach dem Review
@@ -80,7 +88,16 @@ drei Workflows fehlt.
 - [ ] **AK156.8 · Übrige Begriffe** GIVEN `README.md`, `QUICKSTART.md`, `FACTORY.md`, `OPERATING.md`, Skills, Sub-Agenten und
   Personas WHEN sie einen Glossar-Begriff verwenden THEN widerspricht die Verwendung der Definition nicht.
 - [ ] **AK156.9 · Verhalten unverändert** GIVEN `scripts/run-pipeline.sh` WHEN man den Diff liest THEN ändert er nur
-  Kommentare und Ausgabetexte. Statuszeilen, Exit-Codes und Reihenfolge sind gleich, beide Test-Suiten sind grün.
+  Kommentare, Ausgabetexte und den Namen der Variable (D1a). Statuszeilen, Exit-Codes und Reihenfolge sind gleich, beide
+  Test-Suiten sind grün.
+
+- [ ] **AK156.14 · `FACTORY_RUN_MODE`** GIVEN ein Pipeline-Lauf WHEN `run-pipeline.sh` einen Agenten aufruft THEN steht
+  `FACTORY_RUN_MODE=AUTOMATIC` in dessen Umgebung, belegt durch einen Test, der die Umgebung des Aufrufs prüft. Die
+  Interrupt-Regeln in Skills, Sub-Agenten, Persona, `OPERATING.md` und `git-workflow.md` nennen denselben Namen und Wert.
+  `FACTORY_STAGE` kommt außerhalb historischer Texte (D6) und des Glossars nicht mehr vor.
+- [ ] **AK156.15 · Nachtrag und Konsumenten-Hinweis** GIVEN die Umbenennung WHEN der PR fertig ist THEN hält ein Nachtrag in
+  Factory-ADR-004 alten und neuen Namen, Werte und Verhalten ohne gesetzte Variable fest. Der PR-Text nennt für den
+  nächsten Release den Punkt „Für Konsumenten zu tun": projekteigene Dateien auf `FACTORY_STAGE` prüfen und anpassen.
 
 ### Workflows
 - [ ] **AK156.10 · Drei Workflows** GIVEN `OPERATING.md` WHEN jemand einen Weg wählen will THEN erklärt eine Stelle den
@@ -119,6 +136,11 @@ drei Workflows fehlt.
   WHEN die Überschrift sich ändert THEN zeigen sie auf den neuen Namen.
 - [ ] **FS156.3 · Patch-Weg** GIVEN Änderungen unter `.claude/**` WHEN ein Agent sie erstellt THEN liefert er sie als
   `tasks/patch-156.diff`; bis der Mensch den Patch anwendet, können Tests rot sein. Die Patch-Datei kommt nicht auf `main`.
+
+- [ ] **FS156.4 · Halber Stand** GIVEN das Skript setzt schon `FACTORY_RUN_MODE`, die Skills erwarten aber noch
+  `FACTORY_STAGE=3` WHEN eine Pipeline liefe THEN bliebe eine Rückfrage unbeantwortet und der Lauf ginge am offenen Punkt
+  vorbei. Deshalb wird ein Test rot, wenn der Name in Skript und Pipeline-Skills nicht übereinstimmt, und vor dem Anwenden
+  des Patches startet auf diesem Branch kein Pipeline-Lauf.
 
 ## Offene Fragen
 

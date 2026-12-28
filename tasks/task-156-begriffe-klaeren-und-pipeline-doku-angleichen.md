@@ -29,6 +29,8 @@ Volltext: `docs/specs/spec-156-begriffe-klaeren-und-pipeline-doku-angleichen.md`
 - [ ] AK156.7 · „Phase" eindeutig
 - [ ] AK156.8 · Übrige Begriffe
 - [ ] AK156.9 · Verhalten unverändert
+- [ ] AK156.14 · `FACTORY_RUN_MODE`
+- [ ] AK156.15 · Nachtrag und Konsumenten-Hinweis
 - [ ] AK156.10 · Drei Workflows
 - [ ] AK156.11 · Zwei Diagramme
 - [ ] AK156.12 · Keine Doppelung
@@ -40,10 +42,13 @@ Volltext: `docs/specs/spec-156-begriffe-klaeren-und-pipeline-doku-angleichen.md`
 - [ ] FS156.1 · Text-Anker
 - [ ] FS156.2 · Verweise
 - [ ] FS156.3 · Patch-Weg
+- [ ] FS156.4 · Halber Stand
 
 ## Technische Notizen
 - Änderungen unter `.claude/**` laufen über den Patch-Weg.
-- Kein geändertes Verhalten; in `scripts/run-pipeline.sh` nur Ausgabetexte und Kommentare (D3). Bestehende ADRs bleiben unverändert.
+- Kein geändertes Verhalten; in `scripts/run-pipeline.sh` nur Ausgabetexte, Kommentare (D3) und
+  `FACTORY_STAGE=3` → `FACTORY_RUN_MODE=AUTOMATIC` (D1a). ADRs bleiben unverändert, außer dem Nachtrag in Factory-ADR-004.
+- Bis der `.claude/**`-Patch angewendet ist, auf diesem Branch keine Pipeline starten (FS156.4).
 - Glossar nicht per `@import` laden; neue Datei braucht eine Zeile in `docs/factory/OWNERSHIP.md`.
 
 ## Offene Fragen
