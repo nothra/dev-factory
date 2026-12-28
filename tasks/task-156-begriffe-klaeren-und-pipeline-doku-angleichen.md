@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -80,6 +80,9 @@ dazu ausgelöste Interrupt `MISSING_INFO` ist damit aufgelöst.
   sind nach Sichtprüfung abgenommen, AK156.11), Überschrift „Pipeline-Übersicht" (Verweisziel und Test-Anker), eigene
   Einträge für „Betriebsart" und „Interrupt" (nicht verlangt), gemeinsamer Test-Helfer mit `run-tests.sh`, Trennlinie in
   `factory-lock-157-tests.sh`.
+
+## Testunabhängigkeit
+- Tests: Sub-Agent factory-test
 
 ## Offene Fragen
 Keine; geklärt in `/requirements` (Spec, D1 bis D6).
