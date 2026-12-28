@@ -48,11 +48,16 @@ assert_guarded "#157 AK157.4: Zweifelsregel" "$GITWF_157" flat_286 without_block
 assert_guarded "#157 AK157.4: Ausnahme zur Zweifelsregel" "$GITWF_157" flat_286 without_block_157 '**Ausnahme zur Zweifelsregel' \
   'Ist unklar, ob eine Schwachstelle der Factory ausnutzbar ist' \
   '„im Zweifel vertraulich"' \
-  'Klar nicht ausnutzbare Härtungen'
+  'Klar nicht ausnutzbare Härtungen bleiben Issues'
 
 # ── AK157.5–AK157.7, FS157.1–FS157.3 · Fund-Ablage ───────────────────────────────────────────────────────────────────
 assert_guarded "#157 AK157.5: Zeile der Ziel-Tabelle" "$GITWF_157" rule_section_157 without_block_157 '| echtes oder mögliches Sicherheitsrisiko' \
-  '| echtes oder mögliches Sicherheitsrisiko | vertraulicher Weg | vertraulicher Weg |'
+  '| echtes oder mögliches Sicherheitsrisiko | vertraulicher Weg | vertraulicher Weg | wie oberhalb der Schwelle |'
+# Ohne diese Verweise widersprächen Regel 1 und der Konsumenten-Absatz dem vertraulichen Weg
+assert_guarded "#157 AK157.5: Regel 1 verweist auf die Ausnahme" "$GITWF_157" rule_section_157 without_block_157 '1. **Seite bestimmen:**' \
+  'entscheidet die zuerst genannte (Ausnahme: „Vertraulicher Weg" unten)'
+assert_guarded "#157 AK157.5: Konsumenten-Absatz verweist auf die Ausnahme" "$GITWF_157" rule_section_157 without_paragraph 'Im Konsumenten ist jede Datei' \
+  'er wird Issue im Factory-Repo (Ausnahme: „Vertraulicher Weg" unten)'
 assert_guarded "#157 AK157.5: Geltung des vertraulichen Wegs" "$GITWF_157" rule_section_157 without_block_157 '**Vertraulicher Weg' \
   'gilt im Konsumenten und im Eigenbetrieb für jeden Factory-Fund' \
   'Abweichend von Regel 1 genügt bei mehreren Dateien eine der Seite `factory`' \
@@ -114,6 +119,20 @@ assert_true "$([ "$tracked_157" = ".gitignore" ]; echo $?)" \
 grep -vxF 'logs/' "$IGNORE_157" > "$TMP_157/ignore-ohne-logs"
 assert_contains_286 "$(tracked_after_add_157 "$TMP_157/ignore-ohne-logs")" 'logs/vertraulich-1.md' \
   "#157 AK157.6 (Mutation): ohne 'logs/' im Fragment würde die Datei aufgenommen"
+
+# ── AK157.7 · der Vermerk lässt das Merge-Gate task-checkboxes unberührt ─────────────────────────────────────────────
+# gate_157 <zeile> – Exit des Gates für eine abgehakte Task-Datei, die zusätzlich diese Zeile trägt
+gate_157() {
+  local repo
+  repo="$(mktemp -d "$TMP_157/gate.XXXXXX")"
+  mkdir "$repo/tasks"
+  printf '%s\n' '# Task 1' '- [x] erledigt' '' "$1" > "$repo/tasks/task-1-fund.md"
+  FACTORY_DIR="$repo" PR_HEAD_REF=fix/1-fund bash "$FACTORY_ROOT_157/scripts/checks/task-checkboxes-check.sh" >/dev/null 2>&1
+}
+gate_157 "$NOTE_157"
+assert_exit 0 "$?" "#157 AK157.7: Task-Datei mit dem Vermerk → task-checkboxes bleibt grün"
+gate_157 "- [ ] $NOTE_157"
+assert_exit 1 "$?" "#157 AK157.7 (Gegenprobe): als offene Checkbox würde der Vermerk das Gate rot machen"
 
 # ── FS157.3 · Stage 3 darf die lokale Datei schreiben ────────────────────────────────────────────────────────────────
 # `Edit(*.md)` gilt ohne Schrägstrich in jeder Verzeichnistiefe, also auch für logs/
