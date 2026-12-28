@@ -1,5 +1,8 @@
 # Review: Task 164
 
+Runde 2 (Stand `398c422`). Runde 1 endete mit NEEDS_REWORK; ihr wichtiges Finding (Zuständigkeit für einen roten Tageslauf)
+ist per Entscheidung des Menschen erledigt und in Factory-ADR-067 festgehalten.
+
 ## Isolation
 - Perspektive logik: Sub-Agent factory-review-logik
 - Perspektive qualitaet: Sub-Agent factory-review-qualitaet
@@ -10,25 +13,27 @@
 Keine.
 
 ## Wichtige Findings (sollten behoben werden)
-- [ ] [architektur] `docs/factory/adr/067-preflight-erweiterungspunkt-nur-warnend.md:127` – Der Nachtrag legt nicht fest, wer einen roten Tageslauf bemerkt und was dann zu tun ist. Bisher stand das Rot am PR; jetzt sieht weder `/pr-shepherd` noch `scripts/factory-release-check.sh` (fragt nur `factory-self-test` ab) den Lauf. Eine bash-3.2-/BSD-Abweichung kann so unbemerkt in ein Release gehen. Wichtig, weil der Job die einzige macOS-Prüfung ist und schon einen echten Fehler fand (#134). Vorschlag: Zuständigkeit im Nachtrag festlegen, z. B. „vor jedem Release den letzten macOS-Lauf ansehen“
+
+Keine.
 
 ## Nitpicks (optional)
-- [ ] [logik, architektur] `.github/workflows/ci.yml:45` – Ein Handstart mit `--ref <branch>` läuft auf dem Head-Commit des Branches. Ohne Runner kann der abgebrochene Job damit am PR wieder rot erscheinen (nicht an einem echten Lauf geprüft). Halbsatz im ADR-Nachtrag unter „Grenze“
-- [ ] [logik] `.github/workflows/ci.yml:14` – GitHub deaktiviert Workflows mit `schedule` in öffentlichen Repos nach 60 Tagen ohne Aktivität. Das träfe wohl auch die Required Checks `lint` und `project-self-test` aus derselben Datei (nicht nachgeprüft); fail-closed und mit `gh workflow enable ci.yml` behebbar. Satz unter „Grenze“
-- [ ] [logik] `scripts/project/tests/run-tests.sh:405` – Testname „denselben Trigger wie vorher“ stimmt nicht mehr; die Prüfung selbst bleibt richtig
-- [ ] [logik, qualitaet, architektur] `docs/specs/spec-55-suite-im-linux-container.md:46` – Scope-Punkt nennt weiter „nur bei Shell-Änderungen“ ohne Überholt-Vermerk
-- [ ] [qualitaet, architektur] `docs/factory/adr/067-preflight-erweiterungspunkt-nur-warnend.md:80` – Zeile ist rund 200 Zeichen lang, der Absatz bricht bei rund 120 um
-- [ ] [qualitaet] `.github/workflows/ci.yml:41` – Kommentar wiederholt die Begründung aus dem ADR-Nachtrag, ohne auf ihn zu verweisen
-- [ ] [qualitaet] `scripts/project/tests/run-tests.sh:1495` – Für die drei neuen Auslöser-Prüfungen fehlt ein Mutationsbeleg; vor der Umstellung waren alle drei nachweislich rot
+- [x] [logik, architektur] `docs/factory/adr/067-preflight-erweiterungspunkt-nur-warnend.md:134` – „er blockiert nichts“ gilt nur für den macOS-Job; beim Handstart laufen `lint` und `project-self-test` als Required Checks erneut mit. Nach dem Review korrigiert
+- [x] [logik] `docs/factory/adr/067-preflight-erweiterungspunkt-nur-warnend.md:136` – Folge einer Abschaltung nach 60 Tagen (PRs voraussichtlich nicht mergebar) nur angedeutet. Nach dem Review ergänzt
+- [x] [architektur] `docs/factory/kleinfunde.md:525` – Leerzeile nach der Überschrift fehlt. Nach dem Review ergänzt
+- [ ] [logik] `scripts/project/tests/run-tests.sh:1499` – Guard `taeglich` prüft nur die Form, `99 99 * * *` besteht
+- [ ] [qualitaet] `scripts/project/tests/run-tests.sh:1478` – Kommentare hier und in `.github/workflows/ci.yml:41` nennen „AK-H1…H4“ von #55, obwohl AK-H2 und der Auslöser aus AK-H1 überholt sind
+- [ ] [qualitaet] `scripts/project/tests/run-tests.sh:1480` – Bedingung wird als Textzeile verglichen; eine gleichwertige Umformulierung macht den Test rot (Muster der Nachbar-Guards)
+- [ ] [qualitaet] `scripts/project/tests/run-tests.sh:1497` – Fehlerfall „Zeitplan gelöscht“ macht den Guard rot, hat aber keinen eigenen Mutationsbeleg
+- [ ] [qualitaet] `scripts/project/tests/run-tests.sh:1509` – Zeile rund 200 Zeichen lang; Zwischenvariable wäre lesbarer
 
 ## Positives
-- Bedingung und Auslöser sind getrennt geprüft: Ein entfernter Zeitplan fällt auf, statt den Job still zu überspringen.
-- `shell-changes` ist samt `needs`, Erkennungsskript und Fixture-Tests vollständig entfernt.
-- Die Required Checks haben keine neue Bedingung bekommen; der Job bleibt auf der Seite `project`.
-- Die Messzahlen im Nachtrag passen zu einer eigenen API-Abfrage der Perspektive logik.
+- Bedingung und Auslöser sind getrennt geprüft, die Auslöser je mit Mutationsbeleg.
+- `shell-changes` ist samt Erkennungsskript und Fixture-Tests vollständig entfernt.
+- Die Entscheidungen des Menschen stehen im ADR-Nachtrag; Spec 55, `OWNERSHIP.md` und `CHANGELOG.md` sind konsistent.
+- Im PR-Lauf 52396567334 wurde der macOS-Job übersprungen, `lint` und `project-self-test` waren grün.
 
 ## Out of Scope
-- `scripts/metrics.sh:98`: Die CI-Grün-Quote zählt Läufe ohne Filter auf das Ereignis, abgebrochene Tagesläufe also als nicht grün. Kein neues Problem, vorher drückten die abgebrochenen PR-Läufe die Quote. Abgelegt in `docs/factory/kleinfunde.md`.
+- `scripts/metrics.sh:98`: CI-Grün-Quote ohne Ereignis-Filter, abgelegt in `docs/factory/kleinfunde.md`.
 
 ## Empfehlung
-NEEDS_REWORK
+APPROVED

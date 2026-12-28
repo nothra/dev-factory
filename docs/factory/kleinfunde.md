@@ -523,6 +523,7 @@
 - **Herkunft:** `/review` zu Task 118 (Perspektive architektur, Nitpick).
 
 ### `metrics.sh`: CI-Grün-Quote zählt Läufe ohne Ereignis-Filter
+
 - **Wo:** `scripts/metrics.sh:98`, verifiziert am 2026-12-28.
 - **Was:** Die Quote nimmt die letzten 20 Läufe aller Workflows und Ereignisse. Zeitplan-Läufe zählen mit, auch solche,
   die nur mangels Runner abgebrochen wurden; sie gelten als nicht grün.

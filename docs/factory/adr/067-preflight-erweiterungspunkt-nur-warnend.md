@@ -132,8 +132,10 @@ D nutzt das eingeführte `*.d`-Muster und erfüllt die Festlegung „nie blockie
 - **Zuständigkeit:** Der Maintainer sieht die Läufe von Hand durch und handelt bei Bedarf. Es gibt bewusst keine
   automatische Meldung und keine Prüfung in Release-Check oder Pipeline (Entscheidung des Menschen, 2026-12-28).
 - **Grenze:** Auch der tägliche Lauf kann ohne Runner abgebrochen werden; dann prüft erst der nächste. Ein Handstart auf
-  einem PR-Branch läuft auf dessen Head-Commit und kann den PR deshalb ohne Runner rot färben; er blockiert nichts.
+  einem PR-Branch läuft auf dessen Head-Commit und kann den PR deshalb ohne Runner rot färben. Der macOS-Job
+  selbst blockiert nichts; `lint` und `project-self-test` laufen dabei erneut als Required Checks mit.
 - **Grenze Zeitplan:** GitHub schaltet Workflows mit `schedule` in öffentlichen Repos nach 60 Tagen ohne Aktivität ab.
-  Das kann auch `lint` und `project-self-test` aus derselben Datei treffen; Abhilfe: `gh workflow enable ci.yml`. Der Job
-  bleibt trotzdem in `ci.yml` (Entscheidung des Menschen, 2026-12-28).
+  Das kann auch `lint` und `project-self-test` aus derselben Datei treffen; PRs wären dann bis
+  `gh workflow enable ci.yml` voraussichtlich nicht mergebar. Der Job bleibt trotzdem in `ci.yml` (Entscheidung des
+  Menschen, 2026-12-28).
 - **Verworfen:** ein höheres `timeout-minutes` (zählt erst ab Jobstart, die Zuteilung liegt davor).
