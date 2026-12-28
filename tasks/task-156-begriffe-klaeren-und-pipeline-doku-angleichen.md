@@ -4,9 +4,9 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
@@ -101,7 +101,7 @@ Keine; geklärt in `/requirements` (Spec, D1 bis D6).
 <!-- Wird durch /review befüllt -->
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Siehe `tasks/codify-156.md`: Nachträge zu den Lessons „CHANGELOG-Eintrag" und „AK mit Binär-Artefakt".
 
 ---
 Branch: `docs/156-begriffe-klaeren-und-pipeline-doku-angleichen`

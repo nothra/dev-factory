@@ -1583,6 +1583,10 @@ den PR-Body nie in der Vergangenheitsform formulieren, solange der Anhang fehlt.
 Anhängen prüfen, dass die Bilder keine Zugangsdaten/echten Daten zeigen. **Laden bei:**
 `/requirements`, `/implement`, `/pr-shepherd` – bei AK mit Screenshot-/Medien-Nachweis am PR.
 
+**Nachtrag (aus Factory-Task #156):** Dasselbe gilt für eine **Sichtprüfung der Darstellung** (Mermaid-Diagramm auf
+GitHub). Das AK war erst nach der Bestätigung durch den Menschen erfüllt, der Lauf stoppte mit einem Interrupt
+`MISSING_INFO`. Solche AK in `/requirements` als menschlichen Schritt kennzeichnen.
+
 ### Turn-Limit-Exhaustion, fünftes Vorkommnis: auch der Rework nach `/review` reißt das Budget, und die Pipeline bricht an der Stale-Verdict-Wache ab (aus nothra/tch-gastro-services#369)
 
 Bei einem sehr großen Task (31 AK + 6 FS, 54 Dateien im Diff) riss `/implement` zweimal das
@@ -1879,7 +1883,12 @@ Der Fix an `pre-commit.sh` (Seite `factory`, wird ausgeliefert) änderte das Ver
 
 **Regel:** Ändert ein PR eine Datei der Seite `factory` so, dass Konsumenten es merken (Gate-Verhalten, Meldung, Schnittstelle), kommt im selben PR ein Eintrag unter `## Unreleased` in `CHANGELOG.md` (Fehlerbild, Auswirkung, „für Konsumenten nichts zu tun“, falls zutreffend). Das Release setzt den Abschnitt voraus (Factory-ADR-063 D6). In `/implement` vor dem Abhaken der letzten Checkbox prüfen, im `/review` gegen `ownership-check.sh --list factory` abgleichen.
 
-→ `/implement`, `/review` – bei Änderungen an ausgelieferten Skripten, Skills oder Gates mit sichtbarer Verhaltensänderung
+**Nachtrag (aus Factory-Task #156, `/review` Runde 1):** Rezidiv. Ein AK verlangte den Hinweis „Für Konsumenten zu tun"
+nur im PR-Text; `/implement` erfüllte das AK, der `CHANGELOG.md` fehlte trotz umbenannter Umgebungsvariable. Ein
+Konsument liest beim Update den `CHANGELOG.md`, nicht den PR-Text. Verlangt eine Spec einen Konsumenten-Hinweis, nennt
+das AK den `CHANGELOG.md` mit.
+
+→ `/requirements`, `/implement`, `/review` – bei Änderungen an ausgelieferten Skripten, Skills oder Gates mit sichtbarer Verhaltensänderung
 
 ## Abgeleiteten Pfad einmal auflösen und weiterreichen, nicht an zweiter Stelle neu bauen (aus Factory-Task #67, `/implement`)
 
