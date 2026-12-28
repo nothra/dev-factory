@@ -2137,5 +2137,20 @@ assert_contains_286 "$(tracked_after_add "$ignore_157")" 'logs/vertraulich-1.md'
   "#157 AK157.6 (Mutation): ohne 'logs/' in der .gitignore würde die Datei aufgenommen"
 rm -f "$ignore_157"
 
+# ─── Factory-Issues #156/#117 · projekteigene Dateien ────────────────────────
+# Die ausgelieferte Testgruppe factory-lock-156 liest nur Dateien der Seite `factory`; der Rest des Scopes steht hier.
+own_side_426 factory docs/factory/GLOSSAR.md
+assert_true "$?" "#156 AK5: GLOSSAR.md steht in OWNERSHIP.md auf Seite factory"
+for file_156 in README.md QUICKSTART.md factory.config.yml factory.defaults.yml templates .github; do
+  # Exit 1 = keine Fundstelle; eine fehlende Datei ergibt Exit 2 und damit rot
+  grep -rnE 'Stage[ -][0-9]|CI-Stage|FACTORY_STAGE|Phase ([3-9]|2b|[12]: *`?/)' "$FACTORY_ROOT/$file_156" >/dev/null 2>&1
+  assert_exit 1 $? "#156 AK6/AK7/AK14: $file_156 existiert und nutzt keine frühere Bezeichnung"
+done
+assert_contains_286 "$(flat_286 "$FACTORY_ROOT/README.md")" 'danach geht es manuell mit `/review` weiter' \
+  "#156 AK12: README.md beschreibt den Bug-Fix-Weg wie OPERATING.md"
+assert_contains_286 "$(flat_286 "$FACTORY_ROOT/README.md")" '](docs/factory/GLOSSAR.md)' "#156 AK5: README.md verweist auf das Glossar"
+assert_true "$([ -f "$FACTORY_ROOT/.gitignore" ] && ! grep -qF 'pipeline-stuck' "$FACTORY_ROOT/.gitignore"; echo $?)" \
+  "#117 AK4: die zusammengesetzte .gitignore nennt den Stuck-Report nicht mehr"
+
 # ─── Ergebnis ────────────────────────────────────────────────────────────────
 print_summary

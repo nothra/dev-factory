@@ -50,6 +50,11 @@ for part_156 in 'Umgebung' 'CI/CD' 'Stage 2' 'Stage 3' 'FACTORY_STAGE=3' "$MODE_
 done
 assert_contains_286 "$(glossary_entry_156 Schritt)" 'nennt die Doku den Skill dazu' \
   "#156 AK4: der Eintrag „Schritt“ trennt Pipeline-Schritt und Skill-Schritt"
+relations_156="$(md_section "$GLOSSARY_156" '## Wie die Begriffe zusammenhängen' | tr '\n' ' ' | tr -s ' ')"
+for part_156 in '**Phasen**' '**Skills**' '**Schritt**' '**Rolle**' '**Persona**' '**Sub-Agenten**' \
+                '**Phase und Betriebsart sind zwei verschiedene Dinge.**'; do
+  assert_contains_286 "$relations_156" "$part_156" "#156 AK2: die Beziehungen im Glossar erklären „${part_156}“"
+done
 for doc_156 in FACTORY.md OPERATING.md; do
   assert_contains_286 "$(flat_or_empty_156 "$DOCS_156/$doc_156")" '](GLOSSAR.md)' "#156 AK5: $doc_156 verweist auf das Glossar"
 done
@@ -87,6 +92,19 @@ assert_true "$([ "$(phases_as_steps_156 "$TMP_156/phase.md" | grep -c .)" -eq 4 
   "#156 AK7 (Kontrolle): die Suche findet jede Phase, die einen Schritt meint, nicht aber die zwei Phasen der Factory"
 assert_true "$(! grep -qE 'Phase [0-9]' "$PIPELINE"; echo $?)" "#156 AK7: run-pipeline.sh nennt seine Abschnitte nicht Phase"
 
+# Feste Soll-Zählung, bewusst kein Vergleich mit dem Skript (Spec D4)
+want_steps_156='1 /implement,2 /review,2b /implement,3 /test,4 /refactor,5 /security-review,6 /codify,'
+# table_steps_156 – „<nummer> <skill>" je nummerierter Zeile der Tabelle in OPERATING.md §2.1
+table_steps_156() {
+  awk '/^##/ { on = /^### 2\.1 / } on' "$OPERATING_156" | grep -E '^\| [0-9]+b? \|' |
+    sed -E 's/^\| ([0-9]+b?) \|[^/]*(\/[a-z-]+).*/\1 \2/' | tr '\n' ','
+}
+assert_true "$([ "$(table_steps_156)" = "$want_steps_156" ]; echo $?)" \
+  "#156 AK7: die Schritt-Tabelle in OPERATING.md zählt wie die Pipeline (erhalten: $(table_steps_156))"
+diagram_steps_156="$(grep -oE 'Schritt [0-9]+b?: /[a-z-]+' "$OPERATING_156" | sed 's/^Schritt //; s/://' | LC_ALL=C sort -u | tr '\n' ',')"
+assert_true "$([ "$diagram_steps_156" = "${want_steps_156}7 /pr-shepherd," ]; echo $?)" \
+  "#156 AK7/AK11: das Pipeline-Diagramm zählt Schritt 1 bis 7 samt 2b (erhalten: $diagram_steps_156)"
+
 echo ""
 echo "Factory-Issue #156: FACTORY_RUN_MODE in Skript und Skills:"
 
@@ -118,6 +136,13 @@ for doc_156 in "$COMMANDS_156/bug-fix.md" "$FACTORY_ROOT_156/.claude/agents/fact
                "$OPERATING_156" "$DOCS_156/guidelines/git-workflow.md"; do
   assert_contains_286 "$(flat_or_empty_156 "$doc_156")" "\`$MODE_156\`" "#156 AK14: $(basename "$doc_156") nennt $MODE_156"
 done
+# wrong_modes_156 <pfad>… – jeder genannte Wert der Variable außer AUTOMATIC und MANUAL
+wrong_modes_156() { grep -rnoE 'FACTORY_RUN_MODE=[A-Za-z0-9_]+' "$@" 2>/dev/null | grep -vE '=(AUTOMATIC|MANUAL)$'; }
+assert_true "$([ -z "$(wrong_modes_156 "${USAGE_PATHS_156[@]}")" ]; echo $?)" \
+  "#156 AK14: keine Stelle nennt einen anderen Wert als AUTOMATIC oder MANUAL"
+printf 'FACTORY_RUN_MODE=AUTOMATIC\nFACTORY_RUN_MODE=MANUAL\nFACTORY_RUN_MODE=3\nFACTORY_RUN_MODE=AUTO\n' > "$TMP_156/werte.md"
+assert_true "$([ "$(wrong_modes_156 "$TMP_156/werte.md" | grep -c .)" -eq 2 ]; echo $?)" \
+  "#156 AK14 (Kontrolle): die Suche meldet genau die fremden Werte"
 adr_note_156="$(awk '/^## Nachtrag/ { on = /#156/ } on' "$DOCS_156/adr/004-stage3-interrupt-mechanism.md" | tr '\n' ' ' | tr -s ' ')"
 for part_156 in 'FACTORY_STAGE=3' "$MODE_156" 'MANUAL' 'nicht gesetzt'; do
   assert_contains_286 "$adr_note_156" "$part_156" "#156 AK15: der Nachtrag in Factory-ADR-004 nennt „${part_156}“"
@@ -148,6 +173,36 @@ bug_fix_156="$(flat_or_empty_156 "$COMMANDS_156/bug-fix.md")"
 assert_absent "$bug_fix_156" '`run-pipeline.sh` ruft `/review` auf' "#156 AK13: bug-fix.md behauptet keinen Aufruf durch run-pipeline.sh mehr"
 assert_contains_286 "$bug_fix_156" 'Nächster Schritt: `/review`, manuell gestartet' "#156 AK13: bug-fix.md nennt /review als manuellen nächsten Schritt"
 assert_contains_286 "$bug_fix_156" 'MISSING_INFO "Bug nicht reproduzierbar' "#156 AK13: bug-fix.md behält den Interrupt für nicht reproduzierbare Bugs"
+
+echo ""
+echo "Factory-Issue #156: Verweise auf Überschriften (FS2):"
+
+# anchors_156 <markdown> – die Anker, die GitHub aus den Überschriften bildet (ohne Codeblöcke)
+anchors_156() {
+  awk '/^```/ { code = !code; next } !code && /^#+ /' "$1" | sed -E 's/^#+ +//; s/ +$//' | LC_ALL=C awk '{
+    s = tolower($0); gsub(/Ä/, "ä", s); gsub(/Ö/, "ö", s); gsub(/Ü/, "ü", s)
+    gsub(/[]!"#$%&\047()*+,.\/:;<=>?@[\\^`{|}~]/, "", s)
+    gsub(/–|—|„|“|”|·|→|↺|§|…/, "", s)
+    gsub(/ /, "-", s); print s }'
+}
+# dead_anchors_156 <markdown>… – je Link mit Anker, dessen Datei oder Überschrift fehlt, eine Zeile `datei → ziel`
+dead_anchors_156() {
+  local file link path target
+  for file in "$@"; do
+    while IFS= read -r link; do
+      path="${link%%#*}"
+      case "$path" in http*) continue ;; '') target="$file" ;; *) target="$(dirname "$file")/$path" ;; esac
+      { [ -f "$target" ] && grep -qxF -- "${link#*#}" <<< "$(anchors_156 "$target")"; } || echo "$file → $link"
+    done < <(grep -oE '\]\([^) ]*#[^) ]+\)' "$file" | sed 's/^](//; s/)$//')
+  done
+}
+dead_156="$(dead_anchors_156 "$DOCS_156/FACTORY.md" "$OPERATING_156" "$GLOSSARY_156" "$DOCS_156/kleinfunde.md" \
+  "$DOCS_156"/agents/*.md "$DOCS_156"/guidelines/*.md "$COMMANDS_156"/*.md "$FACTORY_ROOT_156"/.claude/agents/*.md)"
+assert_true "$([ -z "$dead_156" ]; echo $?)" "#156 FS2: jeder Verweis mit Anker trifft eine vorhandene Überschrift"
+[ -z "$dead_156" ] || printf '      %s\n' "${dead_156//$FACTORY_ROOT_156\//}"
+printf '## Die Ärger – Sache (§1)\n[gut](#die-ärger--sache-1) [alt](#stage-3) [weg](fehlt.md#x)\n' > "$TMP_156/anker.md"
+assert_true "$([ "$(dead_anchors_156 "$TMP_156/anker.md" | sed 's/.* → //' | tr '\n' ' ')" = '#stage-3 fehlt.md#x ' ]; echo $?)" \
+  "#156 FS2 (Kontrolle): gemeldet werden genau die toten Verweise"
 
 echo ""
 echo "Factory-Issue #156 E2E: Betriebsart und Schrittnamen im echten Lauf:"
