@@ -16,7 +16,7 @@ Ausnutzbare Schwachstellen der Factory werden vertraulich über GitHub Private V
 ## Akzeptanzkriterien
 Wortlaut in der Spec.
 
-- [ ] AK157.1 · Meldeweg aktiv
+- [x] AK157.1 · Meldeweg aktiv
 - [x] AK157.2 · `SECURITY.md`
 - [x] AK157.3 · Schwelle
 - [x] AK157.4 · Zweifelsregel
@@ -54,7 +54,7 @@ Entscheidung: Factory-ADR-043, Nachtrag 2026-12-28 (Decision 6–10). Kein neuer
   `FACTORY_STAGE=3 claude --print` hat `logs/vertraulich-probe-157.md` angelegt. Kein Settings-Patch nötig.
 - Blocker (erledigt 2026-12-28, Patch angewendet): `.claude/**` ist gesperrt. Mensch: `git apply tasks/patch-157.diff` (AK157.8). Bis dahin sind
   9 Assertions in `factory-lock-157-tests.sh` rot; auf einer Kopie mit Patch ist die Gruppe grün (60/0).
-- Offen vor dem Merge: Mensch aktiviert Private Vulnerability Reporting (AK157.1).
+- AK157.1 (2026-12-28): vom Menschen aktiviert, `gh api …/private-vulnerability-reporting` liefert `{"enabled":true}`.
 
 ## Offene Fragen
 - [x] Q1: Soll ein nicht gemeldeter vertraulicher Fund den Merge blockieren? → Nein, nur Hinweis (D5, 2026-12-28)
