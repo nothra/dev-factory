@@ -10,30 +10,28 @@
 Keine.
 
 ## Wichtige Findings (sollten behoben werden)
-- [ ] [logik] `docs/factory/guidelines/git-workflow.md:250` – Die Regel sagt nicht, wo der neutrale Vermerk im Report steht. Die Report-Gerüste von `/review` und `/security-review` bieten für Funde nur `- [ ]`-Zeilen, und `count_section_items` zählt jede davon unter „Kritische" und „Wichtige Findings". Ein Vermerk in Checkbox-Form setzt NEEDS_REWORK bzw. NEEDS_FIXES und blockiert den Merge, entgegen D5. Festlegen: eigene Zeile ohne `- [ ]` außerhalb der Finding-Abschnitte, ohne Einfluss auf Empfehlung und Ergebnis. Zählverhalten per Repro bestätigt (Checkbox: 1, Zeile: 0).
-- [ ] [logik, qualitaet] `.claude/commands/security-review.md:130` – Die Überschrift „A – Sicherheitsrisiko / Zweifelsfall … (Projekt-Fund bzw. Eigenbetrieb)" ist nicht auf Projekt-Funde eingeschränkt und liest sich für Factory-Risiken im Eigenbetrieb weiter als Issue-Weg. Der Nachsatz „gilt das nicht" in Zeile 141 lässt sich auf den letzten Teilsatz beziehen (AK157.8). Höhere Stufe nach `qualitaet`, weil es genau den Widerspruch betrifft, den AK157.8 ausschließt. Patch für `.claude/**` nötig.
-- [ ] [qualitaet] `scripts/checks/tests/factory-lock-157-tests.sh:136` – Je Skill sind nur drei Phrasen verankert. „im Projekt" in Schritt A der drei Skills und der Nachsatz in `security-review.md` haben keine Assertion; sie können entfallen, ohne dass die Gruppe rot wird (AK157.10).
-- [ ] [qualitaet] `scripts/checks/tests/factory-lock-157-tests.sh:110` – „der Vermerk ist keine Checkbox-Zeile" prüft nur die Testkonstante `NOTE_157` und kann durch keine Änderung am Produktionsstand rot werden. Die Zeile aus `git-workflow.md` prüfen oder die Assertion streichen.
-- [ ] [qualitaet] `scripts/checks/tests/factory-lock-157-tests.sh:47` – `missing_157` ist eine wörtliche Kopie von `missing_94`, `rule_section_157` baut `rule_section_94` nach, `security_missing_157` in der Projekt-Suite ist dieselbe Schleife ein drittes Mal. Nach `scripts/checks/tests/lib/assert-helpers.sh` ziehen, das beide Suiten sourcen.
-- [ ] [architektur] `CHANGELOG.md:6` – Unter „Unreleased" fehlt der Eintrag zu #157. Konsumenten bekommen ein geändertes Verhalten und eine neue Handlungspflicht (selbst melden); daraus entstehen die Release-Notes (Factory-ADR-063 D6).
+- [ ] [logik, qualitaet] `.claude/commands/review.md:119` (ebenso `codify.md:75`, `security-review.md:122`) – Die Skills nehmen nur „Ein Sicherheitsrisiko der Factory" von Schritt A aus, nicht den unklaren Fall. Direkt davor schicken `review.md` und `codify.md` „einen Zweifelsfall (im Zweifel Issue)" in Schritt A. Ein Factory-Fund mit unklarer Ausnutzbarkeit kann so öffentlich als Issue landen, gegen D4/AK157.4. „Ein echtes oder mögliches Sicherheitsrisiko der Factory" schreiben, wie in „Vertraulicher Weg". Patch für `.claude/**` nötig.
+- [ ] [qualitaet, architektur] `.claude/commands/security-review.md:130` – „A – Sicherheitsrisiko im Projekt / Zweifelsfall im Projekt" nimmt auch Factory-Zweifelsfälle ohne Ausnutzbarkeit aus: Eine klar nicht ausnutzbare Härtung passt weder zu A noch zu B, obwohl sie Issue bleiben soll (D4, AK157.4). Nur das Sicherheitsrisiko einschränken („A – Sicherheitsrisiko im Projekt / sonstiger Zweifelsfall"); Guard `factory-lock-157-tests.sh` mitändern. Patch für `.claude/**` nötig.
+- [ ] [logik] `scripts/checks/tests/factory-lock-157-tests.sh:93` – Zwei Aussagen der Regel sind ungeschützt: „In der Task-Datei steht sie immer." (AK157.7, FS157.3) und „Lokal ablegen, Vermerk setzen" (FS157.3). Beide können entfallen, ohne dass die Gruppe rot wird (AK157.10). Nachgeprüft: Der Test nennt keinen der beiden Sätze.
 
 ## Nitpicks (optional)
-- [ ] [logik, architektur] `docs/factory/guidelines/git-workflow.md:241` – „für jeden Fund an einer Datei der Seite `factory`" erfasst Factory-Funde ohne Dateibezug nicht, die Regel 1 derselben Sektion kennt. „für jeden Factory-Fund" (wie ADR-043 Decision 8).
-- [ ] [logik] `docs/factory/guidelines/git-workflow.md:220` – „Bei mehreren Dateien entscheidet die zuerst genannte": Eine Schwachstelle über eine Projekt- und eine Factory-Datei kann so öffentlich als Issue landen. Für Sicherheitsfunde sollte eine beteiligte Factory-Datei genügen.
-- [ ] [logik] `docs/factory/guidelines/git-workflow.md:254` – Beim Meldeziel steht nur `factory.defaults.yml`; ein Override in `factory.config.yml` bleibt unerwähnt.
-- [ ] [qualitaet] `scripts/checks/tests/factory-lock-157-tests.sh:143` – Die Mutationsprobe in `assert_skill_157` entfernt die gesuchte Phrase und prüft, dass sie fehlt; das ist immer grün. Den Absatz entfernen.
-- [ ] [qualitaet] `scripts/checks/tests/factory-lock-157-tests.sh:133` – `"Edit(*.md)"` wird irgendwo in `settings.factory.json` gesucht; in `deny` statt `allow` bliebe der Test grün.
-- [ ] [qualitaet] `docs/factory/guidelines/git-workflow.md:201` – Die eingeschobene Ausnahme trennt die Zweifelsregel vom Satz „Abgrenzungskriterium für die letzte Zeile". Eigener Absatz.
-- [ ] [qualitaet, architektur] `.claude/commands/review.md:119` (ebenso `security-review.md:122`, `codify.md:75`) – „auch wenn unklar ist, ob es ausnutzbar ist" wiederholt D4, obwohl die Skills nur verweisen sollen (AK157.8). Patch für `.claude/**` nötig.
-- [ ] [qualitaet] `.claude/commands/codify.md:76` (ebenso `review.md:120`) – Ungleichmäßiger Zeilenumbruch.
-- [ ] [architektur] `docs/factory/lessons/factory-workflow.md:1489` – Die Lesson kennt als Ablage nur `create_issue_idempotent` oder `kleinfunde.md`; für Factory-Sicherheitsfunde ist beides jetzt verboten. Kurzer Verweis auf den „Vertraulichen Weg".
+- [ ] [logik] `docs/factory/guidelines/git-workflow.md:255` – „außerhalb der Finding-Abschnitte" schließt `## Empfehlung` und `## Ergebnis` nicht aus. Steht der Vermerk dort vor dem Verdict, liest `report_verdict` keins. Festen Platz nennen, z. B. nach `## Isolation`.
+- [ ] [qualitaet] `scripts/checks/tests/factory-lock-157-tests.sh` (`repeats_rule_157`) – `'ob es ausnutzbar ist'` ist kein Wortlaut der Regel („ob eine Schwachstelle der Factory ausnutzbar ist") und erkennt ihre Wiederholung nicht.
+- [ ] [qualitaet] `scripts/checks/tests/factory-lock-157-tests.sh` (FS157.3) – Die Mutation ergänzt auch `deny`, aber `allows_md_157` liest nur `allow`. `deny` prüfen oder Ergänzung und Wortlaut streichen.
+- [ ] [qualitaet] `scripts/checks/tests/factory-lock-157-tests.sh` (`assert_guarded_157`) – Fast eine Kopie von `assert_guarded_94`; absatzweises Entfernen steht dreimal. Gemeinsamen Helfer in `lib/assert-helpers.sh` prüfen.
+- [ ] [qualitaet] `scripts/checks/tests/factory-lock-157-tests.sh` (`whole_157`) – Reiner Durchreicher auf `flat_286`.
+- [ ] [qualitaet, architektur] `docs/factory/guidelines/git-workflow.md` („Vertraulicher Weg", erster Absatz) – Dass mehrere Dateien abweichend von Regel 1 behandelt werden, ist unausgesprochen und schwer lesbar; Regel 1 verweist nicht darauf.
+- [ ] [qualitaet] `docs/factory/guidelines/git-workflow.md` – „ausnutzbare Schwachstelle, auch unklar", „echtes oder mögliches Sicherheitsrisiko" und „Echtes Sicherheitsrisiko" bezeichnen dasselbe.
+- [ ] [architektur] `docs/factory/guidelines/git-workflow.md:208` – „Klar nicht ausnutzbare Härtungen bleiben Issues" passt nicht ganz zur Schwellen-Tabelle (Kleinfunde). Der Satz folgt D4.
+- [ ] [architektur] `docs/factory/OPERATING.md:202` – Der Abschnitt „Factory-Funde" nennt nur `create_factory_issue`; Verweis auf den „Vertraulichen Weg" ergänzen.
+- [ ] [architektur] `CONTRIBUTING.md` – Kein Verweis auf `SECURITY.md`.
 
 ## Positives
-- Die Regel steht an genau einer Stelle (`git-workflow.md`, „Vertraulicher Weg"); Tabelle, Zweifelsregel und Ziel-Tabelle sind nachgezogen.
-- FS157.1 bis FS157.3 sind ausdrücklich geregelt; auch der Fehlerfall endet ohne öffentliche Ablage.
-- AK157.6 ist ein echter Verhaltenstest (`git add -A` mit dem ausgelieferten Ignore-Fragment) mit Gegenprobe.
-- Die Trennung der Suiten ist eingehalten: `SECURITY.md` prüft nur die Projekt-Suite.
-- Keine neuen Abhängigkeiten, `create-issue.sh` bleibt unverändert; der ADR-Nachtrag hält Alternativen und Folgen fest.
+- Die Regel steht an genau einer Stelle; die Skills verweisen dorthin, und ein Guard prüft das Wiederholungsverbot.
+- Die Ablage unter `logs/` ist mit einem echten `git add -A`-Verhaltenstest samt Gegenprobe belegt.
+- FS157.1 bis FS157.3 sind in der Regel ausdrücklich behandelt.
+- `missing_statements` und `fund_rule_section` liegen in der gemeinsamen Lib; `SECURITY.md` prüft nur die Projekt-Suite.
+- Keine neuen Abhängigkeiten, der Seam bleibt unverändert.
 
 ## Empfehlung
 NEEDS_REWORK

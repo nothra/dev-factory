@@ -116,7 +116,7 @@ Anlage-Weg (ADR-018)": ein echtes Sicherheitsrisiko im Projekt, ein funktionaler
 reproduzierbarem Auslöser oder ein Zweifelsfall (**im Zweifel Issue**) folgen Schritt A;
 alles andere (Nitpick, Doku-Drift, „unter zehn Zeilen") folgt Schritt B.
 
-Ein Sicherheitsrisiko **der Factory** folgt keinem der beiden Schritte: Es gilt „Fund-Ablage: Factory oder Projekt" →
+Ein echtes oder mögliches Sicherheitsrisiko **der Factory** folgt keinem der beiden Schritte: Es gilt „Fund-Ablage: Factory oder Projekt" →
 „Vertraulicher Weg" in derselben Datei. Ein solcher Fund steht im Review-Report nur als dessen
 neutraler Vermerk, auch wenn eine Perspektive ihn gemeldet hat.
 

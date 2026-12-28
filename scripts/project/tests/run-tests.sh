@@ -2122,7 +2122,7 @@ assert_security_157() {
   missing="$(security_missing_157 "$SECURITY_157" "$@")"
   assert_true "$([ -z "$missing" ]; echo $?)" "#157 AK157.2: SECURITY.md $desc${missing:+ – fehlt: ${missing//$'\n'/ | }}"
   mutant="$(mktemp)"
-  head="$head" awk -v RS= -v ORS='\n\n' 'index($0, ENVIRON["head"]) != 1' "$SECURITY_157" > "$mutant" 2>/dev/null
+  without_paragraph "$SECURITY_157" "$head" > "$mutant" 2>/dev/null
   missing="$(security_missing_157 "$mutant" "$@")"
   assert_true "$([ -s "$mutant" ] && [ "$missing" = "$(printf '%s\n' "$@")" ]; echo $?)" \
     "#157 AK157.2 (Mutation): SECURITY.md ohne den Absatz '$head' → Guard rot ($desc)"
