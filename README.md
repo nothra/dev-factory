@@ -24,7 +24,7 @@ Agenten-Schritte auch mit anderen Werkzeugen ausführen lassen.
 
 | Bestandteil | Wozu | Pfad |
 |---|---|---|
-| **Skills** | die einzelnen Pipeline-Schritte als Slash-Commands (`/requirements`, `/implement`, `/review`, …) | `.claude/commands/` |
+| **Skills** | Arbeitsanweisungen für beide Phasen, aufgerufen mit `/<name>` (`/requirements`, `/implement`, `/review`, …) | `.claude/commands/` |
 | **Sub-Agenten** | unabhängige Prüfer für Review und Security sowie der Test-Agent; sie sehen den Gesprächsverlauf nicht | `.claude/agents/` |
 | **Pipeline und Werkzeuge** | Task starten, Pipeline orchestrieren, Factory-Version einbinden und aktualisieren | `scripts/` (`start-work.sh`, `run-pipeline.sh`, `factory-sync.sh`) |
 | **Gates und Hooks** | Lint, Tests, Branch-/Secret-Prüfungen vor Commit und Push; Self-Test-Suite | `scripts/checks/` |
