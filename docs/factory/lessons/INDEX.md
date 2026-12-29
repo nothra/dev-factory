@@ -11,7 +11,7 @@
 > nennen Thema und Trigger nur zur Orientierung, die Trigger einzelner Einträge stehen an der Zeile.
 > `/codify` hängt neue Zeilen ans Ende der Gruppe ihrer Lesson-Datei.
 
-**[`lessons/testing.md`](testing.md)** – Guard-/Gate-Tests für Skripte und Pipeline, Mutationsbelege, Fixtures, Test-Helfer · **Laden bei:** `/implement`, `/test`, `/review` beim Schreiben von Tests für Skripte/Gates/Pipeline
+**[`lessons/testing.md`](testing.md)** – Guard-/Gate-Tests für Skripte und Pipeline, Mutationsbelege, Fixtures, Test-Helfer · **Laden bei:** `/implement`, `/test`, `/review` beim Schreiben von Tests für Skripte/Gates/Pipeline; `/implement`, `/refactor` beim Umbenennen von Dateien
 
 - AC mit Direktive + Begründung: je separierbaren Teil eine eigene Assertion (aus nothra/tch-gastro-services#117, /test-Selbstfund)
 - Neue gesourcte Lib in run-pipeline.sh → alle Temp-Repo-Scaffoldings in run-tests.sh mitkopieren (aus nothra/tch-gastro-services#197)
@@ -81,11 +81,14 @@
 - Wird ein Test eingeengt, die Zusagen über ihn (Kommentar, README, CHANGELOG: „in CI prüft“) mit anpassen (aus Factory-Task #147, `/review`)
 - Anleitung mit Befehlen: Blöcke wörtlich aus der Datei ausführen, auch den Abbruch samt der beschriebenen Reaktion; aufbauende Befehle mit `&&` verketten (aus Factory-Task #99, `/review` Runde 1–3)
 - Mutationsprobe über die geprüfte Aussage selbst ist tautologisch – Block über einen unabhängigen Anker entfernen (aus Factory-Task #157, `/review`)
+- Gate über getrackte Dateien belegt den Zielzustand erst, wenn Neues getrackt und Altes entfernt ist (aus nothra/tch-gastro-services#321, `/review` Runde 1) → `/implement`, `/refactor` – beim Umbenennen/Umnummerieren und bei neuen Fixtures
+- Guard über eine Pflicht-Konvention zählt die Ausnahmen auf, nicht die Mitglieder (aus nothra/tch-gastro-services#483, Review-Runde 1) → `/implement`, `/test`, `/review` – beim Schreiben eines solchen Guards
 
-**[`lessons/build-tooling.md`](build-tooling.md)** – Wegwerf-/Debug-Artefakte und `.gitignore` · **Laden bei:** `/implement`, `/review` bei Wegwerf-Dateien und Ignore-Mustern
+**[`lessons/build-tooling.md`](build-tooling.md)** – Wegwerf-/Debug-Artefakte und `.gitignore` · **Laden bei:** `/implement`, `/test`, `/refactor`, `/review` bei Wegwerf-Dateien und Ignore-Mustern
 
 - Debug-/Lint-Artefakte nicht durch .gitignore gedeckt (aus nothra/tch-gastro-services#67); wiederholt bei Wegwerf-E2E-Verifikation + unverifizierter „ist gitignoret"-Behauptung im Dateikommentar (aus nothra/tch-gastro-services#324); drittes Vorkommnis als Wegwerf-`*.tmp.config.ts`, vom Muster nicht gedeckt (aus nothra/tch-gastro-services#374); viertes Mal `playwright-372.tmp.config.ts` + `scripts/advisory372.tmp.sh` bis `/security-review` liegen geblieben, `rm` war nicht freigegeben – Wegwerf-Dateien direkt nach der Nutzung löschen, nicht „später" (aus nothra/tch-gastro-services#372); fünftes Vorkommnis: Pipeline-Telemetrie-Rohdateien + `scripts/*.tmp.sh`-Sonden über sechs Skill-Läufe nicht gelöscht (aus Factory-Task #24); sechstes Vorkommnis: `scripts/*47*.tmp.sh` + Telemetrie-Rohdateien über Review, Test, Refactor und Security-Review liegen geblieben, weil `rm` nie freigegeben war – Sonde als Wrapper schreiben, der sich selbst löscht (aus Factory-Task #47; siebtes Vorkommnis trotz dieser Regel: Review-Läufe legten `review47*.tmp.sh`/`probe47ci.tmp.sh` neu ab – Sonden gehören in `$TMPDIR` oder mit EXIT-Trap-Selbstlöschung, nicht nach `scripts/` (aus Factory-Task #47, Review-Iteration 3/4); achtes und neuntes Vorkommnis, Regel verschärft: Wegwerf-Datei, die sich später nicht löschen lässt, gar nicht erst im Repo-Baum anlegen (Pipe ins Terminal bzw. in die Task-Notiz) oder im selben Bash-Aufruf, der sie erzeugt und nutzt, mit explizitem Namen entfernen (aus nothra/tch-gastro-services#447/#444)
 - Ignore-Muster, die sich nur durch Groß-/Kleinschreibung von getrackten Namen unterscheiden, in Test-Repos mit `core.ignorecase false` prüfen (macOS-Falle); Fragment-Änderung erst nach `--compose` wirksam (aus Factory-Task #122, `/implement`) → `/implement`, `/review` – bei neuen oder geänderten Ignore-Mustern und deren Tests
+- Wegwerf-Testproben `*.tmp.test.ts`: Muster im Factory-Fragment, geleert ist nicht gelöscht (aus nothra/tch-gastro-services#358) → `/implement`, `/test`, `/refactor` – beim Anlegen von Wegwerf-Proben
 
 **[`lessons/code-style.md`](code-style.md)** – Clean-Code-Muster (Naming, Kommentar-Ort, TypeScript-Fallbacks) · **Laden bei:** `/refactor`, `/review` (Clean-Code); `/implement` (TypeScript: Fallbacks/Guards)
 
@@ -210,3 +213,5 @@
 - Neuer Aufrufweg (wer ruft wen): alte Aussagen in Kernprinzip, ADRs und der ganzen Zieldatei suchen (aus Factory-Task #118, `/review` Runde 1–2) → `/requirements`, `/architecture`, `/implement` – bei geändertem Aufrufweg zwischen Skill, Skript, Hook oder Agent
 - Eine Regel nach Fällen aufteilen: der Auffang-Fall behält seinen Weg (aus Factory-Task #157, `/review` Runde 2) → `/implement`, `/review` – beim Aufteilen einer Regel oder Schwelle in Fälle
 - CI-Job „cancelled“ ohne Schritte und Log: kein Runner zugeteilt, nicht zu langsam – erst Annotation und Wartezeit prüfen, `timeout-minutes` hilft nicht (aus Factory-Task #164) → `/bug-fix`, `/pr-shepherd`, `/review` – bei abgebrochenen oder langen CI-Jobs
+- Logs eines früheren CI-Versuchs mit `gh run view <run> --attempt <n> --log` lesen, nicht mit `--job` (aus nothra/tch-gastro-services#483) → jeder Skill, der CI-Logs eines wiederholten Laufs als Beleg liest
+- Nachweise außerhalb der Sitzung (Gerät, Sichtprüfung, Rot-Probe) vor dem ersten `/review` klären (aus nothra/tch-gastro-services#181, nothra/tch-gastro-services#495) → `/requirements`, `/architecture`, `/implement`, `/review` – wenn ein AK oder eine ADR einen solchen Nachweis verlangt
