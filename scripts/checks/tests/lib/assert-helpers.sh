@@ -10,7 +10,7 @@
 # run_start_work_431, ls_mode_matches, HAS_YQ/skip_yq, ci_job_block, cp_pipeline_libs, _mk_pipe_repo,
 # scaffold_310, commit_310, bare_factory_adr_426,
 # lessons_index_guard_44, node20_action_refs_43, missing_statements, fund_rule_section, without_paragraph, assert_guarded,
-# tracked_after_add und print_summary (Ergebnis-Fußzeile samt Exit-Code).
+# tracked_after_add, pipeline_skills und print_summary (Ergebnis-Fußzeile samt Exit-Code).
 GREEN='\033[0;32m'
 RED='\033[0;31m'
 NC='\033[0m'
@@ -110,6 +110,12 @@ tracked_after_add() {
   git -C "$repo" -c core.excludesFile=/dev/null add -A
   git -C "$repo" ls-files
   rm -rf "$repo"
+}
+
+# pipeline_skills <run-pipeline.sh> – die per run_skill aufgerufenen Skills, je Zeile einer, ohne Duplikate.
+# Jede Aufrufform zählt (`if run_skill "x"`, `… || run_skill "x"`), nicht nur der Zeilenanfang; Kommentarzeilen nicht.
+pipeline_skills() {
+  grep -vE '^[[:space:]]*#' "$1" 2>/dev/null | grep -oE 'run_skill "[a-z][a-z-]*"' | sed -E 's/^run_skill "(.*)"$/\1/' | sort -u
 }
 
 # md_section <datei> <überschrift> – der Abschnitt ab der exakten `## `-Überschrift bis vor die nächste; leer, wenn sie fehlt.

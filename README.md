@@ -24,7 +24,7 @@ Agenten-Schritte auch mit anderen Werkzeugen ausführen lassen.
 
 | Bestandteil | Wozu | Pfad |
 |---|---|---|
-| **Skills** | die einzelnen Pipeline-Schritte als Slash-Commands (`/requirements`, `/implement`, `/review`, …) | `.claude/commands/` |
+| **Skills** | Arbeitsanweisungen für beide Phasen, aufgerufen mit `/<name>` (`/requirements`, `/implement`, `/review`, …) | `.claude/commands/` |
 | **Sub-Agenten** | unabhängige Prüfer für Review und Security sowie der Test-Agent; sie sehen den Gesprächsverlauf nicht | `.claude/agents/` |
 | **Pipeline und Werkzeuge** | Task starten, Pipeline orchestrieren, Factory-Version einbinden und aktualisieren | `scripts/` (`start-work.sh`, `run-pipeline.sh`, `factory-sync.sh`) |
 | **Gates und Hooks** | Lint, Tests, Branch-/Secret-Prüfungen vor Commit und Push; Self-Test-Suite | `scripts/checks/` |
@@ -49,10 +49,11 @@ start-work.sh                 /implement → /review → /test → /refactor
   Architekturfragen `/architecture`) Spec und Akzeptanzkriterien.
 - **Phase 2 – Umsetzung:** entweder Skill für Skill in Claude Code oder vollautomatisch mit
   `bash scripts/run-pipeline.sh <task-id>`. Die Automatik startet lokal und braucht die Spec aus `/requirements`.
-  Statt `/implement` startet `/bug-fix` von einem Fehlerbild aus.
+  Statt `/implement` startet `/bug-fix` von einem Fehlerbild aus; danach geht es manuell mit `/review` weiter.
 
 Einstieg in die Details: [`docs/factory/FACTORY.md`](docs/factory/FACTORY.md) (Regeln und Pipeline) und
-[`docs/factory/OPERATING.md`](docs/factory/OPERATING.md) (Betrieb, Automatisierung, Interrupts).
+[`docs/factory/OPERATING.md`](docs/factory/OPERATING.md) (Workflows, Betrieb, Automatisierung, Interrupts). Die Begriffe
+erklärt das [Glossar](docs/factory/GLOSSAR.md).
 
 ## Wie man die Factory einbindet
 

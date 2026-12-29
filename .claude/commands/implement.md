@@ -3,7 +3,7 @@
 Nimm die Rolle der Persona aus `docs/factory/agents/coding-agent.md` selbst ein: Du arbeitest als Agent der Session,
 nicht als Sub-Agent, damit die TDD-Arbeit ungebrochen in deiner Sicht bleibt
 ([Factory-ADR-072](../../docs/factory/adr/072-ausfuehrungsklasse-unabhaengig-fuer-test.md), Klasse „in der Session").
-Die Klasse setzt keinen anwesenden Menschen voraus: unter `FACTORY_STAGE=3` gelten die Interrupt-Regeln dieses Skills
+Die Klasse setzt keinen anwesenden Menschen voraus: unter `FACTORY_RUN_MODE=AUTOMATIC` gelten die Interrupt-Regeln dieses Skills
 unverändert.
 
 ## Kontext laden
@@ -50,7 +50,7 @@ Protokolliere in der Task-Datei:
 Bestätige, dass der Protokolleintrag in der Task-Datei geschrieben wurde, bevor du mit der Implementierung fortfährst.
 Frage in derselben Task-Session nicht erneut für dieselbe Entscheidung nach.
 
-**Sonderfall Stage 3 – nicht-interaktive Pipeline (`run-pipeline.sh` / `claude --print`, erkennbar an `FACTORY_STAGE=3`):**
+**Sonderfall automatischer Lauf – nicht-interaktive Pipeline (`run-pipeline.sh` / `claude --print`, erkennbar an `FACTORY_RUN_MODE=AUTOMATIC`):**
 Hier ist kein Mensch da, den du fragen kannst. Frage daher NICHT, sondern löse einen deterministischen Interrupt aus:
 ```bash
 bash scripts/raise-interrupt.sh $ARGUMENTS ADR "Trigger-Kategorie [N]: [konkrete Entscheidung]"
@@ -59,7 +59,7 @@ Implementiere den betroffenen Teil nicht und beende den Schritt. Die Pipeline er
 
 ### Schritt 1: Verstehen
 - Task-Datei komplett lesen
-- Bei Unklarheiten: Fragen stellen, bevor Code geschrieben wird (unter `FACTORY_STAGE=3` stattdessen
+- Bei Unklarheiten: Fragen stellen, bevor Code geschrieben wird (unter `FACTORY_RUN_MODE=AUTOMATIC` stattdessen
   Interrupt, siehe Regeln)
 - Scope eingrenzen: Was gehört zu dieser Task, was nicht?
 
@@ -103,7 +103,7 @@ Oberflächentests und Start des Dev-Servers legt das Projekt fest:
 Oberflächentests sind **nicht** in den pre-push-Gates verankert (Gates = Lint + Tests);
 sie laufen zusätzlich und werden in der Task-Datei als erledigt vermerkt.
 
-**Stage 3 (`FACTORY_STAGE=3`, nicht-interaktiv):** Kein Mensch, meist keine DB und kein
+**Automatischer Lauf (`FACTORY_RUN_MODE=AUTOMATIC`, nicht-interaktiv):** Kein Mensch, meist keine DB und kein
 Browser vorhanden. Die interaktive Browser-Verifikation entfällt; automatisierte E2E
 (E2E-Kommando des Projekts) nur ausführen, wenn DB und Dev-Server verfügbar sind. Ist
 das nicht gegeben, die offene UI-Verifikation als Blocker/Nachtest in der Task-Datei
@@ -121,8 +121,8 @@ protokollieren (Nachweis später über `/post-merge-verify`) – nicht still üb
 - Kein `TODO` ohne Ticket-Referenz
 - Keine auskommentierten Code-Blöcke
 - Projekteigene Zusatzregeln (z. B. Doku, die bei bestimmten Änderungen im selben PR mitzupflegen ist) stehen in `CLAUDE.md` und `PROJECT-CONTEXT.md` des Projekts – dort nachlesen und einhalten.
-- ADR-Trigger-Check: siehe Schritt 0 – vier Kategorien, bei Treffer stoppen und fragen (unter `FACTORY_STAGE=3`: Interrupt).
-- **Unter `FACTORY_STAGE=3` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
+- ADR-Trigger-Check: siehe Schritt 0 – vier Kategorien, bei Treffer stoppen und fragen (unter `FACTORY_RUN_MODE=AUTOMATIC`: Interrupt).
+- **Unter `FACTORY_RUN_MODE=AUTOMATIC` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
   stellen** – das gilt für jeden Punkt, den dieser Schritt nicht autonom auflösen kann (unklarer Scope,
   fehlende Information, offenes Akzeptanzkriterium), nicht nur für den ADR-Trigger. Eskaliert wird über
   `bash scripts/raise-interrupt.sh $ARGUMENTS <TYP> "<Grund>" "<Aktion des Menschen>"` (Typ z. B.
@@ -138,13 +138,13 @@ protokollieren (Nachweis später über `/post-merge-verify`) – nicht still üb
 - Aktualisierte Task-Datei (Checkboxen)
 - Keine offenen TODOs im neuen Code
 
-## Hinweis für Stage 3
+## Hinweis für den automatischen Lauf
 
 Input: Task-ID
 Output: Code + Tests committed, Task-Datei aktualisiert
 Nächster Schritt: `run-pipeline.sh` ruft `/review` auf
 
 Wenn in Schritt 0 ein ADR-Trigger feuert: keine Frage möglich – stattdessen
-`scripts/raise-interrupt.sh` aufrufen (siehe Sonderfall Stage 3). Die Pipeline
+`scripts/raise-interrupt.sh` aufrufen (siehe Sonderfall automatischer Lauf). Die Pipeline
 stoppt dann deterministisch statt still weiterzulaufen (ADR-004).
 Dasselbe gilt für jeden anderen nicht autonom auflösbaren Punkt (siehe Regeln).

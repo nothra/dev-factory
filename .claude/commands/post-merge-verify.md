@@ -50,9 +50,9 @@ laufende Umgebung ergänzt jedes Projekt selbst (z. B. Login-Flow, zentrale API-
 ## Output
 
 - Healthcheck-Ergebnis (OK / übersprungen / fehlgeschlagen)
-- Bei Fehler: `POST_MERGE_FAIL`-Interrupt im `tasks/interrupt-log.jsonl` + rote Pipeline
+- Bei Fehler: `POST_MERGE_FAIL`-Interrupt im `tasks/interrupt-log.jsonl` + roter CI-Job
 
-## Hinweis für Stage 3 / CI
+## Hinweis für CI
 
 Läuft als `post-merge-verify`-Job in `.github/workflows/factory-ci.yml` automatisch
 auf dem Default-Branch (nach Merge). Kein interaktiver Fluss nötig – Eskalation

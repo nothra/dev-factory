@@ -61,7 +61,7 @@ Nachteile: ...
 [Was ändert sich durch diese Entscheidung?]
 ```
 
-## Hinweis für Stage 3
+## Ein- und Ausgabe
 
 Input: Feature-ID
 Output: ADR + Implementierungs-Notizen in der Task-Datei

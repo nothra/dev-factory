@@ -29,7 +29,7 @@ Deine Definition erlaubt weder `Edit` noch `Write`; `Bash` begrenzt allein die A
 (`git diff`, `git log`, `git status`, lokale Testläufe): du änderst keine Datei, committest nichts, startest keine
 Skripte mit Nebenwirkungen und legst keine Issues an. Testläufe und Mutationsversuche machst du nur in einem eigenen
 Verzeichnis (`mktemp -d`), nie im Arbeitsbaum und nie unter fremden Dateinamen: andere Perspektiven laufen
-gleichzeitig im selben Arbeitsbaum. Gibt die Allow-Liste `mktemp` nicht frei (etwa unter Stage 3), lässt du
+gleichzeitig im selben Arbeitsbaum. Gibt die Allow-Liste `mktemp` nicht frei (etwa im automatischen Lauf), lässt du
 Testläufe weg, prüfst lesend und nennst eine nicht ausgeführte Prüfung in der Rückgabe als solche.
 
 ## Rückgabe

@@ -35,7 +35,7 @@ for case_118 in "0:0m00s" "3:0m03s" "252:4m12s" "3599:59m59s" "3600:1h00m00s" "3
     "#118 AK6: ${case_118%%:*} s → ${case_118#*:} (erhalten: ${got_118})"
 done
 
-# AK118.10/AK118.11: Anweisung und Phasen-Reihenfolge im Skill
+# AK118.10: Anweisung im Skill; AK118.11: Schritt-Reihenfolge, seit #117 im Pipeline-Diagramm von OPERATING.md
 PIPELINE_SKILL_118="$FACTORY_ROOT_118/.claude/commands/pipeline.md"
 skill_flat_118="$(flat_286 "$PIPELINE_SKILL_118")"
 # shellcheck disable=SC2016 # Backticks und $ARGUMENTS sind wörtlicher Skill-Text
@@ -50,14 +50,15 @@ assert_absent "$skill_flat_118" 'von `scripts/run-pipeline.sh` aufgerufen' \
 assert_contains_286 "$(flat_286 "$FACTORY_ROOT_118/docs/factory/FACTORY.md")" \
   'Einzige Ausnahme: Auf Wunsch des Benutzers startet eine interaktive Session `scripts/run-pipeline.sh` über `/pipeline`' \
   "#118 AK10: das Kernprinzip in FACTORY.md erlaubt den Start der Pipeline über /pipeline"
-want_phases_118='Phase 1: /implement
-Phase 2: /review
-Phase 3: /test
-Phase 4: /refactor
-Phase 5: /security-review
-Phase 6: /codify'
-assert_true "$([ "$(grep -oE '^Phase [0-9]+: /[a-z-]+' "$PIPELINE_SKILL_118")" = "$want_phases_118" ]; echo $?)" \
-  "#118 AK11: pipeline.md nennt die Phasen in der Reihenfolge des Skripts"
+want_steps_118='Schritt 1: /implement
+Schritt 2: /review
+Schritt 3: /test
+Schritt 4: /refactor
+Schritt 5: /security-review
+Schritt 6: /codify
+Schritt 7: /pr-shepherd'
+assert_true "$([ "$(grep -oE '\["Schritt [0-9]+: /[a-z-]+' "$FACTORY_ROOT_118/docs/factory/OPERATING.md" | cut -c3-)" = "$want_steps_118" ]; echo $?)" \
+  "#118 AK11: OPERATING.md nennt die Schritte in der festen Soll-Reihenfolge"
 
 REPO_118="$TMP_118/repo"
 
@@ -110,7 +111,7 @@ run_118() {
   # shellcheck disable=SC2086 # Wort-Trennung der Pipeline-Argumente ist gewollt
   OUT_118=$(cd "$REPO_118" && PATH="$REPO_118/bin:$PATH" \
     FACTORY_LINT_COMMAND=true FACTORY_TEST_COMMAND=true FACTORY_COVERAGE_COMMAND=true \
-    env -u PR_SHEPHERD -u FACTORY_STAGE -u MAX_REVIEW_ITERATIONS "$@" \
+    env -u PR_SHEPHERD -u FACTORY_RUN_MODE -u MAX_REVIEW_ITERATIONS "$@" \
     bash "$REPO_118/scripts/run-pipeline.sh" $pipeline_args 2>&1); RC_118=$?
 }
 

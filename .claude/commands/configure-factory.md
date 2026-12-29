@@ -5,7 +5,7 @@ ohne `/setup-project` zu wiederholen. Ändert genau einen Knopf in `factory.conf
 zeigt dabei die Begründung **aus der einen Quelle** und validiert das Ergebnis über das
 Gate, bevor es als fertig gilt.
 
-> **Stage-2 advisory (ADR-009 #7):** Dieser Skill schreibt **ausschließlich**
+> **Nur manuell, beratend (ADR-009 #7):** Dieser Skill schreibt **ausschließlich**
 > `factory.config.yml`. Er ändert **kein** Laufzeitverhalten von `run-pipeline.sh` direkt —
 > die Wirkung tritt beim nächsten Pipeline-Lauf über `load_config()` ein.
 
@@ -92,5 +92,5 @@ bash scripts/checks/config-validation-check.sh
 
 ## Hinweis
 
-Stage-2 (manuell). Wird **nicht** von `run-pipeline.sh` aufgerufen. Für den Erst-Setup
+Nur manuell. Wird **nicht** von `run-pipeline.sh` aufgerufen. Für den Erst-Setup
 stattdessen `/setup-project` (Bootstrap inkl. Config-Vorschlag).

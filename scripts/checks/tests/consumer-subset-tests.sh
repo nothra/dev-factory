@@ -115,7 +115,7 @@ if [ "$HAS_YQ" = 1 ]; then
 
   # nothra/tch-gastro-services#91 Turn-Budget-Dry-Run: review + security-review zeigen max 30 turns im Output (AC Lücke 2).
   # Bestehender mock review-2.md (APPROVED) sorgt dafür, dass Review-Loop sofort endet und
-  # die Pipeline bis Phase 5 (security-review) läuft – beide "Starte:"-Zeilen erscheinen.
+  # die Pipeline bis Schritt 5 (security-review) läuft – beide "Starte:"-Zeilen erscheinen.
   TMP_DRY91="$(mktemp -d "$TMP_CS/blk.XXXXXX")"; mkdir -p "$TMP_DRY91/scripts/checks" "$TMP_DRY91/scripts/lib" "$TMP_DRY91/tasks" "$TMP_DRY91/docs/factory"
   cp "$PIPELINE" "$TMP_DRY91/scripts/"; cp "$CHECKS_DIR/config-validation-check.sh" "$TMP_DRY91/scripts/checks/"; cp "$DEFAULTS" "$TMP_DRY91/"
   cp_pipeline_libs "$TMP_DRY91"
@@ -135,7 +135,7 @@ if [ "$HAS_YQ" = 1 ]; then
   grep_in "$dry91_out" -q 'DRY-RUN.*Endzustands-Verifikation übersprungen'
   assert_true "$?" "#212 F4: --dry-run markiert Endzustands-Verifikation als übersprungen (kein Abbruch)"
   # nothra/tch-gastro-services#312: dieselbe Dry-Run-Ausnahme für das jetzt fail-closed Security-Gate. Ohne sie blockierte
-  # jeder --dry-run ab Phase 5 – dort läuft kein Skill, also entsteht nie ein Security-Report.
+  # jeder --dry-run ab Schritt 5 – dort läuft kein Skill, also entsteht nie ein Security-Report.
   # Direkte Assertion statt bloß transitiver Absicherung über die Erfolgs-Ausgabe darunter.
   grep_in "$dry91_out" -q 'DRY-RUN.*Security-Gate übersprungen'
   assert_true "$?" "#312: --dry-run markiert das Security-Gate als übersprungen (kein Abbruch)"
@@ -170,7 +170,7 @@ if [ "$HAS_YQ" = 1 ]; then
   # run_pipe_h431 <env-Zuweisungen…> – alle drei Gate-Variablen vorab entfernen (die Suite exportiert sie global).
   run_pipe_h431() {
     ( cd "$TMP_H431" && PATH="$TMP_H431/bin:$PATH" \
-        env -u PR_SHEPHERD -u FACTORY_STAGE \
+        env -u PR_SHEPHERD -u FACTORY_RUN_MODE \
             -u FACTORY_LINT_COMMAND -u FACTORY_TEST_COMMAND -u FACTORY_COVERAGE_COMMAND "$@" \
         bash "$TMP_H431/scripts/run-pipeline.sh" 431 2>&1 )
   }

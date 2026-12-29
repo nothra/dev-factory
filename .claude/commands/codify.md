@@ -122,9 +122,9 @@ der Task-Datei (Zuständigkeit dieses Skills).
 Codify ist kein optionaler Schritt. Nach jedem Feature ausführen.
 Der Harness wird besser, je öfter er genutzt wird.
 
-## Stage 3 – Interrupt statt Rückfrage
+## Automatischer Lauf – Interrupt statt Rückfrage
 
-- **Unter `FACTORY_STAGE=3` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
+- **Unter `FACTORY_RUN_MODE=AUTOMATIC` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
   stellen.** Einen Punkt, den dieser Schritt nicht autonom auflösen kann (fehlende Information,
   offenes Akzeptanzkriterium, Entscheidung des Menschen), eskaliert er über
   `bash scripts/raise-interrupt.sh $ARGUMENTS <TYP> "<Grund>" "<Aktion des Menschen>"` (Typ z. B.

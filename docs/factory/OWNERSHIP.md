@@ -49,6 +49,7 @@ Parser und liest nichts anderes:
 | factory | `config/otel.env.example` | Vorlage für die Telemetrie-Erhebung |
 | factory | `docs/factory/FACTORY.md` | Generischer Teil der Agenten-Regeln (aus `CLAUDE.md`, nothra/tch-gastro-services#431) |
 | factory | `docs/factory/OPERATING.md` | Betriebshandbuch der Factory: Pipeline, Interrupts, Menschen-Gates, Wartung |
+| factory | `docs/factory/GLOSSAR.md` | Begriffe der Factory und ihre Beziehungen (#156) |
 | factory | `docs/factory/kleinfunde.md` | Kleinfunde zu Factory-Dateien (Q6) |
 | factory | `docs/factory/agents/**` | Agenten-Personas |
 | factory | `docs/factory/guidelines/**` | Coding-/Workflow-Guidelines |

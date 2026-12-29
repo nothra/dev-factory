@@ -1,6 +1,6 @@
 # Token- & Kosten-Effizienz
 
-Jeder Agenten-Aufruf kostet Token – und Token kosten Geld (besonders in Stage 3,
+Jeder Agenten-Aufruf kostet Token – und Token kosten Geld (besonders im automatischen Lauf,
 wo pro Feature mehrere Sessions hintereinander laufen). Diese Regeln halten den
 Verbrauch niedrig, ohne die Qualität zu senken.
 

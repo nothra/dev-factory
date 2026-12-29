@@ -3,7 +3,7 @@
 Nimm die Rolle der Persona aus `docs/factory/agents/coding-agent.md` selbst ein: Du arbeitest als Agent der Session,
 nicht als Sub-Agent, damit die TDD-Arbeit ungebrochen in deiner Sicht bleibt
 ([Factory-ADR-072](../../docs/factory/adr/072-ausfuehrungsklasse-unabhaengig-fuer-test.md), Klasse „in der Session").
-Die Klasse setzt keinen anwesenden Menschen voraus: unter `FACTORY_STAGE=3` gelten die Interrupt-Regeln dieses Skills
+Die Klasse setzt keinen anwesenden Menschen voraus: unter `FACTORY_RUN_MODE=AUTOMATIC` gelten die Interrupt-Regeln dieses Skills
 unverändert.
 
 ## Kontext laden
@@ -24,7 +24,7 @@ Ziel: einen fehlschlagenden Test schreiben, der den Bug beweist.
 - Wenn kein Stacktrace vorhanden: Reproduktionsschritte in der Task-Datei dokumentieren
   und manuell nachvollziehen
 
-> **Stage 3 – kein Mensch verfügbar:** Wenn der Bug nicht mit den gegebenen Infos
+> **Automatischer Lauf – kein Mensch verfügbar:** Wenn der Bug nicht mit den gegebenen Infos
 > reproduzierbar ist, Interrupt auslösen statt raten:
 > ```bash
 > bash scripts/raise-interrupt.sh $ARGUMENTS MISSING_INFO "Bug nicht reproduzierbar – fehlende Angaben: [was fehlt]"
@@ -79,11 +79,12 @@ Trage in `tasks/task-$ARGUMENTS-*.md` ein:
 - Minimaler Fix (committed)
 - Aktualisierte Task-Datei (Root Cause, Fix-Beschreibung)
 
-## Hinweis für Stage 3
+## Hinweis für den automatischen Lauf
 
 Input: Task-ID mit Bug-Beschreibung/Stacktrace
 Output: Reproduktionstest + Fix committed, Task-Datei aktualisiert
-Nächster Schritt: `run-pipeline.sh` ruft `/review` auf
+Nächster Schritt: `/review`, manuell gestartet. `run-pipeline.sh` setzt den Bug-Fix-Weg nicht fort: Es beginnt immer mit
+`/implement` und verlangt eine Spec.
 
 Wenn der Bug nicht reproduzierbar ist: `scripts/raise-interrupt.sh` aufrufen.
-Die Pipeline stoppt deterministisch statt mit einem Blind-Fix weiterzulaufen (ADR-004).
+Der Lauf stoppt dann deterministisch, statt mit einem Blind-Fix weiterzulaufen (ADR-004).

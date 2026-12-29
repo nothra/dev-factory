@@ -71,7 +71,7 @@ und nur ergänzen, was fehlt.
 
 ## Factory-Config-Bootstrap
 
-> **Stage-2 advisory (ADR-009 #7):** Dieser Schritt schreibt **nur** die Datei
+> **Nur manuell, beratend (ADR-009 #7):** Dieser Schritt schreibt **nur** die Datei
 > `factory.config.yml`. Er ändert **kein** Laufzeitverhalten von `run-pipeline.sh`
 > direkt — die Wirkung tritt erst beim nächsten Pipeline-Lauf über `load_config()` ein.
 
@@ -134,6 +134,6 @@ Spätere Einzelanpassungen laufen über `/configure-factory`.
 
 ## Hinweis
 
-Dieser Skill ist für Stage 2 (manuell) ausgelegt. Er wird nicht durch
+Dieser Skill läuft nur manuell. Er wird nicht durch
 `run-pipeline.sh` aufgerufen – nur einmalig vom Entwickler. Laufende
 Einzelknopf-Anpassungen danach: `/configure-factory`.

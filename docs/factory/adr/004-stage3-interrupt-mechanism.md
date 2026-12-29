@@ -96,3 +96,20 @@ bestehenden Quality-Gate- und Circuit-Breaker-Logik.
   Persona, plus `FACTORY_STAGE=3` als deterministisches Umgebungssignal.
 - Zusätzliche Konvention (Sentinel-Format), die Skill, Persona und die beiden
   Skripte konsistent halten müssen.
+
+## Nachtrag 2026-12-28 (#156): `FACTORY_RUN_MODE` ersetzt `FACTORY_STAGE`
+
+„Stage" als Bezeichnung der Betriebsart entfällt. Der Mechanismus dieses ADR bleibt unverändert, nur die Namen ändern sich:
+
+| Bisher | Jetzt |
+|---|---|
+| `FACTORY_STAGE=3` | `FACTORY_RUN_MODE=AUTOMATIC` |
+| Stage 3 | automatischer Lauf |
+| Stage 2 | manueller Weg |
+
+- `run-pipeline.sh` setzt `FACTORY_RUN_MODE=AUTOMATIC` für jeden Agenten-Aufruf, auch wenn der Aufrufer einen anderen Wert
+  exportiert.
+- Ist die Variable nicht gesetzt oder steht sie auf `MANUAL`, gilt der manuelle Weg: Der Agent fragt nach. Die Factory setzt
+  `MANUAL` nirgends selbst.
+- Der alte Name entfällt ohne Übergang. Kein Skript wertet ihn aus, und ein Update liefert Skript und Skills zusammen.
+  Projekteigene Dateien, die `FACTORY_STAGE` lesen, muss das Projekt anpassen.

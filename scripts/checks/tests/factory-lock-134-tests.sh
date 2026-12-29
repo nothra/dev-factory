@@ -165,7 +165,7 @@ for name_134 in $ISOLATED_AGENT_NAMES_134; do
     "#134 Arbeitsverzeichnis: $name_134 führt Testläufe nur in einem eigenen Verzeichnis aus (parallele Perspektiven)"
 done
 
-# Testläufe unter Stage 3: die Allow-Liste gibt `mktemp` nicht frei – Definitionen und ADR sagen, was dann gilt.
+# Testläufe im automatischen Lauf: die Allow-Liste gibt `mktemp` nicht frei – Definitionen und ADR sagen, was dann gilt.
 for doc_134 in "$ADR_071_134" "$AGENTS_134/factory-review-logik.md" "$AGENTS_134/factory-security.md"; do
   assert_contains_286 "$(flat_or_empty_134 "$doc_134")" 'Gibt die Allow-Liste `mktemp` nicht frei' \
     "#134 Arbeitsverzeichnis: $(rel_134 "$doc_134") sagt, was ohne freigegebenes mktemp gilt"
@@ -219,7 +219,7 @@ assert_exit 0 "$?" "#134 AK3: review.md-Report-Vorlage hat ## Isolation vor den 
 assert_contains_286 "$review_flat_134" 'immer genau drei Zeilen' "#134 Ergebnis-Regel: review.md verlangt genau drei Nachweiszeilen"
 
 assert_contains_286 "$review_flat_134" 'raise-interrupt.sh $ARGUMENTS SUBAGENT_UNAVAILABLE' \
-  "#134 AK4: review.md eskaliert unter FACTORY_STAGE=3 über einen SUBAGENT_UNAVAILABLE-Interrupt"
+  "#134 AK4: review.md eskaliert unter FACTORY_RUN_MODE=AUTOMATIC über einen SUBAGENT_UNAVAILABLE-Interrupt"
 assert_contains_286 "$review_flat_134" 'schreibst du keinen Review-Report' "#134 AK4: review.md schreibt ohne Sub-Agenten keinen Report"
 assert_contains_286 "$review_flat_134" 'Kein Rückfall auf einen Review im Sitzungskontext' \
   "#134 AK4/AK14: review.md schließt den Rückfall auf einen nicht isolierten Review aus"
@@ -242,7 +242,7 @@ section_before_134 "$SECURITY_134" '## Isolation' '## Kritische Findings (Blocke
 assert_exit 0 "$?" "#134 AK7: security-review.md-Report-Vorlage hat ## Isolation vor den ausgewerteten Abschnitten (D4)"
 
 assert_contains_286 "$security_flat_134" 'raise-interrupt.sh $ARGUMENTS SUBAGENT_UNAVAILABLE' \
-  "#134 AK8: security-review.md eskaliert unter FACTORY_STAGE=3 über einen SUBAGENT_UNAVAILABLE-Interrupt"
+  "#134 AK8: security-review.md eskaliert unter FACTORY_RUN_MODE=AUTOMATIC über einen SUBAGENT_UNAVAILABLE-Interrupt"
 assert_contains_286 "$security_flat_134" 'schreibst du keinen Security-Report' "#134 AK8: security-review.md schreibt ohne Sub-Agenten keinen Report"
 assert_contains_286 "$security_flat_134" 'Kein Rückfall auf eine Prüfung im Sitzungskontext' \
   "#134 AK8/AK14: security-review.md schließt den Rückfall auf eine nicht isolierte Prüfung aus"
@@ -323,7 +323,7 @@ while IFS=: read -r skill_134 persona_134; do
   assert_absent "$skill_flat_134" 'Spawne einen spezialisierten' "#134 AK9: $skill_134.md trägt nicht mehr den alten Spawne-Satz"
   # run_skill() ersetzt $ARGUMENTS vorab im Skill-Text – ein wörtlich genannter Platzhalter würde dort zur Task-ID.
   assert_contains_286 "$skill_flat_134" 'Den Platzhalter für die Task-ID in der Skill-Datei ersetzt er durch diese Task-ID' \
-    "#134 Delegation: $skill_134.md erklärt den Platzhalter, ohne ihn wörtlich zu nennen (Stage-3-fest)"
+    "#134 Delegation: $skill_134.md erklärt den Platzhalter, ohne ihn wörtlich zu nennen (fest im automatischen Lauf)"
   assert_absent "$skill_flat_134" 'steht `$ARGUMENTS` für' "#134 Delegation: $skill_134.md nennt den Platzhalter nicht wörtlich in der Erklärung"
   assert_contains_286 "$skill_flat_134" 'mit der Antwort und dem bisherigen Stand' \
     "#134 Delegation: $skill_134.md startet den Sub-Agenten nach einer Rückfrage mit dem bisherigen Stand neu"
@@ -443,7 +443,7 @@ assert_contains_286 "$test_agent_flat_138" 'setzt weder den Nachweis' "#138 AK2:
 assert_contains_286 "$test_agent_flat_138" 'ein Teilstand ist kein vollständiges Ergebnis' \
   "#138 Fehlerszenario: factory-test gibt einen Teilstand nicht als vollständig zurück"
 assert_contains_286 "$test_agent_flat_138" 'löst du keinen Interrupt aus und stellst keine Rückfrage' \
-  "#138 AK4: factory-test löst unter Stage 3 keinen Interrupt selbst aus, er gibt den Punkt zurück"
+  "#138 AK4: factory-test löst im automatischen Lauf keinen Interrupt selbst aus, er gibt den Punkt zurück"
 assert_contains_286 "$test_agent_flat_138" 'ablegen tut sie der Aufrufer' \
   "#138 Fehlerszenario: factory-test meldet Funde außerhalb des Scopes nur, ablegen tut sie der Aufrufer"
 testing_persona_flat_138="$(flat_or_empty_134 "$PERSONAS_134/testing-agent.md")"
@@ -470,7 +470,7 @@ assert_contains_286 "$test_flat_138" 'auch nicht, wenn du selbst implementiert h
 assert_absent "$test_flat_138" 'Delegiere die Arbeit' "#138 AK1: test.md delegiert nicht mehr an einen Standard-Sub-Agenten"
 # run_skill() ersetzt den Platzhalter vorab im Skill-Text – ein wörtlich genannter Platzhalter würde dort zur Task-ID.
 assert_contains_286 "$test_flat_138" 'den Platzhalter für die Task-ID in der Skill-Datei ersetzt er durch' \
-  "#138 AK1: test.md erklärt den Platzhalter, ohne ihn wörtlich zu nennen (Stage-3-fest)"
+  "#138 AK1: test.md erklärt den Platzhalter, ohne ihn wörtlich zu nennen (fest im automatischen Lauf)"
 
 # ── AK2: Nachweis in der Task-Datei, maschinell prüfbar ──────────────────────────────────────────────────────────────
 # Das Prüfmuster steht in Factory-ADR-072 E4. Es trifft die erste Vorlagenzeile, nicht aber die zweite mit dem
@@ -506,14 +506,14 @@ assert_contains_286 "$(section_text_134 "$TEST_SKILL_138" '## Regeln')" 'Der auf
   "#138 AK4: test.md → Regeln weist die Eskalation dem Aufrufer zu"
 assert_contains_286 "$(section_text_134 "$TEST_SKILL_138" '## Regeln')" 'er gibt den Punkt in seiner Rückgabe zurück' \
   "#138 AK4: test.md → Regeln lässt factory-test den Punkt nur zurückgeben"
-assert_contains_286 "$(section_text_134 "$TEST_SKILL_138" '## Stage 3 – Interrupt statt Rückfrage')" 'diese Regel richtet sich an dich als aufrufenden Agenten' \
-  "#138 AK4: test.md → Stage 3 richtet das Rückfrage-Verbot an den Aufrufer"
+assert_contains_286 "$(section_text_134 "$TEST_SKILL_138" '## Automatischer Lauf – Interrupt statt Rückfrage')" 'diese Regel richtet sich an dich als aufrufenden Agenten' \
+  "#138 AK4: test.md → Automatischer Lauf richtet das Rückfrage-Verbot an den Aufrufer"
 assert_contains_286 "$test_flat_138" 'Der Nachweis gehört zu jedem Lauf, auch zu einem unvollständigen' \
   "#138 AK2: test.md trägt den Nachweis auch für einen unvollständigen Lauf ein"
 assert_contains_286 "$test_flat_138" 'Ablegen tut ihn der aufrufende Agent, der Sub-Agent meldet ihn nur in seiner Rückgabe' \
   "#138 Fehlerszenario: test.md weist die Ablage von Funden außerhalb des Scopes dem Aufrufer zu"
-assert_contains_286 "$(section_text_134 "$TEST_SKILL_138" '## Stage 3 – Interrupt statt Rückfrage')" 'Den Interrupt löst der aufrufende Agent aus.' \
-  "#138 AK4: test.md → Stage 3 legt fest, dass der Aufrufer den Interrupt auslöst"
+assert_contains_286 "$(section_text_134 "$TEST_SKILL_138" '## Automatischer Lauf – Interrupt statt Rückfrage')" 'Den Interrupt löst der aufrufende Agent aus.' \
+  "#138 AK4: test.md → Automatischer Lauf legt fest, dass der Aufrufer den Interrupt auslöst"
 
 # ── AK3/AK4: ohne Sub-Agent mit Vermerk, Rückfragen per Neustart ─────────────────────────────────────────────────────
 assert_contains_286 "$test_flat_138" 'arbeitest du die Aufgabe selbst ab – mit derselben Persona, ohne Abbruch und ohne Interrupt' \
@@ -522,7 +522,7 @@ assert_contains_286 "$test_flat_138" 'gibst seinen Teilstand nicht als vollstän
   "#138 Fehlerszenario: test.md gibt einen Teilstand des Sub-Agenten nicht als vollständig aus"
 assert_contains_286 "$test_flat_138" 'mit Frage, Antwort und bisherigem Stand' "#138 AK4: test.md startet nach einer Rückfrage mit Frage, Antwort und Stand neu"
 assert_contains_286 "$test_flat_138" 'weiterhin ohne Implementierungsverlauf' "#138 AK4: test.md gibt auch beim Neustart keinen Implementierungsverlauf mit"
-assert_contains_286 "$test_flat_138" 'unter `FACTORY_STAGE=3` gilt stattdessen der Interrupt' "#138 AK4: test.md behält unter Stage 3 den Interrupt"
+assert_contains_286 "$test_flat_138" 'unter `FACTORY_RUN_MODE=AUTOMATIC` gilt stattdessen der Interrupt' "#138 AK4: test.md behält im automatischen Lauf den Interrupt"
 assert_contains_286 "$test_flat_138" 'raise-interrupt.sh $ARGUMENTS' "#138 AK4: test.md nennt den Interrupt-Aufruf weiterhin"
 
 # ── AK5/AK6: /implement und /bug-fix in der Session ─────────────────────────────────────────────────────────────────
@@ -535,7 +535,7 @@ for skill_138 in implement bug-fix; do
   assert_contains_286 "$skill_flat_138" 'adr/072-ausfuehrungsklasse-unabhaengig-fuer-test.md' "#138 AK5: $skill_138.md verweist auf Factory-ADR-072"
   assert_contains_286 "$skill_flat_138" 'Die Klasse setzt keinen anwesenden Menschen voraus' \
     "#138 AK6: $skill_138.md setzt keinen anwesenden Menschen voraus"
-  assert_contains_286 "$skill_flat_138" 'raise-interrupt.sh $ARGUMENTS' "#138 AK6: $skill_138.md behält den Interrupt unter Stage 3"
+  assert_contains_286 "$skill_flat_138" 'raise-interrupt.sh $ARGUMENTS' "#138 AK6: $skill_138.md behält den Interrupt im automatischen Lauf"
 done
 
 # ── AK7/AK8: Perspektive je Finding im Review-Report ────────────────────────────────────────────────────────────────
