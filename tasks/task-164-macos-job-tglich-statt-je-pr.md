@@ -48,6 +48,8 @@ Eine neue Lesson (CI-Job ohne Runner erkennen); Begründung in `codify-164.md`.
 ## Abschluss-Notizen
 2026-12-28: Alle Schritte durchlaufen, Security-Review PASSED. Nachtest nach dem Merge: macOS-Job einmal von Hand starten.
 
+PR-Shepherd 2026-12-29: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
+
 ---
 Branch: `chore/164-macos-job-tglich-statt-je-pr`
 Erstellt: 2026-12-28 20:50
