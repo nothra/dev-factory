@@ -3,7 +3,11 @@
 Format: ein Abschnitt je Version (`## vX.Y.Z – <Datum>`), neueste oben. Ein Abschnitt zum Tag ist
 Voraussetzung für das Release (Factory-ADR-063 D6).
 
-## Unreleased
+## v0.14.0 – 2026-12-29
+
+Bündelt alles seit v0.13.0 (#94, #117, #118, #156, #157, #158, #164). Die Pipeline meldet den Stand zwischen den
+Schritten, Schwachstellen der Factory werden vertraulich gemeldet, und ein Glossar vereinheitlicht die Begriffe.
+**Für Konsumenten zu tun:** projekteigene Dateien auf `FACTORY_STAGE` prüfen (Breaking, siehe unten).
 
 ### Neu
 
@@ -16,12 +20,16 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 
 - **Einheitliche Begriffe, `FACTORY_STAGE=3` heißt jetzt `FACTORY_RUN_MODE=AUTOMATIC` (#156, #117):** Das neue Glossar
   `docs/factory/GLOSSAR.md` definiert die Begriffe der Factory. Die Betriebsarten heißen „automatisch" und „manuell" statt
-  Stage 3 und Stage 2; der alte Variablenname entfällt ohne Übergang (Nachtrag in Factory-ADR-004). `run-pipeline.sh` gibt
+  Stage 3 und Stage 2. **Breaking:** der alte Variablenname entfällt ohne Übergang (Nachtrag in Factory-ADR-004). `run-pipeline.sh` gibt
   „Schritt 1" bis „Schritt 7" statt „Phase 1" bis „Phase 7" aus, der Ablauf ist unverändert. `OPERATING.md` erklärt den
   automatischen, den manuellen und den Bug-Fix-Weg an einer Stelle; `/pipeline` und `/bug-fix` stimmen jetzt mit dem Skript
   überein. **Für Konsumenten zu tun:** projekteigene Dateien auf `FACTORY_STAGE` prüfen und auf
   `FACTORY_RUN_MODE=AUTOMATIC` anpassen, sonst greift eine daran geknüpfte Interrupt-Regel nicht mehr. Wer die
   Pipeline-Ausgabe auswertet, sucht „Schritt N" statt „Phase N".
+- **Sichtbarkeit von Factory-Funden benannt (#94, Factory-ADR-063 Nachtrag):** Ein Fund aus einem Konsumenten landet
+  als Issue im öffentlichen Factory-Repo, mit Projekt-Slug und Fund-Text; abschalten lässt sich das nicht. `INSTALL.md`,
+  `QUICKSTART.md` und `README.md` sagen das vor der Einbindung, `git-workflow.md` regelt, wie ein Fund ohne Fachinhalte
+  formuliert wird. **Für Konsumenten zu tun:** prüfen, ob das für dein Projekt passt; am Verhalten ändert sich nichts.
 - **Schwachstellen der Factory werden vertraulich gemeldet (#157):** `/review`, `/security-review` und `/codify` legen ein
   echtes oder mögliches Sicherheitsrisiko der Factory nicht mehr als öffentliches Issue an. Die Details stehen nur lokal in
   `logs/vertraulich-<task-id>.md`, Report und Task-Datei tragen einen neutralen Vermerk. Regel: `git-workflow.md` →
