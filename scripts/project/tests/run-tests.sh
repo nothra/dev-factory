@@ -398,11 +398,11 @@ rm -rf "$TMP_GI_122"
 assert_true "$([[ -f "$PCI_431" ]]; echo $?)" "#431 AK-F2: .github/workflows/ci.yml existiert"
 
 # ── verschoben aus der ausgelieferten Suite: #431 AK-F2: ci.yml: genau der Job lint, Trigger push main + pull_request, valides YAML ──
-# Factory-Issue #55 (AK-H1/H2): dazu der macOS-Hinweis-Job samt Vorab-Job, der Shell-Änderungen erkennt
-assert_true "$([ "$(jobs_of_431 "$PCI_431")" = "factory-self-test-macos lint project-self-test shell-changes " ]; echo $?)" \
-  "#431 AK-F2: ci.yml enthält genau die Jobs factory-self-test-macos, lint, project-self-test, shell-changes (Ist: $(jobs_of_431 "$PCI_431"))"
+# Factory-Issue #55 (AK-H1): dazu der macOS-Hinweis-Job; der Vorab-Job shell-changes entfiel mit Factory-Issue #164
+assert_true "$([ "$(jobs_of_431 "$PCI_431")" = "factory-self-test-macos lint project-self-test " ]; echo $?)" \
+  "#431 AK-F2: ci.yml enthält genau die Jobs factory-self-test-macos, lint, project-self-test (Ist: $(jobs_of_431 "$PCI_431"))"
 { grep -q '^  push:' "$PCI_431" && grep -q 'branches: \[main\]' "$PCI_431" && grep -q '^  pull_request:' "$PCI_431"; }
-assert_exit 0 "$?" "#431 AK-F2: ci.yml hat denselben Trigger wie vorher (push main + pull_request)"
+assert_exit 0 "$?" "#431 AK-F2: ci.yml startet weiter bei push auf main und bei pull_request"
 # (Die Quelle des Lint-Kommandos prüft der Guard „CI-Lint-Job führt commands.lint aus" weiter oben.)
 if command -v yq >/dev/null 2>&1; then
   yq '.' "$PCI_431" >/dev/null 2>&1
@@ -1475,41 +1475,82 @@ for doc_55 in "$FACTORY_ROOT/docs/factory/PROJECT-CONTEXT.md" "$FACTORY_ROOT/fac
   done
 done
 
-# ── CI: macOS-Job nur als Hinweis, nur bei Shell-Änderungen (AK-H1…H4) ──
+# ── CI: macOS-Job nur als Hinweis (#55 AK-H1/H3/H4), täglich und per Handstart statt je PR (Factory-Issue #164) ──
 JOB_MAC_55="$(ci_job_block factory-self-test-macos "$PCI_431")"
+MAC_IF_164="    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'"
 # macos_job_findings_55 <job-block> – gibt je fehlender Eigenschaft deren Namen aus; leer = alle vorhanden
 macos_job_findings_55() {
   grep_in "$1" -qxF '    runs-on: macos-latest' || echo H1-runner
   grep_in "$1" -qxF '        run: bash scripts/checks/tests/run-tests.sh' || echo H1-suite
   grep_in "$1" -qxF '        run: echo /bin >> "$GITHUB_PATH"' || echo H1-bash32
-  grep_in "$1" -qxF "    if: needs.shell-changes.outputs.shell == 'true'" || echo H2-nur-bei-shell
+  grep_in "$1" -qxF "$MAC_IF_164" || echo 164-nur-zeitplan-oder-hand
 }
 findings_55="$(macos_job_findings_55 "$JOB_MAC_55")"
-assert_true "$([ -z "$findings_55" ]; echo $?)" "#55 AK-H1/H2: Job factory-self-test-macos – macos-latest, volle Suite, bash 3.2 aus /bin, nur bei Shell-Änderungen ${findings_55:+– fehlt: $findings_55}"
+assert_true "$([ -z "$findings_55" ]; echo $?)" "#55 AK-H1, #164 AK1/AK2: Job factory-self-test-macos – macos-latest, volle Suite, bash 3.2 aus /bin, nur Zeitplan oder Handstart ${findings_55:+– fehlt: $findings_55}"
 for guard_55 in 'H1-runner|    runs-on: macos-latest' 'H1-suite|        run: bash scripts/checks/tests/run-tests.sh' \
-    'H1-bash32|        run: echo /bin >> "$GITHUB_PATH"' "H2-nur-bei-shell|    if: needs.shell-changes.outputs.shell == 'true'"; do
+    'H1-bash32|        run: echo /bin >> "$GITHUB_PATH"' "164-nur-zeitplan-oder-hand|$MAC_IF_164"; do
   assert_true "$(grep_in "$(macos_job_findings_55 "$(grep_in "$JOB_MAC_55" -vxF "${guard_55#*|}")")" -qxF "${guard_55%%|*}"; echo $?)" \
     "#55 macOS-Job-Guard ${guard_55%%|*} (Mutation): ohne die Zeile wird genau dieser Guard rot"
 done
-# AK-H1/H2 am Verhalten: das Erkennungsskript des Jobs shell-changes läuft echt gegen ein Fixture-Repo mit origin/main
-JOB_CHG_55="$(ci_job_block shell-changes "$PCI_431")"
-DETECT_55="$(printf '%s\n' "$JOB_CHG_55" | awk '/^        run: \|$/{on=1;next} on && /^          /{sub(/^          /,"");print;next} on{exit}')"
-assert_true "$(grep_in "$DETECT_55" -qF 'GITHUB_OUTPUT'; echo $?)" "#55 AK-H1/H2 (Vorbedingung): Erkennungsskript aus ci.yml extrahiert"
-r_55="$(mktemp -d)"; mkdir -p "$r_55/repo"; mk_feature_repo "$r_55/repo" main
-git -C "$r_55/repo" update-ref refs/remotes/origin/main HEAD
-# detect_55 <geänderter-pfad> – Ausgabe shell=… des Erkennungsskripts für einen Branch mit genau dieser Änderung
-detect_55() {
-  git -C "$r_55/repo" checkout -q -B "probe" origin/main
-  mkdir -p "$r_55/repo/$(dirname "$1")"; printf 'x\n' > "$r_55/repo/$1"; commit_51 "$r_55/repo" probe
-  : > "$r_55/out"
-  (cd "$r_55/repo" && BASE_REF=main GITHUB_OUTPUT="$r_55/out" bash -c "$DETECT_55" > /dev/null 2>&1)
-  cat "$r_55/out"
+# Ohne die beiden Auslöser liefe der Job nie: seine Bedingung allein macht ihn nur still übersprungen (#164 AK1).
+# ci_trigger_findings_164 <workflow-datei> – gibt je fehlendem Auslöser dessen Namen aus; leer = alle vorhanden
+ci_trigger_findings_164() {
+  [ "$(yq '.on.schedule | length' "$1")" = 1 ] || echo ein-zeitplan
+  grep_in "$(yq '.on.schedule[0].cron' "$1")" -qE '^([0-9]|[1-5][0-9]) ([0-9]|1[0-9]|2[0-3]) \* \* \*$' || echo taeglich
+  [ "$(yq '.on | has("workflow_dispatch")' "$1")" = true ] || echo handstart
 }
-for detect_case_55 in "scripts/neu.txt|true" "tools/neu.sh|true" "docs/neu.md|false" "README.md|false" "scripts-alt/x.md|false"; do
-  assert_true "$([ "$(detect_55 "${detect_case_55%%|*}")" = "shell=${detect_case_55#*|}" ]; echo $?)" \
-    "#55 AK-H1/H2: Änderung ${detect_case_55%%|*} → shell=${detect_case_55#*|}"
+if [ "$HAS_YQ" = 1 ]; then
+  findings_164="$(ci_trigger_findings_164 "$PCI_431")"
+  assert_true "$([ -z "$findings_164" ]; echo $?)" "#164 AK1: ci.yml startet nach genau einem täglichen Zeitplan und von Hand ${findings_164:+– fehlt: $findings_164}"
+  mut_164="$(mktemp)"
+  # Erwartete Funde|yq-Ausdruck; ohne Zeitplan fehlt auch der tägliche Rhythmus. Die letzten beiden sind gültige Grenzwerte.
+  for mutation_164 in 'ein-zeitplan |.on.schedule += [{"cron": "1 1 * * *"}]' 'ein-zeitplan taeglich |del(.on.schedule)' \
+      'taeglich |.on.schedule[0].cron = "43 3 * * 1"' 'taeglich |.on.schedule[0].cron = "60 3 * * *"' \
+      'taeglich |.on.schedule[0].cron = "43 24 * * *"' 'handstart |del(.on.workflow_dispatch)' \
+      '|.on.schedule[0].cron = "0 0 * * *"' '|.on.schedule[0].cron = "59 23 * * *"'; do
+    yq "${mutation_164#*|}" "$PCI_431" > "$mut_164"
+    actual_164="$(ci_trigger_findings_164 "$mut_164" | tr '\n' ' ')"
+    assert_true "$([ "$actual_164" = "${mutation_164%%|*}" ]; echo $?)" \
+      "#164 Auslöser-Guard (Mutation) ${mutation_164#*|} → Funde: [${mutation_164%%|*}] (Ist: [$actual_164])"
+  done
+
+  # Ein übersprungener Required Check gilt GitHub als bestanden: die Bedingung des macOS-Jobs darf nicht auf lint oder
+  # project-self-test übergreifen, sonst wäre ein PR ungeprüft mergebar.
+  # conditional_required_jobs_164 <workflow-datei> – Required Jobs mit if/needs oder ganz fehlende; leer = keine
+  conditional_required_jobs_164() {
+    local job is_unconditional='has("runs-on") and (has("if") | not) and (has("needs") | not)'
+    for job in lint project-self-test; do
+      [ "$(JOB="$job" yq ".jobs[strenv(JOB)] | ($is_unconditional)" "$1")" = true ] || echo "$job"
+    done
+  }
+  conditional_164="$(conditional_required_jobs_164 "$PCI_431")"
+  assert_true "$([ -z "$conditional_164" ]; echo $?)" \
+    "#164 AK2: lint und project-self-test laufen bei jedem Auslöser ohne Bedingung ${conditional_164:+– bedingt: $conditional_164}"
+  for mutation_164 in "lint|.jobs.lint.if = \"github.event_name == 'schedule'\"" \
+      'project-self-test|.jobs["project-self-test"].needs = "factory-self-test-macos"'; do
+    yq "${mutation_164#*|}" "$PCI_431" > "$mut_164"
+    assert_true "$([ "$(conditional_required_jobs_164 "$mut_164")" = "${mutation_164%%|*}" ]; echo $?)" \
+      "#164 AK2 (Mutation): bedingter Required Job ${mutation_164%%|*} wird gemeldet"
+  done
+  rm -f "$mut_164"
+else
+  skip_yq "#164 AK1/AK2: Auslöser von ci.yml, Required Jobs ohne Bedingung"
+fi
+# AK3: Die Doku nennt den neuen Auslöser, und OWNERSHIP.md zählt genau die Jobs auf, die ci.yml hat.
+# owned_ci_jobs_164 <ownership-datei> – Jobnamen aus der ci.yml-Zeile, sortiert wie jobs_of_431
+owned_ci_jobs_164() {
+  grep -F '| project | `.github/workflows/ci.yml` |' "$1" | grep -oE '`[a-z0-9-]+`' | tr -d '`' | sort | tr '\n' ' '
+}
+owned_164="$(owned_ci_jobs_164 "$FACTORY_ROOT/docs/factory/OWNERSHIP.md")"
+assert_true "$([ "$owned_164" = "$(jobs_of_431 "$PCI_431")" ]; echo $?)" \
+  "#164 AK3: OWNERSHIP.md nennt genau die Jobs aus ci.yml (Ist: $owned_164)"
+for doc_164 in 'docs/factory/OWNERSHIP.md|(Hinweis-Job, täglich und per Handstart' \
+    'docs/factory/adr/067-preflight-erweiterungspunkt-nur-warnend.md|nur noch über `schedule` (täglich, `main`) und `workflow_dispatch`' \
+    'docs/specs/spec-55-suite-im-linux-container.md|> **Überholt durch #164:** Der Auslöser aus AK-H1 und AK-H2 gilt nicht mehr.' \
+    'CHANGELOG.md|**macOS-Hinweis-Job läuft täglich statt je PR (#164'; do
+  grep -qF -- "${doc_164#*|}" "$FACTORY_ROOT/${doc_164%%|*}"
+  assert_exit 0 "$?" "#164 AK3: ${doc_164%%|*} nennt den neuen Auslöser des macOS-Jobs"
 done
-rm -rf "$r_55"
 assert_true "$(grep -qF 'factory-self-test-macos' "$FACTORY_ROOT/docs/factory/adr/029-branch-protection-main-ruleset.md"; [ $? -ne 0 ]; echo $?)" \
   "#55 AK-H3 (Stellvertreter): ADR-029 führt den macOS-Job nicht als Required Check – das serverseitige Ruleset selbst prüft dieser Test nicht"
 own_side_426 project .github/workflows/ci.yml

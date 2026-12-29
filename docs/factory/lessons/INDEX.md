@@ -209,3 +209,4 @@
 - Skill startet einen lang laufenden Befehl: `timeout` und Weg über den Höchstwert nennen (aus Factory-Task #118, `/review` Runde 1) → `/implement`, `/review` – bei Skill-Anweisungen, die lang laufende Befehle starten
 - Neuer Aufrufweg (wer ruft wen): alte Aussagen in Kernprinzip, ADRs und der ganzen Zieldatei suchen (aus Factory-Task #118, `/review` Runde 1–2) → `/requirements`, `/architecture`, `/implement` – bei geändertem Aufrufweg zwischen Skill, Skript, Hook oder Agent
 - Eine Regel nach Fällen aufteilen: der Auffang-Fall behält seinen Weg (aus Factory-Task #157, `/review` Runde 2) → `/implement`, `/review` – beim Aufteilen einer Regel oder Schwelle in Fälle
+- CI-Job „cancelled“ ohne Schritte und Log: kein Runner zugeteilt, nicht zu langsam – erst Annotation und Wartezeit prüfen, `timeout-minutes` hilft nicht (aus Factory-Task #164) → `/bug-fix`, `/pr-shepherd`, `/review` – bei abgebrochenen oder langen CI-Jobs

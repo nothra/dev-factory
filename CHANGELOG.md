@@ -27,6 +27,9 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
   `logs/vertraulich-<task-id>.md`, Report und Task-Datei tragen einen neutralen Vermerk. Regel: `git-workflow.md` →
   „Fund-Ablage", „Vertraulicher Weg". **Für Konsumenten zu tun:** bei einem solchen Vermerk den Fund selbst über
   „Security" → „Report a vulnerability" im Factory-Repo melden, bevor du den Worktree entfernst.
+- **macOS-Hinweis-Job läuft täglich statt je PR (#164, Factory-ADR-067 Nachtrag 2026-12-28):** GitHub teilte ihm oft
+  keinen Runner zu und brach ihn nach 15 min ab. Er startet jetzt täglich auf `main` und per
+  `gh workflow run ci.yml --ref <branch>`. **Für Konsumenten zu tun:** nichts, der Job wird nicht ausgeliefert.
 - **`/codify` bekommt 20 statt 8 Turns (#158):** Das alte Limit riss in 15 von 22 Pipeline-Läufen mit Telemetrie
   mindestens einmal (Turns aus den Input-Tokens abgeleitet); scheiterten alle drei Versuche, brach die Pipeline vor `/pr-shepherd` ab. `/pr-shepherd` bleibt bei 8.
   **Für Konsumenten zu tun:** nichts; ein eigenes `skills.codify.max_turns` in `factory.config.yml` gilt weiter.

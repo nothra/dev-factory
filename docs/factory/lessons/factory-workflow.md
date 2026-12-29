@@ -2198,3 +2198,13 @@ der Zweifelsfall den Zusatz „im Projekt“. Damit hatte jeder andere Zweifelsf
 
 **Regel:** Wird ein Fall ausgegliedert, nur diesen Fall einschränken und jede Aufzählung oder Überschrift danach Glied für
 Glied lesen: Welcher bisher abgedeckte Fall fällt jetzt durch? Der Rest heißt „sonstiger …“.
+
+## CI-Job ohne Schritte und ohne Log abgebrochen: es fehlte ein Runner, nicht Laufzeit (aus Factory-Task #164)
+
+`factory-self-test-macos` endete oft nach 15 min mit „cancelled“ und wirkte wie eine zu langsame Suite. Tatsächlich hatte
+GitHub keinen macOS-Runner zugeteilt: kein Runner-Name, null Schritte, kein Log. Die Suite selbst brauchte rund 6,5 min.
+
+**Regel:** Vor jeder Laufzeit-Optimierung Wartezeit und Laufzeit trennen: `gh api repos/<repo>/actions/runs/<id>/jobs`
+(`runner_name`, `steps`, `created_at` gegen `started_at`) und die Annotation unter `check-runs/<job-id>/annotations` lesen.
+„not acquired by Runner“ heißt Kapazität beim Anbieter: Weder schnellere Tests noch ein höheres `timeout-minutes` (zählt erst
+ab Jobstart) helfen, nur weniger Läufe, ein anderer Runner oder ein anderer Auslöser.

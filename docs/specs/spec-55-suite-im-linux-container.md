@@ -23,7 +23,7 @@ Die Akzeptanzkriterien leiten sich aus dem Kommentar „Festlegung 2026-12-01" i
 |---|---|---|
 | E1 | Läuft `commands.coverage` (Pipeline-Gate, heute direkter Suite-Aufruf) auch über den Container? | **Ja**, gleiches Verhalten wie `commands.test`. |
 | E2 | Wird die Locale-Erkennung (`run-tests.sh`, nur `de_DE.UTF-8`) in dieser Task korrigiert? | **Ja**: Linux-Schreibweise `de_DE.utf8` erkennen, Image installiert die Locale. |
-| E3 | Wie läuft der macOS-Job in CI? | **Nur Hinweis, kein Required Check**, und nur bei PRs, die Shell-Code ändern. |
+| E3 | Wie läuft der macOS-Job in CI? | **Nur Hinweis, kein Required Check**, und nur bei PRs, die Shell-Code ändern. _(Auslöser überholt durch #164: täglich und per Handstart, Factory-ADR-067 Nachtrag 2026-12-28.)_ |
 | E4 | Zählt der Image-Neubau in die Messung „Push < 3 min"? | **Nein**: Gemessen wird mit vorhandenem Image; die Bauzeit wird getrennt ausgewiesen. |
 
 ## Scope
@@ -43,7 +43,7 @@ Die Akzeptanzkriterien leiten sich aus dem Kommentar „Festlegung 2026-12-01" i
 - **Rückfall ohne laufendes Docker:** Die Suiten werden mit deutlicher Warnung übersprungen, der Push wird nicht blockiert.
 - **Zweiter yq-Pin für `linux/arm64`** in `scripts/install-yq.sh`, ausgewählt nach Architektur, samt Tests.
 - **Locale-Erkennung** in der ausgelieferten Suite akzeptiert beide Schreibweisen (E2).
-- **CI-Job auf `macos-latest`** mit der vollen ausgelieferten Suite, nur als Hinweis und nur bei Shell-Änderungen (E3).
+- **CI-Job auf `macos-latest`** mit der vollen ausgelieferten Suite, nur als Hinweis (E3; Auslöser seit #164: täglich und per Handstart).
 - **Pflichtdateien:**
   - eine `OWNERSHIP.md`-Zeile je neuer getrackter Datei;
   - ein ADR oder ein Nachtrag zum `pre-*.d`-Muster (über `/architecture`).
@@ -137,6 +137,9 @@ Die Akzeptanzkriterien leiten sich aus dem Kommentar „Festlegung 2026-12-01" i
 - [ ] **AK-G4 – Tests:** GIVEN die vorhandenen Tests zu `install-yq.sh` (`#258`) WHEN sie laufen THEN decken sie zusätzlich die Auswahl nach Architektur ab, ohne Netzzugriff.
 
 ### H · macOS-Abdeckung in CI (E3)
+
+> **Überholt durch #164:** Der Auslöser aus AK-H1 und AK-H2 gilt nicht mehr. Der Job läuft täglich auf `main` und per
+> Handstart, nicht mehr bei PRs (Factory-ADR-067 Nachtrag 2026-12-28). AK-H3 und AK-H4 gelten weiter.
 
 - [ ] **AK-H1 – Job:** GIVEN ein PR, der mindestens eine Datei unter `scripts/` oder eine `*.sh`-Datei ändert WHEN CI läuft THEN führt ein Job auf `macos-latest` mit der dort vorinstallierten bash 3.2 die volle ausgelieferte Suite aus.
 - [ ] **AK-H2 – Nicht bei anderen PRs:** GIVEN ein PR ohne solche Änderungen WHEN CI läuft THEN startet der macOS-Job nicht.

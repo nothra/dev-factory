@@ -41,6 +41,14 @@
 
 ## Offen
 
+### `metrics.sh`: CI-Grün-Quote zählt Läufe ohne Ereignis-Filter
+
+- **Wo:** `scripts/metrics.sh:98`, verifiziert am 2026-12-28.
+- **Was:** Die Quote nimmt die letzten 20 Läufe aller Workflows und Ereignisse. Zeitplan-Läufe zählen mit, auch solche,
+  die nur mangels Runner abgebrochen wurden; sie gelten als nicht grün.
+- **Fix:** Läufe auf `pull_request`/`push` beschränken (`--json conclusion,event` und `jq`-Filter) samt Test. ~5 Zeilen.
+- **Herkunft:** `/review` zu #164.
+
 ### Telemetrie-CSV: führende `+`/`-`/`@`-Zeichen in Feldwerten ungeschützt gegen CSV-Injection
 
 - **Wo:** [`scripts/lib/telemetry-harvest.sh:55`](../../scripts/lib/telemetry-harvest.sh) –
