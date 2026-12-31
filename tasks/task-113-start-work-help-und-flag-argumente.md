@@ -1,7 +1,7 @@
 # Task 113: start-work-help-und-flag-argumente
 
 ## Status
-- [ ] In Bearbeitung
+- [x] In Bearbeitung
 - [ ] Review bestanden
 - [ ] Tests vollständig
 - [ ] Security-Review bestanden
@@ -10,17 +10,45 @@
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
-<!-- Was soll implementiert werden? -->
+`start-work.sh` gibt bei `--help`/`-h` an jeder Argument-Position nur die Hilfe aus (Exit 0) und lehnt eine mit `-`
+beginnende Beschreibung in beiden Modi ab (Exit 1). In beiden Fällen wird nichts angelegt.
+
+Spec: `docs/specs/spec-113-start-work-help-und-flag-argumente.md`
 
 ## Akzeptanzkriterien
 <!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] GIVEN ... WHEN ... THEN ...
+- [ ] AK1 – GIVEN ein Repo WHEN `start-work.sh --help` oder `start-work.sh -h` aufgerufen wird THEN steht die Hilfe mit
+  beiden Aufrufformen und den erlaubten Branch-Typen auf stdout, ohne die Zeile „Fehler:", der Exit-Code ist 0 und es
+  wird nichts angelegt.
+- [ ] AK2 – GIVEN ein Repo WHEN `--help` oder `-h` als eigenes Argument an einer späteren Position steht
+  (`113 --help`, `demo --help`, `113 demo fix -h`) THEN gilt dasselbe Ergebnis wie in AK1.
+- [ ] AK3 – GIVEN ein Aufruf, der zusätzlich einen anderen Argumentfehler enthält (`--labels unbekannt --help`,
+  `--labels --help`, `demo ungueltiger-typ --help`) WHEN er ausgeführt wird THEN hat die Hilfe Vorrang: Ergebnis
+  wie in AK1.
+- [ ] AK4 – GIVEN eine Umgebung ohne `gh` und ohne `yq` im `PATH` WHEN `start-work.sh --help` aufgerufen wird THEN gilt
+  dasselbe Ergebnis wie in AK1.
+- [ ] AK5 – GIVEN ein Repo WHEN im Beschreibungs-Modus das erste Argument mit `-` beginnt und weder `--help` noch `-h`
+  ist (`--force`, `-x`, `-`, `--`) THEN nennt die Ausgabe das abgelehnte Argument als ungültige Beschreibung und die
+  Aufrufformen, der Exit-Code ist 1 und es wird nichts angelegt.
+- [ ] AK6 – GIVEN ein bestehendes Issue WHEN im ID-Modus die Beschreibung mit `-` beginnt (`113 --force`) THEN gilt
+  dasselbe Ergebnis wie in AK5.
+- [ ] AK7 – GIVEN eine Beschreibung, die einen Bindestrich oder `--help` nur im Inneren trägt (`user-login`,
+  `"start-work --help behandeln"`) WHEN `start-work.sh` damit aufgerufen wird THEN läuft es wie bisher durch (Exit 0,
+  Worktree und Task-Datei angelegt).
+- [ ] AK8 – GIVEN gültige Aufrufe mit `--labels a,b` bzw. `--labels=a,b` vor oder nach den Positionsargumenten WHEN sie
+  ausgeführt werden THEN bleiben Verhalten und Exit-Code unverändert.
+- [ ] AK9 – GIVEN eine Kopie des Skripts, in der die Hilfe-Erkennung bzw. die Bindestrich-Prüfung entfernt ist WHEN die
+  zugehörigen Tests gegen sie laufen THEN schlagen sie fehl (Mutationsbeleg), ohne ein echtes Issue anzulegen.
 
 ## Technische Notizen
-<!-- Von /architecture befüllt oder eigene Notizen -->
+- Kein ADR nötig (Begründung in der Spec).
+- Betroffen: `scripts/start-work.sh` (Abschnitt „Argumente & Modus"), Tests in `scripts/checks/tests/run-tests.sh`.
+- `usage()` gibt heute immer „Fehler:" aus und endet mit Exit 1; die `--labels`-Schleife und
+  `validate_aspect_labels` laufen vor der Positions-Auswertung (relevant für AK3).
+- `usage()` gibt die Meldung per `echo -e` aus – Backslash-Folgen im Argument würden interpretiert (Fehlerszenario 2).
 
 ## Offene Fragen
-<!-- Fragen, die noch geklärt werden müssen -->
+Keine – beide Fragen sind entschieden (Spec → „Offene Fragen").
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
