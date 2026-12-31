@@ -2233,3 +2233,13 @@ mitzunehmen; ein Rework kann ihn nicht erledigen. (3) Eine Rot-Probe (neuer Test
 trägt das Ergebnis ein. Ergänzt „Akzeptanzkriterium mit Binär-Artefakt am PR".
 
 → `/requirements`, `/architecture`, `/implement`, `/review` – wenn ein AK oder eine ADR einen Nachweis außerhalb der Sitzung verlangt
+
+## Neuer Lesson-Trigger: die Übersichtszeile in `FACTORY.md` muss ihn abdecken (aus Factory-Task #148, Review)
+
+Zwei neue Lessons nannten in Text und Vorschlag Trigger wie `/refactor` oder `/test`, die die Übersichtszeile ihrer
+Lesson-Datei in `FACTORY.md` nicht führte. Geladen wird nach dieser Zeile: Die Lessons hätten die Schritte nie erreicht.
+
+**Regel:** Bei jeder neuen Lesson ihren Trigger gegen die Übersichtszeile der Datei in `FACTORY.md` und den Gruppenkopf in
+`INDEX.md` halten und beide erweitern, wenn Skill oder Situation fehlen.
+
+→ `/codify`, `/implement`, `/review` – beim Anlegen oder Übernehmen einer Lesson

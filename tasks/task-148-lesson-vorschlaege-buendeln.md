@@ -4,9 +4,9 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
+- [x] Security-Review bestanden
+- [x] Refactoring abgeschlossen
+- [x] Codify ausgeführt
 - [x] Fertig / PR erstellt
 
 ## Beschreibung
@@ -25,8 +25,13 @@ Die sechs offenen Lesson-Vorschläge #148, #150, #151, #152, #163 und #168 in ei
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
 
+## Refactoring-Notizen
+Keine Änderung an Code, Lessons oder Ignore-Muster: der #150-Test folgt dem Muster der benachbarten Ignore-Tests, INDEX, FACTORY.md-Trigger und Lesson-Texte sind stimmig, der Querverweis auf den Binär-Artefakt-Eintrag existiert.
+
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Siehe `tasks/codify-148.md`.
+
+PR-Shepherd 2026-12-31: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `docs/148-lesson-vorschlaege-buendeln`
