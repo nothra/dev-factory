@@ -10142,6 +10142,17 @@ interrupt_rule_guard_81 "$TMP_81/gibt-es-nicht.sh" "$COMMANDS_81" >/dev/null
 assert_true "$([ $? -ne 0 ]; echo $?)" "#81: fehlende run-pipeline.sh → Guard rot (fail-closed)"
 rm -rf "$TMP_81"
 
+# ─── Factory-Issue #150 · Wegwerf-Testproben im Factory-Anteil der .gitignore ────────────────────────────────────────
+echo ""
+echo "#150 Wegwerf-Testproben im Factory-Anteil der .gitignore:"
+TMP_150="$(mktemp -d)"; git -C "$TMP_150" init -q; cp "$FACTORY_ROOT/docs/factory/gitignore.factory" "$TMP_150/.gitignore"
+git -C "$TMP_150" config core.ignorecase false
+git -C "$TMP_150" check-ignore -q --no-index -- "src/probe.tmp.test.ts"
+assert_exit 0 "$?" "#150: Fragment ignoriert die Wegwerf-Probe src/probe.tmp.test.ts"
+git -C "$TMP_150" check-ignore -q --no-index -- "src/probe.test.ts"
+assert_exit 1 "$?" "#150: Fragment ignoriert den regulären Test src/probe.test.ts nicht"
+rm -rf "$TMP_150"
+
 # ─── Factory-Issue #122: Interrupt-Sentinel tasks/INTERRUPT-<id>.md im Factory-Anteil der .gitignore ───────────
 # Das Sentinel ist ein transientes Signal (Factory-ADR-004); breites Staging trug es in einen Task-PR
 # (nothra/tch-gastro-services#351). Geprüft wird das ausgelieferte Fragment, die zusammengesetzte .gitignore dieses

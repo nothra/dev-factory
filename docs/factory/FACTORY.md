@@ -85,10 +85,10 @@ Bug/Stacktrace statt von einer Spec (Reproduzieren → Isolieren → Beheben →
 >
 > **Factory-Lessons** (`/codify`-Learnings, Volltext, Factory-ADR-037):
 >
-> - [`lessons/testing.md`](lessons/testing.md) – Guard-/Gate-Tests, Mutationsbelege, Fixtures, Test-Helfer · **Laden bei:** `/implement`, `/test`, `/review` beim Schreiben von Tests für Skripte/Gates/Pipeline
-> - [`lessons/build-tooling.md`](lessons/build-tooling.md) – Wegwerf-/Debug-Artefakte, `.gitignore` · **Laden bei:** `/implement`, `/review` bei Wegwerf-Dateien und Ignore-Mustern
+> - [`lessons/testing.md`](lessons/testing.md) – Guard-/Gate-Tests, Mutationsbelege, Fixtures, Test-Helfer · **Laden bei:** `/implement`, `/test`, `/review` beim Schreiben von Tests für Skripte/Gates/Pipeline; `/implement`, `/refactor` beim Umbenennen von Dateien
+> - [`lessons/build-tooling.md`](lessons/build-tooling.md) – Wegwerf-/Debug-Artefakte, `.gitignore` · **Laden bei:** `/implement`, `/test`, `/refactor`, `/review` bei Wegwerf-Dateien und Ignore-Mustern
 > - [`lessons/code-style.md`](lessons/code-style.md) – Clean-Code-Muster · **Laden bei:** `/refactor`, `/review` (Clean-Code); `/implement` (TypeScript: Fallbacks/Guards)
-> - [`lessons/factory-workflow.md`](lessons/factory-workflow.md) – Git/CI, Pipeline-Skills, Patch-Workflow, Branch/Label, Review-Scope, kanonische Quellen, Blocker · **Laden bei:** jedem Skill bei Git-/Rebase-/CI-Arbeit, Pipeline-Abbruch oder Turn-Limit, `.claude/**`-Patch, ADR-/Spec-/Doku-Drift, Review-/Security-Review-Runden und Issue-/`kleinfunde.md`-Anlage
+> - [`lessons/factory-workflow.md`](lessons/factory-workflow.md) – Git/CI, Pipeline-Skills, Patch-Workflow, Branch/Label, Review-Scope, kanonische Quellen, Blocker · **Laden bei:** jedem Skill bei Git-/Rebase-/CI-Arbeit, Pipeline-Abbruch oder Turn-Limit, `.claude/**`-Patch, ADR-/Spec-/Doku-Drift, Review-/Security-Review-Runden, Nachweisen außerhalb der Sitzung und Issue-/`kleinfunde.md`-Anlage
 > - Einzelliste je Learning (bei `factory-workflow.md` mit Trigger je Eintrag): [`lessons/INDEX.md`](lessons/INDEX.md).
 >   Projekt-Lessons: `docs/factory/PROJECT-CONTEXT.md` → „Bekannte Stolpersteine".
 

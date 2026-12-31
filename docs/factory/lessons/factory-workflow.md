@@ -2208,3 +2208,38 @@ GitHub keinen macOS-Runner zugeteilt: kein Runner-Name, null Schritte, kein Log.
 (`runner_name`, `steps`, `created_at` gegen `started_at`) und die Annotation unter `check-runs/<job-id>/annotations` lesen.
 „not acquired by Runner“ heißt Kapazität beim Anbieter: Weder schnellere Tests noch ein höheres `timeout-minutes` (zählt erst
 ab Jobstart) helfen, nur weniger Läufe, ein anderer Runner oder ein anderer Auslöser.
+
+## Logs eines früheren CI-Versuchs mit `--attempt` lesen, nicht mit `--job` (aus nothra/tch-gastro-services#483, `/implement`)
+
+Für einen Nachweis über mehrere Versuche desselben Runs lieferte `gh run view --job <id> --log` bei älteren Versuchen das Log
+des letzten Versuchs (einmal beobachtet, Ursache nicht untersucht).
+
+**Regel:** Je Versuch `gh run view <run> --attempt <n> --log` verwenden.
+
+→ jeder Skill, der CI-Logs eines wiederholten Laufs als Beleg liest
+
+## Nachweise außerhalb der Sitzung vor dem ersten `/review` klären (aus nothra/tch-gastro-services#181 und nothra/tch-gastro-services#495)
+
+Zweimal hielt ein Nachweis die Pipeline an, ohne dass am Code etwas fehlte. Eine ADR verlangte eine Prüfung auf einem
+echten Mobilgerät, die Spec führte sie nicht als menschlichen Schritt: `/review` meldete sie als Wichtiges Finding, die
+Pipeline pausierte mit `MISSING_INFO` und brauchte eine zweite Runde ohne Codeänderung. Eine andere Task verlangte eine
+Rot-Probe und eine Abnahme von Hand: `/implement` erbrachte beide nicht, die Review-Runden 2 und 3 führten sie als offen, bis
+der Circuit Breaker anhielt, obwohl der Code ohne kritische oder wichtige Funde war.
+
+**Regel:** (1) `/requirements` und `/architecture` kennzeichnen jede Prüfung, die nur ein Mensch ausführen kann (Gerät,
+Ausdruck, Sichtprüfung), in Spec und Task-Datei als menschlichen Schritt und nennen den Zeitpunkt (vor Review oder vor Merge).
+(2) `/implement` meldet einen solchen Schritt sofort per Interrupt oder Hinweis, statt ihn in die Review-Schleife
+mitzunehmen; ein Rework kann ihn nicht erledigen. (3) Eine Rot-Probe (neuer Test schlägt mit dem Stand vor der Korrektur fehl) führt `/implement` selbst aus und
+trägt das Ergebnis ein. Ergänzt „Akzeptanzkriterium mit Binär-Artefakt am PR".
+
+→ `/requirements`, `/architecture`, `/implement`, `/review` – wenn ein AK oder eine ADR einen Nachweis außerhalb der Sitzung verlangt
+
+## Neuer Lesson-Trigger: die Übersichtszeile in `FACTORY.md` muss ihn abdecken (aus Factory-Task #148, Review)
+
+Zwei neue Lessons nannten in Text und Vorschlag Trigger wie `/refactor` oder `/test`, die die Übersichtszeile ihrer
+Lesson-Datei in `FACTORY.md` nicht führte. Geladen wird nach dieser Zeile: Die Lessons hätten die Schritte nie erreicht.
+
+**Regel:** Bei jeder neuen Lesson ihren Trigger gegen die Übersichtszeile der Datei in `FACTORY.md` und den Gruppenkopf in
+`INDEX.md` halten und beide erweitern, wenn Skill oder Situation fehlen.
+
+→ `/codify`, `/implement`, `/review` – beim Anlegen oder Übernehmen einer Lesson

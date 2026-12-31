@@ -65,3 +65,15 @@ bleiben frei). Ein Muster im Factory-Fragment `docs/factory/gitignore.factory` w
 `bash scripts/factory-sync.sh --compose` lief; `--compose --check` meldet sonst Drift.
 
 → `/implement`, `/review` – bei neuen oder geänderten Ignore-Mustern und deren Tests
+
+## Wegwerf-Testproben `*.tmp.test.ts`: geleert ist nicht gelöscht (aus nothra/tch-gastro-services#358)
+
+Ein Test-Sub-Agent legte eine Probe `*.tmp.test.ts` an, konnte sie nicht löschen und leerte sie nur. Die leere Datei wurde
+mit einem späteren Commit eingecheckt und erst im Refactoring-Schritt entfernt. Das Factory-Ignore-Fragment deckte
+`*.tmp.spec.ts` und `*.tmp.config.ts`, aber nicht `*.tmp.test.ts`.
+
+**Regel:** `*.tmp.test.ts` steht jetzt in `docs/factory/gitignore.factory`. Stack-eigene Endungen wie `*.tmp.test.tsx` ergänzt
+das Projekt in `.gitignore.project` (Factory-Task #45). Eine geleerte Datei ist nicht gelöscht: vor dem Commit die gestagten
+Pfade auf `.tmp.` prüfen (`git diff --cached --name-only`).
+
+→ `/implement`, `/test`, `/refactor` – beim Anlegen von Wegwerf-Proben

@@ -18,6 +18,7 @@ logs/
 *.tmp.sh
 *.tmp.py
 *.tmp.spec.ts
+*.tmp.test.ts
 *.tmp.config.ts
 coverage-*-tmp/
 .verify-*/

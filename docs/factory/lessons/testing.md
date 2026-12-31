@@ -1125,3 +1125,27 @@ Aussage fehlt. Das gilt immer: Die Probe kann nicht rot werden und belegt nichts
 Absatzes, Überschrift), und läuft durch denselben Guard wie der echte Lauf (`assert_guarded` aus
 `scripts/checks/tests/lib/assert-helpers.sh`, keine Kopie davon). Steht eine Aussage auch außerhalb des Blocks, bleibt die
 Probe grün: Dann die Aussage enger fassen.
+
+## Gate über getrackte Dateien belegt den Zielzustand erst, wenn Neues getrackt und Altes entfernt ist (aus nothra/tch-gastro-services#321, `/review` Runde 1)
+
+Beim Umnummerieren zweier ADRs fand erst `/review` zwei kritische Punkte: Die Altdateien waren noch getrackt, und
+Fixture-Pfade im neuen Test wären nach dem Tracken als tote Links gemeldet worden. `adr-links-check.sh` liest per `git grep`
+und sieht ungetrackte Dateien nicht. Ein grüner Lauf vor dem Commit sagt über sie nichts aus. Die Fixture-Falle selbst war
+schon als Lesson bekannt (Factory-Task #123) und trat trotzdem wieder auf.
+
+**Regel:** Vor dem Ende von `/implement` bzw. eines Reworks bei Umbenennungen und neuen Dateien: (1) neue Dateien tracken
+(`git add`) und erst dann die Gates als Beleg werten; (2) per `git ls-files` prüfen, dass die alten Pfade weg sind;
+(3) per `git diff --cached -M --stat` prüfen, dass Git die Umbenennung erkennt.
+
+→ `/implement`, `/refactor` – beim Umbenennen oder Umnummerieren von Dateien und bei neuen Fixtures, die ein `git grep`- oder
+`git ls-files`-Gate liest
+
+## Guard über eine Pflicht-Konvention zählt die Ausnahmen auf, nicht die Mitglieder (aus nothra/tch-gastro-services#483, Review-Runde 1)
+
+Jede datenanlegende E2E-Spec brauchte einen Schalter, sonst lief sie gegen eine geteilte Umgebung. Der erste Test dazu führte
+die Specs **mit** Schalter in einer Liste. Eine neue Spec ohne Schalter stand in keiner Liste, der Test blieb grün.
+
+**Regel:** Verlangt eine Konvention etwas von jeder Datei einer Menge, liest der Guard die Menge aus dem Dateisystem und führt
+nur die begründeten Ausnahmen als Liste. Mutationsbeleg: Ein neues Mitglied ohne die Konvention macht den Test rot.
+
+→ `/implement`, `/test`, `/review` – beim Schreiben eines Guards über eine solche Konvention
