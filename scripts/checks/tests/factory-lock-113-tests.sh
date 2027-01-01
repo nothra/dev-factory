@@ -91,15 +91,22 @@ help_problems_113() {
   untouched_problems_113 "$before"
 }
 
-# reject_problems_113 <skript> <abgelehntes argument> <arg…> – Abweichungen vom Ergebnis „abgelehnt" (AK5); leer = erfüllt
-reject_problems_113() {
-  local script="$1" rejected="$2" before; shift 2
+# error_problems_113 <skript> <erwartete meldung> <arg…> – Abweichungen vom Ergebnis „Fehler mit Aufrufformen"; leer = erfüllt
+error_problems_113() {
+  local script="$1" message="$2" before; shift 2
   before="$(repo_state_113)"
   run_113 "$script" "$@"
   [ "$RC_113" -eq 1 ] || echo "Exit $RC_113"
-  missing_statements "$OUT_113" "Ungültige Beschreibung '${rejected}'"
+  missing_statements "$OUT_113" 'Fehler:' "$message"
+  ! grep_in "$OUT_113" -qF '\033[0;31mFehler' || echo "Farbcode steht als Text in der Ausgabe"
   usage_problems_113 "$OUT_113"
   untouched_problems_113 "$before"
+}
+
+# reject_problems_113 <skript> <abgelehntes argument> <arg…> – Abweichungen vom Ergebnis „abgelehnt" (AK5); leer = erfüllt
+reject_problems_113() {
+  local script="$1" rejected="$2"; shift 2
+  error_problems_113 "$script" "Ungültige Beschreibung '${rejected}'" "$@"
 }
 
 # assert_no_problems_113 <abweichungen> <beschreibung>
@@ -117,6 +124,8 @@ assert_no_problems_113 "$(help_problems_113 "$SW_113" 113 demo fix -h)" "AK2: '1
 assert_no_problems_113 "$(help_problems_113 "$SW_113" --labels unbekannt --help)" "AK3: Hilfe vor unbekanntem Aspekt-Label"
 assert_no_problems_113 "$(help_problems_113 "$SW_113" --labels --help)" "AK3: Hilfe vor fehlendem --labels-Wert"
 assert_no_problems_113 "$(help_problems_113 "$SW_113" demo ungueltiger-typ --help)" "AK3: Hilfe vor ungültigem Branch-Typ"
+assert_no_problems_113 "$(help_problems_113 "$SW_113" --force --help)" "AK3: Hilfe vor abgelehnter Beschreibung"
+assert_no_problems_113 "$(help_problems_113 "$SW_113" 113 --force -h)" "AK3: Hilfe vor abgelehnter Beschreibung im ID-Modus"
 
 # AK4: PATH nur mit den Werkzeugen, die das Skript bis zur Hilfe braucht – ohne gh und yq, egal wo sie installiert sind.
 BIN_113="$TMP_113/bin-ohne-gh-yq"
@@ -127,11 +136,20 @@ assert_true "$([ "$found_113" = "$BIN_113/bash" ]; echo $?)" "#113 AK4 (Kontroll
 assert_no_problems_113 "$(RUN_PATH_113="$BIN_113"; help_problems_113 "$SW_113" --help)" "AK4: '--help' ohne gh und yq gibt nur die Hilfe aus"
 
 # AK5: '-n'/'-e' (echo-Optionen) und '-x\c' (Backslash-Folge, Fehlerszenario 2) müssen wörtlich in der Meldung stehen.
-for arg_113 in --force -x - -- -n -e '-x\c' '--help me'; do
+# '-help', '-hx', '--helper': nur exakt '--help'/'-h' ist die Hilfe.
+for arg_113 in --force -x - -- -n -e '-x\c' '--help me' -help -hx --helper; do
   assert_no_problems_113 "$(reject_problems_113 "$SW_113" "$arg_113" "$arg_113")" "AK5: Beschreibung '${arg_113}' wird abgelehnt"
 done
 assert_no_problems_113 "$(reject_problems_113 "$SW_113" --force 113 --force)" "AK6: ID-Modus, Beschreibung '--force' wird abgelehnt"
+for arg_113 in - --; do
+  assert_no_problems_113 "$(reject_problems_113 "$SW_113" "$arg_113" 113 "$arg_113")" "AK6: ID-Modus, Beschreibung '${arg_113}' wird abgelehnt"
+done
 assert_no_problems_113 "$(reject_problems_113 "$SW_113" '-x\c' 113 '-x\c' fix)" 'AK6: ID-Modus, Beschreibung -x\c wird wörtlich abgelehnt'
+
+# Die Fehlerfälle, die schon vorher über usage() liefen, behalten Meldung, Exit 1 und Aufrufformen.
+assert_no_problems_113 "$(error_problems_113 "$SW_113" 'Beschreibung (oder Issue-ID + Beschreibung) erforderlich')" "Aufruf ohne Argument bleibt ein Fehler"
+assert_no_problems_113 "$(error_problems_113 "$SW_113" 'Im ID-Modus ist eine Beschreibung erforderlich' 113)" "ID-Modus ohne Beschreibung bleibt ein Fehler"
+assert_no_problems_113 "$(error_problems_113 "$SW_113" '--labels erwartet einen Wert' demo --labels)" "--labels ohne Wert bleibt ein Fehler"
 
 # assert_created_113 <beschreibung> <branch> <erwartete gh-argumente oder ""> <arg…> – der Lauf legt Worktree und Task-Datei an
 assert_created_113() {
@@ -154,8 +172,11 @@ if [ "$HAS_YQ" = 1 ]; then
   assert_created_113 "AK8: --labels=a,b vorn" fix/901-lbl-c "$LABEL_ARGS_113" --labels=security,test lbl-c fix
   assert_created_113 "AK8: --labels=a,b hinten" fix/901-lbl-d "$LABEL_ARGS_113" lbl-d fix --labels=security,test
   assert_created_113 "AK8: --labels im ID-Modus" feature/113-lbl-e "issue view 113" --labels security 113 lbl-e
+  # Beschreibung = Positionsargument nach dem Herauslösen von --labels (Spec → „Begriffe").
+  assert_no_problems_113 "$(reject_problems_113 "$SW_113" --force --labels security --force)" "AK5: Ablehnung auch hinter --labels a"
+  assert_no_problems_113 "$(reject_problems_113 "$SW_113" --force --labels=security,test 113 --force)" "AK6: Ablehnung auch hinter --labels=a,b"
 else
-  skip_yq "#113 AK8: --labels vor und nach den Positionsargumenten"
+  skip_yq "#113 AK5/AK6/AK8: --labels vor und nach den Positionsargumenten"
 fi
 
 # AK9 Mutationsbeleg: ohne die jeweilige Prüfzeile melden dieselben Prüfungen Abweichungen.
@@ -173,9 +194,9 @@ mutant_113() {
 assert_mutant_red_113() { assert_contains_286 "$1" "$2" "#113 AK9 (Mutation): $3 (der Test oben wäre rot)"; }
 
 mutant_113 ohne-hilfe 'case "$arg" in --help|-h)'
-assert_mutant_red_113 "$(help_problems_113 "$MUT_113" --help)" 'Exit 1' "ohne Hilfe-Erkennung ist '--help' ein Fehler"
-assert_mutant_red_113 "$(help_problems_113 "$MUT_113" 113 -h)" 'Exit 1' "ohne Hilfe-Erkennung ist '113 -h' ein Fehler"
-assert_mutant_red_113 "$(help_problems_113 "$MUT_113" --labels --help)" 'Exit 1' "ohne Hilfe-Erkennung ist '--labels --help' ein Fehler"
+assert_mutant_red_113 "$(help_problems_113 "$MUT_113" --help)" 'Zeile Fehler:' "ohne Hilfe-Erkennung ist '--help' ein Fehler"
+assert_mutant_red_113 "$(help_problems_113 "$MUT_113" 113 -h)" 'Zeile Fehler:' "ohne Hilfe-Erkennung ist '113 -h' ein Fehler"
+assert_mutant_red_113 "$(help_problems_113 "$MUT_113" --labels --help)" 'Zeile Fehler:' "ohne Hilfe-Erkennung ist '--labels --help' ein Fehler"
 mutant_113 ohne-bindestrich-pruefung '[[ "$RAW_DESC" != -* ]]'
 assert_mutant_red_113 "$(reject_problems_113 "$MUT_113" --force --force)" 'Worktree angelegt' "ohne Bindestrich-Prüfung legt '--force' an"
 assert_mutant_red_113 "$(reject_problems_113 "$MUT_113" --force 113 --force)" 'Worktree angelegt' "ohne Bindestrich-Prüfung legt '113 --force' an"

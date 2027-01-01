@@ -543,3 +543,24 @@
 - **Was:** „Phase 1a" und „Phase 1b" meinen dort Einführungsstufen von Factory-ADR-009. Laut [`GLOSSAR.md`](GLOSSAR.md) gibt es nur die zwei Phasen der Factory, und `factory.defaults.yml:97-98` nutzt „Phase 1" in diesem Sinn. Nur Kommentare, kein Verhalten betroffen.
 - **Fix:** In den Kommentaren „Einführungsstufe" statt „Phase" verwenden. Etwa drei Zeilen.
 - **Herkunft:** `/review` zu Task 156, Runde 2 (Perspektive architektur; Out-of-Scope).
+
+### `start-work.sh` gibt unbekannte Aspekt-Labels per `echo -e` aus
+
+- **Wo:** `scripts/start-work.sh:191` (`validate_aspect_labels`), verifiziert am 2027-01-01.
+- **Was:** Backslash-Folgen im Label werden interpretiert, `\c` schneidet den Rest der Zeile ab. Nur die Meldung ist verstümmelt; der Abbruch mit Exit 1 bleibt.
+- **Fix:** `printf '%b %s\n'` wie in `usage()`, dazu ein Testfall mit `\c`. Etwa vier Zeilen.
+- **Herkunft:** `/review` zu Task 113 (Perspektiven logik und architektur; Out-of-Scope, die Spec nimmt die Label-Prüfung aus).
+
+### `start-work.sh` führt die Liste der Branch-Typen dreimal
+
+- **Wo:** `scripts/start-work.sh:164` (Hilfe), `:242` (Prüfung) und `:245` (Fehlermeldung), verifiziert am 2027-01-01.
+- **Was:** Ein neuer Typ kann in Hilfe oder Fehlermeldung fehlen, ohne dass ein Test es meldet.
+- **Fix:** Die Liste einmal als Variable führen und an den drei Stellen verwenden. Etwa sechs Zeilen.
+- **Herkunft:** `/review` zu Task 113 (Perspektive qualitaet; bestand vor dem PR).
+
+### Kopfkommentar von `start-work.sh` nennt nur den ID-Modus
+
+- **Wo:** `scripts/start-work.sh:4-6`, verifiziert am 2027-01-01.
+- **Was:** „Verwendung" und „Beispiel" zeigen nur `<task-id> <kurzbeschreibung>`; der empfohlene Beschreibungs-Modus (Issue-first) fehlt.
+- **Fix:** Die zweite Aufrufform samt Beispiel ergänzen. Etwa zwei Zeilen.
+- **Herkunft:** `/review` zu Task 113 (Perspektive qualitaet; bestand vor dem PR).
