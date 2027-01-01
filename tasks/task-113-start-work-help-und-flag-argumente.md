@@ -3,7 +3,7 @@
 ## Status
 - [x] In Bearbeitung
 - [x] Review bestanden
-- [ ] Tests vollständig
+- [x] Tests vollständig
 - [ ] Security-Review bestanden
 - [ ] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
@@ -48,7 +48,7 @@ Spec: `docs/specs/spec-113-start-work-help-und-flag-argumente.md`
 - `usage()` gibt die Meldung per `echo -e` aus – Backslash-Folgen im Argument würden interpretiert (Fehlerszenario 2).
 - **Umsetzung (2027-01-01):** Die Punkte oben beschreiben den Stand davor. Die Hilfe-Erkennung läuft jetzt als eigene
   Schleife vor `--labels`; `usage()` gibt die Meldung per `printf %s` wörtlich aus.
-- Tests als eigene Gruppe `scripts/checks/tests/factory-lock-113-tests.sh` (47 Assertions, die Suite nimmt sie per Glob
+- Tests als eigene Gruppe `scripts/checks/tests/factory-lock-113-tests.sh` (59 Assertions, die Suite nimmt sie per Glob
   auf) statt direkt in `run-tests.sh`. Der Rot-Beleg sind die beiden Mutanten aus AK9.
 - `--labels --help` zeigt die Hilfe (AK3). `--help` ist damit auch als Label-Wert nicht möglich; die Config kennt kein
   solches Label.
@@ -58,6 +58,9 @@ Keine – beide Fragen sind entschieden (Spec → „Offene Fragen").
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+
+## Testunabhängigkeit
+- Tests: Sub-Agent factory-test
 
 ## Codify-Notizen
 <!-- Wird durch /codify befüllt – Learnings dieser Task -->
