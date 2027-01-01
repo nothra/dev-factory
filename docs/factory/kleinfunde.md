@@ -544,11 +544,11 @@
 - **Fix:** In den Kommentaren „Einführungsstufe" statt „Phase" verwenden. Etwa drei Zeilen.
 - **Herkunft:** `/review` zu Task 156, Runde 2 (Perspektive architektur; Out-of-Scope).
 
-### `start-work.sh` gibt unbekannte Aspekt-Labels per `echo -e` aus
+### `start-work.sh` gibt abgelehnte Labels und Branch-Typen per `echo -e` aus
 
-- **Wo:** `scripts/start-work.sh:191` (`validate_aspect_labels`), verifiziert am 2027-01-01.
-- **Was:** Backslash-Folgen im Label werden interpretiert, `\c` schneidet den Rest der Zeile ab. Nur die Meldung ist verstümmelt; der Abbruch mit Exit 1 bleibt.
-- **Fix:** `printf '%b %s\n'` wie in `usage_error()`, dazu ein Testfall mit `\c`. Etwa vier Zeilen.
+- **Wo:** `scripts/start-work.sh:191` (`validate_aspect_labels`) und `:244` (Meldung „Ungültiger Branch-Typ"), verifiziert am 2027-01-01.
+- **Was:** Backslash-Folgen im Label bzw. Branch-Typ werden interpretiert, `\c` schneidet den Rest der Zeile ab. Nur die Meldung ist verstümmelt; der Abbruch mit Exit 1 bleibt.
+- **Fix:** `printf '%b %s\n'` wie in `usage_error()`, dazu je ein Testfall mit `\c`. Etwa acht Zeilen.
 - **Herkunft:** `/review` zu Task 113 (Perspektiven logik und architektur; Out-of-Scope, die Spec nimmt die Label-Prüfung aus).
 
 ### `start-work.sh` führt die Liste der Branch-Typen dreimal
@@ -564,3 +564,17 @@
 - **Was:** „Verwendung" und „Beispiel" zeigen nur `<task-id> <kurzbeschreibung>`; der empfohlene Beschreibungs-Modus (Issue-first) fehlt.
 - **Fix:** Die zweite Aufrufform samt Beispiel ergänzen. Etwa zwei Zeilen.
 - **Herkunft:** `/review` zu Task 113 (Perspektive qualitaet; bestand vor dem PR).
+
+### Hilfe von `start-work.sh` nennt die Optionen nicht
+
+- **Wo:** `scripts/start-work.sh:160-165` (`print_help`), verifiziert am 2027-01-01.
+- **Was:** Weder `--labels a,b`/`--labels=a,b` noch `--help`/`-h` stehen in der Hilfe.
+- **Fix:** Die Optionen ergänzen. Etwa zwei Zeilen.
+- **Herkunft:** `/review` zu Task 113 (Perspektive architektur).
+
+### Testgruppen prüfen `mktemp -d` nicht auf Fehlschlag
+
+- **Wo:** `scripts/checks/tests/factory-lock-113-tests.sh:23`, verifiziert am 2027-01-01; dieselbe Zuweisung ohne Fehlerzweig steht auch in anderen Testgruppen und in `run-tests.sh`.
+- **Was:** Scheitert `mktemp`, ist die Variable leer und Folgepfade zeigen auf `/…` (hier `/bin/gh`). Normale Nutzer stoppen die Dateirechte, als root würde der Stub die Datei überschreiben. Aus dem Code abgeleitet, nicht ausgeführt.
+- **Fix:** `|| exit 2` an der Zuweisung, beim nächsten Anfassen der jeweiligen Datei. Eine Zeile je Stelle.
+- **Herkunft:** `/security-review` zu Task 113 (Hinweis).

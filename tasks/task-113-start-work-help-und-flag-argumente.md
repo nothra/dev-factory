@@ -4,10 +4,10 @@
 - [x] In Bearbeitung
 - [x] Review bestanden
 - [x] Tests vollständig
-- [ ] Security-Review bestanden
+- [x] Security-Review bestanden
 - [x] Refactoring abgeschlossen
-- [ ] Codify ausgeführt
-- [ ] Fertig / PR erstellt
+- [x] Codify ausgeführt
+- [x] Fertig / PR erstellt
 
 ## Beschreibung
 `start-work.sh` gibt bei `--help`/`-h` an jeder Argument-Position nur die Hilfe aus (Exit 0) und lehnt eine mit `-`
@@ -71,7 +71,10 @@ Keine – beide Fragen sind entschieden (Spec → „Offene Fragen").
 - Tests: Sub-Agent factory-test
 
 ## Codify-Notizen
-<!-- Wird durch /codify befüllt – Learnings dieser Task -->
+Keine neue Regel oder Lesson; offene Nitpicks als Kleinfunde abgelegt. Report: `tasks/codify-113.md`.
+
+## Abschluss-Notizen
+PR-Shepherd 2027-01-01: Gates grün – Draft wird nach diesem Commit aufgelöst und der Merge angefordert.
 
 ---
 Branch: `fix/113-start-work-help-und-flag-argumente`
