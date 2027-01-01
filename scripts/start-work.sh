@@ -4,6 +4,7 @@
 # Verwendung: bash scripts/start-work.sh <task-id> <kurzbeschreibung> [branch-typ]
 # Beispiel:   bash scripts/start-work.sh 42 user-login-implementieren
 #             bash scripts/start-work.sh 43 npm-deps-aktualisieren chore
+# Hilfe:      bash scripts/start-work.sh --help   (oder -h, an jeder Position; legt nichts an)
 #
 # branch-typ (optional, Standard: feature): bestimmt Branch-Präfix und
 # leitet den Conventional-Commits-Typ des PR-Titels ab.
@@ -156,12 +157,17 @@ mirror_copy_files() {
 #   ID-Modus           : start-work.sh <issue-id> <kurzbeschreibung> [branch-typ]
 #                        erstes Argument numerisch → bestehendes Issue #<id> (wird validiert).
 
-usage() {
-  echo -e "${RED}Fehler:${NC} $1"
+print_help() {
   echo "Verwendung:"
   echo "  bash scripts/start-work.sh <kurzbeschreibung> [branch-typ]             # Issue-first (empfohlen)"
   echo "  bash scripts/start-work.sh <issue-id> <kurzbeschreibung> [branch-typ]  # bestehendes Issue"
   echo "branch-typ: feature (Standard), fix, improvement, hotfix, chore, docs, test, refactor"
+}
+
+# Die Meldung geht als %s hinaus, nie durch 'echo -e': sie kann ein abgelehntes Argument wörtlich enthalten.
+usage() {
+  printf '%b %s\n' "${RED}Fehler:${NC}" "$1"
+  print_help
   exit 1
 }
 
@@ -187,6 +193,11 @@ validate_aspect_labels() {
   echo "  Ein projekteigenes Label gehört nach labels.aspects_extra in factory.config.yml."
   exit 1
 }
+
+# Hilfe vor jeder anderen Auswertung: --help/-h gewinnt an jeder Position, auch neben einem Argumentfehler (#113).
+for arg in "$@"; do
+  case "$arg" in --help|-h) print_help; exit 0 ;; esac
+done
 
 # Optionale Aspekt-Labels (CSV) vor der Positions-Auswertung herauslösen. --labels a,b
 # oder --labels=a,b; Default aus FACTORY_ASPECT_LABELS. Der Rest bleibt positional.
@@ -220,6 +231,9 @@ else
   BRANCH_TYPE="${2:-feature}"
   TASK_ID=""   # wird aus der Issue-Nummer abgeleitet
 fi
+
+# Eine vertippte Option würde sonst als Beschreibung gelesen und legte Issue, Worktree und Draft-PR an (#113).
+[[ "$RAW_DESC" != -* ]] || usage "Ungültige Beschreibung '${RAW_DESC}' – sie darf nicht mit '-' beginnen"
 
 TASK_DESC=$(echo "$RAW_DESC" | tr '[:upper:]' '[:lower:]' | tr ' ' '-' | tr -cd '[:alnum:]-')
 
