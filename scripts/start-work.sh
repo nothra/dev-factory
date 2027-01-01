@@ -165,7 +165,7 @@ print_help() {
 }
 
 # Die Meldung geht als %s hinaus, nie durch 'echo -e': sie kann ein abgelehntes Argument wörtlich enthalten.
-usage() {
+usage_error() {
   printf '%b %s\n' "${RED}Fehler:${NC}" "$1"
   print_help
   exit 1
@@ -205,7 +205,7 @@ ASPECT_LABELS="${FACTORY_ASPECT_LABELS:-}"
 _args=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --labels)   [[ $# -ge 2 ]] || usage "--labels erwartet einen Wert (CSV, z. B. security,test)"
+    --labels)   [[ $# -ge 2 ]] || usage_error "--labels erwartet einen Wert (CSV, z. B. security,test)"
                 ASPECT_LABELS="$2"; shift 2 ;;
     --labels=*) ASPECT_LABELS="${1#--labels=}"; shift ;;
     *)          _args+=("$1"); shift ;;
@@ -217,11 +217,11 @@ set -- ${_args[@]+"${_args[@]}"}
 # wird die Config dafür nicht gelesen.
 [ -z "$ASPECT_LABELS" ] || validate_aspect_labels "$ASPECT_LABELS"
 
-[[ $# -ge 1 ]] || usage "Beschreibung (oder Issue-ID + Beschreibung) erforderlich"
+[[ $# -ge 1 ]] || usage_error "Beschreibung (oder Issue-ID + Beschreibung) erforderlich"
 
 if [[ "$1" =~ ^[0-9]+$ ]]; then
   ISSUE_MODE="existing"
-  [[ $# -ge 2 ]] || usage "Im ID-Modus ist eine Beschreibung erforderlich"
+  [[ $# -ge 2 ]] || usage_error "Im ID-Modus ist eine Beschreibung erforderlich"
   TASK_ID="$1"
   RAW_DESC="$2"
   BRANCH_TYPE="${3:-feature}"
@@ -233,7 +233,7 @@ else
 fi
 
 # Eine vertippte Option würde sonst als Beschreibung gelesen und legte Issue, Worktree und Draft-PR an (#113).
-[[ "$RAW_DESC" != -* ]] || usage "Ungültige Beschreibung '${RAW_DESC}' – sie darf nicht mit '-' beginnen"
+[[ "$RAW_DESC" != -* ]] || usage_error "Ungültige Beschreibung '${RAW_DESC}' – sie darf nicht mit '-' beginnen"
 
 TASK_DESC=$(echo "$RAW_DESC" | tr '[:upper:]' '[:lower:]' | tr ' ' '-' | tr -cd '[:alnum:]-')
 

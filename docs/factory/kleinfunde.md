@@ -548,7 +548,7 @@
 
 - **Wo:** `scripts/start-work.sh:191` (`validate_aspect_labels`), verifiziert am 2027-01-01.
 - **Was:** Backslash-Folgen im Label werden interpretiert, `\c` schneidet den Rest der Zeile ab. Nur die Meldung ist verstümmelt; der Abbruch mit Exit 1 bleibt.
-- **Fix:** `printf '%b %s\n'` wie in `usage()`, dazu ein Testfall mit `\c`. Etwa vier Zeilen.
+- **Fix:** `printf '%b %s\n'` wie in `usage_error()`, dazu ein Testfall mit `\c`. Etwa vier Zeilen.
 - **Herkunft:** `/review` zu Task 113 (Perspektiven logik und architektur; Out-of-Scope, die Spec nimmt die Label-Prüfung aus).
 
 ### `start-work.sh` führt die Liste der Branch-Typen dreimal

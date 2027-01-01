@@ -146,32 +146,39 @@ for arg_113 in - --; do
 done
 assert_no_problems_113 "$(reject_problems_113 "$SW_113" '-x\c' 113 '-x\c' fix)" 'AK6: ID-Modus, Beschreibung -x\c wird wörtlich abgelehnt'
 
-# Die Fehlerfälle, die schon vorher über usage() liefen, behalten Meldung, Exit 1 und Aufrufformen.
+# Die Fehlerfälle, die schon vorher über usage_error() liefen, behalten Meldung, Exit 1 und Aufrufformen.
 assert_no_problems_113 "$(error_problems_113 "$SW_113" 'Beschreibung (oder Issue-ID + Beschreibung) erforderlich')" "Aufruf ohne Argument bleibt ein Fehler"
 assert_no_problems_113 "$(error_problems_113 "$SW_113" 'Im ID-Modus ist eine Beschreibung erforderlich' 113)" "ID-Modus ohne Beschreibung bleibt ein Fehler"
 assert_no_problems_113 "$(error_problems_113 "$SW_113" '--labels erwartet einen Wert' demo --labels)" "--labels ohne Wert bleibt ein Fehler"
 
-# assert_created_113 <beschreibung> <branch> <erwartete gh-argumente oder ""> <arg…> – der Lauf legt Worktree und Task-Datei an
+# assert_created_113 <beschreibung> <branch> <arg…> – der Lauf legt Worktree und Task-Datei an
 assert_created_113() {
-  local what="#113 $1" branch="$2" gh_args="$3"; shift 3
+  local what="#113 $1" branch="$2"; shift 2
   run_113 "$SW_113" "$@"
   assert_exit 0 "$RC_113" "$what → exit 0"
   assert_true "$([ -f "$WT_113/${branch/\//-}/tasks/task-${branch#*/}.md" ]; echo $?)" "$what: Worktree und Task-Datei angelegt"
-  [ -z "$gh_args" ] || assert_contains_286 "$(cat "$GH_LOG_113")" "$gh_args" "$what: gh erhält '$gh_args'"
 }
-assert_created_113 "AK7: 'user-login'" feature/901-user-login "" user-login
+# assert_gh_received_113 <beschreibung> <gh-argumente> – prüft den gh-Aufruf des letzten Laufs
+assert_gh_received_113() { assert_contains_286 "$(cat "$GH_LOG_113")" "$2" "#113 $1: gh erhält '$2'"; }
+
+assert_created_113 "AK7: 'user-login'" feature/901-user-login user-login
 # Gegenprobe zu untouched_problems_113: die Marke entsteht, sobald ein Lauf den Preflight erreicht.
 assert_true "$([ -e "$PREFLIGHT_MARK_113" ]; echo $?)" "#113 (Kontrolle): ein gültiger Lauf führt den Fixture-Preflight aus"
-assert_created_113 "AK7: '--help' im Inneren" feature/901-start-work---help-behandeln "" "start-work --help behandeln"
+assert_created_113 "AK7: '--help' im Inneren" feature/901-start-work---help-behandeln "start-work --help behandeln"
 
 # AK8: Aspekt-Labels werden gegen die Config geprüft, das braucht yq (ADR-009).
 if [ "$HAS_YQ" = 1 ]; then
   LABEL_ARGS_113='--label security --label test'
-  assert_created_113 "AK8: --labels a,b vorn" fix/901-lbl-a "$LABEL_ARGS_113" --labels security,test lbl-a fix
-  assert_created_113 "AK8: --labels a,b hinten" fix/901-lbl-b "$LABEL_ARGS_113" lbl-b fix --labels security,test
-  assert_created_113 "AK8: --labels=a,b vorn" fix/901-lbl-c "$LABEL_ARGS_113" --labels=security,test lbl-c fix
-  assert_created_113 "AK8: --labels=a,b hinten" fix/901-lbl-d "$LABEL_ARGS_113" lbl-d fix --labels=security,test
-  assert_created_113 "AK8: --labels im ID-Modus" feature/113-lbl-e "issue view 113" --labels security 113 lbl-e
+  assert_created_113 "AK8: --labels a,b vorn" fix/901-lbl-a --labels security,test lbl-a fix
+  assert_gh_received_113 "AK8: --labels a,b vorn" "$LABEL_ARGS_113"
+  assert_created_113 "AK8: --labels a,b hinten" fix/901-lbl-b lbl-b fix --labels security,test
+  assert_gh_received_113 "AK8: --labels a,b hinten" "$LABEL_ARGS_113"
+  assert_created_113 "AK8: --labels=a,b vorn" fix/901-lbl-c --labels=security,test lbl-c fix
+  assert_gh_received_113 "AK8: --labels=a,b vorn" "$LABEL_ARGS_113"
+  assert_created_113 "AK8: --labels=a,b hinten" fix/901-lbl-d lbl-d fix --labels=security,test
+  assert_gh_received_113 "AK8: --labels=a,b hinten" "$LABEL_ARGS_113"
+  assert_created_113 "AK8: --labels im ID-Modus" feature/113-lbl-e --labels security 113 lbl-e
+  assert_gh_received_113 "AK8: --labels im ID-Modus" "issue view 113"
   # Beschreibung = Positionsargument nach dem Herauslösen von --labels (Spec → „Begriffe").
   assert_no_problems_113 "$(reject_problems_113 "$SW_113" --force --labels security --force)" "AK5: Ablehnung auch hinter --labels a"
   assert_no_problems_113 "$(reject_problems_113 "$SW_113" --force --labels=security,test 113 --force)" "AK6: Ablehnung auch hinter --labels=a,b"

@@ -1646,13 +1646,13 @@ LOG_ENV="$TMP_SW/gh-env.log"; : > "$LOG_ENV"
 grep -q -- '--label security' "$LOG_ENV"
 assert_true "$?" "#82: FACTORY_ASPECT_LABELS reicht Aspekt-Labels an den Seam durch"
 
-# nothra/tch-gastro-services#82 (F2-Regression): --labels als letztes Argument ohne Wert → klare usage()-Meldung + exit 1,
+# nothra/tch-gastro-services#82 (F2-Regression): --labels als letztes Argument ohne Wert → klare usage_error()-Meldung + exit 1,
 # kein wortloser Abbruch durch 'shift 2' unter set -e.
 asp_err=$( cd "$REPO_SW" && PATH="$TMP_SW/bin:$PATH" FACTORY_DIR="$REPO_SW" FACTORY_REPO="acme/demo" \
   bash "$SW" "meine beschreibung" --labels 2>&1 ); asp_rc=$?
 assert_exit 1 "$asp_rc" "#82: start-work --labels ohne Wert → exit 1 (kein wortloser set-e-Abbruch)"
 grep_in "$asp_err" -q -- '--labels erwartet einen Wert'
-assert_true "$?" "#82: start-work --labels ohne Wert nennt die usage()-Ursache"
+assert_true "$?" "#82: start-work --labels ohne Wert nennt die usage_error()-Ursache"
 
 # ─── Factory-Issue #124: start-work.sh lehnt Aspekt-Labels außerhalb labels.aspects ∪ labels.aspects_extra ab ─────────
 # Factory-ADR-063 Nachtrag 2026-12-13 (E73). Eigene Config der Fixture (uncommittet, am Blockende zurückgesetzt):

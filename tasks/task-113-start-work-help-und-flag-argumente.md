@@ -5,7 +5,7 @@
 - [x] Review bestanden
 - [x] Tests vollständig
 - [ ] Security-Review bestanden
-- [ ] Refactoring abgeschlossen
+- [x] Refactoring abgeschlossen
 - [ ] Codify ausgeführt
 - [ ] Fertig / PR erstellt
 
@@ -47,7 +47,7 @@ Spec: `docs/specs/spec-113-start-work-help-und-flag-argumente.md`
   `validate_aspect_labels` laufen vor der Positions-Auswertung (relevant für AK3).
 - `usage()` gibt die Meldung per `echo -e` aus – Backslash-Folgen im Argument würden interpretiert (Fehlerszenario 2).
 - **Umsetzung (2027-01-01):** Die Punkte oben beschreiben den Stand davor. Die Hilfe-Erkennung läuft jetzt als eigene
-  Schleife vor `--labels`; `usage()` gibt die Meldung per `printf %s` wörtlich aus.
+  Schleife vor `--labels`; `usage_error()` (bis zum Refactoring `usage()`) gibt die Meldung per `printf %s` wörtlich aus.
 - Tests als eigene Gruppe `scripts/checks/tests/factory-lock-113-tests.sh` (59 Assertions, die Suite nimmt sie per Glob
   auf) statt direkt in `run-tests.sh`. Der Rot-Beleg sind die beiden Mutanten aus AK9.
 - `--labels --help` zeigt die Hilfe (AK3). `--help` ist damit auch als Label-Wert nicht möglich; die Config kennt kein
@@ -58,6 +58,14 @@ Keine – beide Fragen sind entschieden (Spec → „Offene Fragen").
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
+
+## Refactoring
+- `usage()` heißt jetzt `usage_error()`: Die Funktion meldet einen Fehler und endet mit Exit 1, die reine Hilfe ist
+  `print_help`. Kommentare, Testnamen und der Eintrag in `kleinfunde.md` sind nachgezogen.
+- Testgruppe #113: Die `gh`-Prüfung ist eine eigene Assertion (`assert_gh_received_113`) statt eines optionalen
+  Parameters von `assert_created_113`.
+- Nicht geändert, weil es Verhalten ändern würde: `echo -e` in der Branch-Typ-Meldung und die Optionen in `print_help`
+  (beide Nitpicks in `tasks/review-113.md`).
 
 ## Testunabhängigkeit
 - Tests: Sub-Agent factory-test
