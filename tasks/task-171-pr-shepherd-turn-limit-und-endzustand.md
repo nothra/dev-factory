@@ -10,17 +10,28 @@
 - [ ] Fertig / PR erstellt
 
 ## Beschreibung
-<!-- Was soll implementiert werden? -->
+Scheitert `/pr-shepherd` in der Pipeline am Turn-Limit, obwohl der PR gemergt oder Auto-Merge eingeschaltet ist, soll der Schritt
+als Erfolg zählen. Dazu steigt das Limit von 8 auf 30, ein Interrupt stoppt sofort, und der Skill-Text vermeidet vergeudete Turns.
+
+Spec: `docs/specs/spec-171-pr-shepherd-turn-limit-und-endzustand.md`
 
 ## Akzeptanzkriterien
-<!-- Von /requirements befüllt oder manuell eingeben -->
-- [ ] GIVEN ... WHEN ... THEN ...
+Wortlaut (GIVEN/WHEN/THEN) in der Spec.
+
+- [ ] AK1: Endzustand erreicht
+- [ ] AK2: auch im letzten Versuch
+- [ ] AK3: Endzustand nicht erreicht
+- [ ] AK4: Interrupt hat Vorrang
+- [ ] AK5: Hinweis zum Fortsetzen
+- [ ] AK6: andere Skills unverändert
+- [ ] AK7: Turn-Limit 30
+- [ ] AK8: Skill-Regeln
 
 ## Technische Notizen
-<!-- Von /architecture befüllt oder eigene Notizen -->
+Kein ADR-Trigger; Nachtrag in Factory-ADR-040 genügt. `.claude/commands/pr-shepherd.md` über den Patch-Workflow ändern.
 
 ## Offene Fragen
-<!-- Fragen, die noch geklärt werden müssen -->
+Keine.
 
 ## Review-Findings
 <!-- Wird durch /review befüllt -->
