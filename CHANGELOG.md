@@ -3,6 +3,14 @@
 Format: ein Abschnitt je Version (`## vX.Y.Z – <Datum>`), neueste oben. Ein Abschnitt zum Tag ist
 Voraussetzung für das Release (Factory-ADR-063 D6).
 
+## Unreleased
+
+### Behoben
+
+- **`start-work.sh --help` legt nichts mehr an (#113):** `--help` und `-h` geben an jeder Position nur die Hilfe aus
+  (Exit 0). Eine mit `-` beginnende Beschreibung, etwa eine vertippte Option, lehnt das Skript in beiden Modi ab (Exit 1),
+  statt Issue, Worktree und Draft-PR anzulegen. **Für Konsumenten zu tun:** nichts.
+
 ## v0.14.0 – 2026-12-29
 
 Bündelt alles seit v0.13.0 (#94, #117, #118, #156, #157, #158, #164). Die Pipeline meldet den Stand zwischen den
