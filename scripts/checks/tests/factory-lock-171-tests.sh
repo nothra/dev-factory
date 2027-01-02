@@ -28,7 +28,8 @@ echo ""
 echo "Factory-Issue #171: Skill-Regeln und Doku:"
 
 # AK171.8 – Endzustand der Live-Datei, nicht des Patches (Lesson nothra/tch-gastro-services#212)
-SHEPHERD_171="$(flat_286 "$FACTORY_ROOT_171/.claude/commands/pr-shepherd.md")"
+SKILL_FILE_171="$FACTORY_ROOT_171/.claude/commands/pr-shepherd.md"
+SHEPHERD_171="$(flat_286 "$SKILL_FILE_171")"
 assert_contains_286 "$SHEPHERD_171" 'Nur die hier dokumentierten Befehle nutzen' "#171 AK8a: nur dokumentierte Befehle"
 # shellcheck disable=SC2016 # Backticks sind wörtlicher Skill-Text
 assert_contains_286 "$SHEPHERD_171" 'Nicht beobachtend auf die CI warten, außer über `scripts/checks/pr-check-wait.sh`' \
@@ -38,6 +39,36 @@ assert_contains_286 "$SHEPHERD_171" 'Einen abgelehnten Befehl nicht in Varianten
 # shellcheck disable=SC2016 # wie oben
 assert_contains_286 "$SHEPHERD_171" 'Nach bestandenem `final-state-check.sh` berichten und beenden, nicht auf die CI von `main` warten' \
   "#171 AK8c: nach dem Nachweis berichten und beenden"
+# shellcheck disable=SC2016 # wie oben
+assert_contains_286 "$SHEPHERD_171" 'Review-Kommentare liest `gh pr view --comments`, den Link zum roten Lauf nennt `gh pr checks`' \
+  "#171 AK8a: Befehle für Review-Kommentare und roten Lauf sind dokumentiert"
+
+# interrupt_calls_171 <skill-datei> – je ausformuliertem raise-interrupt.sh-Aufruf eine Zeile, Fortsetzungszeilen verbunden
+interrupt_calls_171() {
+  awk '{ sub(/^[ \t]+/, ""); line = line $0 } sub(/\\$/, "", line) { next } { print line; line = "" }' "$1" \
+    | grep -oE 'bash scripts/raise-interrupt\.sh \$ARGUMENTS .*'
+}
+
+# AK171.5 – die Aufrufe des Skills wirklich ausführen: ohne eigene Aktion empfiehlt der Default von raise-interrupt.sh
+# einen neuen Pipeline-Lauf und widerspricht dem Hinweis zum Fortsetzen.
+mkdir -p "$TMP_171/calls"
+call_count_171=0
+while IFS= read -r call_171; do
+  call_count_171=$((call_count_171 + 1))
+  (cd "$FACTORY_ROOT_171" && FACTORY_DIR="$TMP_171/calls" FINAL_STATE="Testgrund" \
+    bash -c "${call_171//\$ARGUMENTS/171}") >/dev/null 2>&1 </dev/null
+  action_171="$(grep '^Aktion:' "$TMP_171/calls/tasks/INTERRUPT-171.md" 2>/dev/null)"
+  rm -f "$TMP_171/calls/tasks/INTERRUPT-171.md"
+  type_171="$(cut -d' ' -f4 <<< "$call_171")"
+  assert_contains_286 "$action_171" 'dann /pr-shepherd 171 ausführen' \
+    "#171 AK5: Aufruf $call_count_171 im Skill ($type_171) nennt das Fortsetzen als Aktion"
+  assert_absent "$action_171" 'Pipeline neu starten' \
+    "#171 AK5: Aufruf $call_count_171 im Skill ($type_171) verlangt keinen neuen Pipeline-Lauf"
+done < <(interrupt_calls_171 "$SKILL_FILE_171")
+assert_true "$([ "$call_count_171" -ge 7 ]; echo $?)" \
+  "#171 AK5: alle Interrupt-Aufrufe des Skills geprüft (gefunden: $call_count_171)"
+assert_contains_286 "$SHEPHERD_171" 'Jeder Interrupt nennt als viertes Argument die Aktion des Menschen' \
+  "#171 AK5: die Regel gilt auch für nur beschriebene Aufrufe (PUSH_GATE_BLOCKED, abgelehnter Befehl)"
 
 assert_contains_286 "$(flat_286 "$FACTORY_ROOT_171/docs/factory/OPERATING.md")" \
   'kein neuer Pipeline-Lauf nötig' "#171 AK5: OPERATING.md beschreibt das Fortsetzen ohne neuen Pipeline-Lauf"
@@ -63,9 +94,9 @@ AUTO_171='false\tOPEN\ttrue'
 MERGED_171='false\tMERGED\tfalse'
 
 # mk_repo_171 – Wegwerf-Repo mit gepushtem Stand. Der claude-Stub zählt die Aufrufe des Skills STUB_FAIL_171, scheitert dort mit
-# Exit 1 und signalisiert mit STUB_INTERRUPT_171=1 vorher einen Interrupt; STUB_RC_171 überschreibt den Exit-Code. Der gh-Stub
-# meldet ab dem STUB_REACHED_AT_171-ten dieser Aufrufe STUB_PR_171, vorher einen offenen PR ohne Auto-Merge; STUB_GH_RC_171
-# lässt ihn scheitern.
+# Exit 1 und signalisiert mit STUB_INTERRUPT_171=1 vorher einen Interrupt; STUB_RC_171 überschreibt den Exit-Code,
+# STUB_DIRTY_171=1 hinterlässt eine uncommittete Änderung. Der gh-Stub meldet ab dem STUB_REACHED_AT_171-ten dieser Aufrufe
+# STUB_PR_171, vorher einen offenen PR ohne Auto-Merge; STUB_GH_RC_171 lässt ihn scheitern.
 mk_repo_171() {
   scaffold_310 "$REPO_171" 171
   printf '# SKILL-pr-shepherd mock\n' > "$REPO_171/.claude/commands/pr-shepherd.md"
@@ -140,7 +171,7 @@ assert_exit 0 "$RC_171" "#171 AK2: Endzustand nach Versuch 3 zählt als Erfolg"
 assert_calls_171 3 "#171 AK2: die Versuche 1 und 2 wurden wiederholt"
 assert_contains_286 "$OUT_171" "$TOLERATED_171" "#171 AK2: die Ausgabe nennt den tolerierten Abbruch"
 
-# AK171.3/.5 – nicht erreicht: <lage>|<grund>|<pr-zustand>|<env>
+# AK171.3/.5 – nicht erreicht: <lage>|<grund>|<pr-zustand>|<env>; STUB_RC_171=1 ist der Default und füllt nur das Feld
 not_reached_171=(
   "offen ohne Auto-Merge|PR weder gemergt noch Auto-Merge scharfgeschaltet|$OPEN_171|STUB_RC_171=1"
   "gh nicht erreichbar|PR-Zustand nicht verifizierbar|$MERGED_171|STUB_GH_RC_171=1"
@@ -179,6 +210,8 @@ assert_calls_171 3 "#171 AK6: /refactor behält drei Versuche"
 assert_absent "$OUT_171" "$TOLERATED_171" "#171 AK6: kein tolerierter Abbruch bei /refactor"
 assert_absent "$OUT_171" "$NO_RERUN_171" "#171 AK6: kein Hinweis zum Fortsetzen bei /refactor"
 run_171 "$MERGED_171" STUB_FAIL_171=refactor STUB_INTERRUPT_171=1 STUB_RC_171=0
+assert_calls_171 1 "#171 AK6: der Interrupt in /refactor stoppt nach dem ersten Versuch"
+assert_contains_286 "$OUT_171" '[INTERRUPT] CI_FAILURE' "#171 AK6: der Interrupt in /refactor wurde ausgelöst"
 assert_absent "$OUT_171" "$NO_RERUN_171" "#171 AK6: kein Hinweis zum Fortsetzen beim Interrupt in /refactor"
 
 # AK171.7 – Limit aus den Defaults, MAX_TURNS sticht

@@ -43,7 +43,8 @@ Für jeden offenen Kommentar:
 3. Wenn widersprüchlich oder unklar:
    ```bash
    bash scripts/raise-interrupt.sh $ARGUMENTS REVIEW_CONFLICT \
-     "Widersprüchliche Review-Kommentare: [Kommentar A] vs [Kommentar B]"
+     "Widersprüchliche Review-Kommentare: [Kommentar A] vs [Kommentar B]" \
+     "Widerspruch im Review klären, dann /pr-shepherd $ARGUMENTS ausführen"
    ```
    → Pipeline stoppt deterministisch. Kein stilles Weiterlaufen.
 
@@ -60,7 +61,8 @@ gh pr update-branch   # führt den aktuellen main GitHub-seitig in den PR-Branch
 Bei Merge-Konflikt (Rebase nicht automatisch möglich):
 ```bash
 bash scripts/raise-interrupt.sh $ARGUMENTS MERGE_CONFLICT \
-  "Rebase-Konflikt in [Datei(en)] – manuelles Eingreifen nötig"
+  "Rebase-Konflikt in [Datei(en)] – manuelles Eingreifen nötig" \
+  "Konflikt lokal auflösen und pushen, dann /pr-shepherd $ARGUMENTS ausführen"
 ```
 
 ### Schritt 4: CI-Status prüfen
@@ -77,7 +79,8 @@ gh pr checks   # Status der CI-Checks des PRs (oder: gh run list)
 - **Rot (echter Fehler):**
   ```bash
   bash scripts/raise-interrupt.sh $ARGUMENTS CI_FAILURE \
-    "CI rot nach Re-Run – Log-Auszug: [Fehlermeldung]"
+    "CI rot nach Re-Run – [Check und Link aus gh pr checks]" \
+    "Ursache des CI-Fehlers beheben und pushen, dann /pr-shepherd $ARGUMENTS ausführen"
   ```
 
 ### Schritt 5: Approval-Status prüfen
@@ -90,7 +93,8 @@ gh pr view --json reviewDecision
 - Wenn Approval aussteht:
   ```bash
   bash scripts/raise-interrupt.sh $ARGUMENTS APPROVAL_PENDING \
-    "Approval von [Reviewer] steht noch aus"
+    "Approval von [Reviewer] steht noch aus" \
+    "Approval einholen, dann /pr-shepherd $ARGUMENTS ausführen"
   ```
 
 ### Schritt 5b: Draft-Status – erst in Schritt 6.4
@@ -118,7 +122,8 @@ neuen PR änderbar (Direkt-Commit auf `main` ist verboten). Vorfall: nothra/tch-
    gesetzten Haken uncommittet zurück, der Interrupt-Text sagt das:
    ```bash
    bash scripts/checks/task-checkboxes-check.sh || bash scripts/raise-interrupt.sh $ARGUMENTS INCOMPLETE_OUTCOME \
-     "Merge-Gate rot: offene Checkboxen in der Task-Datei (Haken und Notiz aus 6.1 noch uncommittet)"
+     "Merge-Gate rot: offene Checkboxen in der Task-Datei (Haken und Notiz aus 6.1 noch uncommittet)" \
+     "Offene Checkbox abhaken oder als eigene Task erfassen, Task-Datei committen, dann /pr-shepherd $ARGUMENTS ausführen"
    ```
 3. Abschlussnotiz committen **und** pushen (Feature-Branch, *vor* dem Merge) – über den
    Commit/Push-Seam, nicht über rohes `git commit`/`git push` (ADR-019):
@@ -134,7 +139,8 @@ neuen PR änderbar (Direkt-Commit auf `main` ist verboten). Vorfall: nothra/tch-
      gh pr ready            # Draft → ready for review, bevor Auto-Merge aktiviert wird
    fi
    bash scripts/checks/pr-check-wait.sh task-checkboxes || bash scripts/raise-interrupt.sh $ARGUMENTS CI_FAILURE \
-     "Merge-Gate task-checkboxes nicht bestanden oder nicht gelaufen"
+     "Merge-Gate task-checkboxes nicht bestanden oder nicht gelaufen" \
+     "Check task-checkboxes im PR prüfen und Ursache beheben, dann /pr-shepherd $ARGUMENTS ausführen"
    ```
 5. **Erst dann** den Merge freigeben. Merge-Modus nach PR-Zustand wählen (ADR-030):
    `--auto` lehnt GitHub bei einem **bereits mergebaren** PR (`mergeStateStatus: CLEAN`)
@@ -154,7 +160,8 @@ neuen PR änderbar (Direkt-Commit auf `main` ist verboten). Vorfall: nothra/tch-
    melden, sondern eskalieren:
    ```bash
    FINAL_STATE="$(bash scripts/checks/final-state-check.sh)" || \
-     bash scripts/raise-interrupt.sh $ARGUMENTS INCOMPLETE_OUTCOME "Endzustand nicht erreicht: $FINAL_STATE"
+     bash scripts/raise-interrupt.sh $ARGUMENTS INCOMPLETE_OUTCOME "Endzustand nicht erreicht: $FINAL_STATE" \
+       "Genannten Grund beheben, dann /pr-shepherd $ARGUMENTS ausführen"
    ```
 
 ## Regeln
@@ -165,9 +172,13 @@ neuen PR änderbar (Direkt-Commit auf `main` ist verboten). Vorfall: nothra/tch-
 - Widersprüchliche Review-Kommentare immer zu einem Interrupt eskalieren
 - **Turns sparen (#171):**
   - Nur die hier dokumentierten Befehle nutzen; andere sind im automatischen Lauf oft nicht freigegeben.
+    Review-Kommentare liest `gh pr view --comments`, den Link zum roten Lauf nennt `gh pr checks`.
   - Nicht beobachtend auf die CI warten, außer über `scripts/checks/pr-check-wait.sh` (Schritt 6.4).
   - Einen abgelehnten Befehl nicht in Varianten wiederholen. Geht es ohne ihn nicht weiter: `scripts/raise-interrupt.sh`.
   - Nach bestandenem `final-state-check.sh` berichten und beenden, nicht auf die CI von `main` warten.
+- **Jeder Interrupt nennt als viertes Argument die Aktion des Menschen**, endend auf „dann /pr-shepherd $ARGUMENTS
+  ausführen" – auch wo der Aufruf hier nur beschrieben ist. Ohne sie empfiehlt `raise-interrupt.sh` einen neuen
+  Pipeline-Lauf, der nach einem Stopp in diesem Skill nicht nötig ist (#171).
 - **Unter `FACTORY_RUN_MODE=AUTOMATIC` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
   stellen.** Jeder nicht autonom auflösbare Blocker wird über `scripts/raise-interrupt.sh`
   eskaliert (deterministischer Stopp, ADR-004). Auf eine Antwort zu warten, die niemand gibt,

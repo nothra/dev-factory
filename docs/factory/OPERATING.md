@@ -120,8 +120,8 @@ flowchart TD
 In jedem Schritt hält der Lauf außerdem mit Exit 1, wenn ein Agent einen Interrupt auslöst
 ([Abschnitt 3](#3-interrupts--wenn-die-pipeline-hält)) oder ein Skill dreimal scheitert. Ein gescheiterter
 `/pr-shepherd`-Versuch zählt als Erfolg, wenn der PR schon gemergt oder Auto-Merge eingeschaltet ist und der Arbeitsbaum
-sauber ist (Factory-ADR-040). Am Ende prüft das Skript, ob alles committet und gepusht ist; auch hier endet ein Fehler mit Exit 1. Der Circuit Breaker greift standardmäßig beim dritten
-`NEEDS_REWORK`; `MAX_REVIEW_ITERATIONS` ändert die Grenze.
+sauber ist (Factory-ADR-040). Am Ende prüft das Skript, ob alles committet und gepusht ist; auch hier endet ein Fehler mit
+Exit 1. Der Circuit Breaker greift standardmäßig beim dritten `NEEDS_REWORK`; `MAX_REVIEW_ITERATIONS` ändert die Grenze.
 
 Die Pipeline nimmt beim Anhalten nichts zurück. Der Mensch behebt die Ursache und startet neu; der neue Lauf beginnt wieder
 bei Schritt 1. Nur nach einem Stopp in `/pr-shepherd` genügt dieser Skill allein
@@ -476,7 +476,9 @@ Sentinel wird beim nächsten Lauf im Preflight entfernt, dann Pipeline neu start
 
 **Ausnahme `/pr-shepherd` (#171):** Stoppt der Lauf dort, durch einen Interrupt oder nach drei gescheiterten Versuchen, ist
 kein neuer Pipeline-Lauf nötig. Nach dem Beheben `/pr-shepherd <id>` in einer Claude-Session ausführen; „fortsetzen" in der
-Tabelle meint diesen Weg. Das liegen gebliebene Sentinel ist gitignoret und stört dabei nicht.
+Tabelle meint diesen Weg. Das liegen gebliebene Sentinel ist gitignoret und stört dabei nicht. Der
+Blocker-Eintrag in der Task-Datei und die neue Zeile in `tasks/interrupt-log.jsonl` sind dagegen uncommittete Änderungen;
+solange sie offen sind, gilt der Endzustand als nicht erreicht.
 
 | Typ | Ausgelöst von | Bedeutung | Was der Mensch tut |
 |-----|---------------|-----------|--------------------|

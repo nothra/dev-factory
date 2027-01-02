@@ -441,21 +441,20 @@ MAX_TURNS="${MAX_TURNS:-}"                          # Optional: globaler Overrid
 MAX_REVIEW_ITERATIONS="${MAX_REVIEW_ITERATIONS:-2}"  # Überschreibbar: MAX_REVIEW_ITERATIONS=3 bash scripts/run-pipeline.sh 42
 REVIEW_ITERATION=0
 
-# Stoppt die Pipeline hart, wenn für die Task ein Interrupt signalisiert wurde (ADR-004) –
-# run_skill() braucht denselben Aufruf an vier Stellen (Exit-0-Versuch, frischer Verdict nach
-# Turn-Limit, stale Verdict, gescheiterter /pr-shepherd-Versuch). Kein signalisierter Interrupt → Exit 0, Rückkehr zum Aufrufer.
+# stop_if_interrupted <task-id> <skill> – stoppt die Pipeline hart, wenn für die Task ein Interrupt signalisiert wurde
+# (ADR-004); ein Ort für alle Auswertungszweige von run_skill(). Kein signalisierter Interrupt → Rückkehr zum Aufrufer.
 stop_if_interrupted() {
   local rc=0
   bash "$FACTORY_DIR/scripts/checks/interrupt-check.sh" "$1" || rc=$?
   [ "$rc" -ne 0 ] || return 0
-  print_resume_hint "$1"
+  print_resume_hint "$1" "$2"
   exit "$rc"
 }
 
-# Weg zum Fortsetzen nach einem Stopp in /pr-shepherd (#171). Nur dort: als letzter Skill lässt er sich einzeln nachholen,
-# nach jedem früheren Schritt fehlte der Rest der Pipeline.
+# print_resume_hint <task-id> <skill> – Weg zum Fortsetzen nach einem Stopp in /pr-shepherd (#171). Nur dort: als letzter
+# Skill lässt er sich einzeln nachholen, nach jedem früheren Schritt fehlte der Rest der Pipeline.
 print_resume_hint() {
-  [ "$CURRENT_STEP" = "/pr-shepherd" ] || return 0
+  [ "$2" = "pr-shepherd" ] || return 0
   echo "  → Nach dem Beheben: /pr-shepherd $1 in einer Claude-Session ausführen – kein neuer Pipeline-Lauf nötig."
 }
 
@@ -564,7 +563,7 @@ run_skill() {
     # entfiele. Im Exit-0-Pfad lief diese Prüfung auch vor nothra/tch-gastro-services#312 schon – nur eben erst hinter
     # einem bedingungslosen `return 0`, das es jetzt nicht mehr gibt.
     if [ "$rc" -eq 0 ]; then
-      stop_if_interrupted "$task_id"
+      stop_if_interrupted "$task_id" "$skill"
     fi
 
     # Report-Guard (ADR-019 §4): Für die zwei report-erzeugenden Skills zählt allein das
@@ -587,7 +586,7 @@ run_skill() {
         else
           echo -e "${GREEN}✓${NC} /${skill} abgeschlossen (Verdict '${verdict}' – Report in diesem Aufruf geschrieben, Turn-Limit toleriert)"
           # Auch hier: ein signalisierter Interrupt stoppt hart (kein stiller Übergang).
-          stop_if_interrupted "$task_id"
+          stop_if_interrupted "$task_id" "$skill"
         fi
         return 0
       fi
@@ -599,7 +598,7 @@ run_skill() {
         # Zeile folgten zwei weitere Heavy-Versuche desselben Skills, und der Blocker-Eintrag in
         # der Task-Datei entfiele (nothra/tch-gastro-services#310 Review-Runde-2-Nitpick). Im Exit-0-Fall hat die Prüfung
         # oben bereits gegriffen; hier deckt sie den non-zero-Pfad ab.
-        stop_if_interrupted "$task_id"
+        stop_if_interrupted "$task_id" "$skill"
       else
         # Wortlaut deckt bewusst zwei Lagen ab: Report frisch geschrieben, aber ohne
         # auswertbaren Anker – und Report gar nicht vorhanden (non-zero Exit, das Skill kam
@@ -614,7 +613,7 @@ run_skill() {
       return 0
     elif [ "$skill" = "pr-shepherd" ]; then
       # Interrupt zuerst: der Blocker braucht einen Menschen, auch wenn der Endzustand schon erreicht ist (#171).
-      stop_if_interrupted "$task_id"
+      stop_if_interrupted "$task_id" "$skill"
       local final_state_reason
       if final_state_reason="$(shepherd_final_state)"; then
         echo -e "${GREEN}✓${NC} /${skill} abgeschlossen (Endzustand erreicht, Abbruch toleriert – Exit ${rc})"
@@ -631,7 +630,7 @@ run_skill() {
   done
 
   echo -e "${RED}✗${NC} /${skill} failed after 3 attempts."
-  print_resume_hint "$task_id"
+  print_resume_hint "$task_id" "$skill"
   exit 1
 }
 
