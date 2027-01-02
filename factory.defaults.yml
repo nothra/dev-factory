@@ -92,7 +92,7 @@ skills:
   test:            { tier: light, max_turns: 20 }  # @reason: Test-Suite vervollständigen, wenig schweres Reasoning.
   refactor:        { tier: light, max_turns: 20 }  # @reason: Clean-Code-Pass, kein neues Verhalten.
   codify:          { tier: light, max_turns: 20 }  # @reason: Learnings extrahieren; liest Reports und Lessons, bevor es schreibt. 8 riss in 15 von 22 Läufen mit Telemetrie mindestens einmal (Turns aus Input-Tokens abgeleitet), bei Task 55, 92, 94 und 66 (ohne CSV) dreimal bis zum Pipeline-Abbruch. 20 wie test/refactor; über mehrere Versuche summiert brauchten erfolgreiche Läufe bis zu 21 (#158).
-  pr-shepherd:     { tier: light, max_turns: 8 }   # @reason: PR-Lifecycle-Orchestrierung.
+  pr-shepherd:     { tier: light, max_turns: 30 }  # @reason: PR-Lifecycle-Orchestrierung. 8 riss bei Task 113 dreimal, obwohl der PR gemergt war. Die 10 Sitzungen mit mehr als 8 Turns brauchten 13 bis 25 (lokale Transkripte 2026-11-22 bis 2027-01-01); 20 hätten zwei davon gerissen (#171).
 
   # Phase-1-Skills (requirements/architecture/release-notes) tragen bewusst KEINEN eigenen
   # Eintrag: run-pipeline.sh ruft sie nie über run_skill auf (Phase 1 ist immer interaktiv),

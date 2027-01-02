@@ -186,3 +186,20 @@ unberührt und weiterhin vorgeschaltet). Details und vollständige Akzeptanzkrit
 (`evaluate_final_state()` – MERGED-Kurzschluss vor die Unpushed-Prüfung gezogen),
 `scripts/checks/tests/run-tests.sh` (nothra/tch-gastro-services#212-Block: neue Testfälle für
 MERGED+`NO_UPSTREAM` sowie Regressions-Guard für Nicht-MERGED+`NO_UPSTREAM`).
+
+## Nachtrag (2027-01-01, nothra/dev-factory#171): Endzustand zählt auch nach einem gescheiterten `/pr-shepherd`-Versuch
+
+**Kontext.** Im Lauf zu Task 113 endete `/pr-shepherd` dreimal am Turn-Limit, obwohl der PR gemergt war. `run_skill()` wertete
+nur den Exit-Code aus; die Verifikation am Pipeline-Ende wurde nie erreicht.
+
+**Entscheidung.** Scheitert ein `/pr-shepherd`-Versuch (Exit ≠ 0), prüft `run_skill()` in dieser Reihenfolge:
+
+1. Ein signalisierter Interrupt stoppt sofort (Factory-ADR-004), auch bei erreichtem Endzustand.
+2. Meldet `verify_final_state` mit PR-Invarianten den Endzustand als erreicht, zählt der Schritt als Erfolg.
+3. Sonst nennt die Ausgabe den Grund, und es bleibt bei bis zu drei Versuchen.
+
+Die Definition des Endzustands, das fail-closed-Verhalten und die Prüfung am Pipeline-Ende sind unverändert. Für andere Skills
+gilt die Regel nicht: dort sagt der PR-Zustand nichts über das Ergebnis des Schritts.
+
+**Betroffene Artefakte:** `scripts/run-pipeline.sh` (`run_skill()`, `shepherd_final_state()`),
+`scripts/checks/tests/factory-lock-171-tests.sh`.
