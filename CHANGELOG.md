@@ -10,6 +10,11 @@ Voraussetzung für das Release (Factory-ADR-063 D6).
 - **`start-work.sh --help` legt nichts mehr an (#113):** `--help` und `-h` geben an jeder Position nur die Hilfe aus
   (Exit 0). Eine mit `-` beginnende Beschreibung, etwa eine vertippte Option, lehnt das Skript in beiden Modi ab (Exit 1),
   statt Issue, Worktree und Draft-PR anzulegen. **Für Konsumenten zu tun:** nichts.
+- **`/pr-shepherd` scheitert nicht mehr am Turn-Limit, wenn der PR schon gemergt ist (#171):** Endet ein Versuch mit Fehler,
+  prüft `run-pipeline.sh` den Endzustand; ist der PR gemergt oder Auto-Merge eingeschaltet, zählt der Schritt als Erfolg. Ein
+  Interrupt stoppt sofort statt nach weiteren Versuchen, und die Ausgabe nennt `/pr-shepherd <id>` zum Fortsetzen ohne neuen
+  Pipeline-Lauf. Das Turn-Limit steigt von 8 auf 30. **Für Konsumenten zu tun:** nichts; ein eigenes
+  `skills.pr-shepherd.max_turns` in `factory.config.yml` gilt weiter.
 
 ## v0.14.0 – 2026-12-29
 

@@ -118,12 +118,14 @@ flowchart TD
 ```
 
 In jedem Schritt hält der Lauf außerdem mit Exit 1, wenn ein Agent einen Interrupt auslöst
-([Abschnitt 3](#3-interrupts--wenn-die-pipeline-hält)) oder ein Skill dreimal scheitert. Am Ende prüft das Skript, ob alles
-committet und gepusht ist; auch hier endet ein Fehler mit Exit 1. Der Circuit Breaker greift standardmäßig beim dritten
+([Abschnitt 3](#3-interrupts--wenn-die-pipeline-hält)) oder ein Skill dreimal scheitert. Ein gescheiterter
+`/pr-shepherd`-Versuch zählt als Erfolg, wenn der PR schon gemergt oder Auto-Merge eingeschaltet ist und der Arbeitsbaum
+sauber ist (Factory-ADR-040). Am Ende prüft das Skript, ob alles committet und gepusht ist; auch hier endet ein Fehler mit Exit 1. Der Circuit Breaker greift standardmäßig beim dritten
 `NEEDS_REWORK`; `MAX_REVIEW_ITERATIONS` ändert die Grenze.
 
 Die Pipeline nimmt beim Anhalten nichts zurück. Der Mensch behebt die Ursache und startet neu; der neue Lauf beginnt wieder
-bei Schritt 1.
+bei Schritt 1. Nur nach einem Stopp in `/pr-shepherd` genügt dieser Skill allein
+([Abschnitt 3](#3-interrupts--wenn-die-pipeline-hält)).
 
 ---
 
@@ -472,6 +474,10 @@ liegt beim Menschen (ADR-004). Signal = Datei `tasks/INTERRUPT-<id>.md`; Audit-S
 `tasks/interrupt-log.jsonl` (Quelle der Autonomie-Rate, ADR-006). Nach Klärung: Ursache beheben,
 Sentinel wird beim nächsten Lauf im Preflight entfernt, dann Pipeline neu starten.
 
+**Ausnahme `/pr-shepherd` (#171):** Stoppt der Lauf dort, durch einen Interrupt oder nach drei gescheiterten Versuchen, ist
+kein neuer Pipeline-Lauf nötig. Nach dem Beheben `/pr-shepherd <id>` in einer Claude-Session ausführen; „fortsetzen" in der
+Tabelle meint diesen Weg. Das liegen gebliebene Sentinel ist gitignoret und stört dabei nicht.
+
 | Typ | Ausgelöst von | Bedeutung | Was der Mensch tut |
 |-----|---------------|-----------|--------------------|
 | `ADR` | `/implement` (automatisch) | ADR-Trigger erkannt (Technologiewahl / Architekturmuster / Schnittstellen-Vertrag / irreversible Folge) | `/architecture <id>` fahren, ADR schreiben, Pipeline neu starten |
@@ -481,7 +487,7 @@ Sentinel wird beim nächsten Lauf im Preflight entfernt, dann Pipeline neu start
 | `CI_FAILURE` | `/pr-shepherd` | CI rot, nicht selbst behebbar | Ursache fixen, CI grün, fortsetzen |
 | `APPROVAL_PENDING` | `/pr-shepherd` | Review-Approval fehlt | menschliches Approval einholen |
 | `POST_MERGE_FAIL` | `post-merge-verify.sh` | deployte Umgebung verhält sich falsch (CI-grün ≠ Prod-grün) | Deployment prüfen, ggf. Rollback, neu verifizieren |
-| `INCOMPLETE_OUTCOME` | `run-pipeline.sh` (Endzustands-Verifikation, ADR-040); `/pr-shepherd` Schritt 6 (Merge-Gate rot oder Endzustand nach dem Merge-Befehl nicht erreicht, Factory-Issue #76) | Lauf würde Erfolg melden, aber der reale Endzustand stimmt nicht (uncommittet/ungepusht, oder PR Draft bzw. weder gemergt noch Auto-Merge scharf) | realen Endzustand herstellen (pushen / PR aus Draft holen / Merge freigeben; bei rotem Merge-Gate die offene Checkbox abhaken oder als eigene Task erfassen und die uncommittete Task-Datei committen), dann neu starten |
+| `INCOMPLETE_OUTCOME` | `run-pipeline.sh` (Endzustands-Verifikation, ADR-040); `/pr-shepherd` Schritt 6 (Merge-Gate rot oder Endzustand nach dem Merge-Befehl nicht erreicht, Factory-Issue #76) | Lauf würde Erfolg melden, aber der reale Endzustand stimmt nicht (uncommittet/ungepusht, oder PR Draft bzw. weder gemergt noch Auto-Merge scharf) | realen Endzustand herstellen (pushen / PR aus Draft holen / Merge freigeben; bei rotem Merge-Gate die offene Checkbox abhaken oder als eigene Task erfassen und die uncommittete Task-Datei committen), dann neu starten bzw. nach einem Stopp in `/pr-shepherd` fortsetzen |
 | `PUSH_GATE_BLOCKED` | `/pr-shepherd` | fremdes, den Push-Gate blockierendes getracktes Artefakt (z. B. versehentlich committete Coverage-Ausgaben) | Artefakt bewusst bereinigen/entfernen (kein autonomes `git rm --cached`), dann fortsetzen |
 | `SUBAGENT_UNAVAILABLE` | `/review`, `/security-review` (automatisch, Factory-ADR-071 D5) | ein isolierter Sub-Agent (`factory-review-*`, `factory-security`) konnte nicht starten oder lieferte nichts Verwertbares; es gibt bewusst keinen Report | Agent-Definitionen `.claude/agents/factory-review-*.md` bzw. `factory-security.md` prüfen (fehlen sie, per `factory-sync.sh` übernehmen), Ursache im Sentinel lesen, Schritt neu starten |
 

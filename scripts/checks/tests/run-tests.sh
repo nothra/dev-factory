@@ -195,11 +195,11 @@ if [ "$HAS_YQ" = 1 ]; then
   # bug-fix erbt implement-Tier: heavy / 20
   [ "$(yq '.skills.bug-fix.tier' "$DEFAULTS_YML")" = "heavy" ] && [ "$(yq '.skills.bug-fix.max_turns' "$DEFAULTS_YML")" = "20" ]
   assert_true "$?" "bug-fix ist heavy/20 (Config, Phase 1b)"
-  # pr-shepherd: light / 8
-  [ "$(yq '.skills.pr-shepherd.tier' "$DEFAULTS_YML")" = "light" ] && [ "$(yq '.skills.pr-shepherd.max_turns' "$DEFAULTS_YML")" = "8" ]
-  assert_true "$?" "pr-shepherd ist light/8 (Config, Phase 1b)"
+  # pr-shepherd: light / 30 (#171)
+  [ "$(yq '.skills.pr-shepherd.tier' "$DEFAULTS_YML")" = "light" ] && [ "$(yq '.skills.pr-shepherd.max_turns' "$DEFAULTS_YML")" = "30" ]
+  assert_true "$?" "pr-shepherd ist light/30 (Config, Phase 1b)"
 else
-  skip_yq "bug-fix heavy/20 + pr-shepherd light/8 (Config, Phase 1b)"
+  skip_yq "bug-fix heavy/20 + pr-shepherd light/30 (Config, Phase 1b)"
 fi
 
 # pr-shepherd nur als optionaler Schritt 7 (PR_SHEPHERD-Guard)
@@ -3519,8 +3519,9 @@ if [ "$HAS_YQ" = 1 ]; then
     assert_true "$?" "#49 AK17: /${case_49%%:*} behält max ${case_49#*:} turns bei einer 18-AK-Spec"
   done
   # pr-shepherd läuft im Dry-Run nur mit PR_SHEPHERD=true – sein Budget prüft der Config-Wert direkt.
-  assert_true "$([ "$(yq '.skills."pr-shepherd".max_turns' "$DEFAULTS")" = "8" ]; echo $?)" \
-    "#49 AK17: pr-shepherd behält max_turns 8 (Defaults)"
+  # 30 seit Factory-Issue #171; spec-49 AK17 nennt den früheren Wert 8.
+  assert_true "$([ "$(yq '.skills."pr-shepherd".max_turns' "$DEFAULTS")" = "30" ]; echo $?)" \
+    "#49 AK17: pr-shepherd hat max_turns 30 (Defaults)"
 
   # AK14: Stufen-Override in factory.config.yml wirkt (ab 12 AK → 70).
   printf 'skills:\n  implement:\n    max_turns_by_size:\n      high: { max_turns: 70 }\n' > "$R49/factory.config.yml"

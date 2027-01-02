@@ -442,10 +442,28 @@ MAX_REVIEW_ITERATIONS="${MAX_REVIEW_ITERATIONS:-2}"  # Überschreibbar: MAX_REVI
 REVIEW_ITERATION=0
 
 # Stoppt die Pipeline hart, wenn für die Task ein Interrupt signalisiert wurde (ADR-004) –
-# run_skill() braucht denselben Aufruf an drei Stellen (Exit-0-Versuch, frischer Verdict nach
-# Turn-Limit, stale Verdict). Kein signalisierter Interrupt → Exit 0, Rückkehr zum Aufrufer.
+# run_skill() braucht denselben Aufruf an vier Stellen (Exit-0-Versuch, frischer Verdict nach
+# Turn-Limit, stale Verdict, gescheiterter /pr-shepherd-Versuch). Kein signalisierter Interrupt → Exit 0, Rückkehr zum Aufrufer.
 stop_if_interrupted() {
-  bash "$FACTORY_DIR/scripts/checks/interrupt-check.sh" "$1" || exit $?
+  local rc=0
+  bash "$FACTORY_DIR/scripts/checks/interrupt-check.sh" "$1" || rc=$?
+  [ "$rc" -ne 0 ] || return 0
+  print_resume_hint "$1"
+  exit "$rc"
+}
+
+# Weg zum Fortsetzen nach einem Stopp in /pr-shepherd (#171). Nur dort: als letzter Skill lässt er sich einzeln nachholen,
+# nach jedem früheren Schritt fehlte der Rest der Pipeline.
+print_resume_hint() {
+  [ "$CURRENT_STEP" = "/pr-shepherd" ] || return 0
+  echo "  → Nach dem Beheben: /pr-shepherd $1 in einer Claude-Session ausführen – kein neuer Pipeline-Lauf nötig."
+}
+
+# shepherd_final_state – Endzustand mit PR-Invarianten nach einem gescheiterten /pr-shepherd-Versuch (#171); Grund auf stdout
+shepherd_final_state() {
+  local branch
+  branch="$(git -C "$FACTORY_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+  verify_final_state "$branch" true "$FACTORY_DIR"
 }
 
 # Erfolgsmeldung von run_skill() an einem Ort (Review-Runde-3-Nitpick N2, nothra/tch-gastro-services#312): stand vor
@@ -553,7 +571,8 @@ run_skill() {
     # Artefakt – ein Verdict gilt nur, wenn er in DIESEM Aufruf entstanden ist. Das deckt
     # beide Richtungen ab: ein Turn-Limit NACH fertigem Report ist Erfolg (nothra/tch-gastro-services#91), ein
     # stehengebliebener Verdict ist keiner – weder bei non-zero Exit (nothra/tch-gastro-services#310) noch bei Exit 0
-    # (nothra/tch-gastro-services#312). Für alle anderen Skills entscheidet unverändert der Exit-Code.
+    # (nothra/tch-gastro-services#312). Für alle anderen Skills entscheidet der Exit-Code; scheitert /pr-shepherd,
+    # zählt zusätzlich der reale Endzustand (#171).
     if is_report_skill "$skill" "$task_id"; then
       # Verdict-String für die Meldungen einmal materialisieren, statt ihn per eingebetteter
       # Command Substitution in jeder Meldung neu zu lesen. report_is_fresh_and_valid() liest
@@ -593,6 +612,15 @@ run_skill() {
     elif [ "$rc" -eq 0 ]; then
       print_skill_done "$skill"
       return 0
+    elif [ "$skill" = "pr-shepherd" ]; then
+      # Interrupt zuerst: der Blocker braucht einen Menschen, auch wenn der Endzustand schon erreicht ist (#171).
+      stop_if_interrupted "$task_id"
+      local final_state_reason
+      if final_state_reason="$(shepherd_final_state)"; then
+        echo -e "${GREEN}✓${NC} /${skill} abgeschlossen (Endzustand erreicht, Abbruch toleriert – Exit ${rc})"
+        return 0
+      fi
+      echo -e "${YELLOW}⚠${NC} /${skill}: Endzustand nicht erreicht – ${final_state_reason}"
     fi
 
     if [ "$attempt" -lt 3 ]; then
@@ -603,6 +631,7 @@ run_skill() {
   done
 
   echo -e "${RED}✗${NC} /${skill} failed after 3 attempts."
+  print_resume_hint "$task_id"
   exit 1
 }
 

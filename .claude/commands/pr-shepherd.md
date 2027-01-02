@@ -163,6 +163,11 @@ neuen PR änderbar (Direkt-Commit auf `main` ist verboten). Vorfall: nothra/tch-
 - Nie force-pushen ohne vorherigen Interrupt
 - Kein Merge, wenn CI rot oder Approval fehlt
 - Widersprüchliche Review-Kommentare immer zu einem Interrupt eskalieren
+- **Turns sparen (#171):**
+  - Nur die hier dokumentierten Befehle nutzen; andere sind im automatischen Lauf oft nicht freigegeben.
+  - Nicht beobachtend auf die CI warten, außer über `scripts/checks/pr-check-wait.sh` (Schritt 6.4).
+  - Einen abgelehnten Befehl nicht in Varianten wiederholen. Geht es ohne ihn nicht weiter: `scripts/raise-interrupt.sh`.
+  - Nach bestandenem `final-state-check.sh` berichten und beenden, nicht auf die CI von `main` warten.
 - **Unter `FACTORY_RUN_MODE=AUTOMATIC` (nicht-interaktiv) niemals eine interaktive Freigabe-/Rückfrage
   stellen.** Jeder nicht autonom auflösbare Blocker wird über `scripts/raise-interrupt.sh`
   eskaliert (deterministischer Stopp, ADR-004). Auf eine Antwort zu warten, die niemand gibt,
